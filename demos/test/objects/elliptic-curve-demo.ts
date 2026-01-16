@@ -24,11 +24,11 @@ app.add(Helpers.grid({ size: 6, divisions: 12 }));
 const curve = new EllipticCurveMesh({
   tauRe: 0.5,
   tauIm: 0.866,       // sqrt(3)/2 - gives hexagonal lattice
-  resolution: 80,
+  resolution: 200,
   holeRadius: 0.06,
-  latticeTerms: 10,
-  projectionMode: 0,  // Drop Im(P')
-  boundingSize: 5,
+  latticeTerms: 20,
+  projectionMode: 3,  // Drop Im(P')
+  boundingSize: 10,
   outputScale: 0.1,
   color: 0x4488ff,
   roughness: 0.7,

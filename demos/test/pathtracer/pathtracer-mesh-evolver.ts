@@ -19,10 +19,10 @@ import { Button } from '@/ui/inputs/Button';
 import { Slider } from '@/ui/inputs/Slider';
 import '@/ui/styles/index.css';
 import * as THREE from 'three';
-import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+// import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
-// Initialize RectAreaLight support for WebGL
-RectAreaLightUniformsLib.init();
+// // Initialize RectAreaLight support for WebGL
+// RectAreaLightUniformsLib.init();
 
 // Import mesh evolver visualization classes
 // @ts-ignore - Legacy JS module without type declarations

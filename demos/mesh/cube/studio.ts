@@ -25,7 +25,7 @@ import { PhysicalCamera, PhysicalSpotLight, GradientEquirectTexture } from 'thre
 import { saveAs } from 'file-saver';
 
 import { OBJStructure } from '@/math/mesh/OBJStructure';
-import meshUrl from './mesh.obj?url';
+import meshUrl from './pseudosphere.obj?url';
 
 // ===================================
 // APP SETUP

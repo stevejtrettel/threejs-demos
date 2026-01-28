@@ -56,7 +56,7 @@ app.scene.add(boundaryGroup);
 // Settings
 const settings = {
     tubeRadius: 0.02,
-    tubeSegments: 64,
+    tubeSegments: 256,
     radialSegments: 8,
     showSurface: true,
     showBoundaries: true,
@@ -296,8 +296,8 @@ tubeFolder.add(new Slider(settings.tubeRadius, {
 
 tubeFolder.add(new Slider(settings.tubeSegments, {
     label: 'Tube Segments',
-    min: 8,
-    max: 128,
+    min: 128,
+    max: 2048,
     step: 8,
     onChange: (v) => {
         settings.tubeSegments = v;

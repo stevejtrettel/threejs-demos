@@ -2,7 +2,10 @@
  * Hopf Torus Folding — switchable curves
  *
  * Rolls a flat parallelogram into a Hopf torus via stereographic projection.
- * Press 1/2/3 to switch between different S² curves.
+ *
+ *   1 2 3   switch between different S² curves
+ *   space   pause / play
+ *   h       show / hide the controls (the round button in the corner)
  */
 
 import * as THREE from 'three';
@@ -81,7 +84,7 @@ function buildSurface(index: number): { surface: Surface; name: string } {
 
 // --- Scene ---
 
-const app = new App({ antialias: true });
+const app = new App({ antialias: true, debug: false });
 app.camera.fov = 20;
 app.camera.updateProjectionMatrix();
 app.backgrounds.loadHDR(studioHDR, {
@@ -95,15 +98,92 @@ app.camera.position.set(8, 14, 24);
 app.controls.target.set(0, 0, 0);
 app.controls.update();
 
-// --- Label ---
+// --- UI ---
 
-const label = document.createElement('div');
-label.style.cssText = 'position:fixed;top:16px;left:16px;color:#333;font:14px/1.4 monospace;background:rgba(255,255,255,0.85);padding:6px 10px;border-radius:4px;pointer-events:none;display:none;';
-document.body.appendChild(label);
+// A small round toggle in the corner; the panel opens above it. Starts closed
+// so the picture is unobstructed — the keyboard shortcuts work either way.
+const dock = document.createElement('div');
+dock.style.cssText = [
+  'position:fixed', 'left:16px', 'bottom:16px', 'z-index:10',
+  'display:flex', 'flex-direction:column', 'align-items:flex-start', 'gap:8px',
+  'font:12px/1.5 ui-monospace, monospace', 'color:#2c2c2c',
+].join(';');
+document.body.appendChild(dock);
 
-function updateLabel(name: string) {
-  label.textContent = `${name}  [press 1-${curves.length} to switch]`;
+const card = 'background:rgba(255,255,255,0.82);backdrop-filter:blur(6px);border:1px solid rgba(0,0,0,0.12)';
+
+const panel = document.createElement('div');
+panel.style.cssText = `display:none;flex-direction:column;gap:8px;padding:12px 14px;border-radius:8px;${card}`;
+dock.appendChild(panel);
+
+const toggle = document.createElement('button');
+toggle.style.cssText = [
+  'width:30px', 'height:30px', 'padding:0', 'border-radius:50%', card,
+  'font:15px/1 ui-monospace, monospace', 'color:inherit', 'cursor:pointer',
+].join(';');
+dock.appendChild(toggle);
+
+let panelOpen = false;
+function setPanelOpen(open: boolean): void {
+  panelOpen = open;
+  panel.style.display = open ? 'flex' : 'none';
+  toggle.textContent = open ? '×' : '☰';
+  toggle.title = open ? 'hide controls (h)' : 'show controls (h)';
 }
+toggle.onclick = () => setPanelOpen(!panelOpen);
+setPanelOpen(false);
+
+function button(parent: HTMLElement, label: string, onClick: () => void): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.style.cssText = [
+    'padding:4px 9px', 'font:inherit', 'cursor:pointer',
+    'background:#fff', 'color:inherit',
+    'border:1px solid rgba(0,0,0,0.2)', 'border-radius:5px',
+  ].join(';');
+  b.onclick = onClick;
+  parent.appendChild(b);
+  return b;
+}
+
+// One button per curve; the current one is highlighted.
+const curveRow = document.createElement('div');
+curveRow.style.cssText = 'display:flex;flex-direction:column;gap:4px;align-items:stretch';
+panel.appendChild(curveRow);
+const curveButtons = curves.map(({ name }, i) => button(curveRow, `${i + 1}  ${name}`, () => switchCurve(i)));
+curveButtons.forEach((b) => (b.style.textAlign = 'left'));
+
+function updateLabel(_name: string) {
+  curveButtons.forEach((b, i) => {
+    const active = i === currentIndex;
+    b.style.background = active ? '#2c2c2c' : '#fff';
+    b.style.color = active ? '#fff' : 'inherit';
+  });
+}
+
+const row = document.createElement('div');
+row.style.cssText = 'display:flex;gap:6px;align-items:center';
+panel.appendChild(row);
+
+let playing = true;
+const playButton = button(row, 'pause', () => togglePlay());
+function togglePlay(): void {
+  playing = !playing;
+  playButton.textContent = playing ? 'pause' : 'play';
+}
+
+const speedLabel = document.createElement('span');
+speedLabel.textContent = 'speed';
+speedLabel.style.marginLeft = '6px';
+row.appendChild(speedLabel);
+const speedSlider = document.createElement('input');
+speedSlider.type = 'range';
+speedSlider.min = '0';
+speedSlider.max = '3';
+speedSlider.step = '0.05';
+speedSlider.value = '1';
+speedSlider.style.width = '90px';
+row.appendChild(speedSlider);
 
 // --- Active mesh ---
 
@@ -134,9 +214,15 @@ switchCurve(2);
 // --- Keyboard ---
 
 window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return;
   const num = parseInt(e.key);
   if (num >= 1 && num <= curves.length) {
     switchCurve(num - 1);
+  } else if (e.key === ' ') {
+    e.preventDefault();
+    togglePlay();
+  } else if (e.key === 'h' || e.key === 'H') {
+    setPanelOpen(!panelOpen);
   }
 });
 
@@ -149,7 +235,11 @@ const PERIOD = FOLD_UP + HOLD + FOLD_DOWN;
 const CAM_DIST = 40;
 const CAM_HEIGHT = 16;
 
-app.addAnimateCallback((elapsed) => {
+// The animation keeps its own clock so it can be paused and sped up.
+let elapsed = 0;
+
+app.addAnimateCallback((_, delta) => {
+  if (playing) elapsed += delta * Number(speedSlider.value);
   const phase = elapsed % PERIOD;
   let tau: number;
   if (phase < FOLD_UP) {

@@ -208,15 +208,28 @@ export class HopfChart {
    * Returns NaN coordinates beyond `cutoffRadius`.
    */
   fiberPoint(theta: number, phi: number, t: number, out?: THREE.Vector3): THREE.Vector3 {
-    const result = out ?? new THREE.Vector3();
-
     // (z₁, z₂) = (e^{i(θ+t)} sin(φ/2), e^{it} cos(φ/2))
     const sc = Math.sin(phi / 2);
     const cc = Math.cos(phi / 2);
-    const z1Re = Math.cos(theta + t) * sc;
-    const z1Im = Math.sin(theta + t) * sc;
-    const z2Re = Math.cos(t) * cc;
-    const z2Im = Math.sin(t) * cc;
+    return this.imageOf(
+      Math.cos(theta + t) * sc, Math.sin(theta + t) * sc,
+      Math.cos(t) * cc, Math.sin(t) * cc,
+      out,
+    );
+  }
+
+  /**
+   * An arbitrary point (z₁, z₂) of S³, as seen through this window.
+   *
+   * Its base point is h = (2 Re(z₁z̄₂), 2 Im(z₁z̄₂), |z₁|² − |z₂|²) — the
+   * convention `fiberPoint` and `mapBase` use. Returns NaN coordinates beyond
+   * `cutoffRadius`.
+   */
+  imageOf(
+    z1Re: number, z1Im: number, z2Re: number, z2Im: number,
+    out?: THREE.Vector3,
+  ): THREE.Vector3 {
+    const result = out ?? new THREE.Vector3();
 
     // Apply the window: (z₁, z₂) ↦ (αz₁ + βz₂, −β̄z₁ + ᾱz₂)
     const w1Re = this.aRe * z1Re - this.aIm * z1Im + this.bRe * z2Re - this.bIm * z2Im;

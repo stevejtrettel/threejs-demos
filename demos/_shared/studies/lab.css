@@ -1,0 +1,45 @@
+@import './study.css';
+.lab {--margin:5vw}
+.lab header {top:2vh}
+.lab .intro {top:49%;transform:translateY(-50%);width:31vw;pointer-events:auto}
+.lab h1 {font-size:clamp(38px,4.3vw,80px);white-space:normal;line-height:1.04}
+.lab .intro p {max-width:28vw;margin-top:1.8vh}
+.lab .settings {display:grid;gap:2vh;margin-top:3vh}
+.settings section>div,.lab .info {color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.settings nav {border:1px solid var(--line);width:max-content;border-radius:25px;padding:3px;gap:0;margin-top:4px}
+.settings nav button {font-size:13px;width:auto;padding:0 clamp(8px,1vw,17px);height:32px;border-radius:24px}
+.lab .stage {position:absolute;left:66%;top:42%;width:min(60vw,68vh);aspect-ratio:1;transform:translate(-50%,-50%)}
+.lab #art {border-radius:9px}
+.lab .info {position:absolute;top:calc(100% + 8px);left:0;right:0;display:flex;justify-content:space-between;gap:6px}
+#stats {text-align:right}
+.lab .controls {bottom:3.4vh;left:66%;width:min(60vw,670px);gap:12px}
+.lab .controls label {padding-left:12px}
+.lab.clean .stage {width:min(96vw,95vh);left:50%;top:50%}
+.lab.clean .info {display:none}
+.lab dialog {max-height:85vh;overflow:auto}
+.lab .controls label:has(:disabled){opacity:.45}
+@media(max-height:650px){.lab .intro p {display:none}.lab .stage{width:min(56vw,60vh);top:39%}}
+@media(max-width:930px),(max-aspect-ratio:112/100){
+ .lab .intro {top:56px;width:100%;left:0;transform:none;text-align:center}
+ .lab h1 {font-size:31px}
+ .lab .intro p,.lab .settings section>div {display:none}
+ .lab #why {margin:auto;height:26px;font-size:12px}
+ .lab .settings {position:absolute;top:calc(100dvh - 270px);left:50%;transform:translateX(-50%);margin:0;gap:5px;justify-items:center}
+ .settings nav {margin:0}
+ .settings nav button {height:24px;font-size:12px;padding:0 13px}
+ .lab .stage {top:calc(50% - 66px);left:50%;width:min(90vw,100dvh - 370px)}
+ .lab .info {font-size:11px;top:calc(100% + 5px)}
+ .lab .controls {width:min(97vw,565px);bottom:10px;left:50%;gap:5px;padding:7px}
+ .lab .controls label {padding-left:6px;min-width:0}
+ .lab .controls label span {flex-direction:column}
+ .lab .controls label span,.lab output {font-size:12px}
+}
+@media(max-height:560px) and (min-aspect-ratio:13/10){
+ .lab .intro {left:2vw;width:auto;top:12px}
+ .lab h1 {font-size:25px}
+ .lab .settings {top:80px;left:0;transform:none;justify-items:start}
+ .lab .stage {left:68%;top:39%;width:min(52vw,65vh)}
+ .lab .info {display:none}
+ .lab .controls {bottom:4px;width:min(92vw,570px)}
+ .lab .controls label span {flex-direction:row}
+}

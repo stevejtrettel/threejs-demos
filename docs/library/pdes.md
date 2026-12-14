@@ -53,3 +53,7 @@ The [drawing](../../demos/schrodinger/drawing.ts) uses hue for phase and amplitu
 ### Schrödinger references
 
 The older ComputeMaterial projects WaveEqn-DoubleSlit, schrodinger-double-slit and schrodinger3DPlot-doubleslit contain a nine-point Laplacian and examples of alternating real and imaginary updates. The sibling claudeslop/quantum lab includes a staggered finite-difference solver, split-operator propagation, a complex absorbing potential and a double-slit screen integrating probability current. A useful future comparison would track reflected, transmitted and absorbed probability. A cold heat boundary and a wave absorber have different mathematical roles.
+
+### Gray–Scott · /demos/gray-scott/
+
+The two concentrations share a periodic 256² vec2 buffer. A pair of forward Euler passes always returns ownership to the same buffer for painting and display. The nine-point Laplacian uses axial weight 4/6 and diagonal weight 1/6. Switch to relief to inspect the same evolving state. Presets include 1,200 steps of growth. The browser check at /test/kit/gray-scott.html compares all three recipes against CPU steps before checking the mature patterns.

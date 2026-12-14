@@ -13,3 +13,10 @@ test('matched strip suppresses normal and oblique echoes',()=>{
     assert.ok(pml.peak<sponge.peak&&pml.peak<.013&&sponge.peak<wall.peak)
   }
 })
+import {packet} from '../../demos/absorbing-layers/quantum.ts'
+test('complex absorption has zero-damping wall limit and a smoother ramp reduces echo',()=>{
+  const raw=packet(45,36,0,3).results
+  assert.equal(raw[0].peak,raw[2].peak)
+  const [wall,step,ramp]=packet(45,36,.45,3).results
+  assert.ok(wall.peak>.9&&step.peak<wall.peak&&ramp.peak<.002)
+})

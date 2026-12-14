@@ -74,6 +74,10 @@ Cut or fill a 56² mask. A worker compacts active sites, factors a banded positi
 
 This is a separate split-pressure experiment for a single transverse Fourier mode. It exposes the layer hidden in a normal wave demo. The wave study uses auxiliary fluxes in two dimensions. Here, pressure and velocity are staggered, and matching the normal damping rates implements the stretch. An extended reference run separates numerical spreading from reflection. The measurement is a peak amplitude ratio over a finite time window at one probe. Zero damping must recover the wall.
 
+### Complex absorbing potential comparison
+
+Select Quantum in the absorber study to compare a step and a graded imaginary potential with a fixed wall. Both use the same maximum strength. The ramp power in the mathematics panel controls both experiments. A Crank–Nicolson midpoint solve reuses complex tridiagonal pivots. The probe records the modulus of the difference from a reference packet on an extended grid. This is an amplitude measurement. A probability budget would need integration of density or flux.
+
 ## Numerical methods · /demos/numerical-methods/
 
 Each grid is evaluated at the same physical time. Heat uses forward Euler and a direct tridiagonal backward Euler solve. The periodic comparisons sum the same fifteen Fourier modes with different phase laws. The wave study uses the leapfrog dispersion relation and the quantum study isolates spatial discretization by evolving both Hamiltonians exactly in time. The refinement panel estimates order from the two finest grids for the gold curve. Plotted RMS errors saturate outside 10⁻⁶ to 1. The tests check the linear system, unstable forward stepping and measured convergence.

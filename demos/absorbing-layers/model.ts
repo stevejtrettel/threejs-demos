@@ -3,7 +3,7 @@
 export const edge=300,probe=244,dt=.6
 const pad=1050,k=.32,center=108
 export type Method='Wall'|'Sponge'|'PML'|'Reference'
-export function experiment(angle:number,width:number,strength:number){
+export function experiment(angle:number,width:number,strength:number,power=3){
   const theta=angle*Math.PI/180,c=Math.cos(theta),s=Math.sin(theta)
   const ky=k*s,kx=k*c,frames=Math.ceil((2*(edge+width)-center-probe+180)/(c*dt))
   const end=edge+width
@@ -13,7 +13,7 @@ export function experiment(angle:number,width:number,strength:number){
     const p=array(),px=array(),py=array(),vx=array(),vy=array()
     const ap=array(),bp=array(),ax=array(),bx=array()
     const packet=(x:number)=>Math.exp(-.5*(x/33)**2)*Math.cos(kx*x)
-    const profile=(x:number)=>strength*(Math.max(0,x-edge)/width)**3
+    const profile=(x:number)=>strength*(Math.max(0,x-edge)/width)**power
     for(let i=0;i<size;i++){
       const x=i-pad,z=x-center
       p[i]=packet(z);px[i]=c*c*p[i]!;py[i]=s*s*p[i]!
@@ -53,5 +53,5 @@ export function experiment(angle:number,width:number,strength:number){
     const peak=echo.reduce((a,x)=>Math.max(a,Math.abs(x)),0)
     return {method,echo,peak,snapshots}
   })
-  return {frames,results,end,ky}
+  return {frames,results,end,ky,dt}
 }

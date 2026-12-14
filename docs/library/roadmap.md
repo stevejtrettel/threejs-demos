@@ -8,9 +8,9 @@ For the next mathematical studies, see [Generative mathematics](generative.md). 
 
 **Future library requirement** — support automatic differentiation for functions of one variable and functions of several variables (multivariate functions). Design and implementation are open.
 
-## Requested study · Absorbing boundaries
+## Absorbing boundaries
 
-Return to [Wave Lab](pdes.md#classical-waves) for a dedicated mathematical demo. Reveal the hidden perfectly matched layer and link the wave to a drawing of complex coordinate stretching. Send the same pulse toward a fixed wall, a damping sponge and a PML. Vary incidence angle, layer width and damping profile. Measure the returning echo against a reference before it reaches a boundary. Include a comparison with complex absorbing potentials for Schrödinger evolution.
+The [absorbing layer experiment](../../demos/absorbing-layers/main.ts) compares a fixed wall, a sponge and a split-field PML with adjustable angle, width, strength and ramp power. Switch to Quantum for the complex potential comparison. The [wave study](pdes.md#classical-waves) retains its fully two-dimensional auxiliary flux implementation.
 
 ## Choose the collection
 

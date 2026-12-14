@@ -13,7 +13,7 @@ const page = lab({
     tabs('family', 'Equation', names) +
     tabs('mode', 'Inspection', ['Ink', 'Slice', 'Samples']) +
     tabs('stroke', 'Stroke method', ['Roots', 'Gradient', 'Split']) +
-    '<a href="../ray-map/">Explore the ray map ↗</a>',
+    '<div><a href="../ray-map/">Ray map ↗</a> &nbsp; <a href="../find-curve/">Find a curve ↗</a></div>',
   controls:
     slider('a', 'Shape a', 0.55, 1.32, 1, 0.001) +
     slider('width', 'Stroke', 0.8, 6, 2.2, 0.1) +

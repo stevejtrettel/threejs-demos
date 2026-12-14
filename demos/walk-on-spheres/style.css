@@ -1,0 +1,49 @@
+@import '../_shared/studies/study.css';
+header {top:2vh}
+.intro {top:15%}
+.base {top:auto;bottom:13vh;text-align:left;pointer-events:auto;width:min(27vw,300px)}
+nav {width:max-content;border:1px solid var(--line);border-radius:22px;padding:3px;gap:0}
+nav button,#trace,#again {height:36px;width:auto;padding:0 13px;border-radius:22px;font-size:14px}
+#trace[aria-pressed=true] {background:var(--line)}
+#again {color:var(--accent)}
+#samples,#result,#caption {font-size:13px;color:var(--muted);margin-top:10px}
+.values {display:flex;gap:36px;border-top:1px solid var(--line);padding-top:15px;margin-top:21px;font-size:13px;color:var(--muted)}
+b {display:block;font:32px var(--serif);color:var(--text);font-variant-numeric:tabular-nums}
+#prob {color:var(--accent)}
+.stage {position:absolute;left:64%;top:44%;width:min(60vw,68vh);aspect-ratio:1;transform:translate(-50%,-50%)}
+canvas,#path {position:absolute;inset:0;width:100%;height:100%}
+#path {cursor:crosshair;overflow:visible;touch-action:none}
+#path * {vector-effect:non-scaling-stroke;stroke-width:1.5px}
+.outer {stroke:#63cce6}
+.inner {stroke:#ffae5e}
+.jump {stroke:#eefff7aa;fill:#c9fff211}
+#path polyline {stroke:white;stroke-width:2px;filter:drop-shadow(0 0 2px #092632)}
+.start,.end {fill:#fff;stroke:#102641}
+.end {fill:#ffc561}
+#caption {position:absolute;top:100%;width:100%;text-align:center}
+.controls {left:64%;gap:8px;width:min(57vw,640px);bottom:4vh}
+dialog {max-height:85vh;overflow:auto}
+@media(max-height:690px){.intro p{display:none}.base{bottom:8vh}.stage{width:min(55vw,62vh);top:42%}}
+@media(max-width:900px),(max-aspect-ratio:112/100){
+ .intro {top:58px;left:0;text-align:center;width:100%}
+ .intro br,.intro p,#caption {display:none}
+ h1 {font-size:32px}
+ #why {margin:0 auto}
+ .stage {left:50%;top:calc(50% - 58px);width:min(88vw,100vh - 370px)}
+ .base {display:block;bottom:95px;width:94vw;text-align:center;left:50%;transform:translateX(-50%)}
+ nav {margin:auto}
+ nav button {height:25px;font-size:12px}
+ .values {justify-content:center;gap:15px;padding:0;border:none;margin-top:4px}
+ b {display:inline;font-size:18px;margin-left:6px}
+ #samples,#result {margin-top:2px}
+ .controls {width:min(96vw,570px);left:50%;bottom:10px;padding:9px;gap:6px}
+ .controls label {padding-left:6px}
+ .controls label span {flex-direction:column}
+ #trace,#again {font-size:12px;padding:0 8px}
+}
+@media(max-height:510px) and (min-aspect-ratio:13/10){
+ .stage {left:69%;top:42%;width:65vh}
+ .intro {top:8px;left:2vw;text-align:left;width:auto}
+ h1 {font-size:24px}
+ .base {left:2vw;transform:none;width:max-content}
+}

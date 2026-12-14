@@ -24,6 +24,8 @@ Compare the glazed saddle with [Unwinding a circle](first-study.md#working-compa
 
 [Heat flow and Walk on Spheres](pdes.md) compare explicit and implicit diffusion with a probabilistic solution of a steady Dirichlet problem. [Wave lab](pdes.md#classical-waves) explores double-slit interference with two Laplacian stencils. [Quantum waves](pdes.md#quantum-waves) compares a spectral method with a unitary finite-difference evolution.
 
+The [next six PDE studies](pdes.md#what-the-studies-share) explore reaction and diffusion, incompressible flow, intrinsic surface operators, drum spectra, absorption and numerical error. Each keeps its mathematics local while sharing presentation controls.
+
 [Generative mathematics](generative.md) proposes the next experiments, starting with a three-body close encounter, a return map and a geodesic board. Each tests a library decision against a picture a mathematician would want to make.
 
 [Solving ODEs](ode.md) records the working DOP853 implementation, event detection and comparison with the three-body code. Try [the oscillator](../../kit/README.md#solve-an-ode-and-find-crossings).

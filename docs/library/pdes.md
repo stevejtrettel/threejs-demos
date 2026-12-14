@@ -81,3 +81,17 @@ Select Quantum in the absorber study to compare a step and a graded imaginary po
 ## Numerical methods · /demos/numerical-methods/
 
 Each grid is evaluated at the same physical time. Heat uses forward Euler and a direct tridiagonal backward Euler solve. The periodic comparisons sum the same fifteen Fourier modes with different phase laws. The wave study uses the leapfrog dispersion relation and the quantum study isolates spatial discretization by evolving both Hamiltonians exactly in time. The refinement panel estimates order from the two finest grids for the gold curve. Plotted RMS errors saturate outside 10⁻⁶ to 1. The tests check the linear system, unstable forward stepping and measured convergence.
+
+## What the studies share
+
+The controls and plot primitives live in [studies](../../demos/_shared/studies/). These are the boundaries worth testing before moving mathematical code into the library.
+
+| Question | Example to keep working | Check |
+| --- | --- | --- |
+| Where does a sample live? | [Pressure flow](../../demos/pressure-flow/gpu.ts) packs two face velocities and two centered dyes into one vector. They need different backtraces. | The composed divergence and gradient reproduce the pressure stencil. |
+| What does a cell weigh? | [Torus](../../demos/torus-pde/model.ts) stores shared face fluxes through latitude coefficients. | Weighted heat survives the step. A plain sum need not. |
+| Which parts belong to a view? | [Gray–Scott](../../demos/gray-scott/main.ts) reads one chemical state as a map or relief. The torus uses two meshes for one field. | Changing the view preserves time and samples. |
+| When must we rebuild? | [Drums](../../demos/drum-modes/model.ts) factor once per mask. [Quantum absorption](../../demos/absorbing-layers/quantum.ts) factors once per potential and timestep. | A strike reuses the modes. A cut invalidates them. |
+| Which observable matters? | [Methods](../../demos/numerical-methods/model.ts) compares simultaneous fields. [Layers](../../demos/absorbing-layers/model.ts) compares time histories at a probe. | Report the norm, reference, time window and grid together. |
+
+Keep clocks explicit. A Jacobi iteration, a physical step, a pair of storage passes and an animation frame are four different operations. The studies currently choose their own schedules. A future shared runner should be tested against paused editing, a warm start, a replay at matched time and a worker result arriving after a second edit.

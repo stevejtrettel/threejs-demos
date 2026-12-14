@@ -1,0 +1,35 @@
+.lab #formula {
+  font:
+    italic 20px Georgia,
+    serif;
+  color: var(--accent);
+}
+.lab #check {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.lab #art {
+  cursor: grab;
+  touch-action: none;
+}
+.lab .stage {
+  width: min(61vw, 72vh);
+}
+@media (max-width: 930px), (max-aspect-ratio: 112/100) {
+  .lab .stage {
+    width: min(91vw, 100dvh - 393px);
+  }
+  .lab #formula {
+    font-size: 16px;
+  }
+  .lab .settings {
+    gap: 4px;
+  }
+  .lab #check {
+    font-size: 11px;
+  }
+  .lab .settings nav button {
+    padding: 0 10px;
+  }
+}

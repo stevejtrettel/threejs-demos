@@ -25,7 +25,7 @@ document.body.innerHTML = `<main>
 <div class="row data"><span id="point"></span><span id="error"></span></div>
 </footer></section>
 <dialog><form method="dialog"><button>Close</button></form>
-<h2>Following two equations</h2>
+<h2>Following two equations</h2><p><a href="../atlas/">Explore two-dimensional continuation ↗</a></p>
 <p>At a regular intersection of F = 0 and G = 0, the cross product ∇F × ∇G gives the tangent direction. Switch on the frame to see both unit normals and the gold tangent. The acute angle between the tangent planes reaches zero when the normals become parallel.</p>
 <p>Predict a step along the unit tangent. Newton’s method solves both surface equations in the plane through the prediction perpendicular to that tangent. Shorten steps when the correction is large, the tangent turns sharply or the sine of the angle changes rapidly. Step visits accepted samples. During playback we interpolate by chord length and correct back onto both surfaces.</p>
 <p>Closure requires a return to the initial normal plane near the seed with aligned tangents. Rank loss is a numerical warning near tangency. Each run follows one seeded component, with no guarantee of finding others. The translucent meshes are independent drawings of the equations.</p>

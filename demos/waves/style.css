@@ -1,0 +1,25 @@
+@import '../heat/style.css';
+.stage {inset:12vh 3vw 18vh 32vw}
+.strip {position:absolute;left:34vw;right:5vw;top:2.3vh;display:flex;align-items:center;gap:20px}
+#hint {position:static}
+.controls {width:min(60vw,660px)}
+.controls label:has(:disabled) {opacity:.45}
+.clean .strip {display:none}
+.base {top:43%}
+@media(max-height:700px){.base{top:32%}}
+@media(max-width:940px),(max-aspect-ratio:112/100){
+ .stage {inset:158px 0 250px}
+ .strip {left:50%;right:auto;transform:translateX(-50%);top:118px}
+ .base {top:auto;bottom:120px}
+ .controls {width:min(97vw,560px)}
+}
+@media(max-height:650px) and (min-aspect-ratio:13/10){
+ .intro {width:auto;top:8px;left:2vw}
+ .intro h1 {font-size:26px}
+ .stage {inset:55px 0 76px 35%}
+ .strip {top:10px;left:60%;transform:translateX(-50%)}
+ .base {top:80px;bottom:auto;left:2vw;transform:none}
+ .base label,#hint {display:none}
+ .readout {bottom:84px;left:2vw;transform:none}
+ .controls {bottom:5px;left:50%;width:min(96vw,545px)}
+}

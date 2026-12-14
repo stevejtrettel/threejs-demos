@@ -129,3 +129,11 @@ Keep the series code local for comparison. The following experiments give indepe
 - For the vertical translated cusp, test nonzero base points and interchange of the independent coordinate. For y³ = x⁵ the first nonzero derivative of x has order three.
 - For the [flow surface](../../demos/atlas/models.ts), compare the differentiated discrete map with the handwritten Verlet sensitivities. Refine the integrator separately to measure flow error.
 - For the [quartic survey](../../demos/singular-surfaces/implicit.ts), compare Hessians at stationary points and the induced tangent cones. A zero gradient here is a meaningful result that downstream algorithms must handle.
+
+### Homotopy continuation
+
+Open `/demos/homotopy/` and change γ. The [tracker](../../demos/homotopy/solver.ts) connects a rotated roots-of-unity grid to two homogenized real plane polynomials of degrees one through four. The [resultant](../../demos/_shared/equations/resultant.ts) uses an integer shear preserving both degrees and tests enough slices to detect a common factor after coefficient scaling.
+
+Each step fixes the largest coordinate in ℂP², predicts using the parameter derivative, then corrects both complex equations with Newton at fixed time. The [views](../../demos/homotopy/plot.ts) can use a different denominator. In the two-circle example switch from W to X to see the two circular points at Y/X = ±i and W/X = 0. In the cusp example three paths coalesce at the origin. Compare the local intersection order by substituting x = s², y = s³ into the tangent equation y = 0.
+
+The [tests](../../test/kit/homotopy.test.mjs) check intermediate solutions and endpoint clusters across two phases. The comparison ignores seed permutations. Residuals, numerical clustering and repeated runs cannot certify path identity or multiplicity. Close roots can merge and singular Newton corrections can stall. A useful autodiff comparison would hold a patch fixed and recover both the complex spatial Jacobian and the real parameter derivative, including at W = 0.

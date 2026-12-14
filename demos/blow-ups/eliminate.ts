@@ -1,5 +1,6 @@
 import { roots } from '../_shared/equations/roots.ts'
-import { choose, derivative, value, type Poly } from './polynomial.ts'
+import { integers, restrict, resultant } from '../_shared/equations/resultant.ts'
+import { derivative, value, type Poly } from './polynomial.ts'
 import type { Point } from '../find-curve/field.ts'
 
 // Ascending integer coefficients. Keep the discriminant calculation exact
@@ -43,35 +44,6 @@ function squareFree(p: Z) {
   }
   return divide(p, a).q
 }
-// Fraction-free determinant of the Sylvester matrix for f and f'.
-function resultant(f: Z) {
-  const n = f.length - 1,
-    size = 2 * n - 1
-  const d = f.slice(1).map((v, i) => v * BigInt(i + 1))
-  const a = Array.from({ length: size }, (_, i) =>
-    Array.from({ length: size }, (_, j) => (i < n - 1 ? (f[j - i] ?? 0n) : (d[j - i + n - 1] ?? 0n))),
-  )
-  let last = 1n,
-    sign = 1n
-  for (let i = 0; i < size - 1; i++) {
-    const k = a.findIndex((row, j) => j >= i && row[i] !== 0n)
-    if (k < 0) return 0n
-    if (k !== i) {
-      const t = a[i]!
-      a[i] = a[k]!
-      a[k] = t
-      sign = -sign
-    }
-    const row = a[i]!,
-      pivot = row[i]!
-    for (let l = i + 1; l < size; l++) {
-      const other = a[l]!
-      for (let j = i + 1; j < size; j++) other[j] = (pivot * other[j]! - other[i]! * row[j]!) / last
-    }
-    last = pivot
-  }
-  return sign * a[size - 1]![size - 1]!
-}
 // Specialize F(x,y) along (x,y)=(z,tz+w), giving a polynomial in z.
 // The projection w=y−tx has a critical value at every singular point.
 // Interpolate its resultant at consecutive integers in the Newton basis.
@@ -79,12 +51,7 @@ function projection(p: Poly, coeff: Z, n: number, t: number) {
   const degree = n * (n - 1)
   const differences = Array.from({ length: degree + 1 }, (_, i) => {
     const w = BigInt(i - Math.floor(degree / 2))
-    const f: Z = Array(n + 1).fill(0n)
-    p.forEach(([x, y], l) => {
-      for (let j = 0; j <= y; j++)
-        f[x + j] =
-          f[x + j]! + coeff[l]! * BigInt(choose(y, j)) * BigInt(t) ** BigInt(j) * w ** BigInt(y - j)
-    })
+    const f = restrict(p, coeff, n, t, w)
     return resultant(f)
   })
   let factorial = 1n,
@@ -107,15 +74,7 @@ function projection(p: Poly, coeff: Z, n: number, t: number) {
 }
 export function singularities(p: Poly) {
   const n = Math.max(...p.map(([i, j]) => i + j))
-  let scale = 1
-  while (scale < 1e8 && !p.every((t) => Math.abs(t[2] * scale - Math.round(t[2] * scale)) < 1e-7))
-    scale *= 10
-  const coeff = p.map(([, , c]) => {
-    const k = Math.round(c * scale)
-    if (!Number.isSafeInteger(k) || Math.abs(k - c * scale) > 1e-6 || !k)
-      throw Error('Use smaller coefficients with at most eight decimal places after expansion.')
-    return BigInt(k)
-  })
+  const coeff = integers(p)
   const dirs = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5].filter(
     (t) =>
       p.reduce((s, [i, j], l) => (i + j === n ? s + coeff[l]! * BigInt(t) ** BigInt(j) : s), 0n) !== 0n,

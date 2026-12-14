@@ -46,6 +46,7 @@ document.body.innerHTML = `<main><aside>
 <p>Transversality lets us solve for v as a power series in s. Compose the blow-down maps, then change parameter so one original coordinate differs from its center by ±tᵐ. The other coordinate is now a series in a signed mth root. The mint dashes show the truncation for |t| ≤ 0.9. Compare them with the independent gold continuation. The series is local and can diverge away from the center.</p>
 <h3>Limits</h3><p>We follow real directions only. An isolated real point can have no real tangent direction. The graph records the real centers visited and uses algebraic self-intersection weights. It need not be a minimal resolution or include complex branches.</p>
 <p>Input expansion, candidate validation, coordinate translations and traces use floating point. Coefficients must scale to small integers. Close or ill-conditioned roots can be missed or merged. Depth and work limits leave unresolved points marked. A finite plot is local.</p>
+<p>Follow the cusp and its tangent over ℂ in <a href="../homotopy/#4">Homotopy continuation →</a></p>
 </dialog></main>`
 const el = (id: string) => document.getElementById(id)!
 const select = el('example') as HTMLSelectElement

@@ -1,5 +1,15 @@
 import './style.css'
-import { critical, det, inverse, land, newton, type Point } from './model.ts'
+import {
+  critical,
+  det,
+  inverse,
+  land,
+  newton,
+  region,
+  markerRadius,
+  distance,
+  type Point,
+} from './model.ts'
 document.title = 'How many rays? · Steve Trettel'
 document.body.innerHTML = `<main>
 <header><div><small>GEOMETRIC OPTICS &nbsp; / &nbsp; 01</small><h1>How many <em>rays?</em></h1></div>
@@ -8,7 +18,7 @@ document.body.innerHTML = `<main>
 <section><h2>Launch plane <span id="count"></span></h2><canvas id="source" tabindex="0" aria-label="Move the Newton seed with arrow keys"></canvas>
 <footer><span><b class="plus">●</b> Positive &nbsp; <b class="minus">●</b> Negative</span><span id="result"></span></footer></section>
 <section><h2>Screen <span id="coords"></span></h2><canvas id="screen" tabindex="0" aria-label="Move the receiver with arrow keys"></canvas>
-<footer><span>Drag the white receiver</span><span id="mark"></span></footer></section>
+<footer><span>Drag · Shift + arrows for fine steps</span><span id="mark"></span></footer></section>
 </div>
 <div class="controls">
 <div>Receiver<nav id="where"><button>Inside</button><button>Fold</button><button>Cusp</button><button>Outside</button></nav></div>
@@ -21,7 +31,7 @@ document.body.innerHTML = `<main>
 <p>Think of a thin phase plate sending parallel rays to a screen. In this idealized model the landing map is the gradient of x³/3 − xy² + a(x² + y²).</p>
 <p class="eq">u = x² − y² + 2ax &nbsp; · &nbsp; v = 2(a − x)y</p>
 <p>On the gold circle det DF = 4(a² − x² − y²) vanishes. Its image is the caustic. Try Grid to see how the lines fold back. Light bins uniformly distributed launch samples with a small blur. Brightness is compressed for display.</p>
-<p>Drag the receiver through a smooth fold. Two preimages of opposite orientation meet, then disappear. At a cusp three coincide. The count shows distinct numerical roots. Very close pairs may be indistinguishable.</p>
+<p>Drag the receiver through a smooth fold. Two preimages of opposite orientation meet, then disappear. At a cusp three coincide. The count shows distinct numerical roots. When roots crowd together, a magnified inset shows their separation. The white center of the receiver determines which side of the gold curve you are on. Shift + arrow keys moves the focused marker in steps of 0.002. Very close roots can be numerically unresolved.</p>
 <p>To find them, rotate by a multiple of 120° to keep v away from zero, substitute y = v / (2(a − x)) and split the resulting quartic at its derivative roots. Check each answer against both original equations. The center is handled analytically.</p>
 <p>Click the launch plane to try Newton from a single seed. The white path connects the iterates. Damping halves the step until the residual decreases. A small residual near a fold can still leave appreciable position error. Paths beyond the frame are clipped.</p>
 </dialog></main>`
@@ -95,10 +105,13 @@ function draw() {
   link.href = '../implicit-curves/?focus=' + a + '&height=' + target.y
   const rays = inverse(target, a)
   const run = newton(seed, target, a, solve === 2)
-  el('count').textContent = rays.length + ' distinct rays'
+  const side = region(target, a)
+  const expected = { Inside: 4, Outside: 2, Fold: 3, Cusp: 2 }[side]
+  const resolved = rays.length === expected
+  el('count').textContent = resolved ? rays.length + ' distinct rays' : 'Near fold · count unresolved'
   el('coords').textContent = '(' + target.x.toFixed(3) + ', ' + target.y.toFixed(3) + ')'
   el('mark').textContent =
-    preset === 1 ? 'Fold · double root' : preset === 2 ? 'Cusp · triple root' : 'Gold · caustic'
+    side === 'Fold' ? 'Fold · double root' : side === 'Cusp' ? 'Cusp · triple root' : side + ' caustic'
   el('result').textContent = solve
     ? run.status + ' · ' + (run.path.length - 1) + ' steps · ' + run.err.toExponential(1)
     : 'Gold · critical circle'
@@ -125,7 +138,7 @@ function draw() {
       c.beginPath()
       c.arc(...pos(p), size, 0, 2 * Math.PI)
       c.strokeStyle = fill ? '#09172a' : color
-      c.lineWidth = 4
+      c.lineWidth = Math.min(4, size * 0.25)
       if (fill) {
         c.fillStyle = color
         c.fill()
@@ -158,13 +171,54 @@ function draw() {
         for (const p of run.path) dot(p, '#fff', 6)
         dot(seed, '#fff', 16, false)
       }
-      rays.forEach((p) => {
-        const d = det(p, a)
-        dot(p, Math.abs(d) < 1e-6 ? amber : d > 0 ? teal : blue, 14)
-      })
+      const scale = W / (2 * r)
+      const singular = side === 'Fold' || side === 'Cusp'
+      const tint = (p: Point) =>
+        singular && Math.abs(det(p, a)) < 1e-6 ? amber : det(p, a) > 0 ? teal : blue
+      let gap = Infinity,
+        center = { x: 0, y: 0 }
+      for (const p of rays) {
+        dot(p, tint(p), markerRadius(p, rays, scale))
+        for (const q of rays)
+          if (q !== p && distance(p, q) < gap) {
+            gap = distance(p, q)
+            center = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }
+          }
+      }
+      // A detail window preserves the actual positions on the main plot.
+      if (gap > 0 && gap * scale < 34) {
+        const zoom = 90 / (gap * scale)
+        const anchor = { x: center.x > 0 ? -r * 0.71 : r * 0.71, y: center.y > 0 ? -r * 0.71 : r * 0.71 }
+        dot(center, '#fff', 36, false)
+        const [ax, ay] = pos(anchor)
+        c.save()
+        c.beginPath()
+        c.arc(ax, ay, 118, 0, 2 * Math.PI)
+        c.fillStyle = '#09172a'
+        c.fill()
+        c.strokeStyle = '#a9c1d2'
+        c.lineWidth = 2
+        c.stroke()
+        c.clip()
+        const magnify = (p: Point) => ({
+          x: anchor.x + (p.x - center.x) * zoom,
+          y: anchor.y + (p.y - center.y) * zoom,
+        })
+        c.beginPath()
+        c.arc(...pos(magnify({ x: 0, y: 0 })), a * zoom * scale, 0, 2 * Math.PI)
+        c.strokeStyle = amber
+        c.lineWidth = 3
+        c.stroke()
+        for (const p of rays) dot(magnify(p), tint(p), 14)
+        c.restore()
+        c.font = '26px system-ui'
+        c.fillStyle = '#dceaf5'
+        c.textAlign = 'center'
+        c.fillText('Detail · ' + zoom.toFixed(1) + '×', ax, ay + (ay < W / 2 ? 152 : -133))
+      }
     } else {
       dot(target, '#fff', 18, false)
-      dot(target, 'white', 9)
+      dot(target, 'white', 3)
     }
   }
 }
@@ -188,7 +242,7 @@ function bind(id: string, change: (k: number) => void) {
 }
 function locate() {
   if (preset === 0) target = { x: 0.42 * a * a, y: 0.35 * a * a }
-  if (preset === 1 || preset === 2) target = land(critical(preset === 1 ? 2.8 : 0, a), a)
+  if (preset === 1 || preset === 2) target = land(critical(preset === 1 ? -0.772 : 0, a), a)
   if (preset === 3) target = { x: -1.82 * a * a, y: 0.32 * a * a }
 }
 bind('where', (i) => {

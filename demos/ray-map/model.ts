@@ -55,3 +55,24 @@ export function newton(seed: Point, target: Point, a: number, damped: boolean) {
   }
   return { path, status: 'step limit', err: distance(land(p, a), target) }
 }
+
+// Evaluate the caustic independently of the inverse solve. Rotate the
+// nearest cusp onto +x and expand about it to retain small transverse terms:
+// (x-3)^3 (x+1) + y² (2x² + 24x + 18 + y²).
+export function region(target: Point, a: number) {
+  const q = { x: target.x / (a * a), y: target.y / (a * a) }
+  const { x, y } = [q, rotate(q, 1), rotate(q, -1)].reduce((p, r) => (p.x > r.x ? p : r))
+  if (Math.hypot(x - 3, y) < 1e-12) return 'Cusp'
+  const u = (x - 3) ** 3 * (x + 1)
+  const v = y * y * (2 * x * x + 24 * x + 18 + y * y)
+  const uncertainty = 128 * Number.EPSILON * (Math.abs(u) + Math.abs(v) + (x - 3) ** 2 + 32 * Math.abs(y))
+  if (Math.abs(u + v) <= uncertainty) return 'Fold'
+  return u + v < 0 ? 'Inside' : 'Outside'
+}
+
+// Do not let the last marker painted hide an earlier root at a fold.
+export function markerRadius(p: Point, rays: Point[], scale: number) {
+  let radius = 14
+  for (const other of rays) if (other !== p) radius = Math.min(radius, 0.42 * distance(p, other) * scale)
+  return radius
+}

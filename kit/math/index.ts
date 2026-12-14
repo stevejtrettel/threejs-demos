@@ -16,3 +16,4 @@ export type { OdeSystem, Stepper, StepStats, StepStatus } from './integrate/type
 export { solve, record, type Solution, type SolveOptions, type Recording } from './integrate/solve.ts'
 export type { Trajectory, RecordedStep, RecordingStepper } from './integrate/trajectory.ts'
 export type { OdeEvent, Crossing } from './integrate/events.ts'
+export { planarThreeBody, type PlanarThreeBody } from './three-body.ts'

@@ -1,0 +1,5 @@
+@import '../_shared/studies/playback.css';
+
+main.dark:not(.cartoon) {
+  background:radial-gradient(ellipse at 64% 44%,#233b50,#101f30 54%,#080f1a 91%);
+}

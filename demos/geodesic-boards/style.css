@@ -1,0 +1,67 @@
+@import '../_shared/studies/study.css';
+main { --margin:4.7vw }
+main.dark { background:radial-gradient(ellipse at 63% 34%,#244152,#101d2c 57%,#09111c) }
+header { top:3vh }
+.intro { top:17% }
+.intro p { max-width:20vw; font-size:clamp(14px,1.23vw,21px) }
+.intro nav { pointer-events:auto; width:max-content; margin-top:3vh; border:1px solid var(--line); border-radius:30px; padding:3px; gap:0 }
+.intro nav button { width:auto; height:33px; font-size:13px; padding:0 14px; border-radius:30px }
+.base { width:min(19vw,285px); top:auto; bottom:11%; text-align:left }
+.heading { font-size:14px; display:flex; justify-content:space-between; align-items:center }
+.heading i { font:italic 19px var(--serif); color:var(--accent) }
+#plot { display:block; width:100%; height:auto; margin:6px 0; overflow:visible }
+#zero { stroke:var(--muted); stroke-dasharray:3 5; stroke-width:1 }
+#trace { stroke:var(--accent); stroke-width:2 }
+#cursor { stroke:var(--paper); fill:var(--accent) }
+#focus { stroke:var(--paper); fill:var(--curve) }
+#caption { color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums }
+#jump { font-size:13px; color:var(--accent); pointer-events:auto; height:28px }
+#jump:hover { text-decoration:underline; background:none }
+.controls { width:min(65vw,805px); left:63.4%; bottom:4vh; gap:14px }
+.controls label { padding-left:14px }
+.controls nav button { padding:0 9px }
+aside button:disabled { opacity:.42 }
+dialog { max-height:85vh; overflow:auto }
+details { margin-top:12px; font-size:12px }
+pre { white-space:pre-wrap; font:inherit }
+@media(max-width:1140px) {
+  .controls nav button { flex-direction:column; gap:0; font-size:11px; min-width:50px }
+  .controls { gap:9px }
+  .controls label { padding-left:9px; font-size:12px }
+  .intro nav button { padding:0 10px }
+  .base { width:21vw; bottom:8% }
+}
+@media(max-height:660px) {
+  .intro { top:14% }
+  .intro p { display:none }
+  .base { bottom:5% }
+  #plot { height:66px }
+}
+@media(max-width:819px),(max-aspect-ratio:112/100) {
+  .intro { width:100%; left:0; top:63px; text-align:center }
+  h1 br { display:none }
+  h1 { font-size:clamp(31px,8vw,49px) }
+  .intro nav { margin:6px auto }
+  .intro nav button { height:27px; font-size:12px }
+  .base { top:auto; bottom:120px; width:min(86vw,430px); display:grid; grid-template-columns:1fr 1fr; gap:0 15px; text-align:left }
+  .heading { font-size:12px }
+  #plot { grid-row:1/4; height:66px; margin:0 }
+  #caption,#jump { font-size:12px }
+  #jump { justify-content:start }
+  .controls { left:50%; width:min(94vw,570px); bottom:15px; padding:8px; gap:7px }
+  .controls label { padding-left:6px }
+  .controls label span { flex-direction:column; align-items:center }
+  .controls nav { gap:0 }
+  .controls nav button { padding:0; min-width:40px; width:41px }
+  #play { height:34px; min-width:34px; width:34px }
+  [role=status] { left:50% }
+}
+@media(max-height:710px) and (max-width:819px) {
+  .intro { top:49px }
+  .base { display:none }
+}
+@media(max-height:500px) {
+  .intro { top:14px; left:14px; width:auto }
+  .base { display:none }
+  .controls { left:50%; bottom:7px; width:90vw; max-width:600px }
+}

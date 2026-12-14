@@ -63,14 +63,15 @@ export function survey(f: Field, view: Box, depth: number, budget = 45000) {
 
 const shift = (p: Point, d: Point, h: number) => ({ x: p.x + h * d.x, y: p.y + h * d.y })
 const dot = (a: Point, b: Point) => a.x * b.x + a.y * b.y
-function normal(f: Field, p: Point) {
+type Differentiable = Pick<Field, 'at' | 'gradient'>
+function normal(f: Differentiable, p: Point) {
   const g = f.gradient(p),
     length = Math.hypot(g.x, g.y)
   return length > 0 && Number.isFinite(length) ? { x: g.x / length, y: g.y / length } : null
 }
 // The seed uses a free normal. During tracing, keep the predictor's
 // normal fixed so that correction cannot undo the tangential advance.
-export function correct(f: Field, seed: Point, limit: number, axis?: Point) {
+export function correct(f: Differentiable, seed: Point, limit: number, axis?: Point) {
   let p = seed
   const points = [p]
   for (let i = 0; i < 28; i++) {
@@ -91,7 +92,7 @@ export function correct(f: Field, seed: Point, limit: number, axis?: Point) {
 }
 export type Step = { from: Point; predict: Point; points: Point[]; p: Point }
 type Front = { steps: Step[]; sign: number; h: number; status: string }
-export function trace(f: Field, seed: Point, view: Box, maxStep: number, budget = 2500) {
+export function trace(f: Differentiable, seed: Point, view: Box, maxStep: number, budget = 2500) {
   const start = correct(f, seed, view.h * 0.6)
   if (!start) return null
   const front = (sign: number): Front => ({ steps: [], sign, h: maxStep, status: '' })

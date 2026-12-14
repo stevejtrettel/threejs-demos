@@ -1,0 +1,39 @@
+.intro p { max-width:min(19em,25vw) }
+#plan { width:clamp(148px,28vh,290px); max-width:100%; aspect-ratio:1; margin:auto; cursor:default }
+.caption { margin-top:4px }
+#detail { font-variant-numeric:tabular-nums; color:var(--muted) }
+#stats svg { width:100%; display:block; fill:var(--accent); margin:6px 0 2px }
+#stats { font-size:12px; color:var(--muted); line-height:1.6; font-variant-numeric:tabular-nums; padding-top:12px; border-top:1px solid var(--line) }
+#stats strong { color:var(--text); font-weight:550 }
+aside { width:248px }
+dialog { max-height:88vh; overflow:auto }
+dialog details { font-size:12px; color:var(--muted) }
+dialog summary { cursor:pointer }
+dialog pre { white-space:pre-wrap; font:inherit }
+nav button { padding:0 9px }
+.controls { gap:14px }
+#time { min-width:60px }
+[role=status] { pointer-events:none; padding:7px 14px; background:var(--panel); border-radius:12px }
+@media(max-width:819px),(max-aspect-ratio:112/100) {
+  #plan { width:clamp(112px,17vh,170px); margin:0 }
+  nav button { padding:0 3px }
+  .controls { gap:10px }
+  .caption { max-width:140px }
+  .caption span { display:block }
+}
+@media(max-height:709px) {
+  #plan { width:clamp(100px,22vh,155px) }
+}
+@media(max-height:709px) and (max-width:819px),(max-height:709px) and (max-aspect-ratio:112/100) {
+  #plan { width:100px }
+}
+@media(max-height:499px) {
+  #plan { margin:auto; width:min(34vh,140px) }
+  .caption { margin:auto }
+  .caption span { display:none }
+  .controls { gap:6px; width:min(69vw,475px) }
+}
+@media(max-width:360px) {
+  .controls { gap:6px; padding:8px }
+  nav { gap:2px }
+}

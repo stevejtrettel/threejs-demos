@@ -51,6 +51,7 @@ document.body.innerHTML = `<main>
 <h3>Reading the disks</h3>
 <p>Each color follows one solution in both complex planes. Choose W for X/W and Y/W, or switch denominators. The solver chooses its own patch independently. Positive real points lie to the right and positive imaginary points above. Radii are compressed by r/√(1+r²). The rings mark ½, 1 and 2. Hollow dots mark starts and limiting positions at chart poles. A projection crossing need not be a collision.</p>
 <p>The real target inset is fixed throughout. Counts describe distinct numerical endpoints. Infinity means W ≈ 0. Endpoint clusters use projective distance below 2 × 10⁻⁶. Several paths can meet at a singular solution, and numerical tracking can also lose paths or jump between them. Small residuals alone cannot certify completeness. A second run with another γ and smaller steps compares endpoint clusters and their path counts. Change γ to see another route.</p>
+<p>For numerical functions and flows, try <a href="../continuation/">Pseudo-arclength continuation →</a>.</p>
 </dialog></main>`
 const el = (id: string) => document.getElementById(id)!
 const input = (id: string) => el(id) as HTMLInputElement

@@ -1,8 +1,7 @@
-export type V = number[]
+import {dot,shift,orthogonal,type V} from '../_shared/equations/rows.ts'
+export {dot,shift,type V}
 export type System = (p: V) => [number, V][]
 export type Frame = [V, V]
-export const dot = (a: V, b: V) => a.reduce((sum, x, i) => sum + x * b[i]!, 0)
-export const shift = (a: V, b: V, h = 1) => a.map((x, i) => x + h * b[i]!)
 const unit = (a: V) => {
   const n = Math.sqrt(dot(a, a))
   return a.map((x) => x / n)
@@ -11,22 +10,6 @@ export function dist2(a: V, b: V) {
   let r = 0
   for (let i = 0; i < a.length; i++) r += (a[i]! - b[i]!) ** 2
   return r
-}
-// Orthogonalize equations and their right hand sides together.
-function orthogonal(rows: [number, V][]) {
-  const basis: [number, V][] = []
-  for (let [f, v] of rows) {
-    const scale = Math.sqrt(dot(v, v))
-    for (const [g, w] of basis) {
-      const d = dot(v, w)
-      v = shift(v, w, -d)
-      f -= d * g
-    }
-    const n = Math.sqrt(dot(v, v))
-    if (!(n > 1e-9 * scale)) return null
-    basis.push([f / n, v.map((x) => x / n)])
-  }
-  return basis
 }
 export function tangent(system: System, p: V, previous?: Frame): Frame | null {
   const rows = system(p)

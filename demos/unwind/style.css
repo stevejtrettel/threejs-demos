@@ -1,0 +1,137 @@
+* { box-sizing:border-box }
+body,h1,h2,p { margin:0 }
+main {
+  --paper:#f5f2eb; --text:#222331; --muted:#5e606b; --line:#35294624;
+  --margin:clamp(30px,5vw,110px); --serif:'Iowan Old Style',Georgia,serif;
+  --col:clamp(240px,24vw,390px); --bottom:clamp(25px,6vh,82px);
+  position:fixed; inset:0; overflow:hidden; color:var(--text);
+  background:radial-gradient(ellipse at 58% 30%,#fffefa,var(--paper) 60%,#e6e0d7);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;
+  -webkit-font-smoothing:antialiased
+}
+main.dark { --paper:#161829; --text:#f6f0e7; --muted:#bec0d2; --line:#efebff36; color-scheme:dark;
+  background:radial-gradient(ellipse at 58% 38%,#282d47,var(--paper) 62%,#0c101b) }
+[hidden],#show,.clean :is(header,.story,.measure,nav,.transport) { display:none !important }
+.clean #show { display:flex !important; position:absolute; top:18px; right:18px; opacity:.55 }
+canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab }
+canvas:active { cursor:grabbing }
+button,input { background:none; color:inherit; font:inherit; padding:0; margin:0; border:none; cursor:pointer }
+button { display:flex; justify-content:center; align-items:center; gap:9px; min-width:40px; height:40px; border-radius:22px }
+button:hover { color:var(--accent); background:var(--line) }
+:focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round }
+header { position:absolute; top:4vh; left:var(--margin); right:var(--margin); display:flex; justify-content:space-between; pointer-events:none }
+.brand,.tools { display:flex; align-items:center; gap:5px }
+.brand { gap:12px; color:var(--accent); font-size:11px; font-weight:650; text-transform:uppercase; letter-spacing:.19em }
+.brand svg, nav svg { stroke-width:.076; width:43px; height:48px }
+.brand svg { transform:rotate(28deg); width:36px }
+.tools, #why { pointer-events:auto }
+#display { border:1px solid var(--line); margin-left:7px; padding:0 16px; font-size:14px; font-weight:500 }
+#display[aria-expanded=true] { background:var(--text); color:var(--paper) }
+.story,.measure,.transport { position:absolute; left:var(--margin); width:var(--col) }
+.story { top:21%; pointer-events:none }
+h1 { font:normal clamp(49px,5.2vw,90px)/.99 var(--serif); letter-spacing:-.059em; white-space:nowrap }
+h1 em { color:var(--accent); font-weight:normal }
+.story p { max-width:17em; font-size:clamp(15px,1.24vw,21px); margin:2.9vh 0 5px; color:var(--muted) }
+#why { font-size:14px; font-weight:550; color:var(--accent); height:34px }
+#why svg { width:17px }
+#why:hover { background:none; text-decoration:underline; text-underline-offset:4px }
+.measure { top:63%; font-size:14px; color:var(--muted); font-weight:500; pointer-events:none }
+.measure div { display:flex; align-items:center; justify-content:space-between }
+.measure strong { font:22px/1.1 var(--serif); color:var(--text); font-variant-numeric:tabular-nums }
+.bar { height:3px; background:var(--line); margin:9px 0 20px; border-radius:3px }
+.bar i { height:100%; width:100%; background:var(--curve); border-radius:3px }
+#span { background:var(--accent) }
+.transport,nav { position:absolute; display:flex; align-items:center; bottom:var(--bottom); height:66px }
+.transport { gap:14px }
+#play { height:48px; width:48px; background:var(--text); color:var(--paper); border-radius:50%; flex:none }
+#play:hover { background:var(--accent) }
+.transport label { flex:1; font-size:12px; font-weight:550; min-width:0 }
+.transport span { display:flex; align-items:baseline; justify-content:space-between }
+output { font:italic 18px var(--serif); color:var(--accent) }
+#theta { display:block; appearance:none; height:25px; width:100%; background:linear-gradient(to right,var(--accent) var(--progress),var(--line) var(--progress)) center / 100% 3px no-repeat }
+#theta::-webkit-slider-thumb { appearance:none; width:15px; height:15px; border-radius:50%; background:var(--accent); border:2px solid var(--paper); box-shadow:0 0 0 1px var(--accent) }
+#theta::-moz-range-thumb { background:var(--accent); border:2px solid var(--paper); border-radius:50% }
+#reverse { margin-left:-8px }
+nav { left:63.5%; width:max-content; transform:translateX(-50%); gap:clamp(6px,1.3vw,25px) }
+nav button { height:100%; border:1px solid transparent; border-radius:14px; padding:0 15px; color:var(--muted); text-align:left; font-size:14px; font-weight:550 }
+nav button[aria-pressed=true] { color:var(--accent); background:color-mix(in srgb,var(--accent) 7%,transparent); border-color:color-mix(in srgb,var(--accent) 26%,transparent) }
+nav small { display:block; font-weight:400; font-size:12px }
+nav svg { height:56px; width:45px; stroke-width:.061 }
+aside,dialog { background:var(--paper); color:var(--text); border:1px solid var(--line); border-radius:19px; padding:22px; box-shadow:0 10px 32px #161b3314 }
+aside { position:absolute; width:235px; top:calc(4vh + 55px); right:var(--margin); font-size:14px; max-height:calc(94vh - 62px); overflow:auto }
+aside div { font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.17em; color:var(--muted); margin-bottom:10px }
+aside button { justify-content:start; width:100%; padding-left:12px; border-radius:10px; gap:14px }
+aside button[aria-pressed=true] { background:var(--line) }
+aside button i { width:58px; height:18px; border-radius:12px }
+aside label { display:flex; justify-content:space-between; align-items:center; cursor:pointer; height:40px }
+aside label:first-of-type { border-top:1px solid var(--line); margin-top:12px; padding-top:9px; height:49px }
+aside input { width:17px; height:17px; accent-color:var(--accent) }
+aside p { font-size:13px; color:var(--muted); margin-top:9px }
+aside:not(:has(#normal:checked)) p { display:none }
+dialog { padding:40px; width:min(94vw,510px) }
+dialog::backdrop { background:#15132555; backdrop-filter:blur(6px) }
+dialog p { margin-top:16px }
+#close { position:absolute; right:8px; top:8px }
+h2 { font:32px/1.1 var(--serif); letter-spacing:-.04em }
+.formula { margin-top:18px; font:italic 20px var(--serif); color:var(--accent) }
+[role=status] { position:absolute; top:43%; left:62%; transform:translateX(-50%); color:var(--muted) }
+@media(max-width:1060px) {
+  main { --margin:3.8vw; --col:245px }
+  nav button { padding:0 9px; gap:5px; font-size:13px }
+  nav svg { width:37px }
+}
+@media(max-height:750px) {
+  .story { top:18% }
+  h1 { font-size:min(5.4vw,8.5vh) }
+  .story p { font-size:15px; margin-top:15px }
+  .measure { top:61% }
+  main { --bottom:3.5vh }
+}
+@media(max-height:630px) {
+  .story p { display:none }
+  .measure { top:51% }
+}
+@media(max-width:809px),(max-aspect-ratio:116/100) {
+  main { --margin:18px; --bottom:19px }
+  header { top:12px }
+  .brand { font-size:8.5px; gap:7px }
+  .brand svg { width:30px; height:38px }
+  .tools { gap:0 }
+  .tools button { min-width:36px }
+  #display { margin:0; padding:0; border:none }
+  #display span,h1 br,.story p { display:none }
+  .story { top:72px; width:100%; left:0; text-align:center }
+  h1 { font-size:clamp(31px,8.6vw,52px) }
+  #why { margin:4px auto 0; font-size:13px }
+  .measure,.transport,nav { left:50%; transform:translateX(-50%); width:min(89vw,435px) }
+  .measure { top:auto; bottom:169px; font-size:12px }
+  .measure strong { font-size:18px }
+  .bar { margin:5px 0 9px }
+  nav { bottom:83px; height:55px; gap:3px; justify-content:space-between }
+  nav button { padding:0 5px; flex:1; font-size:12px }
+  nav svg { width:min(8vw,40px); height:43px; stroke-width:.083 }
+  .transport { height:51px }
+  #play { width:43px; height:43px }
+  [role=status] { left:50% }
+}
+@media(max-height:709px) and (max-width:809px),(max-height:709px) and (max-aspect-ratio:116/100) {
+  .story { top:56px }
+  #why { margin-top:0 }
+  .measure { bottom:128px }
+  nav { bottom:67px; height:49px }
+  .transport { bottom:8px }
+}
+@media(max-height:499px) {
+  header { top:8px; justify-content:end; right:12px }
+  .brand,.measure,.story p,h1 br,#display span,nav svg { display:none }
+  #display { padding:0; border:none }
+  .story { top:12px; left:15px; width:auto; text-align:left }
+  h1 { font-size:24px }
+  #why { margin:0; font-size:12px }
+  .transport,nav { bottom:9px; transform:none; height:45px }
+  .transport { left:3%; width:42%; gap:8px }
+  nav { left:auto; right:3%; width:48%; justify-content:space-between }
+  nav button { padding:0 5px; font-size:12px }
+  #play { width:37px; min-width:37px; height:37px }
+}

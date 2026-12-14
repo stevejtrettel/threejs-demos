@@ -1,0 +1,4 @@
+.trailPicker {display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-bottom:16px}
+.trailPicker button {flex-direction:column; padding:5px 0; height:52px; font-size:12px; gap:4px; border:1px solid var(--line); justify-content:center}
+.trailPicker svg {width:37px; height:13px; fill:currentColor; stroke:none; color:var(--accent)}
+.trailPicker button[aria-pressed=true] {border-color:var(--accent)}

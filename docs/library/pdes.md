@@ -65,3 +65,7 @@ Velocity lives on the positive faces of a periodic MAC grid. Each pass has one j
 ### Intrinsic fields · /demos/torus-pde/
 
 The periodic grid has 256 × 96 unique sites. Both display meshes duplicate seam vertices but read the same storage entries. Four coefficients per latitude suffice for a conservative Laplace–Beltrami stencil. The flat comparison holds the longitudinal scale factor constant. Heat uses area-weighted conservation as its invariant. Check all six combinations in /test/kit/torus-pde.html.
+
+### Dirichlet drums · /demos/drum-modes/
+
+Cut or fill a 56² mask. A worker compacts active sites, factors a banded positive definite matrix, then finds up to twelve modes by oversampled inverse iteration and a Rayleigh–Ritz rotation. The residual measures the discrete eigenproblem. Curved edges have staircase error and near-degenerate pairs may rotate. Strike uses a truncated modal expansion. Sand visualizes nodal proximity, with no grain dynamics. Tests cover the square spectrum, holes, orthogonality and tiny masks.

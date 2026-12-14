@@ -1,0 +1,68 @@
+:is(#art,#marks) { position:absolute; top:12%; left:30%; width:68%; height:63% }
+.clean :is(#art,#marks) { inset:3%; width:94%; height:94% }
+.intro { top:17% }
+.base { top:46%; width:min(24vw,350px) }
+:is(#sphere,#lens) { width:clamp(162px,32vh,350px) }
+.caption { margin-top:0 }
+.caption b { font-size:15px }
+:is(#orientation,#distance) { font-variant-numeric:tabular-nums; margin-top:2px }
+.controls { display:block; width:min(555px,59vw); left:64%; padding:14px 20px 10px; bottom:6vh }
+.transport,nav { display:flex; align-items:center; gap:9px }
+#speed { font-weight:550; font-size:13px; min-width:47px }
+#reverse { min-width:36px; height:36px }
+#reverse[aria-pressed=true] { background:var(--line); color:var(--accent) }
+.controls label { padding-left:14px; font-variant-numeric:tabular-nums }
+nav { gap:4px; justify-content:space-between; border-top:1px solid var(--line); margin-top:10px; padding-top:7px }
+nav span { color:var(--muted); font-size:13px; font-weight:500; margin-right:8px }
+nav button { flex-direction:row; padding:0 6px; min-width:0; gap:6px; height:33px; width:48px; font-size:13px }
+nav i { border-radius:50%; width:8px; height:8px }
+:is(#connect,.switch) { margin-top:15px; display:flex; justify-content:space-between; padding:0 8px 0 12px }
+:is(#connect,.switch) span { width:25px; height:15px; border-radius:10px; padding:3px; background:var(--line) }
+:is(#connect,.switch) span:before { content:''; display:block; width:9px; height:9px; background:var(--muted); border-radius:50% }
+:is(#connect,.switch)[aria-pressed=true] span { background:var(--accent) }
+:is(#connect,.switch)[aria-pressed=true] span:before { background:var(--paper); margin-left:auto }
+dialog { overflow:auto; max-height:88vh }
+dialog details,#details { font-size:12px; color:var(--muted); margin-top:14px }
+dialog pre { white-space:pre-wrap; font:inherit }
+summary { cursor:pointer }
+@media(max-width:819px),(max-aspect-ratio:112/100) {
+  .intro { top:70px }
+  .base { top:auto; width:max-content; bottom:155px; gap:12px }
+  :is(#sphere,#lens) { width:clamp(128px,22vh,250px) }
+  .caption { width:140px }
+  .controls { bottom:18px; left:50%; width:min(94vw,510px); padding:12px 14px 8px }
+  :is(#art,#marks) { left:1%; width:98%; top:149px; height:calc(100% - 305px - clamp(128px,22vh,250px)) }
+  nav { margin-top:8px; padding-top:6px; gap:0 }
+  nav span { font-size:12px; margin-right:4px }
+  nav button { padding:0 3px; gap:4px; width:40px }
+}
+@media(max-height:709px) {
+  .controls { bottom:12px; padding:8px 12px 5px }
+  .base { top:45% }
+  :is(#sphere,#lens) { width:26vh }
+  nav { margin-top:6px; padding-top:4px }
+  .intro p { font-size:14px }
+}
+@media(max-height:709px) and (max-width:819px),(max-height:709px) and (max-aspect-ratio:112/100) {
+  .intro { top:53px }
+  .base { top:auto; bottom:126px }
+  :is(#sphere,#lens) { width:18vh }
+  :is(#art,#marks) { top:129px; height:calc(82% - 250px) }
+}
+@media(max-width:360px) {
+  .transport { gap:4px }
+  .controls label { padding-left:7px }
+  nav button { gap:3px; font-size:12px }
+  nav i { width:6px; height:6px }
+}
+@media(max-height:499px) {
+  .intro { top:17px }
+  .base { top:26%; bottom:auto; width:154px }
+  :is(#sphere,#lens) { margin:auto; width:min(38vh,150px) }
+  :is(#art,#marks) { top:9%; left:25%; width:75%; height:60% }
+  .caption { width:auto }
+  .controls { bottom:6px; left:62%; width:min(71vw,470px); padding:6px 10px }
+  nav { padding-top:2px; margin-top:4px }
+  nav button { height:28px }
+  .transport { gap:6px }
+}

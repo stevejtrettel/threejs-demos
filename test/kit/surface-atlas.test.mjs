@@ -11,7 +11,7 @@ for (const [index, m] of models.entries())
       const h = scale * m.h
       const { charts, limited, rejected } = grow(m.system, m.seed, h)
       assert.equal(limited, false)
-      assert.equal(rejected, 0)
+      if (!m.cutaway) assert.equal(rejected, 0)
       for (const {
         p,
         frame: [u, v],
@@ -28,7 +28,9 @@ for (const [index, m] of models.entries())
       }
       const { faces, dual } = triangulate(m.system, charts, h)
       assert.deepEqual(topology(charts.length, faces), {
-        chi: [2, 0, 0, 2][index],
+        chi: [2, 0, 0, 2, -8, -54][index],
+        components: 1,
+        pinched: 0,
         open: 0,
         bad: 0,
         unused: 0,
@@ -100,4 +102,16 @@ test('differentiate the discrete flow and distinguish solve tolerance from integ
     assert.equal(m.view(x, 0.5)[2], z)
   }
   assert.ok(error48 > 1e-8 && error96 < 0.27 * error48)
+})
+
+test('detect two tetrahedra sharing only their apex despite paired edges', () => {
+  const tetra = (a, b, c) => [
+    [0, a, b],
+    [0, b, c],
+    [0, c, a],
+    [a, c, b],
+  ]
+  const result = topology(7, [...tetra(1, 2, 3), ...tetra(4, 5, 6)])
+  assert.equal(result.open + result.bad, 0)
+  assert.equal(result.pinched, 1)
 })

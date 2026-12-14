@@ -1,4 +1,4 @@
-import { dot, shift, dist2, correct, type Chart, type System, type V } from './solve.ts'
+import { buckets, dot, shift, dist2, correct, type Chart, type System, type V } from './solve.ts'
 export type Face = [number, number, number]
 // Restricted Delaunay test. Look for a small empty ambient ball whose
 // center lies on the solution surface and touches these three sites.
@@ -15,14 +15,18 @@ export function triangulate(system: System, charts: Chart[], h: number) {
   const faces: Face[] = []
   const dual: V[] = []
   const max = 2.25 * h
+  const grid = buckets(max)
+  charts.forEach(({ p }, i) => grid.insert(p, i))
   for (let i = 0; i < charts.length; i++) {
     const {
       p,
       frame: [e, f],
     } = charts[i]!
     const near: number[] = []
-    for (let j = 0; j < charts.length; j++)
+    grid.visit(p, (j) => {
       if (i !== j && dist2(p, charts[j]!.p) < max * max) near.push(j)
+      return false
+    })
     for (const j of near) {
       if (j <= i) continue
       const q = charts[j]!.p,
@@ -52,8 +56,14 @@ export function triangulate(system: System, charts: Chart[], h: number) {
 }
 export function topology(n: number, faces: Face[]) {
   const edges = new Map<number, { count: number; sum: number }>()
+  // At each site the opposite directed edges must form one cycle.
+  // Edge counts alone miss two closed sheets touching at one vertex.
+  const links = Array.from({ length: n }, () => new Map<number, number>())
   const vertices = new Set<number>()
   for (const [a, b, c] of faces) {
+    links[a]!.set(b, c)
+    links[b]!.set(c, a)
+    links[c]!.set(a, b)
     for (const [i, j] of [
       [a, b],
       [b, c],
@@ -73,5 +83,32 @@ export function topology(n: number, faces: Face[]) {
     if (count === 1) open++
     else if (count !== 2 || sum !== 0) bad++
   }
-  return { chi: vertices.size - edges.size + faces.length, open, bad, unused: n - vertices.size }
+  let components = 0,
+    pinched = 0
+  const pending = new Set(vertices)
+  for (const v of vertices) {
+    const link = links[v]!
+    const first = link.keys().next().value
+    let current = first
+    const seen = new Set<number>()
+    while (current !== undefined && !seen.has(current)) {
+      seen.add(current)
+      current = link.get(current)
+    }
+    if (seen.size !== link.size || current !== first) pinched++
+    if (!pending.delete(v)) continue
+    components++
+    const stack = [v]
+    while (stack.length) {
+      for (const j of links[stack.pop()!]!.keys()) if (pending.delete(j)) stack.push(j)
+    }
+  }
+  return {
+    components,
+    pinched,
+    chi: vertices.size - edges.size + faces.length,
+    open,
+    bad,
+    unused: n - vertices.size,
+  }
 }

@@ -1,6 +1,7 @@
 import type { System, V } from './solve.ts'
 type Model = {
   name: string
+  cutaway?: boolean
   seed: V
   system: System
   h: number
@@ -80,5 +81,29 @@ export const models: Model[] = [
       const { q, p } = flow(x, y, t)
       return [q, p, z]
     },
+  },
+
+  {
+    name: 'Quartic',
+    cutaway: true,
+    seed: [Math.sqrt(1 + Math.sqrt(1.5)), 1, 1],
+    h: 0.18,
+    formula: 'Σ (xᵢ² − 1)² = 3/2',
+    system: (p) => [[p.reduce((s, x) => s + (x * x - 1) ** 2, -1.5), p.map((x) => 4 * x * (x * x - 1))]],
+    view: (p) => p,
+  },
+  {
+    name: 'Sextic',
+    cutaway: true,
+    seed: [2.05, Math.sqrt(3), Math.sqrt(3)],
+    h: 0.16,
+    formula: 'Σ (xᵢ³ − 3xᵢ)² = 6',
+    system: (p) => [
+      [
+        p.reduce((s, x) => s + ((x ** 3 - 3 * x) / 2) ** 2, -1.5),
+        p.map((x) => 1.5 * (x ** 3 - 3 * x) * (x * x - 1)),
+      ],
+    ],
+    view: (p) => p,
   },
 ]

@@ -75,3 +75,16 @@ The [mesh](../../demos/atlas/mesh.ts) uses local restricted Delaunay candidates.
 - On Flow, solve for initial states (q,p,z) whose time-one image under q′ = p, p′ = −q³, z′ = 0 lies on the unit sphere. Differentiate each kick and drift of the discrete Verlet map. The two terminal sensitivities give the constraint gradient by the chain rule. Scrubbing time evolves the same initial sites with the same connectivity.
 
 The [tests](../../test/kit/surface-atlas.test.mjs) check all three spacings, including ambient empty balls, the orientation of shared edges, area convergence and independently differenced flow derivatives. For the medium Flow sample, the maximum endpoint difference against 384 steps is about 9.6e−5 with 48 steps and 2.3e−5 with 96. The residual of the 48-step equation is much smaller. Carry both diagnostics into future shooting and periodic-orbit studies.
+
+### Stress test for surface continuation
+
+Try `/demos/atlas/#quartic` and `/demos/atlas/#sextic`. Both solve Σ f(xᵢ)² = 3/2 in three dimensions. Use f(t) = t² − 1 or (t³ − 3t)/2. Each squared term has two or three minima of value zero and intervening maxima of value one. The sum has critical levels 0, 1, 2 and 3. At level 1 each index-one saddle attaches a tube joining adjacent wells. At 3/2 the sublevel set is a thickened grid graph. Its boundary has genus E − V + 1.
+
+| Equation | Wells | Tubes | Genus | Expected χ |
+| --- | ---: | ---: | ---: | ---: |
+| Quartic | 8 | 12 | 5 | −8 |
+| Sextic | 27 | 54 | 28 | −54 |
+
+The cutaway clips the rendered mesh. The counts refer to the full triangulation. Failed predictions are local attempts that were discarded. Other charts can reach the same region. Check connectedness, edge pairing and a single cycle in each vertex link before interpreting the Euler characteristic. During development a sextic run at spacing 0.23 returned χ = −54 with six inconsistent edges. The three displayed spacings pass these tests. None of these checks rules out geometric self-intersection.
+
+Neighborhood queries bucket the first three ambient coordinates. Candidates always undergo a full ambient distance test, including the fourth coordinate of the Clifford torus.

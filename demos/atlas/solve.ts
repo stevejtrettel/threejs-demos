@@ -63,13 +63,41 @@ export function correct(system: System, prediction: V, planes: Frame) {
   return null
 }
 export type Chart = { p: V; frame: Frame; parent: number }
-export function grow(system: System, seed: V, h: number, limit = 1800) {
+// Bucket the first three coordinates, then test actual distance in all
+// dimensions. Hash collisions can add candidates but cannot discard sites.
+export function buckets(width: number) {
+  const cells = new Map<number, number[]>()
+  const key = (x: number, y: number, z: number) => x + 4096 * y + 16777216 * z
+  const cell = (p: V, i: number) => Math.floor((p[i] ?? 0) / width)
+  function insert(p: V, i: number) {
+    const id = key(cell(p, 0), cell(p, 1), cell(p, 2))
+    const list = cells.get(id)
+    if (list) list.push(i)
+    else cells.set(id, [i])
+  }
+  function visit(p: V, test: (i: number) => boolean) {
+    const x = cell(p, 0),
+      y = cell(p, 1),
+      z = cell(p, 2)
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++)
+        for (let k = -1; k <= 1; k++) {
+          const list = cells.get(key(x + i, y + j, z + k))
+          if (list?.some(test)) return true
+        }
+    return false
+  }
+  return { insert, visit }
+}
+export function grow(system: System, seed: V, h: number, limit = 12000) {
   if (!(h > 0)) throw Error('Invalid spacing')
   const initial = tangent(system, seed)
   const base = initial && correct(system, seed, initial)
   const frame = base && tangent(system, base)
   if (!base || !frame) throw Error('Choose a regular seed')
   const charts: Chart[] = [{ p: base, frame, parent: -1 }]
+  const grid = buckets(h)
+  grid.insert(base, 0)
   let rejected = 0
   for (let i = 0; i < charts.length; i++) {
     const { p, frame } = charts[i]!
@@ -77,19 +105,20 @@ export function grow(system: System, seed: V, h: number, limit = 1800) {
       // Rotate successive fans slightly to break symmetric four-way ties.
       const a = (Math.PI * (j % 6)) / 3 + (j >= 6 ? Math.PI / 6 : 0) + 0.09 * Math.sin(7 * i)
       const guess = shift(shift(p, frame[0], h * Math.cos(a)), frame[1], h * Math.sin(a))
-      if (charts.some((c) => dist2(c.p, guess) < 0.4 * h * h)) continue
+      if (grid.visit(guess, (l) => dist2(charts[l]!.p, guess) < 0.4 * h * h)) continue
       const q = correct(system, guess, frame)
       if (!q || dist2(q, guess) > 0.16 * h * h) {
         rejected++
         continue
       }
-      if (charts.some((c) => dist2(c.p, q) < 0.75 * h * h)) continue
+      if (grid.visit(q, (l) => dist2(charts[l]!.p, q) < 0.75 * h * h)) continue
       const next = tangent(system, q, frame)
       if (!next) {
         rejected++
         continue
       }
       if (charts.length >= limit) return { charts, rejected, limited: true }
+      grid.insert(q, charts.length)
       charts.push({ p: q, frame: next, parent: i })
     }
   }

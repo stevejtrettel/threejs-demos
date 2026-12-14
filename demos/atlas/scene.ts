@@ -1,5 +1,5 @@
 import * as T from 'three-study/webgpu'
-import { attribute, uniform, smoothstep, color, mix, min, fwidth } from 'three-study/tsl'
+import { positionLocal, attribute, uniform, smoothstep, color, mix, min, fwidth } from 'three-study/tsl'
 import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
 import { shift, dot, type Chart, type V } from './solve.ts'
 import type { Face } from './mesh.ts'
@@ -37,7 +37,12 @@ export async function scene(canvas: HTMLCanvasElement, dirty: () => void) {
   const age = front.sub(order)
   const base = mix(color('#2d71a0'), color('#50dfc8'), order.oneMinus())
   const tint = mix(color('#ffb748'), base, smoothstep(0, 0.09, age))
-  material.colorNode = mix(tint, color('#092e47'), line.mul(0.87))
+  const cut = uniform(2)
+  const depth = cut.sub(positionLocal.z)
+  material.maskNode = depth.greaterThanEqual(0)
+  const rim = smoothstep(0.001, 0.012, depth).oneMinus()
+  material.colorNode = mix(mix(tint, color('#092e47'), line.mul(0.87)), color('#ffb352'), rim)
+  let halfHeight = 1
   const surface = new T.Mesh(new T.BufferGeometry(), material)
   world.add(surface)
   let ends: number[] = []
@@ -57,6 +62,7 @@ export async function scene(canvas: HTMLCanvasElement, dirty: () => void) {
     const center = fixedRadius ? new T.Vector3() : box.getCenter(new T.Vector3())
     const scale = 0.94 / (fixedRadius ?? Math.max(...xyz.map((p) => p.distanceTo(center))))
     xyz.forEach((p) => p.sub(center).multiplyScalar(scale))
+    halfHeight = ((box.max.z - box.min.z) * scale) / 2
     // Share normals across cells, but keep independent edge coordinates for ink.
     const triangles: { ids: Face; at: number }[] = []
     if (mode === 0) {
@@ -109,7 +115,8 @@ export async function scene(canvas: HTMLCanvasElement, dirty: () => void) {
       g.setAttribute(key, new T.Float32BufferAttribute(data, key === 'order' ? 1 : 3))
     edge.value = mode === 2 ? 0 : 1
   }
-  function draw(count: number) {
+  function draw(count: number, slice: number) {
+    cut.value = slice === 0 ? 2 : halfHeight * (1 - 2 * slice)
     const size = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2))
     if (size !== canvas.width || canvas.height !== size) renderer.setSize(size, size, false)
     surface.geometry.setDrawRange(0, ends[count]!)

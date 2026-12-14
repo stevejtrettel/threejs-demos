@@ -33,3 +33,17 @@
     padding: 0 10px;
   }
 }
+.lab .settings #model {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: 18px;
+}
+@media (max-width: 930px), (max-aspect-ratio: 112/100) {
+  .lab .settings {
+    top: calc(100dvh - 284px);
+  }
+  .lab .stage {
+    width: min(91vw, 100dvh - 425px);
+    top: calc(50% - 78px);
+  }
+}

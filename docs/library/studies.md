@@ -10,7 +10,7 @@ This is the working list of things we want to make. Collect hard examples first.
 
 ## Index
 
-- [Linear algebra](#linear-algebra) · [Nonlinear systems](#nonlinear-systems) · [Differentiation](#differentiation)
+- [Linear algebra](#linear-algebra) · [Large systems](#large-linear-systems-and-inverse-operators) · [Nonlinear systems](#nonlinear-systems) · [Differentiation](#differentiation)
 - [Continuation and singularities](#continuation-and-singularities) · [Dynamics](#dynamics-and-periodic-orbits)
 - [Caustics and rendering](#caustics-and-implicit-rendering) · [Meshes](#meshes-metrics-and-differential-geometry)
 - [Particles](#particles-and-fluids) · [PDEs](#pdes-and-fields) · [Geometry and views](#geometry-and-views)
@@ -25,9 +25,21 @@ Build a small reference suite with known singular values, changes of scale, near
 - [ ] Cholesky for positive-definite problems and pivoted LDLᵀ for symmetric indefinite constraints.
 - [ ] Householder QR and column-pivoted QR for least squares and rank estimation.
 - [ ] SVD for minimum-norm solutions, pseudoinverses, null spaces and truncation. Vary the rank threshold on purpose.
-- [ ] Sparse assembly and reuse of symbolic structure on a mesh or multiple-shooting system.
-- [ ] Preconditioned conjugate gradients, GMRES and LSQR. Compare stored matrices with operators that only apply A and Aᵀ.
-- [ ] Eigenvalue studies with vibration modes and return maps. Measure eigenpair residuals, including nearly repeated eigenvalues.
+### Large linear systems and inverse operators
+
+**First comparison.** Use the same positive Dirichlet Laplacian for a Poisson solve, a point-source response and the first drum modes. Start on a square with known discrete sine modes, then use the existing cut-out drums. Compare one solve with many right-hand sides on the same domain. Change the mask to test what has to be rebuilt.
+
+- [x] [Drum modes](../../demos/drum-modes/model.ts) compact a 56 × 56 mask, factor a banded matrix by Cholesky once and reuse triangular solves in block inverse iteration with Rayleigh–Ritz extraction. This is our existing example of applying an inverse repeatedly.
+- [x] [Structured PDE solves](pdes.md) include real and complex tridiagonal systems and iterative GPU pressure projection. The older [dense matrix library](../../src/math/linear-algebra/README.md) has LU solves, explicit inversion, Cholesky and symmetric Jacobi eigenvectors for comparison.
+- [ ] **Storage and scale.** Represent the same operator as a stencil, a compressed sparse row matrix and a matrix-free product. Verify agreement on random probes. Sweep grid sizes up to 1024 × 1024 where practical. Include a 3D case and stop methods that exceed the memory budget.
+- [ ] **Direct solvers.** Compare banded and sparse Cholesky, sparse LU and fill-reducing orderings. Separate symbolic analysis, numerical factorization and triangular solves. Change only b, then coefficients, then connectivity. Test sparse assembly on a mesh and a multiple-shooting system.
+- [ ] **Iterative solvers.** Compare preconditioned CG on positive-definite problems, MINRES on symmetric indefinite constraints, restarted GMRES on nonsymmetric transport and LSQR on rectangular mesh fitting. Check transpose products with an inner-product identity.
+- [ ] **Preconditioning.** Compare diagonal scaling, incomplete factorizations and geometric multigrid V-cycles. Test anisotropy, irregular domains and how iteration counts grow with refinement. Explore algebraic multigrid on unstructured meshes.
+- [ ] **Inverse operators.** Compare explicit inversion on small matrices with reusable solves for A⁻¹b, transpose solves and blocks of right-hand sides. Inspect individual inverse columns as discrete Green functions. For periodic Poisson, check compatibility of the forcing and fix the constant mode before comparing solutions.
+- [ ] **Spectra.** Compare the drum method with Lanczos for symmetric problems and Arnoldi for nonsymmetric return maps. Use shifted solves to target interior eigenvalues. Include generalized mesh modes Kx = λMx, mass orthogonality and nearly repeated eigenspaces.
+- [ ] **CPU and GPU.** Keep a double-precision CPU reference. Measure GPU stencil passes, reductions, transfers and synchronization. Test mixed-precision iterative refinement and report when it stalls.
+
+Record peak storage, factor fill, setup time, cost per subsequent solve, iteration counts and the true residual recomputed from the original operator. Manufacture b = Ax for a known x to measure forward error independently. For eigenvalue clusters compare invariant subspaces. Keep discretization error separate from algebraic error.
 
 ## Nonlinear systems
 

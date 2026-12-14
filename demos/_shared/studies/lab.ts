@@ -61,11 +61,11 @@ export function lab(options:{title:string,description:string,sidebar:string,cont
     const s=input(id)
     el(id+'Out').textContent=label
     s.style.setProperty('--progress',100*(value(id)-+s.min)/(+s.max-+s.min)+'%')
-    dirty=true
+
   }
   for(const i of root.querySelectorAll('input')){
     output(i.id)
-    i.addEventListener('input',()=>output(i.id))
+    i.addEventListener('input',()=>{output(i.id);dirty=true})
   }
   new ResizeObserver(()=>dirty=true).observe(canvas)
   function start(draw:(seconds:number)=>void){

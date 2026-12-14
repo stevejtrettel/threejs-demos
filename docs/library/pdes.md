@@ -1,6 +1,6 @@
 # PDE studies
 
-These studies keep their solvers local to the demos. All use Three.js WebGPU for drawing. CPU tests run separately in Node.
+These studies keep their solvers local to the demos. GPU fields use Three.js WebGPU. The drum and one-dimensional comparisons use Canvas 2D. CPU tests run separately in Node.
 
 ## Heat flow
 
@@ -54,22 +54,26 @@ The [drawing](../../demos/schrodinger/drawing.ts) uses hue for phase and amplitu
 
 The older ComputeMaterial projects WaveEqn-DoubleSlit, schrodinger-double-slit and schrodinger3DPlot-doubleslit contain a nine-point Laplacian and examples of alternating real and imaginary updates. The sibling claudeslop/quantum lab includes a staggered finite-difference solver, split-operator propagation, a complex absorbing potential and a double-slit screen integrating probability current. A useful future comparison would track reflected, transmitted and absorbed probability. A cold heat boundary and a wave absorber have different mathematical roles.
 
-### Gray–Scott · /demos/gray-scott/
+## Gray–Scott · /demos/gray-scott/
 
 The two concentrations share a periodic 256² vec2 buffer. A pair of forward Euler passes always returns ownership to the same buffer for painting and display. The nine-point Laplacian uses axial weight 4/6 and diagonal weight 1/6. Switch to relief to inspect the same evolving state. Presets include 1,200 steps of growth. The browser check at /test/kit/gray-scott.html compares all three recipes against CPU steps before checking the mature patterns.
 
-### Pressure projection · /demos/pressure-flow/
+## Pressure projection · /demos/pressure-flow/
 
 Velocity lives on the positive faces of a periodic MAC grid. Each pass has one job (transport, viscosity, divergence, pressure iterations, gradient subtraction, tracer advection). Pressure is warm-started. The remainders shown in the demo are measured from GPU buffers every twelve steps. This is an approximate projection with dissipative semi-Lagrangian transport. Tracers are passive and run even while hidden. The browser check compares 2, 32 and 100 iterations after an identical impulse.
 
-### Intrinsic fields · /demos/torus-pde/
+## Intrinsic fields · /demos/torus-pde/
 
 The periodic grid has 256 × 96 unique sites. Both display meshes duplicate seam vertices but read the same storage entries. Four coefficients per latitude suffice for a conservative Laplace–Beltrami stencil. The flat comparison holds the longitudinal scale factor constant. Heat uses area-weighted conservation as its invariant. Check all six combinations in /test/kit/torus-pde.html.
 
-### Dirichlet drums · /demos/drum-modes/
+## Dirichlet drums · /demos/drum-modes/
 
 Cut or fill a 56² mask. A worker compacts active sites, factors a banded positive definite matrix, then finds up to twelve modes by oversampled inverse iteration and a Rayleigh–Ritz rotation. The residual measures the discrete eigenproblem. Curved edges have staircase error and near-degenerate pairs may rotate. Strike uses a truncated modal expansion. Sand visualizes nodal proximity, with no grain dynamics. Tests cover the square spectrum, holes, orthogonality and tiny masks.
 
-### Absorbing layers · /demos/absorbing-layers/
+## Absorbing layers · /demos/absorbing-layers/
 
 This is a separate split-pressure experiment for a single transverse Fourier mode. It exposes the layer hidden in a normal wave demo. The wave study uses auxiliary fluxes in two dimensions. Here, pressure and velocity are staggered, and matching the normal damping rates implements the stretch. An extended reference run separates numerical spreading from reflection. The measurement is a peak amplitude ratio over a finite time window at one probe. Zero damping must recover the wall.
+
+## Numerical methods · /demos/numerical-methods/
+
+Each grid is evaluated at the same physical time. Heat uses forward Euler and a direct tridiagonal backward Euler solve. The periodic comparisons sum the same fifteen Fourier modes with different phase laws. The wave study uses the leapfrog dispersion relation and the quantum study isolates spatial discretization by evolving both Hamiltonians exactly in time. The refinement panel estimates order from the two finest grids for the gold curve. Plotted RMS errors saturate outside 10⁻⁶ to 1. The tests check the linear system, unstable forward stepping and measured convergence.

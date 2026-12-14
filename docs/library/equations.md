@@ -1,0 +1,28 @@
+# Equations, varieties and caustics
+
+[Design index](README.md) · [Prior experiments](generative.md#equation-solving-study--how-many-rays-reach-a-point)
+
+Keep solvers local while we collect worked examples. Start with a single gradient map on the plane. Make its image, its inverse problem and its critical values independently checkable. The source projects are mathematical references only.
+
+| Stage | Experiment | What must be checkable |
+| --- | --- | --- |
+| 1. Many rays, one point | [Ray map](../../demos/ray-map/main.ts) with a draggable receiver, launch grid, transported grid and ray density | Compare a local Newton orbit against elimination. Follow opposite signs into a fold. |
+| 2. Drawing an equation | [Plane curves](../../demos/implicit-curves/main.ts) including the same caustic | Test line width under zoom, singularities and agreement with a separate parametrization. |
+| 3. Finding components | Adaptive subdivision, ordered contours and predictor-corrector tracing | Tiny ovals, tangencies, branch switches, unresolved cells and repeated roots. Keep a distinction between a numerical search and a proof. |
+| 4. Following a family | Continue stationary optical paths as the detector moves. Compare against a periodic orbit return map. | Monitor residual, rank and step size. Use pseudo-arclength at folds. Look for disconnected families separately. |
+| 5. Surfaces and intersections | Ray intersection and mesh extraction on the same cubic, then jointly constrain two surfaces | Compare hit depth, normals and silhouettes. Vary mesh resolution independently of trace error. See [mesh notes](geometry.md#mesh-study--draw-on-a-level-set). |
+| 6. Light and design | A two-interface refractor, finite detector footprints, then an inverse design problem | Distinguish missing paths from incorrect weights. Compare total flux and retraced target error. |
+
+## First benchmark
+
+Use the dimensionless gradient of (x³/3 − xy²) + a(x² + y²) with a positive. Its determinant vanishes on the circle of radius a. That circle maps to a three-cusped deltoid scaled by a². The map sends each regular interior target four rays and exterior targets two. At a smooth fold two roots coincide. The signed count away from the caustic is −2.
+
+Given detector coordinates (u,v), substitute y = v / (2(a − x)) to obtain a quartic in x. Rotate by a third turn when helpful and handle the center separately. Partition at derivative roots to recover even-multiplicity solutions numerically. Check both original equations. This bounded-degree example supplies a comparison for Newton without using Newton to decide which solutions exist.
+
+What to compare across studies: the same point can be a pixel, a root of two equations, a critical value or a sample on a traced branch. A visible stroke has a width in pixels. A residual uses the equation's units. A path has a sampling tolerance. Keep all three controls separate.
+
+## Try the first pair
+
+Start at `/demos/ray-map/`. Move the receiver or choose Fold. **Curve at this height** passes the focus and receiver height to `/demos/implicit-curves/`. At the same height the slice finds intersections with the caustic. Those intersections are where the number of inverse rays can change as the receiver moves horizontally. The count of intersections and the count of inverse rays answer different questions.
+
+The plane renderer first shifts its polynomial in binary64 for the viewport. **Gradient** uses the linearized screen distance, which can draw false extensions near cusps. **Roots** solves on both rows and columns using the [same polynomial routine](../../demos/_shared/equations/roots.ts) as the inverse ray problem. It packs the results in two rows of floating-point texels. TSL searches nearby samples for the stroke. **Split** compares both. The example provides singular points separately, including the cubic’s isolated point. Neither the root tolerance nor the finite lattice certifies the topology. Sampling, derivative estimates and the independent mapped circle are distinct checks.

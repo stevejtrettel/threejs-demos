@@ -1,5 +1,7 @@
 # Generative mathematics
 
+[Equation-solving sequence](equations.md) · Implicit geometry, inverse rays and continuation
+
 [Design index](README.md) · [Numerical methods](numerics.md) · [Geometry](geometry.md) · [Build sequence](roadmap.md)
 
 **Proposal for discussion.** Start with one question an author might ask. Can I move an initial condition through a close encounter, see the path change, follow a particular event and export the same moment at high resolution? What should the library take responsibility for along the way?
@@ -81,6 +83,14 @@ Release a fan from a draggable point. Compare a plane, a round sphere and a vari
 | Can we refine a two-dimensional domain? | Explore a plane of three-body initial conditions. Compare center and edge probes with corner-only tests on a known narrow island. Check shared edges on adjacent cells of different depths. A finite search can miss islands. Preserve a map of unresolved cells. |
 | Can an author trust what a color means? | Color a trajectory by speed, distance or a signed residual. Use the same value in the legend, probe and export. Compare fixed scales across frames and both themes. Provide an unlit quantitative view where lighting would obscure the reading. |
 | Can a still be regenerated? | Save the equations' revision, inputs, seed, method, tolerances, time, camera and appearance. Recreate the same selected event in a fresh process. Test appearance edits for zero new integrations. |
+
+## Equation-solving study · How many rays reach a point?
+
+Revisit the local December 12 project `~/Documents/Codex/2026-12-12/t/outputs/anatomy-of-a-caustic` at `ba35627`. Use the experiments as independent benchmarks. Start with `docs/survey.md`, `docs/continuation.md` and `docs/connections.md`.
+
+For a smooth landing map F from a mirror patch to a screen, link the launch grid, its critical curve det DF = 0, the image of that curve and the preimages of a draggable screen point. Track the sign of each regular Jacobian. At an ordinary fold, a pair of opposite signs appears or disappears. Keep the computed geometry independent of the brightness estimate.
+
+Compare three questions. Can Newton recover one path? Can pseudo-arclength continuation follow a connected family through a fold? Can a subdivision search account for disconnected components and explicitly mark unresolved cells? The source project's hidden-loop experiment reports six paths, only five recovered from 64 deterministic starts. Reproduce the comparison with a fresh implementation before using it as a regression check.
 
 ## Suggested order
 

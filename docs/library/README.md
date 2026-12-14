@@ -4,6 +4,8 @@
 
 **Working now** — [A surface, a curve and their samples](../../kit/README.md) is the first portable implementation. [Lines on a saddle](../../demos/saddle/main.ts) draws them with [sheet and tube](../../kit/README.md#draw-a-sheet-and-a-tube). The [migration plan](foundation-plan.md) explains how to replace a demo while keeping its URL.
 
+[Equations, varieties and caustics](equations.md) links a ray map and an implicit renderer through a shared polynomial root problem.
+
 [Three working rendering studies and their tradeoffs](rendering.md) are the starting point. Develop all mathematics for these animations in this repository. The sibling projects are sources of ideas and tested code. They can evolve independently.
 
 Compare the glazed saddle with [Unwinding a circle](first-study.md#working-comparison), a matte WebGPU drawing that deforms the same mesh while preserving its metric.

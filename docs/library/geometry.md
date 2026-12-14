@@ -90,6 +90,16 @@ A mathematical Frenet frame may be undefined at an inflection. A tube still need
 
 A surface pick returns the source patch, triangle, barycentric weights and interpolated chart coordinates. Interpolate through a consistent set of corner coordinates before wrapping. Save the chart location and branch for a moving probe. Keep the ray hit on the triangles distinct from the point re-evaluated on the map. If a cut removes that point, mark it unavailable. An automatic jump to the nearest visible sheet can change the mathematical question.
 
+## Mesh study · Draw on a level set
+
+Revisit the sibling `PathTracerWGPU@8441901` before the implicit surface and mesh studies. Use its scenes and numerical checks as references for independent implementations. Start with `clebschGeodesics` in `slop/scenes/boundSurfaces.ts` and “Tracing directly on equations” in `docs/surface-tools.md`.
+
+- **Extract a surface.** Read `src/scene/kernels/geometry/implicit.ts` and `tests/scene/implicit.test.ts`. Compare a consistent tetrahedral subdivision with edge root refinement against other meshers. Measure field residual, triangle quality, orientation and open edges separately. Include a level passing exactly through grid vertices.
+- **Follow a section.** Compare the piecewise linear contours in `geometry/section.ts` with curves projected onto both smooth equations. Inspect `geometry/surfaceNet.ts` for fitting polygon edges across periodic seams. Track component identity and flag loss of rank at tangencies.
+- **Draw on the smooth equation.** Study `src/scene/kernels/differential/` and `tests/scene/differential.test.ts`. Trace geodesics and principal lines independently of triangulation. Check a sphere and a torus before the cubic. Treat an undefined principal direction at an umbilic explicitly.
+
+Try one pinned geodesic on the Clebsch cubic with a shared clipping sphere. Vary mesh resolution while keeping the smooth trace fixed, then vary integration tolerance while keeping the mesh fixed. A visible gap between the curve and a coarse mesh is a useful diagnostic. A later comparison can deliberately use the polyhedral metric for the geodesic.
+
 ## Order of construction
 
 1. Open regular grid, analytic or sampled normals, explicit periodic axis, curve runs and a tube. Validate boundary loops and winding. Preserve attribute identity on ordinary edits.

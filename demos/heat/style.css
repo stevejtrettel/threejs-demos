@@ -1,0 +1,47 @@
+@import '../_shared/studies/study.css';
+header {top:2vh}
+.intro {top:15%}
+.base {top:44%;width:auto;text-align:left;pointer-events:auto}
+.base label {display:block;color:var(--muted);font-size:13px;margin:1.9vh 0 5px}
+nav {border:1px solid var(--line);border-radius:24px;gap:0;padding:3px;width:max-content}
+nav button,#contours {height:32px;border-radius:22px;width:auto;padding:0 clamp(8px,1vw,16px);font-size:13px}
+#contours[aria-pressed=true] {background:var(--line)}
+.stage {position:absolute;inset:9vh 0 17vh 29%}
+.legend,#hint,#note,.readout {font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+#note {margin-top:9px}
+.legend,#hint {position:absolute;bottom:-2vh;pointer-events:none}
+.legend {right:8%;display:flex;align-items:center;gap:8px}
+.legend i {width:109px;height:6px;border-radius:8px;background:linear-gradient(90deg,#172e62,#087f9f,#43d4bb,#ffce74,#ff6550,#fff7d2)}
+#hint {left:9%}
+.readout {position:absolute;left:var(--margin);bottom:6.4vh;display:flex;align-items:center;gap:10px}
+.controls {left:65%;width:min(54vw,560px);bottom:3.8vh}
+.controls nav {border:none;padding:0}
+.controls label span {display:flex;flex-direction:row}
+.clean .readout,.clean .legend,.clean #hint {display:none}
+.clean .stage {inset:3vh 0}
+dialog {max-height:85vh;overflow:auto}
+@media(max-height:700px){.intro p{display:none}.base{top:33%}.base label{margin-top:1vh}}
+@media(max-width:940px),(max-aspect-ratio:112/100){
+ .intro {top:57px;left:0;text-align:center;width:100%}
+ .intro p,.legend,#hint,#note,.base label {display:none}
+ h1 {font-size:34px}
+ #why {margin:0 auto;font-size:12px}
+ .stage {inset:120px 0 260px}
+ .base,.readout,.controls {left:50%;transform:translateX(-50%);width:max-content}
+ .base {display:flex;flex-direction:column;gap:4px;bottom:125px;top:auto}
+ nav button,#contours {height:26px;font-size:12px;padding:0 10px}
+ .readout {bottom:82px;gap:6px}
+ .controls {width:min(97vw,520px);bottom:9px;gap:4px;padding:7px}
+ .controls nav button {padding:0 6px}
+ .controls label {padding-left:4px}
+ .controls label span {flex-direction:column}
+}
+@media(max-height:560px) and (min-aspect-ratio:13/10){
+ .intro {left:2vw;width:auto;top:8px}
+ .intro h1 {font-size:25px}
+ .base {left:2vw;transform:none;top:70px;bottom:auto}
+ .readout {left:2vw;transform:none;bottom:78px}
+ .stage {inset:35px 0 76px 35%}
+ .base label,.legend,#note,#hint {display:none}
+ .controls {bottom:5px;left:50%;width:min(90vw,505px)}
+}

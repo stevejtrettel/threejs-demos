@@ -53,3 +53,13 @@ Substitute y = xv and cancel the common factor x² before evaluating at x = 0. T
 Intersect z² = 1+x with y = xz. The gradients (−1,0,2z) and (−z,1,−x) are independent everywhere. The intersection projects to precisely the nodal cubic above. Its points (0,0,±1) should pass through the same screen location without triggering singular handling. The explicit parametrization (t²−1, t(t²−1), t) provides a reference for a numerical tracer.
 
 For n−1 independent constraints in n variables, predict along an oriented unit vector in the Jacobian kernel. Correct by solving the constraints together with the hyperplane equation perpendicular to that vector through the prediction. Keep rank diagnostics in the solve coordinates and measure rendering error separately in each projection. If the Jacobian loses rank, the tangent predictor alone no longer identifies a branch.
+
+### Surface intersections
+
+Open [Surface intersections](../../demos/intersection/main.ts) at `/demos/intersection/`. The [continuation routine](../../demos/intersection/trace.ts) takes a pair of value-and-gradient functions and a regular seed. It uses the normalized cross product for orientation. Each Newton correction solves both equations in a fixed plane. Short steps near rapid changes in the sine of the plane angle help avoid jumping through a tangency. To close, intersect the initial normal plane again and compare position and orientation in the solve space. All these tests are numerical. Tracing from one seed does not enumerate components.
+
+The [examples](../../demos/intersection/models.ts) provide separate surface patches for rendering. The cubic tracks two exact height sections over its node and clips at x = 1. The sphere and saddle test closure with no global height parameter. At a = 0 the saddle becomes a plane and the polygonal length approaches 2π.
+
+For Viviani’s curve intersect the unit sphere with x² + y² = ax. Below a = 1 the two loops project to the same circle. Above it the two poles belong to one loop. At equality the normals align at (1, 0, 0). Ordinary continuation stops there. To follow an analytic branch set v = y/z and cancel z², obtaining x = 1 − z² and v² = x. The same tracer closes a regular loop in (x,v,z). Push the tangent forward by the differential of (x,v,z) ↦ (x,zv,z). At v = ±1 above the double point the two spatial tangents are orthogonal, even though the original normals coincide. The study supplies this chart explicitly.
+
+The display samples by accumulated spatial chord length, interpolates in the solve coordinates and corrects back to the constraints. The reported residual and plane angle belong to the original equations. [Tests](../../test/kit/intersection.test.mjs) check tangents, residuals, closure and branch selection.

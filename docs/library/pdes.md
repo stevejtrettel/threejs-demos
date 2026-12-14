@@ -69,3 +69,7 @@ The periodic grid has 256 × 96 unique sites. Both display meshes duplicate seam
 ### Dirichlet drums · /demos/drum-modes/
 
 Cut or fill a 56² mask. A worker compacts active sites, factors a banded positive definite matrix, then finds up to twelve modes by oversampled inverse iteration and a Rayleigh–Ritz rotation. The residual measures the discrete eigenproblem. Curved edges have staircase error and near-degenerate pairs may rotate. Strike uses a truncated modal expansion. Sand visualizes nodal proximity, with no grain dynamics. Tests cover the square spectrum, holes, orthogonality and tiny masks.
+
+### Absorbing layers · /demos/absorbing-layers/
+
+This is a separate split-pressure experiment for a single transverse Fourier mode. It exposes the layer hidden in a normal wave demo. The wave study uses auxiliary fluxes in two dimensions. Here, pressure and velocity are staggered, and matching the normal damping rates implements the stretch. An extended reference run separates numerical spreading from reflection. The measurement is a peak amplitude ratio over a finite time window at one probe. Zero damping must recover the wall.

@@ -21,3 +21,4 @@ export { RegularizedStepper, type RegularizedStepperOptions } from './regularize
 export { shapeDisk, thirdVertex, equalMassGravity, freeFallStart, longestSide, escapeCandidate } from './free-fall.ts'
 export { surfaceGeometry, graphFrame, components, type SurfaceJet, type SurfaceFrame, type FrameField } from './surface-geometry.ts'
 export { parallelGuide, geodesic, type GuidePoint, type GeometryAccuracy, type RayOptions } from './geodesics.ts'
+export { hopfTorus, type SphereLoop } from './hopf-torus.ts'

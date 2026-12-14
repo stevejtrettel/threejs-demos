@@ -1,0 +1,35 @@
+@import '../_shared/studies/study.css';
+.base { top:auto; bottom:13% }
+#diagram { width:100%; height:auto; color:var(--accent); touch-action:none; pointer-events:auto; cursor:crosshair }
+#trace { margin:auto; pointer-events:auto; color:var(--accent); font-size:14px }
+.controls { width:min(68vw,780px); gap:12px }
+.controls label { padding-left:12px }
+aside label { display:block }
+aside span { display:flex; justify-content:space-between }
+dialog { max-height:90vh; overflow:auto }
+pre { white-space:pre-wrap; font-size:12px }
+details { margin-top:15px }
+@media(max-width:1000px) { nav button { padding:0 5px } }
+@media(max-width:819px),(max-aspect-ratio:112/100) {
+  br { display:none }
+  .controls { width:min(94vw,560px); flex-wrap:wrap; gap:6px }
+  nav { width:100%; justify-content:center }
+  nav button { width:28%; height:32px; font-size:13px }
+  .controls label { padding:0 6px; border:0 }
+  .base { bottom:135px; width:min(92vw,400px); display:grid; grid-template-columns:54% 46%; gap:0; text-align:center }
+  #diagram { grid-row:span 2 }
+  .caption { align-self:end }
+  #trace { align-self:start; margin:0 auto }
+}
+@media(max-height:600px) {
+  .base { display:block; width:22vw; left:3vw; bottom:6%; top:auto; transform:none }
+  .caption { display:none }
+  .controls { bottom:8px }
+  .intro { top:14% }
+}
+@media(max-height:499px) {
+  .controls { flex-wrap:nowrap; left:63%; width:71%; padding:5px 8px }
+  nav { width:43% }
+  nav button { width:33%; padding:0; font-size:11px }
+  .base { bottom:12%; width:21vw }
+}

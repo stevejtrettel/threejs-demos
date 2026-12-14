@@ -1,5 +1,7 @@
 # Equations, varieties and caustics
 
+See the [nonlinear solver backlog](studies.md#nonlinear-systems) and [continuation plans](studies.md#continuation-and-singularities).
+
 [Design index](README.md) · [Prior experiments](generative.md#equation-solving-study--how-many-rays-reach-a-point)
 
 Keep solvers local while we collect worked examples. Start with a single gradient map on the plane. Make its image, its inverse problem and its critical values independently checkable. The source projects are mathematical references only.

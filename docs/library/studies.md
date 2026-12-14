@@ -1,0 +1,150 @@
+# Mathematical studies for the rebuild
+
+[Design index](README.md) · [Library build sequence](roadmap.md) · [Source survey](sources.md)
+
+This is the working list of things we want to make. Collect hard examples first. During the rewrite, look for operations that survived very different problems, along with cases that forced different choices. A good study leaves a checkable calculation, a way to inspect it and a record of where it fails. A finished presentation can come later.
+
+**How to read this list.** Checked means we have a working study to consult. It says nothing about production readiness or a final API. Open entries include both proposed projects and extensions to working examples. Priorities are provisional. When a study lands, check its entry, link its code or notes, and record the unresolved question separately. Keep the detailed derivations and measurements in the topic notes.
+
+**Suggested next experiment.** Build dense linear algebra and nonlinear solvers together. Use one caustic receiver, one inconsistent distance problem and one nearby point on a level set. Compare how the same step behaves with a square, tall and wide Jacobian. Keep the future autodiff design study separate until we can run it against these problems.
+
+## Index
+
+- [Linear algebra](#linear-algebra) · [Nonlinear systems](#nonlinear-systems) · [Differentiation](#differentiation)
+- [Continuation and singularities](#continuation-and-singularities) · [Dynamics](#dynamics-and-periodic-orbits)
+- [Caustics and rendering](#caustics-and-implicit-rendering) · [Meshes](#meshes-metrics-and-differential-geometry)
+- [Particles](#particles-and-fluids) · [PDEs](#pdes-and-fields) · [Geometry and views](#geometry-and-views)
+- [Questions for the rewrite](#questions-for-the-rewrite)
+
+## Linear algebra
+
+Build a small reference suite with known singular values, changes of scale, nearly dependent rows and exact null spaces. Compare residuals, backward error and sensitivity of the answer. Count factorizations separately from solves.
+
+- [x] [Orthogonalized constraint rows](../../demos/_shared/equations/rows.ts) used by the atlas and real continuation studies. Keep as a comparison for small dense systems.
+- [ ] Pivoted LU for square systems, including repeated right-hand sides.
+- [ ] Cholesky for positive-definite problems and pivoted LDLᵀ for symmetric indefinite constraints.
+- [ ] Householder QR and column-pivoted QR for least squares and rank estimation.
+- [ ] SVD for minimum-norm solutions, pseudoinverses, null spaces and truncation. Vary the rank threshold on purpose.
+- [ ] Sparse assembly and reuse of symbolic structure on a mesh or multiple-shooting system.
+- [ ] Preconditioned conjugate gradients, GMRES and LSQR. Compare stored matrices with operators that only apply A and Aᵀ.
+- [ ] Eigenvalue studies with vibration modes and return maps. Measure eigenpair residuals, including nearly repeated eigenvalues.
+
+## Nonlinear systems
+
+For F from ℝⁿ to ℝᵐ, keep the question attached to the problem. A small step, small gradient of the cost and small equation residual have different meanings. Record rejected trials, domain failures, rank estimates, residual evaluations and derivative work.
+
+- [x] Local reference cases in the [ray map](../../demos/ray-map/main.ts), [complex homotopy](../../demos/homotopy/solver.ts) and [real branch tracker](../../demos/_shared/equations/branch.ts).
+- [ ] **Square.** Compare full Newton, fixed damping, backtracking with sufficient decrease and trust regions from identical starts. Include cycles, invalid trials and a nearly singular root.
+- [ ] **Expensive Jacobians.** Compare frozen or periodically refreshed Newton steps and Broyden updates on a numerical flow.
+- [ ] **Tall.** Gauss–Newton, Levenberg–Marquardt, Powell dogleg and exact objective Hessians. Fit inconsistent distances and noisy data. Compare weights and robust losses.
+- [ ] **Wide.** Minimum-norm linearized corrections, null-space motion, pinned coordinates and projection along chosen directions. Compare with the true nearest point using a constrained solve.
+- [ ] **Constraints.** Lagrange multipliers, saddle-point systems and sequential quadratic programming. Test gauge fixing for rigid motions and optimization along a manifold.
+- [ ] **Singular.** Compare rank truncation, regularization, multiplicity corrections and deflation of a multiple root. Track conditioning as two roots coalesce.
+- [ ] **Additional roots.** Deflate already found solutions and compare multistart searches against known counts. Keep this separate from singular-root deflation.
+- [ ] **Large systems.** Inexact Newton–Krylov with Jacobian-vector products for implicit evolution. Compare work with and without preconditioning.
+- [ ] **Other routes to equilibrium.** Anderson acceleration of fixed-point iteration and pseudo-transient continuation.
+- [ ] **Certification.** Interval Newton and Krawczyk tests on small boxes. Distinguish exclusion, certified uniqueness and unresolved regions.
+
+## Differentiation
+
+See [language experiments](language.md), [numerics](numerics.md) and [existing derivative checks](equations.md#cases-for-the-future-autodiff-study).
+
+- [ ] Dedicated autodiff design and testing study before deciding what belongs in the core. Include one and several variables, scalar and vector outputs, composition and coordinate changes.
+- [ ] Compare directional products Jv, transpose products Jᵀv and full Jacobians against hand derivatives and step-size sweeps of finite differences.
+- [ ] Hessians at stationary points, tangent cones, higher-order Taylor coefficients and Puiseux series. Check factorial conventions.
+- [ ] Differentiate a discrete integrator and compare with continuous variational equations under refinement. Include the moving event time, the energy lift and a near-grazing event.
+- [ ] Test complex spatial derivatives in changing projective charts, including W = 0. Keep the real homotopy parameter separate.
+- [ ] Evaluate which derivative operations need CPU precision and which are useful in TSL. Compare values and derivatives at identical inputs.
+
+## Continuation and singularities
+
+[Equation studies and reproducible checks](equations.md)
+
+- [x] Plane curve discovery, component tracing, nodes, contact and [intersections of two surfaces](../../demos/intersection/main.ts).
+- [x] [Surface atlas](../../demos/atlas/solve.ts) with two tangent directions, high-genus examples and constraints defined by a flow. Inspect the mesh separately from the smooth equations.
+- [x] [Singular surfaces](../../demos/singular-surfaces/main.ts), [automatic plane blow-ups](../../demos/blow-ups/main.ts), embedded resolution and local series.
+- [x] [Total-degree homotopy](../../demos/homotopy/main.ts) with complex projective endpoints, rerouting, coalescence and points at infinity.
+- [x] [Pseudo-arclength](../../demos/continuation/main.ts) through Bratu and tilted-sine folds, with a rank-loss example.
+- [ ] Adaptive atlas radii, chart overlap, frontier coverage, sheet identity and unresolved regions. Compare with the fixed-spacing atlas.
+- [ ] **Two-parameter continuation.** Grow a solution surface F(x, λ, μ) = 0. Separately trace distinguished curves on it by adding an equation for a fold, stability boundary or constant period. Test against one-parameter slices.
+- [ ] Localize branch points and switch branches. Compare numerical null spaces, higher derivatives and blow-up charts where applicable.
+- [ ] Parameter homotopy around loops, monodromy permutations and discovery of further solutions. Test singular endpoints with dedicated endgames.
+- [ ] Extend resolution experiments beyond real plane centers. Compare generic procedures with known special parametrizations.
+
+## Dynamics and periodic orbits
+
+[Integration](ode.md) · [Trajectory storage](trajectory/README.md) · [Generative experiments](generative.md)
+
+- [x] [Figure eight](figure-eight.md) with syzygies and shape sphere, [Burrau close encounters](pythagorean.md) with regularization, [falling triangles](falling-triangles.md) with a survey of initial conditions.
+- [x] [Hénon–Heiles families](../../demos/periodic-orbits/model.ts) via first-return shooting, variational equations, transverse Floquet multipliers and independent replay. Keep the [tests](../../test/kit/continuation.test.mjs) for autodiff.
+- [ ] Refine the ±1 multiplier events. Examine the straight family's suspected rank loss near E = 0.16155. Seek period-two orbits and verify the first return is genuinely different.
+- [ ] Recover the figure eight by shooting from perturbed data. Remove phase, symmetry and conservation degeneracies explicitly. Verify the full labeled state and period.
+- [ ] Continue three-body families in one mass ratio, angular momentum or force exponent. Check which symmetry constraints remain valid as parameters change.
+- [ ] Use two independent mass ratios for a surface of periodic solutions. Compare its slices with separately continued orbit families.
+- [ ] Multiple shooting with sparse matching constraints for unstable trajectories. Compare single shooting and orthogonal collocation on the same boundary-value problem.
+- [ ] Track near-collisions, section changes and missed crossings. Preserve event identities when sampling and replaying in physical time.
+
+## Caustics and implicit rendering
+
+[Optical benchmarks and sources](generative.md#equation-solving-study--how-many-rays-reach-a-point) · [Equation experiments](equations.md)
+
+- [x] Three-cusp ray map, signed preimages and fold counts. [Implicit plane curves](../../demos/implicit-curves/main.ts) and [component discovery](../../demos/find-curve/main.ts).
+- [ ] Follow stationary optical paths as the receiver moves. Reproduce the hidden-loop example and compare continuation with subdivision and independent root counts.
+- [ ] Compare direct ray intersections, adaptive meshing and smooth contours on the same cubic. Measure silhouettes, depth, normal error and thin missed components.
+- [ ] Two-interface refraction, detector footprints, flux conservation and inverse optical design. Separate missing paths from incorrect weights.
+- [ ] Test anti-aliased level sets under zoom, repeated factors, singular points and nearly tangent rays.
+
+## Meshes, metrics and differential geometry
+
+Read [the PathTracerWGPU source guide](geometry.md#mesh-study--draw-on-a-level-set) before mesh work. Revisit the Orithan and sim-wgpu experiments for metric embedding. Use the older projects as mathematical references and build independent comparisons here.
+
+- [ ] Compare tetrahedral extraction with refined roots, surface nets and atlas meshes. Test exact grid hits, empty components, open edges, orientation and triangle quality.
+- [ ] Trace geodesics, principal lines and sections directly on smooth equations. Compare against the polyhedral metric. Start with sphere and torus, then the Clebsch cubic.
+- [ ] Recover a metric in ℝ³ from target edge lengths. Compare spring relaxation, rectangular nonlinear least squares and constrained optimization. Include incompatible lengths, flexes and rigid modes.
+- [ ] Mesh operators for diffusion, wave motion and eigenmodes. Compare against analytic spectra or regular-grid solutions under refinement.
+- [ ] Periodic seams, corner attributes, fitted cuts, rims, woven nets, thickness and export. Preserve source coordinates through picking and deformation.
+
+## Particles and fluids
+
+[Particle studies and transfer benchmarks](particles.md)
+
+- [x] Solid beads, additive micro-points and smoothed density from a shared sample. GPU Lorenz integration, large populations, lifetimes and respawn after escape or stagnation.
+- [x] Lorenz and ABC histories with independent trail styles. Keep drawing choices downstream of simulation and history storage.
+- [x] Geodesic billiards with tiny angular spread and metric reflection. Double pendulum ensembles with physical drawings and torus, cylinder and plane projections.
+- [x] Dam break and particle–grid transfers, including fused passes.
+- [ ] Stress-test clustered particles and transfer contention at scale. Compare sorting and local reduction against the existing approach. Record memory and numerical drift alongside timings.
+- [ ] Compare billiard reflections with precisely located boundary events. Include grazing, multiple hits and convergence as the time step shrinks.
+
+## PDEs and fields
+
+[Methods, old experiments and comparisons](pdes.md)
+
+- [x] Heat diffusion, explicit and implicit methods, Laplacian stencils and Walk on Spheres for steady Dirichlet problems.
+- [x] Classical and Schrödinger double slits, spectral and finite-difference evolution, CPU and GPU comparisons.
+- [x] Dedicated [absorbing boundary study](../../demos/absorbing-layers/main.ts) with wall, sponge, split-field PML and quantum absorption.
+- [x] Gray–Scott, pressure projection, intrinsic torus fields, drum modes and numerical error comparisons.
+- [ ] Compare nonlinear implicit steps against explicit refinement on the same physical time interval. Separate solver tolerance, discretization error and precision limits.
+- [ ] Compare intrinsic operators on flat and curved metrics with a fixed drawing. Then change the embedding while keeping the operator fixed.
+- [ ] Connect mesh and grid PDEs through common manufactured solutions. Compare deterministic and probabilistic elliptic solvers where both apply.
+
+## Geometry and views
+
+- [x] [Saddle and lighting studies](rendering.md), [unwinding](first-study.md), [Hopf fibers](hopf-links.md) and [light cones](light-cone.md).
+- [x] [Geodesic boards and Pinkall tori](boards-and-tori.md) with conformal lattices and Hopf fiber directions.
+- [ ] Rebuild Hopf Wander alongside the original. Keep linked selections across source, fiber and projected views. Check chart poles and seams.
+- [ ] Compare transported tube frames, tapering and closure around a periodic trajectory. Expose singular directions and projection cuts.
+- [ ] Compare quantitative unlit fields, illustrated shading, physical rendering and high-quality stills using identical geometry and camera.
+
+## Questions for the rewrite
+
+| Decision | Studies to compare |
+| --- | --- |
+| What is a mathematical function, and how does it report domain failure or unavailable derivatives? | Ray inversion, event shooting, implicit surfaces, autodiff |
+| Which parts of a solver can vary independently? | Jacobian source, factorization, acceptance rule, stopping reason and diagnostics across the three Jacobian shapes |
+| Which coordinates determine dynamics, metric, topology and appearance? | Pendulum, billiards, torus PDEs, Pinkall, shape sphere |
+| What survives a change of view, resolution or theme? | Linked selections, particle histories, orbit replay, adaptive samples, chart identities |
+| Where should work run, and which precision does it require? | [CPU, worker and GPU comparisons](computation.md), long integrations, field solvers and particle transfers |
+| Which updates need new mathematics? | [Parameter dependencies](parameters.md), cached trajectories, styling and interactive refinement |
+| What must be saved to reproduce a result? | [Infrastructure](infrastructure.md), equations, input data, seed, tolerances, method, camera and export settings |
+
+Before promoting an abstraction, find a second problem that uses it and a counterexample that strains it. Carry both into the design review. Keep this inventory alongside the [foundation plan](foundation-plan.md) and the [archive migration milestones](roadmap.md).

@@ -1,5 +1,7 @@
 # Build sequence
 
+For the current study backlog and links to working examples, see the [master list of mathematical studies](studies.md). This page tracks the longer library build.
+
 [Proposal](README.md) / What ships together and how we will judge it
 
 The unit of progress is a mathematical picture someone can use, accompanied by the pieces that made it easy to build. Each milestone ends with working source, a reference view, a reproducible check and a short explanation of how to adapt it. The order below is a proposal. The first two milestones are detailed enough to start after review.

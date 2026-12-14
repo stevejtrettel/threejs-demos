@@ -1,5 +1,7 @@
 # A mathematics library for making pictures
 
+**[Master list of mathematical studies](studies.md)** · Working examples, proposed experiments and questions for the rewrite.
+
 **Design proposal · 13 December 2026 · Visual studies in progress**
 
 **Working now** — [A surface, a curve and their samples](../../kit/README.md) is the first portable implementation. [Lines on a saddle](../../demos/saddle/main.ts) draws them with [sheet and tube](../../kit/README.md#draw-a-sheet-and-a-tube). The [migration plan](foundation-plan.md) explains how to replace a demo while keeping its URL.

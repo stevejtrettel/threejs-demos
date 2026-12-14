@@ -1,0 +1,16 @@
+@import '../geodesic-boards/style.css';
+.base { pointer-events:auto; top:auto; bottom:12% }
+.base label,aside label { display:block; margin:10px 0 }
+label span { display:flex; justify-content:space-between }
+#stats { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums }
+.controls { width:min(65vw,650px) }
+@media(max-width:819px),(max-aspect-ratio:112/100) {
+ .base { display:grid; bottom:95px; font-size:12px }
+ .base label { margin:2px 0 }
+ #stats { grid-column:span 2; text-align:center; font-size:11px }
+ .controls { width:min(96vw,540px) }
+ .controls label { min-width:45px }
+}
+@media(max-height:500px) { .base {display:none} }
+.base output { font-variant-numeric:tabular-nums }
+.base label span { flex-wrap:wrap }

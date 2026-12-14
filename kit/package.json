@@ -1,0 +1,10 @@
+{
+  "name": "kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./math": "./math/index.ts",
+    "./three": "./three/index.ts"
+  }
+}

@@ -25,6 +25,8 @@
       "@/*": ["./src/*"],
       "math-art-kit/*": ["../math-art/kit/*"],
       "three": ["./node_modules/@types/three"],
+      "three/webgpu": ["./node_modules/@types/three-study/build/three.webgpu.d.ts"],
+      "three/tsl": ["./node_modules/@types/three-study/build/three.tsl.d.ts"],
       "three/*": ["./node_modules/@types/three/*"]
     }
   },

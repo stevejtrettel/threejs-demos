@@ -215,6 +215,9 @@ function lsurfaceConfigWriter(): PluginOption {
 }
 
 export default defineConfig({
+  // Addons import "three" by name. Keep the studies on their pinned revision
+  // even when the older demos deduplicate "three" with the shared art kit.
+  optimizeDeps: { exclude: ['three-study'] },
   // Relative base so built HTML references ./main.js instead of /main.js —
   // required when each demo is hosted at a non-root subpath (e.g. inside an
   // iframe pointing at /blog-linkage-psi3-torus/index.html).
@@ -242,5 +245,17 @@ export default defineConfig({
     }
   },
   assetsInclude: ['**/*.hdr', '**/*.exr', '**/*.obj'],
-  plugins: [viewPresetWriter(), lsurfaceConfigWriter(), demoGallery()],
+  plugins: [
+    {
+      name: 'study-three-addons',
+      enforce: 'pre',
+      resolveId(id, importer) {
+        if (importer?.includes('/node_modules/three-study/') &&
+            ['three', 'three/webgpu', 'three/tsl'].includes(id)) {
+          return this.resolve(id.replace('three', 'three-study'), importer, { skipSelf: true });
+        }
+      },
+    },
+    viewPresetWriter(), lsurfaceConfigWriter(), demoGallery(),
+  ],
 });

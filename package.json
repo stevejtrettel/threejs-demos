@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "workspaces": ["kit"],
   "main": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -10,6 +11,8 @@
     "./types": "./src/types.ts"
   },
   "scripts": {
+    "check:kit": "tsc -p kit && node scripts/check-kit-imports.mjs && tsc -p kit/three",
+    "test:kit": "node --test test/kit/*.test.mjs",
     "dev": "node scripts/run-demo.mjs dev",
     "build": "node scripts/run-demo.mjs build",
     "build:all": "node scripts/build-all.mjs",
@@ -17,6 +20,7 @@
   },
   "devDependencies": {
     "@types/three": "^0.181.0",
+    "@types/three-study": "npm:@types/three@0.187.0",
     "pngjs": "^7.0.0",
     "typescript": "~5.9.3",
     "vite": "^7.2.4"
@@ -27,6 +31,7 @@
     "jszip": "^3.10.1",
     "three": "^0.181.2",
     "three-custom-shader-material": "^6.4.0",
-    "three-gpu-pathtracer": "^0.0.23"
+    "three-gpu-pathtracer": "^0.0.23",
+    "three-study": "npm:three@0.187.0"
   }
 }

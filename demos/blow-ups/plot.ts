@@ -37,7 +37,7 @@ export function plot(canvas: HTMLCanvasElement, key: keyof Pair) {
     g.lineWidth = width
     g.stroke()
   }
-  function base(poly: Poly | null, sites: Point[], focus?: Point) {
+  function base(poly: Poly | null, sites: Point[], focus?: Point, older = false) {
     const ratio = Math.min(devicePixelRatio, 2)
     w = canvas.clientWidth
     scale = w / 4.4
@@ -53,6 +53,7 @@ export function plot(canvas: HTMLCanvasElement, key: keyof Pair) {
     if (chart) {
       g.setLineDash([5, 5])
       segment({ x: 0, y: -2.2 }, { x: 0, y: 2.2 }, '#f995b6', 1.6)
+      if (older) segment({ x: -2.2, y: 0 }, { x: 2.2, y: 0 }, '#ae9eff', 1.6)
       g.setLineDash([])
     }
     // Independent raster of the implicit equation. Sampling both rows and
@@ -88,7 +89,7 @@ export function plot(canvas: HTMLCanvasElement, key: keyof Pair) {
       g.stroke()
     }
   }
-  function draw(data: ReturnType<typeof track>, t: number) {
+  function draw(data: ReturnType<typeof track>, t: number, approximation?: Point[]) {
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(bg, 0, 0)
     if (!data) return
@@ -102,6 +103,15 @@ export function plot(canvas: HTMLCanvasElement, key: keyof Pair) {
       ctx.beginPath()
       for (const sample of side) ctx.lineTo(...xy(sample[key]))
       ctx.stroke()
+    }
+    if (approximation) {
+      ctx.beginPath()
+      for (const p of approximation) ctx.lineTo(...xy(p))
+      ctx.lineWidth = 2.4
+      ctx.strokeStyle = '#78ffdf'
+      ctx.setLineDash([6, 5])
+      ctx.stroke()
+      ctx.setLineDash([])
     }
     const side = t < 0.5 ? data.before : data.after
     const u = Math.abs(t * 2 - 1) * (side.length - 1),

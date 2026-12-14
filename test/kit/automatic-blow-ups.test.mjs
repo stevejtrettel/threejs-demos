@@ -78,7 +78,7 @@ test('continuation at smooth lifts satisfies every ancestor equation', () => {
       }
       count++
     }
-  assert.equal(count, 17)
+  assert.equal(count, 20)
 })
 test('reject repeated factors, unsupported functions and unbounded expansion', () => {
   assert.throws(() => resolve(polynomial('(y-x^2)^2')), /Repeated/)

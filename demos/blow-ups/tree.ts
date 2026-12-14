@@ -14,6 +14,8 @@ export const examples = [
   ['Two nodes', 'y^2-(x^2-1)^2'],
   ['Nested cusps', '(y^2-x^3)^2-x^7'],
   ['Isolated point', 'x^2+y^2'],
+  ['Cuspidal pair', '(y^2-x^3)*(y^2-2*x^3)'],
+  ['Ramified branch', 'y^3-x^5'],
 ] as const
 export type Node = {
   p: Poly
@@ -26,8 +28,17 @@ export type Node = {
   charts?: Record<Axis, Poly>
   children: Node[]
   limited: boolean
+  // At this point the latest exceptional curve is x=0. A surviving
+  // older component through the same point is y=0.
+  older?: Node
 }
-export function resolve(p: Poly, maxDepth = 10) {
+export function inherited(parent: Node, axis: Axis) {
+  return axis === 'y' ? parent.parent : parent.older
+}
+export function transverse(n: Node) {
+  return n.m === 1 && !n.older && n.local.some(([i, j]) => i === 0 && j === 1)
+}
+export function resolve(p: Poly, maxDepth = 10, embedded = false) {
   let work = 0
   function visit(p: Poly, center: Point, parent?: Node, axis?: Axis): Node {
     const local = translate(p, center)
@@ -37,9 +48,11 @@ export function resolve(p: Poly, maxDepth = 10) {
     if (parent && axis) {
       node.parent = parent
       node.axis = axis
+      const other = inherited(parent, axis)
+      if (other && center.y === 0) node.older = other
     }
     if (!local.length || m === 0) throw Error('Uncertain multiplicity at this scale.')
-    if (m === 1) return node
+    if (m === 1 && (!embedded || transverse(node))) return node
     if (depth >= maxDepth || ++work > 80) {
       node.limited = true
       return node

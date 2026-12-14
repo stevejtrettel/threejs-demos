@@ -1,0 +1,104 @@
+@import '../_shared/studies/study.css';
+
+main.dark { background:radial-gradient(ellipse at 37% 44%,#21394a,#111d2e 58%,#090f1b); --panel:#1323379c }
+header { top:3vh; z-index:3 }
+#left,#right,#description { position:absolute }
+#left { inset:9vh 48% 3vh 3%; display:flex; align-items:center; justify-content:center; flex-direction:column }
+#map { position:relative; width:min(49vw,calc(88vh - 98px)); aspect-ratio:1 }
+#atlas { width:100%; height:100%; cursor:crosshair }
+#atlas.release { cursor:pointer }
+#pinHint { position:absolute; right:0; bottom:3%; padding:6px 12px; border-radius:22px; font-size:12px; color:var(--accent); background:var(--panel); backdrop-filter:blur(12px); pointer-events:none }
+@media (hover:none),(max-width:600px) { #pinHint { display:none } }
+#zoom { position:absolute; bottom:3%; left:0; display:flex; background:var(--panel); backdrop-filter:blur(12px); border-radius:22px; align-items:center; font-size:12px; font-variant-numeric:tabular-nums }
+#zoom button { font-size:19px; min-width:32px; height:32px }
+button:disabled { opacity:.35; cursor:default }
+#level { width:38px; text-align:center }
+#legend,#legend span,#views,#chartSwitch,#summary,#data { display:flex; align-items:center }
+#legend { margin:9px 0 20px; gap:clamp(12px,1.65vw,28px); font-weight:500; color:var(--muted); font-size:13px }
+#legend span { gap:7px }
+.dot { display:inline-block; width:10px; height:10px; border-radius:50% }
+.d0 { background:var(--c0) }
+.d1 { background:var(--c1) }
+.d2 { background:var(--c2) }
+.d3 { background:#9aa0af }
+#views { gap:14px; font-size:14px; height:44px }
+#chartSwitch,#refine,:is(#pin,#first) { border-radius:30px; border:1px solid var(--line); padding:3px }
+#chartSwitch button { height:34px; padding:0 16px }
+#chartSwitch button[aria-pressed=true] { background:var(--line); color:var(--text) }
+#refine { color:var(--accent); padding:0 18px; font-weight:550 }
+#progress { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums }
+#description,#right { left:56%; right:6% }
+#description { top:14vh }
+h1 { font-size:clamp(38px,4.5vw,87px) }
+#description p { color:var(--muted); font-size:clamp(14px,1.24vw,21px); margin:1.5vh 0 3px; text-wrap:balance }
+#why { color:var(--accent); font-size:14px; font-weight:550 }
+#right { top:max(36vh,calc(15vh + 5vw + 80px)); bottom:4vh; display:flex; flex-direction:column; gap:2vh }
+#picture { position:relative; flex:1; min-height:1px }
+#picture.loading { opacity:.3 }
+#picture canvas { position:absolute; inset:0; width:100%; height:100%; cursor:pointer }
+#art.lost { opacity:0; filter:grayscale(1) !important; transition:filter .22s ease,opacity .65s ease .12s }
+@media (prefers-reduced-motion:reduce) { #art.lost { transition:none } }
+#summary { gap:10px; font-size:18px }
+#summary strong { font-weight:550; margin-right:auto }
+:is(#pin,#first) { height:30px; padding:0 13px; font-size:13px; white-space:nowrap }
+main:has(#atlas.pinned) #pin,#first[aria-pressed=true] { color:var(--accent); border-color:var(--accent) }
+#data { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; gap:8px; justify-content:space-between; margin:5px 0 14px }
+.controls { position:static; transform:none; width:100%; padding:12px 16px; gap:8px }
+.controls label { padding-left:14px }
+#speed { font-size:13px }
+#note { text-align:center; font-size:12px; margin-top:9px; color:var(--muted) }
+dialog { overflow:auto; max-height:87vh }
+dialog details { margin-top:18px; font-size:12px; color:var(--muted) }
+dialog pre { white-space:pre-wrap; font:inherit }
+@media(max-width:1000px),(max-height:670px) {
+  #description,#right { left:54%; right:4% }
+  #description { top:13vh }
+  #left { left:2% }
+  #map { width:min(49vw,calc(88vh - 90px)) }
+  #legend { font-size:12px; gap:12px; margin:5px 0 13px }
+  #views { gap:8px; font-size:13px }
+  #chartSwitch button,#refine { padding:0 12px }
+  #right { gap:1vh; top:max(36vh,calc(13vh + 134px)) }
+  .controls { padding:8px 9px; gap:4px }
+  #data { font-size:12px; flex-wrap:wrap; row-gap:0; margin-bottom:9px }
+  #zoom { left:-8px; bottom:0 }
+}
+@media(max-width:819px),(max-aspect-ratio:112/100) {
+  main { overflow:auto; display:flex; align-items:center; flex-direction:column; padding:63px 12px 14px; gap:4px }
+  header { top:10px }
+  #description,#left,#right { position:static; flex:none; width:min(100%,560px) }
+  #description { order:-1; text-align:center; position:relative; inset:auto }
+  h1 { font-size:clamp(30px,4vh,48px) }
+  #description p { display:none }
+  #why { position:absolute; right:0; top:1px; font-size:0; width:32px; gap:0 }
+  #map { width:min(42vh,88vw); min-width:225px }
+  #legend { margin:1px 0 7px; gap:12px }
+  #legend span { gap:4px }
+  .dot { width:8px; height:8px }
+  #views { height:36px }
+  #chartSwitch button { height:28px }
+  #refine { height:36px }
+  #right { flex:1; min-height:255px; margin-top:6px; gap:3px }
+  #picture { max-height:36vh }
+  #summary { font-size:15px }
+  #data { margin:2px 0 6px }
+  .controls { position:static; width:100%; gap:6px; padding:6px 9px }
+  .controls label { padding-left:10px }
+  #play { width:36px; height:36px; min-width:36px }
+  #note { margin-top:5px }
+  #zoom { font-size:11px }
+  #level { width:26px }
+  #options { z-index:4 }
+}
+@media(min-width:820px) and (max-height:540px) {
+  #description { top:60px }
+  #description p { display:none }
+  #right { top:144px; bottom:8px }
+  #note { margin-top:3px }
+  #map { width:min(45vw,calc(85vh - 82px)) }
+  #legend { margin:0 0 5px }
+}
+@media(max-width:480px) {
+  #summary { gap:5px }
+  :is(#pin,#first) { padding:0 9px; font-size:12px }
+}

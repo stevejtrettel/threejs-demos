@@ -18,3 +18,4 @@ export type { Trajectory, RecordedStep, RecordingStepper } from './integrate/tra
 export type { OdeEvent, Crossing } from './integrate/events.ts'
 export { planarThreeBody, type PlanarThreeBody } from './three-body.ts'
 export { RegularizedStepper, type RegularizedStepperOptions } from './regularize/switching.ts'
+export { shapeDisk, thirdVertex, equalMassGravity, freeFallStart, longestSide, escapeCandidate } from './free-fall.ts'

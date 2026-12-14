@@ -1,0 +1,40 @@
+@import '../waves/style.css';
+h1 {font-size:clamp(38px,4.25vw,82px)}
+.stage {display:grid;place-items:center;inset:10vh 3vw 18vh 30vw}
+.plate {width:min(55vw,67vh);aspect-ratio:1;position:relative;margin-right:14%}
+#art {position:absolute;inset:0;border-radius:6px}
+.screen {position:absolute;inset:0 auto 0 var(--screen);border-left:1px dashed #f8f9ef80;pointer-events:none}
+#graph {position:absolute;left:102%;top:0;width:15%;height:100%;stroke:var(--accent);stroke-width:.75;fill:color-mix(in srgb,var(--accent) 22%,transparent);border-left:1px solid var(--line)}
+#graph path {vector-effect:non-scaling-stroke}
+#key {position:absolute;left:0;top:101%;width:117%;display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+#legend {display:flex;gap:10px;align-items:center}
+#legend:before {content:'';width:98px;height:6px;border-radius:10px;background:linear-gradient(90deg,#16439c,#32dfd5,#ffe0a3)}
+#legend.phase:before {background:linear-gradient(90deg,#3cd6d6,#506af4,#ef42ef,#ff5656,#ffff56,#50ef68,#3cd6d6)}
+.raised .screen,.raised #key {display:none}
+.clean .plate {width:min(78vw,88vh)}
+.clean #key {display:none}
+@media(max-width:940px),(max-aspect-ratio:112/100){
+ .stage {inset:152px 0 240px}
+ .plate {width:min(79vw,100vh - 418px)}
+ #key {font-size:10px}
+ #legend:before {width:50px}
+}
+@media(max-height:650px) and (min-aspect-ratio:13/10){
+ .stage {inset:53px 0 80px 35vw}
+ .plate {width:min(51vw,100vh - 158px)}
+}
+@media(max-width:940px),(max-aspect-ratio:112/100){
+ .readout {bottom:94px}
+ .base {bottom:134px}
+ .stage {bottom:258px}
+ .plate {width:min(79vw,100vh - 440px);margin-right:12%}
+ .intro {top:48px}
+ .strip {top:111px}
+}
+@media(max-height:650px) and (min-aspect-ratio:13/10){
+ .base {top:80px;bottom:auto}
+ .readout {bottom:84px}
+ .stage {bottom:80px}
+ .strip {top:10px}
+ .plate {width:min(51vw,100vh - 158px)}
+}

@@ -61,3 +61,7 @@ The two concentrations share a periodic 256² vec2 buffer. A pair of forward Eul
 ### Pressure projection · /demos/pressure-flow/
 
 Velocity lives on the positive faces of a periodic MAC grid. Each pass has one job (transport, viscosity, divergence, pressure iterations, gradient subtraction, tracer advection). Pressure is warm-started. The remainders shown in the demo are measured from GPU buffers every twelve steps. This is an approximate projection with dissipative semi-Lagrangian transport. Tracers are passive and run even while hidden. The browser check compares 2, 32 and 100 iterations after an identical impulse.
+
+### Intrinsic fields · /demos/torus-pde/
+
+The periodic grid has 256 × 96 unique sites. Both display meshes duplicate seam vertices but read the same storage entries. Four coefficients per latitude suffice for a conservative Laplace–Beltrami stencil. The flat comparison holds the longitudinal scale factor constant. Heat uses area-weighted conservation as its invariant. Check all six combinations in /test/kit/torus-pde.html.

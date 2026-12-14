@@ -260,3 +260,33 @@ h2 {
     min-width: 60px;
   }
 }
+#resolution {
+  margin-top: 10px;
+}
+#resolution select {
+  flex: 1;
+}
+#resolution button,
+#resolution select {
+  font-size: 13px;
+  padding: 6px 9px;
+}
+#formula {
+  color: #ffadbe;
+  font-size: 13px;
+  margin-top: 6px;
+}
+@media (max-width: 760px) {
+  #resolution {
+    grid-row: 5;
+  }
+  #readout {
+    grid-row: 6;
+  }
+  .buttons {
+    grid-row: 7;
+  }
+  .sliders {
+    grid-row: 8;
+  }
+}

@@ -1,8 +1,9 @@
 import './style.css'
 import { webgpu } from '../_shared/studies/field.ts'
 import { examples, field, parse, type Point, type Box } from './field.ts'
+import { follow, resolve, strictTransform, project, type Lift } from './blowup.ts'
 import { graph } from './shader.ts'
-import { survey, trace, distance, type Step } from './search.ts'
+import { correct, survey, trace, distance, type Step } from './search.ts'
 
 document.title = 'Finding a curve · Steve Trettel'
 document.body.innerHTML = `<main>
@@ -12,6 +13,9 @@ document.body.innerHTML = `<main>
 <select aria-label="Example" id="example">${examples.map((e, i) => '<option value="' + i + '">' + e.name + '</option>').join('')}<option value="-1" disabled>Custom equation</option></select>
 <form id="edit"><label for="expr">F(x, y) = 0</label><div><input id="expr" spellcheck="false" maxlength="240" autocomplete="off"><button>Apply</button></div><small id="warning" role="alert"></small></form>
 <nav><button>Trace</button><button>Cells</button><button>Shader</button></nav>
+<div id="resolution" hidden>
+<div class="buttons"><button id="stop">Stop</button><button id="continue">Continue</button><select id="chart" aria-label="Blow-up chart"></select></div>
+<div id="formula"></div></div>
 <div class="sliders">
 <label>Parameter a <output id="paramOut"></output><input id="param" type="range" min=".15" max="1.65" step=".01"></label>
 <label>Depth <output id="depthOut"></output><input id="depth" type="range" min="2" max="9" value="6"></label>
@@ -26,6 +30,11 @@ document.body.innerHTML = `<main>
 <h3>Trace</h3><p>From your click, take successive normal steps −F ∇F / ‖∇F‖². If this fails or travels too far, retry from the nearest sampled edge root. This is a local projection and can select a neighboring branch.</p>
 <p>Rotate the normal a quarter turn and predict a point at distance h along the tangent. Correct along the original normal with scalar Newton steps. Reduce h if the correction, turning angle or gradient change is too large. A dashed segment shows a prediction and pink marks the correction. The gradient uses centered differences.</p>
 <p>The two fronts stop when they meet with aligned normals and a checked midpoint, leave the view, exhaust their budget or fail to advance. Near a singularity the direction can be ambiguous. Closure and singularity detection are numerical tests.</p>
+<h3>Resolving a singularity</h3>
+<p>Stop runs the numerical tracer in the plane. Continue uses an exact local model for equations of the form y² = x²ᵏ(b + cx) with real branches at the origin. Start on a regular part of the curve. The colored lines show the two directions from that point.</p>
+<p>Write y = xv. Cancel the common x² factor in the equation and retain the resulting curve even at x = 0. This strict transform meets the dashed exceptional line at the limiting slopes. A node gives two distinct points. At a tacnode both slopes are zero, so divide by x again. Now y/x² distinguishes the two quadratic terms. Try cubic contact and see why one more step is needed.</p>
+<p>In the final chart v = y/xᵏ we have v² = b + cx. When c ≠ 0 trace with parameter v. Otherwise follow one horizontal line v = ±√b with parameter x. Return to the plane by multiplying by xᵏ. A cusp has a regular lift but zero projected velocity at the tip. A vertical tangent on an already smooth curve needs no blow-up.</p>
+<p>The plot in a lifted chart shows the same samples with a separate frame. Switch back to Plane to pan, zoom or pick a new seed. This chart covers the indicated polynomial family at the origin. Other singularities still require analysis.</p>
 <h3>Cells</h3><p>Evaluate the expression on a square using interval arithmetic. Discard it if the range excludes zero. Otherwise split it into four. Gold cells have two sign-changing edges at the chosen depth. Bisection locates the white edge samples. Pink cells remain unresolved, including contacts at corners, ambiguous crossings and boxes left at the work limit.</p>
 <p>Trigonometric bounds use a Lipschitz estimate with padding for roundoff. These are numerical bounds, without formal certification. Two crossings do not exclude a hidden extra loop. Try Tiny rings at depth 5, then increase the depth.</p>
 <h3>Shader</h3><p>WebGPU estimates pixel distance from the function and screen derivatives. At singularities this can produce false strokes. Compare the independent trace and edge samples. Zoom with the wheel, drag to pan and double-click to restore the view.</p></dialog></main>`
@@ -48,8 +57,95 @@ let cursor = 0,
   playing = true,
   dirty = true,
   last = 0
+const chart = el('chart') as HTMLSelectElement
+let lift: Lift | null = null,
+  lifted: ReturnType<typeof follow> = null,
+  level = 0,
+  continuing = true
+function displayBox(): Box {
+  if (!level || !lift) return view
+  let h = 2
+  if (lifted)
+    for (const side of [lifted.left, lifted.right])
+      for (const p of side.points) {
+        const q = project(p, lift, level)
+        h = Math.max(h, 1.12 * Math.abs(q.x), 1.12 * Math.abs(q.y))
+      }
+  return { x: 0, y: 0, h }
+}
+let displayed: typeof expr | undefined,
+  chartKey = ''
+function display() {
+  const current = mode === 0 && lift
+  el('resolution').hidden = !current
+  if (!current || !continuing) level = 0
+  if (current) {
+    const { k, b, c } = current
+    const variable = (j: number) => (j === 1 ? 'y/x' : 'y/x^' + j)
+    if (chart.options.length !== k + 1) {
+      chart.replaceChildren(new Option('Plane', '0'))
+      for (let j = 1; j <= k; j++) chart.add(new Option(j + ' · ' + variable(j), String(j)))
+    }
+    chart.value = String(level)
+    chart.disabled = !continuing
+    for (const id of ['stop', 'continue'])
+      el(id).setAttribute('aria-pressed', String(continuing === (id === 'continue')))
+    const power = 2 * (k - level)
+    const show = (n: number) => String(Number(n.toPrecision(4)))
+    const term = (Math.abs(c) === 1 ? '' : show(Math.abs(c))) + 'x'
+    const linear = b ? show(b) + (c ? (c > 0 ? ' + ' : ' − ') + term : '') : (c < 0 ? '−' : '') + term
+    const rhs = power ? 'x^' + power + ' · (' + linear + ')' : linear
+    el('formula').textContent = !continuing
+      ? 'Plane tracer · stop at an unresolved point'
+      : level
+        ? 'v² = ' +
+          rhs +
+          '   ·   ' +
+          (level < k
+            ? level === k - 1 && b
+              ? 'node'
+              : 'shared tangent'
+            : b
+              ? 'two lifts'
+              : 'one smooth lift')
+        : !b
+          ? 'Cusp · projected speed vanishes'
+          : k === 1
+            ? 'Node · distinct tangent lines'
+            : 'Shared tangent · compare ' + variable(k)
+  }
+  if (mode === 0)
+    el('legend').innerHTML =
+      current && continuing
+        ? '<b>●</b> Forward &nbsp; <i>●</i> Backward &nbsp; <strong>○</strong> Over origin'
+        : '<b>●</b> Forward &nbsp; <i>●</i> Backward &nbsp; <strong>●</strong> Correction'
+  const key = level ? level + '|' + val('param') : 'plane'
+  if (displayed !== expr || key !== chartKey) {
+    plot.equation(level && lift ? strictTransform(lift, level) : expr)
+    displayed = expr
+    chartKey = key
+  }
+  input('focus').disabled = !!level
+  canvas.style.cursor = level ? 'default' : 'crosshair'
+  plot.draw(displayBox(), val('param'), [0.38, 0, 1][mode]!)
+  el('zoom').textContent = level ? 'x = 0 · exceptional line' : (2 / view.h).toFixed(2) + '×'
+  dirty = true
+}
+chart.onchange = () => {
+  level = +chart.value
+  display()
+}
+for (const id of ['stop', 'continue'])
+  el(id).onclick = () => {
+    continuing = id === 'continue'
+    level = 0
+    retrace()
+    refresh(true, false)
+  }
 const tabs = document.querySelectorAll<HTMLButtonElement>('nav button')
 function limit() {
+  if (mode === 0 && lift && continuing)
+    return lifted ? Math.max(lifted.left.points.length, lifted.right.points.length) - 1 : 0
   return mode === 1
     ? val('depth')
     : path
@@ -66,8 +162,30 @@ function playback(on: boolean) {
 function retrace() {
   const f = field(expr, val('param'))
   const maxStep = (val('step') * view.h) / 2
-  path = trace(f, seed, view, maxStep)
+  lift = resolve(expr, val('param'))
+  if (!lift || level > lift.k) level = 0
+  lifted = null
   fallback = false
+  path = null
+  if (continuing && lift) {
+    if (seed.x === 0 && seed.y === 0) return
+    const start = correct(f, seed, view.h * 0.6)
+    if (start) lifted = follow(lift, start.p, view, maxStep)
+    if (!lifted && cells.hits.length) {
+      const near = cells.hits.filter((p) => Math.abs(p.x) > 1e-7 && distance(p, seed) < view.h * 0.5)
+      near.sort((p, q) => distance(p, seed) - distance(q, seed))
+      for (const hit of near.slice(0, 8)) {
+        const retry = correct(f, hit, view.h * 0.05)
+        if (retry) lifted = follow(lift, retry.p, view, maxStep)
+        if (lifted) {
+          fallback = true
+          break
+        }
+      }
+    }
+    return
+  }
+  path = trace(f, seed, view, maxStep)
   if (!path && cells.hits.length) {
     const closest = cells.hits.reduce((p, q) => (distance(p, seed) < distance(q, seed) ? p : q))
     if (distance(closest, seed) < view.h * 0.5) {
@@ -83,8 +201,7 @@ function refresh(animate = false, rebuild = true) {
   }
   cursor = animate ? 0 : limit()
   playback(animate)
-  plot.draw(view, val('param'), [0.38, 0, 1][mode]!)
-  el('zoom').textContent = (2 / view.h).toFixed(2) + '×'
+  display()
   for (const id of ['param', 'depth', 'step'])
     el(id + 'Out').textContent =
       id === 'step' ? ((val(id) * view.h) / 2).toPrecision(3) : String(val(id))
@@ -114,7 +231,8 @@ function example() {
   input('param').value = String(e.a)
   el('warning').textContent = ''
   expr = parse(e.formula)
-  plot.equation(expr)
+  level = 0
+  continuing = true
   refresh(true)
 }
 select.onchange = example
@@ -122,7 +240,8 @@ el('edit').onsubmit = (e) => {
   e.preventDefault()
   try {
     const next = parse(input('expr').value)
-    plot.equation(next)
+    level = 0
+    continuing = true
     expr = next
     select.value = '-1'
     el('warning').textContent = ''
@@ -142,12 +261,13 @@ el('next').onclick = () => {
   playback(false)
 }
 function reset() {
+  level = 0
   view = home()
   refresh(true)
 }
 el('reset').onclick = reset
 el('focus').onclick = () => {
-  const p = path?.start.p ?? seed
+  const p = lifted && lift ? project(lifted.left.points[0]!, lift) : (path?.start.p ?? seed)
   view = { x: p.x, y: p.y, h: Math.max(0.008, view.h / 4) }
   seed = p
   refresh()
@@ -163,6 +283,7 @@ function point(e: MouseEvent) {
   }
 }
 canvas.onpointerdown = (e) => {
+  if (level) return
   drag = point(e)
   moved = false
   canvas.setPointerCapture(e.pointerId)
@@ -177,6 +298,7 @@ canvas.onpointermove = (e) => {
   refresh()
 }
 canvas.onpointerup = (e) => {
+  if (level) return
   if (!moved) {
     seed = point(e)
     retrace()
@@ -186,6 +308,7 @@ canvas.onpointerup = (e) => {
 }
 canvas.ondblclick = reset
 canvas.onwheel = (e) => {
+  if (level) return
   e.preventDefault()
   const p = point(e)
   view.h = Math.min(
@@ -201,6 +324,7 @@ const mint = '#6fffe0',
   gold = '#ffbd72',
   pink = '#ff789a'
 function draw() {
+  const view = displayBox()
   const size = canvas.clientWidth,
     ratio = Math.min(2, devicePixelRatio),
     n = Math.round(size * ratio)
@@ -307,6 +431,63 @@ function draw() {
       (cells.limited ? ' · budget reached' : '')
     return
   }
+  if (lift && continuing) {
+    const model = lift
+    if (level) {
+      ctx.setLineDash([6, 5])
+      line(
+        [
+          { x: 0, y: -view.h },
+          { x: 0, y: view.h },
+        ],
+        '#ff9bb9',
+        1.8,
+      )
+      ctx.setLineDash([])
+      ctx.fillStyle = pink
+      ctx.fillText('v = ' + (level === 1 ? 'y/x' : 'y/x^' + level), X(0) + 8, 18)
+    }
+    const heights = level === model.k && model.b ? [Math.sqrt(model.b), -Math.sqrt(model.b)] : [0]
+    for (const y of heights) {
+      ctx.strokeStyle = pink
+      ctx.lineWidth = 1.8
+      ctx.beginPath()
+      ctx.arc(X(0), Y(y), 7, 0, 2 * Math.PI)
+      ctx.stroke()
+    }
+    if (!lifted) {
+      label.textContent = 'Pick a regular point away from the origin in Plane.'
+      return
+    }
+    const chartPoint = (p: Point) => project(p, model, level)
+    let count = 0,
+      passes = 0
+    for (const side of [lifted.left, lifted.right]) {
+      const points = side.points.slice(0, frame + 1),
+        color = side === lifted.left ? gold : mint
+      count += points.length - 1
+      passes += points.filter((p) => p.x === 0).length
+      line(points.map(chartPoint), color, 2.6)
+      dot(chartPoint(points.at(-1)!), 3.5, color)
+    }
+    dot(chartPoint(lifted.left.points[0]!), 4, 'white')
+    const state =
+      frame < limit()
+        ? 'tracing'
+        : lifted.left.status === 'edge' && lifted.right.status === 'edge'
+          ? 'edge'
+          : 'step limit'
+    label.textContent =
+      (fallback ? 'Edge seed · ' : '') +
+      state +
+      ' · ' +
+      count +
+      ' steps · ' +
+      passes +
+      ' origin ' +
+      (passes === 1 ? 'pass' : 'passes')
+    return
+  }
   dot(seed, 4, '#fff')
   if (!path) {
     label.textContent = 'No regular point found nearby. Try another seed.'
@@ -380,7 +561,7 @@ function animate(now: number) {
 example()
 choose(0)
 new ResizeObserver(() => {
-  plot.draw(view, val('param'), [0.38, 0, 1][mode]!)
+  display()
   dirty = true
 }).observe(canvas)
 requestAnimationFrame(animate)

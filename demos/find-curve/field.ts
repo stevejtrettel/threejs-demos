@@ -224,6 +224,8 @@ export const examples = [
   { name: 'Waves', formula: 'sin(6*x+cos(4*y))+cos(7*y)-a+.8', a: 1, x: 0.2, y: 0.2 },
   { name: 'Nodal cubic', formula: 'y^2-x^2*(x+a)', a: 1, x: -0.8, y: 0.35 },
   { name: 'Cusp', formula: 'y^2-a*x^3', a: 1, x: 0.75, y: 0.7 },
+  { name: 'Tacnode · quadratic contact', formula: 'y^2-a*x^4', a: 1, x: -0.8, y: 0.64 },
+  { name: 'Cubic contact', formula: 'y^2-a*x^6', a: 1, x: -0.9, y: 0.729 },
   { name: 'Folium of Descartes', formula: 'x^3+y^3-3*a*x*y', a: 1, x: 1.4, y: 1.56 },
   {
     name: 'Dürer folium',

@@ -36,3 +36,20 @@ Open [Finding a curve](../../demos/find-curve/main.ts) at `/demos/find-curve/`. 
 - **Shader** estimates pixel distance from local derivatives. Use the [Dürer folium](https://mathworld.wolfram.com/DuererFolium.html) or the cusp to inspect the failure of that approximation at singularities.
 
 For Tiny rings, start at depth 5 and move to 8. The small circle has radius 0.02 at a = 1. At depth 5 all corners of its containing square have the same sign. Its interval still contains zero. At depth 8 the edges supply samples. The [regression tests](../../test/kit/find-curve.test.mjs) also check convergence of polygonal length and behavior at the work limit.
+
+### Continuing through contact
+
+Choose **Trace** and seed a regular point in the plane. Compare **Stop** with **Continue**. The [blow-up study](../../demos/find-curve/blowup.ts) recognizes small polynomials of the form y² = x^(2k)(b + cx) with k ≥ 1 and b ≥ 0, excluding b = c = 0. Other equations retain the ordinary tracer. The origin alone cannot select between two branches.
+
+Substitute y = xv and cancel the common factor x² before evaluating at x = 0. This gives the strict transform. The new points over the origin record slopes. Repeating at the origin gives v = y/x^j and v² = x^(2k−2j)(b + cx). In the last chart we can sample exactly using v as parameter if c ≠ 0, or x along one of two horizontal lines otherwise. Every view projects the same ordered samples. This explicit parametrization is special to the family. A general implementation would also need to recenter at nonzero slopes and use a reciprocal chart for vertical directions.
+
+- On the nodal cubic y² = x²(1+x), the two visits to the origin occur at v = −1 and +1 on a single parabola.
+- With y² = x⁴ the first chart shows a node and the second separates the branches. Joining opposite parabolas at zero would still be C¹. The second chart detects that switch.
+- With y² = x⁶ each analytic branch changes sides of the x-axis. Its third chart coordinate stays constant. Try switching charts while paused near the contact.
+- On y² = x³ the lifted parabola is smooth and tangent to the exceptional line. Its projection (v², v³) has zero velocity at the tip. Smooth continuation upstairs does not require a regular projected curve.
+
+### A test for higher dimensions
+
+Intersect z² = 1+x with y = xz. The gradients (−1,0,2z) and (−z,1,−x) are independent everywhere. The intersection projects to precisely the nodal cubic above. Its points (0,0,±1) should pass through the same screen location without triggering singular handling. The explicit parametrization (t²−1, t(t²−1), t) provides a reference for a numerical tracer.
+
+For n−1 independent constraints in n variables, predict along an oriented unit vector in the Jacobian kernel. Correct by solving the constraints together with the hyperplane equation perpendicular to that vector through the prediction. Keep rank diagnostics in the solve coordinates and measure rendering error separately in each projection. If the Jacobian loses rank, the tangent predictor alone no longer identifies a branch.

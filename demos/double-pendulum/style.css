@@ -1,0 +1,57 @@
+@import '../_shared/studies/study.css';
+main.dark { background:radial-gradient(ellipse at 65% 38%,#1b3545,#081321 80%) }
+header,aside,.controls { z-index:3 }
+h1 { position:absolute; top:4vh; left:50%; transform:translateX(-50%); font-size:clamp(26px,3.4vw,55px); text-align:center }
+#plots { position:absolute; inset:14% 4% 17%; display:flex; align-items:center; justify-content:space-evenly; --size:min(38vw,53vh) }
+section { text-align:center }
+section h2 { font:500 12px/1.2 -apple-system,sans-serif; text-transform:uppercase; letter-spacing:.18em; margin-bottom:18px; color:var(--accent) }
+.plot { position:relative; width:var(--size); height:var(--size); border:1px solid var(--line) }
+#phase { background:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px); background-size:25% 25% }
+#physical,#physical:before { border:1px dashed var(--line); border-radius:50% }
+#physical:before { content:''; position:absolute; inset:25% }
+#physical i { position:absolute; top:50%; left:50%; width:9px; height:9px; border-radius:50%; background:var(--text); transform:translate(-50%,-50%) }
+.plot span { position:absolute; color:var(--muted); font:italic 17px var(--serif) }
+#y { left:52%; top:1% } #x { top:51%; right:3% } #left { left:2%; top:43% } #right { right:3%; top:43% }
+nav,#caption { position:relative; z-index:2; margin-top:14px; height:36px; display:flex; align-items:center; justify-content:center; gap:12px }
+nav button { height:36px; font:italic 18px var(--serif) }
+#caption { font-size:14px; font-variant-numeric:tabular-nums }
+#caption b { background:#ffb34d; width:10px; height:10px; border-radius:50% }
+#time { color:var(--muted) }
+#art { position:absolute; inset:0; cursor:crosshair }
+.controls { left:50%; bottom:4%; width:min(92vw,690px) }
+aside label { display:block }
+aside span { display:flex; justify-content:space-between }
+aside button { margin-top:15px }
+dialog { max-height:85vh; overflow:auto }
+@media(max-width:950px){ .brand {font-size:0} #display span {display:none} }
+@media(max-width:819px),(max-aspect-ratio:112/100){
+ h1 { top:20px; left:5%; transform:none; font-size:24px }
+ .brand {visibility:hidden}
+ .controls { bottom:12px; width:96%; gap:5px }
+ .controls label { padding-left:5px; font-size:11px }
+ .controls label span {flex-direction:column}
+ nav button {font-size:15px;width:55px}
+}
+@media(max-aspect-ratio:4/5){
+ #plots { inset:7% 0 12%; flex-direction:column; --size:min(76vw,31vh) }
+ section h2 {margin-bottom:6px; font-size:10px}
+ nav,#caption { margin-top:5px; height:24px }
+ nav button {height:24px}
+}
+#phase.curved { border-color:transparent; background:none }
+#phase.curved span { display:none }
+.phaseTitle { position:relative; z-index:2; display:flex; align-items:center; justify-content:center; gap:15px; margin:-8px 0 10px }
+.phaseTitle h2 { margin:0 }
+#wrap { height:30px; padding:0 12px; font-size:12px; border:1px solid var(--line) }
+#wrap[aria-pressed=true] { background:var(--line); color:var(--accent) }
+#wrap:disabled { visibility:hidden }
+.phaseTitle:has(:disabled) h2 { position:absolute }
+nav { gap:3px }
+nav button { padding:0 9px }
+#art { cursor:grab }
+#art:active { cursor:grabbing }
+@media(max-width:819px),(max-aspect-ratio:112/100) {
+ nav button { padding:0 3px; width:52px }
+ .phaseTitle { margin:-4px 0 2px }
+ #wrap {height:22px; font-size:11px}
+}

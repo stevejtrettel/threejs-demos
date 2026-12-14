@@ -22,3 +22,4 @@ export { shapeDisk, thirdVertex, equalMassGravity, freeFallStart, longestSide, e
 export { surfaceGeometry, graphFrame, components, type SurfaceJet, type SurfaceFrame, type FrameField } from './surface-geometry.ts'
 export { parallelGuide, geodesic, type GuidePoint, type GeometryAccuracy, type RayOptions } from './geodesics.ts'
 export { hopfTorus, type SphereLoop } from './hopf-torus.ts'
+export {coordinateView,coordinateMap,type Axis,type CoordinateShape} from './coordinate-view.ts'

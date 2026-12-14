@@ -1,0 +1,40 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {coordinateView} from 'kit/math'
+
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-12,a+' vs '+b)
+function same(a,b){a.forEach((value,i)=>close(value,b[i]))}
+const line={limit:4}
+test('an angular pair closes exactly in each direction on the torus',()=>{
+  const torus=coordinateView('angle','angle')
+  assert.equal(torus.shape,'torus')
+  for(const u of [-Math.PI,-1,.5,1,Math.PI]){
+    same(torus.project(-Math.PI,u),torus.project(Math.PI,u))
+    same(torus.project(u,-Math.PI),torus.project(u,Math.PI))
+    const [x,y,z]=torus.project(.4,u)
+    close(Math.hypot(Math.hypot(x,z)-.66,y),.30)
+    const p=torus.patch.evaluate(.4,u)
+    same([x,y,z],[p.x,p.y,p.z])
+  }
+})
+test('cylinder wraps only the angle and is linear along its axis',()=>{
+  const cylinder=coordinateView('angle',line)
+  const reversed=coordinateView(line,'angle')
+  assert.equal(cylinder.shape,'cylinder')
+  for(const t of [-6,-1,0,4,5]){
+    const xyz=cylinder.project(.24,t)
+    same(xyz,reversed.project(t,.24))
+    same(xyz,cylinder.project(.24+2*Math.PI,t))
+    close(Math.hypot(xyz[0],xyz[2]),.63)
+    close(xyz[1],.73*t/4)
+  }
+})
+test('flat charts keep their boundaries and velocity scales',()=>{
+  const chart=coordinateView('angle',line,false)
+  same(chart.project(-Math.PI,2),[-1,.5,0])
+  same(chart.project(Math.PI,2),[1,.5,0])
+  const plane=coordinateView(line,{limit:5})
+  assert.equal(plane.shape,'plane')
+  same(plane.project(2,-5),[.5,-1,0])
+  assert.throws(()=>coordinateView(line,{limit:0}),RangeError)
+})

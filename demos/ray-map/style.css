@@ -1,0 +1,161 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at top, #1c3346, #0b1826 78%);
+  min-height: 100dvh;
+  color: #eff8f8;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+}
+main {
+  width: min(94vw, 121vh, 1450px);
+  margin: auto;
+  padding: 3vh 0;
+}
+header,
+footer,
+h2,
+.controls,
+.actions,
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+small {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: #8cb8bf;
+}
+h1 {
+  font:
+    normal clamp(36px, 6vh, 74px)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.05em;
+  margin: 5px 0;
+}
+em,
+a,
+output,
+.plus {
+  color: #74e1d6;
+}
+.minus {
+  color: #88acff;
+}
+a {
+  text-decoration: none;
+  margin-right: 12px;
+}
+button,
+nav {
+  border-radius: 24px;
+}
+button {
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 7px 12px;
+  border: 1px solid #aac8df33;
+}
+button:hover,
+button[aria-pressed='true'] {
+  background: #b7e8ff25;
+  color: white;
+}
+.plots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.3vw;
+}
+h2 {
+  font:
+    normal 23px Georgia,
+    serif;
+  margin: 2vh 0 10px;
+}
+h2 span,
+footer,
+.controls {
+  font: 13px/1.5 system-ui;
+  color: #a9c1d2;
+  font-variant-numeric: tabular-nums;
+}
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  touch-action: none;
+  cursor: crosshair;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px #030f1730;
+}
+footer {
+  margin: 9px 0;
+  flex-wrap: wrap;
+}
+.controls {
+  border-top: 1px solid #abc3db30;
+  margin-top: 1.6vh;
+  padding-top: 1.7vh;
+  flex-wrap: wrap;
+}
+nav {
+  margin-top: 5px;
+  border: 1px solid #aac8df33;
+  padding: 2px;
+  gap: 0;
+}
+nav button {
+  border: none;
+  padding: 6px clamp(7px, 0.85vw, 16px);
+}
+input {
+  display: block;
+  accent-color: #74e1d6;
+  margin: 14px 0;
+  width: 130px;
+}
+dialog {
+  background: #11243a;
+  color: #d0e1ef;
+  border: 1px solid #43627a;
+  border-radius: 15px;
+  padding: 28px;
+  max-width: min(90vw, 560px);
+  max-height: 85dvh;
+}
+dialog::backdrop {
+  background: #04101cc9;
+}
+form {
+  float: right;
+}
+.eq {
+  color: #ffc377;
+  font: 19px Georgia;
+}
+@media (max-width: 780px) {
+  .plots {
+    grid-template-columns: 1fr;
+  }
+  .actions {
+    flex-direction: column;
+    align-items: end;
+  }
+  section + section {
+    grid-row: 1;
+  }
+  main {
+    max-width: 540px;
+  }
+  .controls {
+    justify-content: start;
+    gap: 18px;
+  }
+}

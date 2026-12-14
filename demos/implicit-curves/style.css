@@ -1,0 +1,38 @@
+.annotate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.equation {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: var(--accent);
+  font:
+    clamp(13px, 1.2vw, 18px) Georgia,
+    serif;
+}
+.lab .settings a {
+  color: var(--accent);
+  text-decoration: none;
+}
+@media (max-width: 930px), (max-aspect-ratio: 112/100) {
+  .equation {
+    top: 5px;
+    bottom: auto;
+    color: #abedec;
+    font-size: 12px;
+  }
+  .lab .settings a {
+    display: none;
+  }
+}
+@media (max-height: 560px) {
+  .equation {
+    display: none;
+  }
+}

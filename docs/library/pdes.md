@@ -57,3 +57,7 @@ The older ComputeMaterial projects WaveEqn-DoubleSlit, schrodinger-double-slit a
 ### Gray–Scott · /demos/gray-scott/
 
 The two concentrations share a periodic 256² vec2 buffer. A pair of forward Euler passes always returns ownership to the same buffer for painting and display. The nine-point Laplacian uses axial weight 4/6 and diagonal weight 1/6. Switch to relief to inspect the same evolving state. Presets include 1,200 steps of growth. The browser check at /test/kit/gray-scott.html compares all three recipes against CPU steps before checking the mature patterns.
+
+### Pressure projection · /demos/pressure-flow/
+
+Velocity lives on the positive faces of a periodic MAC grid. Each pass has one job (transport, viscosity, divergence, pressure iterations, gradient subtraction, tracer advection). Pressure is warm-started. The remainders shown in the demo are measured from GPU buffers every twelve steps. This is an approximate projection with dissipative semi-Lagrangian transport. Tracers are passive and run even while hidden. The browser check compares 2, 32 and 100 iterations after an identical impulse.

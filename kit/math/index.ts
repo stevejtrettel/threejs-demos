@@ -17,3 +17,4 @@ export { solve, record, type Solution, type SolveOptions, type Recording } from 
 export type { Trajectory, RecordedStep, RecordingStepper } from './integrate/trajectory.ts'
 export type { OdeEvent, Crossing } from './integrate/events.ts'
 export { planarThreeBody, type PlanarThreeBody } from './three-body.ts'
+export { RegularizedStepper, type RegularizedStepperOptions } from './regularize/switching.ts'

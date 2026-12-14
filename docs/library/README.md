@@ -1,0 +1,116 @@
+# A mathematics library for making pictures
+
+**Design proposal · 13 December 2026 · Visual studies in progress**
+
+**Working now** — [A surface, a curve and their samples](../../kit/README.md) is the first portable implementation. [Lines on a saddle](../../demos/saddle/main.ts) draws them with [sheet and tube](../../kit/README.md#draw-a-sheet-and-a-tube). The [migration plan](foundation-plan.md) explains how to replace a demo while keeping its URL.
+
+[Three working rendering studies and their tradeoffs](rendering.md) are the starting point. Develop all mathematics for these animations in this repository. The sibling projects are sources of ideas and tested code. They can evolve independently.
+
+Compare the glazed saddle with [Unwinding a circle](first-study.md#working-comparison), a matte WebGPU drawing that deforms the same mesh while preserving its metric.
+
+[Hopf fibers](hopf-links.md) explores linked selection across a sphere and a family of tapered tubes. Its projection agrees with the original Hopf chart.
+
+[Light cones](light-cone.md) uses [adaptive sampling](../../kit/README.md#refine-a-generated-family) to resolve a family of null geodesics. The same function can distribute points along a curve or curves across a surface.
+
+[Free fall](pythagorean.md) follows Burrau’s Pythagorean problem through nine close passes. The switching stepper records each pair in Levi-Civita coordinates and replays in physical time.
+
+[Falling triangles](falling-triangles.md) links the Anosova domain and the equal-area shape disk to individual orbit previews. A separate worker progressively refines a neighborhood of the selected start.
+
+[Geodesic Boards and Pinkall’s Hopf tori](boards-and-tori.md) starts with a [working board](../../demos/geodesic-boards/main.ts) for parallel transport, geodesic families and Jacobi fields. [Pinkall’s tori](../../demos/pinkall/main.ts) links a spherical curve, its marked period lattice and the projected torus.
+
+[Particle study](particles.md) compares solid beads, additive micro-points and a smoothed projected density on the same seeded sample. [Lorenz flow](particles.md#a-moving-cloud--lorenz-flow) drives these views with a WebGPU RK4 integrator.
+
+[Geodesic billiards](../../demos/geodesic-billiards/main.ts), [ABC flow](../../demos/abc-flow/main.ts) and [double pendulums](../../demos/double-pendulum/main.ts) explore [trajectory histories and linked drawings](particles.md#drawing-a-history). [Dam break](../../demos/dam-break/main.ts) studies [particle–grid fluid simulation](particles.md#dam-break).
+
+[Heat flow and Walk on Spheres](pdes.md) compare explicit and implicit diffusion with a probabilistic solution of a steady Dirichlet problem. [Wave lab](pdes.md#classical-waves) explores double-slit interference with two Laplacian stencils. [Quantum waves](pdes.md#quantum-waves) compares a spectral method with a unitary finite-difference evolution.
+
+[Generative mathematics](generative.md) proposes the next experiments, starting with a three-body close encounter, a return map and a geodesic board. Each tests a library decision against a picture a mathematician would want to make.
+
+[Solving ODEs](ode.md) records the working DOP853 implementation, event detection and comparison with the three-body code. Try [the oscillator](../../kit/README.md#solve-an-ode-and-find-crossings).
+
+[One motion, many pictures](trajectory/README.md) shows how to record a solution for later queries. [Figure eight](figure-eight.md) uses one recording to connect an orbit with its shape sphere. A close-encounter experiment tests which coordinates and clock the recording must preserve.
+
+**Rendering decision.** Use Three.js `WebGPURenderer` and TSL for all new work and rewrites. Integrate the WebGPU edition of `three-gpu-pathtracer` on demand for selected scenes. See the [renderer policy](architecture.md#renderer-policy).
+
+**Collection decision.** Curate by mathematical idea across the gallery, World and standalone projects. Rebuild the strongest pieces, replace or merge overlapping ones and retire those we no longer want. The [build sequence](roadmap.md) starts with choosing the examples.
+
+Imagine drawing a circle around the waist of a catenoid. Pull a slider and the surface opens into a helicoid. The circle becomes a helix and then a straight line. Its length stays exactly $2\pi$. Pin a little normal arrow anywhere on the surface. Its foot moves and its direction stays fixed.
+
+The library should make it easy to discover that last fact while playing with the first picture.
+
+## Design review
+
+**Start with [the mathematical core](core/README.md).** The [worked examples](core/examples.ts) compile against proposed TypeScript declarations. The [behavioral contracts](core/contracts.md) describe what we still need to verify in an implementation.
+
+[Three familiar illustrations](core/authoring.md) put the language to work on the coordinate markers from World, the dual-view gradient demo and the comparison of torus geodesics.
+
+Can you change the mathematical question without rebuilding the illustration? On [one saddle with two metrics](language.md#one-question-three-experiments), the diagonal and the geodesic can trace the same parabola and still disagree at a given time.
+
+The home of the code, renderer and curation strategy above are settled. The interfaces below are proposals. No `kit/` imports are required by the existing studies.
+
+| Question for review | Proposed answer |
+| --- | --- |
+| [What should writing the mathematics feel like?](language.md) | Start with tuples and functions. Keep domains, maps, metrics and derivatives available for further work. |
+| [Can I trust a value I read off the picture?](numerics.md) | Preserve the equation, approximation, method and diagnostics. Test the measurement independently. |
+| [What changes when I drag a slider?](parameters.md) | Give each quantity an owner. Propagate changes to the affected branches and compute on demand. |
+| [How does the same object become a figure?](geometry.md) | Keep samples and discrete geometry usable on their own. Let a cut supply its own perfectly fitting border. |
+| [Which calculations belong on the GPU?](computation.md) | Share the mathematical result first. Compare a second evaluator on speed, error, picking and export when warranted. |
+| [Can I reproduce the picture next year?](infrastructure.md) | Give a figure and its interactive version the same model, checked imports and a saved recipe. |
+
+[Four runnable experiments](checks.md) test these choices against existing code. See also the [original survey](sources.md), [authoring examples](foundations.md), [first illustration](first-study.md), [architecture](architecture.md) and [build sequence](roadmap.md).
+
+## Three things worth keeping
+
+| Project | What to carry forward |
+| --- | --- |
+| `World` | The pleasure of writing an equation, choosing a domain and a coloring, and putting a mathematical object on screen. A whole vocabulary of small things to draw. |
+| `math-lib` | Mathematics that reads like mathematics. The same computation works in a notebook-like script, a numerical test, a live demo and an export. |
+| `threejs-demos` | A working collection of geometry, projections, live meshes, linked views, visual themes and numerical checks. The demos show what you reach for when making a real illustration. |
+
+**Keep this repository.** The full local history fits in an 11 MiB Git directory. Only about 0.83 MiB of packed objects are outside the current commit and its tree. A fresh repository would lose useful context for very little saving. [Measurements and caveats](sources.md#repository-health)
+
+## What authoring should feel like
+
+The `surface` and `sheet` calls below work today. The studio, metric and curvature APIs are proposals.
+
+**A one-off illustration** should take about as much thought as the formula.
+
+```ts
+import { surface } from 'kit/math'
+import { sheet } from 'kit/three'
+import { studio } from 'kit/studio'
+
+const saddle = surface([-2, 2], [-2, 2], (u, v) => [u, v, u * v])
+const view = await studio({ up: 'z', mode: 'light', palette: 'Lagoon' })
+view.add(sheet(saddle, { grid: [12, 12] }))
+```
+
+**A bespoke application** should be able to use the very same object with its own renderer, event loop and interface.
+
+```ts
+const drawing = sheet(saddle, { material: myMaterial })
+scene.add(drawing)
+const point = saddle.evaluate(0.5, 0.3)
+```
+
+**A computation** should run with just the math import. A Node script can sample the saddle, form its induced metric, or compare numerical and analytic curvature. Drawing can happen later, on a different machine.
+
+The brief for an agent should be as short as the brief for a colleague. Find the closest working example, change the formula, choose the marks that explain it, and check the invariant. Every public recipe should be a running example with a small source file and a known result.
+
+## Decisions to review
+
+| Decision | Recommendation | Cost or reason to revisit |
+| --- | --- | --- |
+| How much framework to provide | Ordinary TypeScript math, ordinary Three.js objects, optional studio and UI. Give the new code a clean `kit/` boundary alongside `src/`. | Two generations coexist during migration. Name one recommended example per task to prevent confusion. |
+| How objects update | Explicit sources, batched updates, reusable buffers. Make a single formula usable without an update graph. | Requires tests for dependency order, disposal and shared results. |
+| What to build first | The catenoid–helicoid study, then one of your Hopf tori, then a dynamical system. | The first has exact checks. The next two expose problems that an elegant surface example alone would miss. |
+
+## What counts as a good library
+
+- **An illustration has a point.** The default camera, color, lines, controls and motion help someone see a particular mathematical fact.
+- **The common operations compose.** A curve in a chart can become a curve on a surface, a tube, a trail, a set of tangent vectors, a measurement or a file.
+- **The author can leave at any layer.** It should be easy to use just a solver, just a material, or a complete scene. A custom application keeps its own layout and state.
+- **Speed and fidelity are observable.** Track time, allocations, numerical error and the difference between the interactive image and the final illustration.
+- **A piece earns its place.** Choose the strongest treatment of an idea across repositories. Preserve useful math and checks even when we retire the old presentation.
+
+Review the saddle as a small authoring exercise and the associate family as the first finished illustration. Develop the detailed animation, visual style and interaction designs alongside the pieces that will exercise them.

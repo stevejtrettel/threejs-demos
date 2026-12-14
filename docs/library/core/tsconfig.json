@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "types": [],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "kit/math": ["./math.d.ts"],
+      "kit/math/live": ["./live.d.ts"]
+    },
+    "noEmit": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "skipLibCheck": false
+  },
+  "files": ["math.d.ts", "live.d.ts", "examples.ts", "authoring.ts"]
+}

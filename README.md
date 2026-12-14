@@ -3,15 +3,38 @@
 A personal framework and mathematics library for building interactive
 mathematical-visualization demos in the browser, with [Three.js](https://threejs.org)
 and TypeScript. Each *demo* is a small self-contained scene (`demos/<name>/main.ts`);
-everything reusable — a rendering harness, a large typed math library, a UI
-toolkit, shaders, and scene helpers — lives in `src/` and is shared across all of
-them.
+the existing framework, mathematical objects and scene helpers live in `src/`.
+The new portable mathematics library is growing alongside them in [kit/](kit/README.md).
 
 There are ~140 demos spanning differential geometry, algebraic geometry,
 dynamical systems, general relativity, Teichmüller theory, and classical
 mechanics.
 
 ---
+
+## First working math example
+
+Run `npm run dev` and open **[saddle](demos/saddle/main.ts)** in the gallery. Rotate a line in the plane and see its lift to $z=xy$. The [equations](demos/saddle/model.ts) use `kit/math`. The [WebGPU scene](demos/saddle/scene.ts) draws them with `sheet` and `tube` from `kit/three`.
+
+[The saddle example](test/kit/saddle.ts) uses `kit/math` to lift a curve and sample a surface. Run `npm run check:kit` and `npm run test:kit` from the root. See the [guide](kit/README.md) for browser, worker and buffer examples.
+
+## Rendering studies
+
+Choose **[geodesic-boards](demos/geodesic-boards/main.ts)** to compare parallel stripes and an angular fan. Try **Jump to focus**, then switch to the plane. See the [working example](kit/README.md#launch-geodesics-from-a-guide).
+
+Choose **[falling-triangles](demos/falling-triangles/main.ts)** to explore the equal-mass escape survey. Pin a shape, play its orbit, then choose **Refine here** to compute nearby starts. [The study notes](docs/library/falling-triangles.md) explain the two maps and numerical limits.
+
+Choose **[pythagorean](demos/pythagorean/main.ts)** to release a 3–4–5 triangle from rest. Press **7** and play to inspect the closest turn in the magnifying lens. See [the mathematics of Free fall](docs/library/pythagorean.md).
+
+Choose **[figure-eight](demos/figure-eight/main.ts)** and drag any of the three masses. Press **1** and **4** to see two visits to the same point on the shape sphere. [One recording](docs/library/figure-eight.md) drives both views.
+
+Choose **[light-cone](demos/light-cone/main.ts)** and scrub time to follow a flash of light around two charged black holes. **Display** shows how many rays the [adaptive sampler](kit/README.md#refine-a-generated-family) placed in each angular sector. See [the equations and accuracy checks](docs/library/light-cone.md).
+
+Choose **[hopf-links](demos/hopf-links/main.ts)** to explore a family of linked circles. Select a strand to find its point on the sphere. Drag the point to change the whole family. [The construction](docs/library/hopf-links.md) explains the projection, taper and linking tests.
+
+For a matte WebGPU drawing, choose **[unwind](demos/unwind/main.ts)**. Select **Catenoid** and press Play. The marked circle straightens into the axis of a helicoid. In Display, enable **Surface normal** and drag on the sheet before playing again. See the [construction](docs/library/first-study.md).
+
+Run `npm run dev` to open the gallery. Try **associate-family**, **lighting-study** and **radiance-study**. See the [lighting comparisons](docs/library/rendering.md) and [library plan](docs/library/README.md).
 
 ## Quick start
 

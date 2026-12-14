@@ -1,5 +1,9 @@
 # Documentation
 
+**Working foundation** — [Use kit/math](../kit/README.md) to evaluate and sample a surface, or read [the migration plan](library/foundation-plan.md).
+
+**For review** — [A mathematics library for making pictures](library/README.md#design-review) brings together the design, source survey, first illustration and build sequence. Start with [one saddle and two metrics](library/language.md) or [four experiments on the existing code](library/checks.md).
+
 ## Structure
 
 ### `/guides` - User-Facing Guides

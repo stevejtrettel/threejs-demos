@@ -1,0 +1,23 @@
+name: Check math kit
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  math:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 26]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run check:kit
+      - run: npm run test:kit
+      - run: node --import ./scripts/reg-alias.mjs scripts/validate-hopf-kit.ts

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>kit/math · Saddle check</title>
+<pre id="result">Checking the saddle on the main thread and in a worker…</pre>
+<script type="module">
+  import { point, data } from '../saddle.ts'
+
+  const result = document.querySelector('#result')
+  const main = [point.x, point.y, point.z, ...data.values, ...data.valid]
+  const expected = [
+    0.5, 0.5, 0.25,
+    -2,-1,2, 0,-1,0, 2,-1,-2, -2,1,-2, 0,1,0, 2,1,2,
+    1,1,1,1,1,1
+  ]
+  const matches = a => a.length === expected.length && expected.every((x, i) => x === a[i])
+  const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
+  worker.onerror = () => { result.textContent = 'FAIL · Worker error' }
+  worker.onmessage = ({ data }) => {
+    result.textContent = matches(main) && matches(data)
+      ? 'PASS · Browser and worker agree on (0.5, 0.5, 0.25) and all six samples.'
+      : 'FAIL · Unexpected saddle coordinates or mask.'
+    worker.terminate()
+  }
+</script>
+</html>

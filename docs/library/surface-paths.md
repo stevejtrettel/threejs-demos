@@ -43,3 +43,19 @@ For three arrivals solve four equations for three headings and a common time. Se
 A separate shooting solve varies both heading and time to find a shorter path to the selected point. A solid pink path is evidence against minimality. Failure to find one leaves minimality undecided. This finite search cannot certify a cut locus. Future checks could compare with an independent shortest-distance field.
 
 The [regression tests](../../test/kit/maxwell.test.mjs) compare the Jacobi derivatives with finite differences, check opposite meridians on the torus, prevent label exchange near the ellipsoid diagonal and repeat the gyroid triple solve at half step. The gyroid default triple has common length about 0.61718. Its numerical endpoint gap measures agreement for the chosen integrator, independently of discretization error.
+
+## Cut network
+
+[Try Clebsch](../../demos/surface-paths/?surface=clebsch&mode=network) or [Gyroid garden](../../demos/surface-paths/?surface=gyroid&mode=network). Enable See through to see the far side.
+
+The [network search](../../demos/surface-paths/network.ts) starts with approximate equal-time crossings from a fan. It allows a larger strip interpolation error here because each seed must still pass the same pair correction. It compares unordered heading pairs and travel time against segments of previous continuations, lifting across the angular seam. Nearby points in space can represent entirely different pairs.
+
+At a corrected triple with no known shorter route, queue AB, BC and CA ahead of the remaining fan seeds. The incoming pair is normally already covered. Split the traces at shared corrected endpoints. On AB, first variation gives the derivative of the competing length difference along a displacement u,
+
+    d(L_C − L_A)(u) = ⟨v_C − v_A, u⟩.
+
+The negative side loses to C. Repeat cyclically. A separate shorter-route check every eight samples brackets possible switches and bisects down to adjacent samples. If triple correction fails there, leave the sampled end open. Check the middle of each resulting piece again. Show rejected extensions exposes the discarded pieces in pink.
+
+Gold ends include near-merging headings, clipping, unresolved switches and solver limits. The search stops after 32 continuation attempts and reports pending seeds, which may include duplicates. The reported degree counts incident retained ends. Nearby junctions, higher multiplicity, brief changes in shortest path, and poorly sampled directions can defeat these tests. Clipped geodesics do not model travel along the clipping boundary. A drained queue gives no completeness guarantee.
+
+[Regression tests](../../test/kit/cut-network.test.mjs) exercise a Clebsch junction with three retained and three rejected arms, a gyroid search with a tight budget and repeated seeds on the ellipsoid.

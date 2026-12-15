@@ -32,7 +32,7 @@ export function shooter(s: Surface, p: V) {
   }
 }
 type Shoot = ReturnType<typeof shooter>
-type Sample = { x: V; p: V; gap: number; afterFocus: boolean }
+export type Sample = { x: V; p: V; gap: number; afterFocus: boolean }
 type Frame = Pick<ReturnType<typeof shape>, 'e' | 'f'>
 function equations(frame: Frame, a: Shot, b: Shot, i: number, j: number, count: number) {
   const rows: Row[] = []
@@ -158,7 +158,14 @@ export function triple(s: Surface, p: V, guess: V, center: V, limit: number) {
   }
   return null
 }
-function junctions(s: Surface, p: V, samples: Sample[], rays: Ray[], limit: number) {
+export function junctions(
+  s: Surface,
+  p: V,
+  samples: Sample[],
+  rays: Ray[],
+  limit: number,
+  transitions?: number[],
+) {
   const hits: { p: V; x: V; gap: number }[] = []
   const proposals: { score: number; guess: V; p: V }[] = []
   for (const sample of samples) {
@@ -175,7 +182,7 @@ function junctions(s: Surface, p: V, samples: Sample[], rays: Ray[], limit: numb
       )
       const angle = ((i + f) * tau) / rays.length
       if (
-        Math.min(angleGap(a, angle), angleGap(b, angle)) < 0.32 ||
+        Math.min(angleGap(a, angle), angleGap(b, angle)) < (transitions ? 0.135 : 0.32) ||
         t > r.dt * (r.states.length - 1) ||
         (r.focus && r.focus < t)
       )
@@ -184,18 +191,53 @@ function junctions(s: Surface, p: V, samples: Sample[], rays: Ray[], limit: numb
       if (score < 0.14) proposals.push({ score, guess: [a, b, angle, t], p: sample.p })
     }
   }
+  if (transitions) {
+    // A change in the shorter-route test brackets a possible missing junction.
+    const witness = (i: number) => {
+      const z = samples[i]!
+      return shorter(s, p, z.p, z.x[2]!, rays)
+    }
+    let prev = 0,
+      last = witness(0)
+    for (let i = 1; i < samples.length; i++) {
+      if (i % 8 && i !== samples.length - 1) continue
+      const next = witness(i)
+      if (Boolean(last) !== Boolean(next)) {
+        let win = next ? prev : i,
+          lose = next ? i : prev,
+          other = (next ?? last)!
+        while (Math.abs(win - lose) > 1) {
+          const k = Math.floor((win + lose) / 2),
+            w = witness(k)
+          if (w) {
+            lose = k
+            other = w
+          } else win = k
+        }
+        transitions.push(win)
+        const z = samples[lose]!
+        proposals.push({ score: -1, guess: [z.x[0]!, z.x[1]!, other.a, z.x[2]!], p: z.p })
+      }
+      last = next
+      prev = i
+    }
+  }
+  const tried: V[] = []
   let attempts = 0
   for (const { guess, p: center } of proposals.sort((a, b) => a.score - b.score)) {
-    if (hits.some((hit) => distance(hit.p, center) < 0.12)) continue
+    if (transitions) {
+      if (tried.some((g) => distance(g, guess) < 0.1)) continue
+      tried.push(guess)
+    } else if (hits.some((hit) => distance(hit.p, center) < 0.12)) continue
     if (attempts++ >= 18) break
     const hit = triple(s, p, guess, center, limit)
     if (hit && !hits.some((other) => distance(other.p, hit.p) < 1e-4)) hits.push(hit)
   }
   return hits
 }
-export function discover(s: Surface, p: V, limit: number, count = 64) {
+export function discover(s: Surface, p: V, limit: number, count = 64, tolerance = 0.002) {
   const rays = fan(s, p, limit, count)
-  const seeds = crossings(rays)
+  const seeds = crossings(rays, tolerance)
     .flatMap((c, i) =>
       c && !c.focus ? [{ x: [(tau * i) / count, (tau * c.partner) / count, c.time], p: c.p }] : [],
     )

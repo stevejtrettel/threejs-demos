@@ -1,3 +1,4 @@
+import { network } from './network.ts'
 import { arrivals } from './arrivals.ts'
 import {
   type V,
@@ -45,6 +46,8 @@ export type Drawing = {
 }
 const fmt = (x: number) => x.toFixed(4)
 const deg = (a: number) => ((a * 360) / tau).toFixed(2) + '°'
+let cachedNetwork:
+  { s: Surface; p: V; length: number; count: number; result: ReturnType<typeof network> } | undefined
 export function study(s: Surface, mesh: Mesh, m: Topology, o: Options): Drawing {
   const { mode, face, length, angle, count, compare } = o
   const d: Drawing = { paths: [], dots: [], stats: {}, note: '' }
@@ -63,6 +66,48 @@ export function study(s: Surface, mesh: Mesh, m: Topology, o: Options): Drawing 
     q = shape(s, p)
   dotAt(p, 3, 0.024)
   d.stats = { 'Gaussian K': fmt(q.K), 'Principal κ': fmt(q.lo) + ' / ' + fmt(q.hi) }
+  if (mode === 6) {
+    if (s.name === 'Sphere') {
+      if (length >= Math.PI)
+        dotAt(
+          p.map((x) => -x),
+          4,
+          0.033,
+        )
+      d.note = 'All headings meet at the antipode at length π. The cut locus is a single point.'
+      return d
+    }
+    if (
+      !cachedNetwork ||
+      cachedNetwork.s !== s ||
+      distance(cachedNetwork.p, p) > 1e-12 ||
+      length !== cachedNetwork.length ||
+      count !== cachedNetwork.count
+    )
+      cachedNetwork = { s, p, length, count, result: network(s, p, length, count) }
+    const g = cachedNetwork.result
+    if (compare) for (const points of g.rejected) path(points, 2, 0.003)
+    for (const points of g.arcs) {
+      path(points, 1, 0.008)
+      for (const z of [points[0]!, points.at(-1)!])
+        if (!g.hits.some((h) => h.p === z)) dotAt(z, 0, 0.012)
+    }
+    for (const h of g.hits) dotAt(h.p, 4, 0.023)
+    d.stats = {
+      'Seeds / traces': g.seeds + ' / ' + g.traces,
+      'From junctions': String(g.children),
+      'Three arms found': g.degrees.filter((n) => n === 3).length + ' / ' + g.hits.length,
+      'Arcs / open ends': g.arcs.length + ' / ' + g.ends,
+      'Failed / queued': g.failed + ' / ' + g.remaining,
+    }
+    d.note =
+      (g.remaining ? 'Work limit reached. ' : '') +
+      (g.arcs.length
+        ? 'Cyan marks candidate cuts, violet marks meetings and gold marks open ends. Try See through.'
+        : 'Try more samples or a longer search.') +
+      ' Sampled tests can miss branches and shorter paths.'
+    return d
+  }
   if (mode === 5) return arrivals(s, p, o, d)
   if (mode === 0) {
     const rays = fan(s, p, length, count, angle)

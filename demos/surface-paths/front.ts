@@ -4,7 +4,7 @@ import { type Ray, at } from './flow.ts'
 // Intersect ray i with the moving strip between rays j and j+1 at equal
 // time. Solve for the time and angular fractions by local least squares.
 // These are sampled Maxwell candidates, not a certificate of minimality.
-export function crossings(rays: Ray[]) {
+export function crossings(rays: Ray[], tolerance = 0.002) {
   const n = rays.length
   const foci = rays.map((r) => r.focus ?? Infinity)
   const times = foci.slice()
@@ -59,7 +59,7 @@ export function crossings(rays: Ray[]) {
         const t = (k + time) * a.dt
         const error = norm(shift(shift(u, du, time), shift(v, dv, time), angle))
         if (
-          error < 0.002 &&
+          error < tolerance &&
           t < foci[(i + offset) % n]! + a.dt &&
           t < foci[(i + offset + 1) % n]! + a.dt
         )

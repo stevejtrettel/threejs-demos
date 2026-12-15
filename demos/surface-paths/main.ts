@@ -12,7 +12,7 @@ document.title = 'Paths on surfaces'
 document.body.innerHTML = `<main><header><a href="../clebsch/">← Clebsch cubic</a><button id="why">The mathematics</button><a href="../ddg/">Discrete geometry →</a></header>
 <div class="study"><aside>
 <h1>Surface <em>paths</em></h1>
-<select aria-label="Study" id="mode"><option>Geodesic fan</option><option>Principal lines</option><option>Asymptotic lines</option><option>Parallel transport</option><option>Exponential map</option><option>Equal arrivals</option></select>
+<select aria-label="Study" id="mode"><option>Geodesic fan</option><option>Principal lines</option><option>Asymptotic lines</option><option>Parallel transport</option><option>Exponential map</option><option>Equal arrivals</option><option>Cut network</option></select>
 <select aria-label="Surface" id="surface">${surfaces.map((s) => '<option>' + s.name + '</option>').join('')}</select>
 <label id="travel"><span id="lengthName">Length</span><output id="lengthValue"></output><input id="length" type="range" min=".05" max="7" step=".01"></label>
 <label id="heading">Heading <output id="angleValue"></output><input id="angle" type="range" min="0" max="360" value="18"></label>
@@ -39,6 +39,7 @@ document.body.innerHTML = `<main><header><a href="../clebsch/">← Clebsch cubic
 <p>J″ + KJ = 0 with J(0) = 0 and J′(0) = 1 measures the separation of nearby rays. A first positive zero marks a conjugate point. A wavefront may cross itself sooner. We look for a ray meeting an interpolated strip of other rays at the same time. Cyan points are estimates, not a certified cut locus. Increase the angular samples to check stability. The gold front can extend beyond the shortest paths.</p>
 <p>Equal arrivals solves exp(a,t) = exp(b,t) in a local tangent plane. The angular derivative is J(n × v). The time derivative is the terminal velocity. A predictor follows the null direction and Newton corrects in a transverse plane. The endpoint gap checks the full three-dimensional separation. Search length limits the common travel time. Different seeds may trace the same curve.</p>
 <p>Violet dots indicate meetings of at least three distinct headings. Choose another pair to follow its branch. Pink dots are first conjugate points. A solid pink path is a shorter route found by shooting. Missing such a route does not prove minimality. A small residual measures agreement for the numerical flow.</p>
+<p>Cut network tries every sampled seed within a work budget. A triple meeting puts all three pairs at the front of the queue. The difference of final velocities predicts which side of each pair loses to the third path. Orange points mark open ends, including merging headings, clipping and search limits. Pink extensions failed a local or sampled shortest-path check.</p>
 <p>Clebsch curves stop at the last sample inside the clipping sphere. The gyroid is the radially confined trigonometric surface from Gyroid Garden.</p></dialog></main>`
 const el = (id: string) => document.getElementById(id)!
 const input = (id: string) => el(id) as HTMLInputElement
@@ -202,6 +203,7 @@ function preset() {
     'Loop radius',
     'Front radius',
     'Search length',
+    'Search length',
   ][i]!
   el('toggle').textContent = [
     'Compare mesh path',
@@ -210,14 +212,15 @@ function preset() {
     'Wavy loop',
     'Estimate cut points',
     'Show conjugate points',
+    'Show rejected extensions',
   ][i]!
-  input('compare').checked = true
-  input('count').min = i === 4 ? '24' : '1'
-  input('count').max = i === 4 ? '128' : '48'
-  input('count').value = String([16, 20, 24, 1, 72, 64][i])
+  input('compare').checked = i !== 6
+  input('count').min = i === 6 ? '48' : i === 4 ? '24' : '1'
+  input('count').max = i === 6 ? '192' : i === 4 ? '128' : '48'
+  input('count').value = String([16, 20, 24, 1, 72, 64, 96][i])
   input('length').max = String(i === 3 ? [1, 2.5, 1, 0.45, 0.25][j] : [7, 6.2, 6, 3, 2.5][j])
   input('length').value = String(
-    (i === 5
+    (i >= 5
       ? [4, 3.5, 4, 1.75, 1.1]
       : i === 3
         ? [0.35, 0.85, 0.6, 0.11, 0.09]
@@ -317,7 +320,7 @@ el('reset').onclick = () => {
   request()
 }
 const query = new URLSearchParams(location.search)
-const choices = ['fan', 'principal', 'asymptotic', 'transport', 'exp', 'arrivals']
+const choices = ['fan', 'principal', 'asymptotic', 'transport', 'exp', 'arrivals', 'network']
 const names = ['torus', 'sphere', 'ellipsoid', 'clebsch', 'gyroid']
 for (const [key, list] of [
   ['mode', choices],

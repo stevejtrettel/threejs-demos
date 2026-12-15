@@ -1,0 +1,29 @@
+# Paths on smooth surfaces
+
+[Viewer](../../demos/surface-paths/main.ts) · [Numerical checks](../../test/kit/surface-paths.test.mjs) · [Geodesic Boards](../../demos/geodesic-boards/model.ts)
+
+Start with **Exponential map → Ellipsoid → Opposite view**. Increase the front radius. Pink samples are local failures of the exponential map. Cyan samples come from two distinct headings reaching approximately the same point at the same time. On a torus, opposite meridians reach the inner equator from the outer equator after π × 0.38, before either ray focuses.
+
+## What carries over
+
+Geodesic Boards already integrates a signed Jacobi field, transports a launch frame along a guide and supports both parallel stripes and angular fans. Its [adaptive chart solver](../../kit/math/geodesics.ts) provides a reference here. The PathTracerWGPU differential kernels in tracing, curvature, transport and drawing suggested keeping a path independent of its rendering and distinguishing a wavefront from a distance contour.
+
+The new [surface input](../../demos/surface-paths/geometry.ts) is a regular implicit equation with gradient and Hessian, plus an optional domain test. The same differential serves all five views. We use S = Dn, which gives a positive principal curvature on the outward unit sphere. The mesh provides the drawing and the picked face. The continuous equations use the projected face centroid and evaluate their own derivatives at every stage.
+
+## Three paths on a torus
+
+- [Smooth ray](../../demos/surface-paths/flow.ts). Integrate p′ = v and v′ = −n ⟨Sv,v⟩ by fixed-step RK4. Project position and normalize the tangential velocity after every accepted step. Integrate J″ = −KJ with angular launch data (0,1) in the same stages. Focus times use a sign bracket and linear interpolation.
+- [Intrinsic ray](../../demos/surface-paths/metric.ts). A metric and its first partials determine the Euler–Lagrange equation in a two-dimensional chart. Only the comparison of endpoints needs an embedding. The torus has major radius 0.9 and minor radius 0.38. The tests compare both solutions with the adaptive board solver.
+- [Polyhedral ray](../../demos/surface-paths/front.ts). Launch from the unprojected centroid, project the selected heading into that triangle and preserve its along-edge component across each hinge. Stop at vertex hits and the boundary. The endpoint gap includes launch discretization and accumulated drift. This is a straightest path experiment with no shortest-path guarantee.
+
+## Line fields and transport
+
+Diagonalize S in an oriented tangent basis. Choose the sign of each new line by continuity with the previous heading. Stop on a large turn or loss of direction. Asymptotic branches only run in K < 0. For the ellipsoid with semiaxes a > b > c the four known umbilics have y = 0, x² = a²(a² − b²)/(a² − c²), z² = c²(b² − c²)/(a² − c²). Winding the doubled direction angle in a frame extending across each disk measures index +½. The sphere is umbilic everywhere. Automatic detection on arbitrary surfaces remains open.
+
+Parallel transport uses Rodrigues rotations between neighboring normals. For circular or wavy polar disks, independently integrate KJ in radius and angle. Compare modulo a full turn, counting multiplicity. The picked path mode projects short chords between face centers. It reports a return angle only when the loop closes. It makes no choice of spanning disk.
+
+## Numerical boundaries
+
+The gold curve samples exp at fixed radius. Rapid angular variation triggers extra ray solves. Short segments interpolate with endpoint derivatives J(n × v) and project to the smooth surface. A finite subdivision budget leaves gaps on strongly diverging fronts. Clebsch paths stop at the last sample inside the sphere.
+
+The crossing search solves a local two-variable least-squares problem against a time-dependent strip between sampled rays, discarding post-focus samples. It can miss near-tangent intersections and can accept a meeting after some other route already became shorter. This produces candidate cut points only. A next study could refine the competing headings by shooting, compare with an independent shortest-distance field, and continue the paired endpoint equations through parameter space.

@@ -12,7 +12,7 @@ import type { Frame } from './worker.ts'
 const closed = new URLSearchParams(location.search).get('surface') === 'gyroid'
 document.title = closed ? 'Gyroid garden' : 'Meshing the Clebsch cubic'
 document.body.innerHTML = `<main>
-<header><a href="../adaptive-mesh/">← Adaptive meshes</a><button id="why">The mathematics</button>${closed ? '<a href="./">Clebsch cubic →</a>' : '<a href="?surface=gyroid">Gyroid garden →</a>'}</header>
+<header><a href="../surface-paths/">← Surface paths</a><button id="why">The mathematics</button>${closed ? '<a href="./">Clebsch cubic →</a>' : '<a href="?surface=gyroid">Gyroid garden →</a>'}</header>
 <div class="study"><aside><h1>${closed ? 'Gyroid <em>garden</em>' : 'Clebsch <em>cubic</em>'}</h1>
 <div class="tools"><select aria-label="Method" id="method">${closed ? '<option value="5">Curvature adaptive</option><option value="6">Uniform</option>' : '<option value="0">Clip</option><option value="2">Clip + repair</option><option value="3">Boundary first</option><option value="4" selected>Curvature adaptive</option><option value="1">Tetrahedral grid</option>'}</select>
 <select aria-label="Resolution" id="level"><option>Coarse</option><option selected>Medium</option><option>Fine</option></select></div>

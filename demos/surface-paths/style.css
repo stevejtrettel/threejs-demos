@@ -1,0 +1,50 @@
+select,
+input[type='range'] {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  accent-color: #ffd083;
+}
+#mode {
+  margin-top: 16px;
+  font-size: 17px;
+}
+#scale {
+  margin-top: 12px;
+  background: linear-gradient(to right, #3d57a0, #2eaecc, #33d3c7);
+}
+output {
+  padding: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#note {
+  color: #ffdfac;
+  min-height: 4.5em;
+}
+#counts {
+  font-size: 13px;
+}
+label[hidden] {
+  display: none;
+}
+label:has(input[type='range']) {
+  display: block;
+}
+label[hidden]:has(input) {
+  display: none;
+}
+@media (max-width: 699px) {
+  label:has(input[type='range']) {
+    margin: 3px 0;
+  }
+  #note {
+    min-height: 0;
+  }
+}
+aside [hidden] {
+  display: none !important;
+}
+#actions button {
+  padding: 5px 9px;
+}

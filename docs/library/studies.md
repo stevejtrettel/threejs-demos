@@ -130,8 +130,10 @@ See [language experiments](language.md), [numerics](numerics.md) and [existing d
 Read [the PathTracerWGPU source guide](geometry.md#mesh-study--draw-on-a-level-set) before mesh work. Revisit the Orithan and sim-wgpu experiments for metric embedding. Use the older projects as mathematical references and build independent comparisons here.
 
 - [x] [Clebsch cubic](clebsch.md) with refined tetrahedral crossings and single-seed surface continuation. Compare boundary loops, orientation, triangle quality and error at similar face counts.
+- [ ] **Later, anisotropic meshing for path tracing.** Try longer edges along low-curvature directions on tubes, knots and folds. Compare with [isotropic adaptive sampling](clebsch.md#curvature-adaptive-continuation) at matched geometric and silhouette error. Measure triangle count, BVH memory and render time. Keep separate quality checks for simulation meshes, since long, thin triangles can hurt conditioning and accuracy.
 - [ ] Add surface nets, disconnected components, exact grid hits and empty levels. Compare grid-seeded continuation with projected remeshing.
-- [ ] Trace geodesics, principal lines and sections directly on smooth equations. Compare against the polyhedral metric. Start with sphere and torus, then the Clebsch cubic.
+- [x] [Surface paths](surface-paths.md) on implicit equations. Compare smooth, intrinsic and unfolded geodesics. Trace principal and asymptotic lines, measure holonomy and inspect conjugate points and wavefront crossings.
+- [ ] Trace sections, find umbilics automatically and validate candidate cut points with independent shortest distances.
 - [x] [Closed mesh study](ddg.md) with cotangent stiffness, two mass matrices, curvature, diffusion, heat distance, low modes and spectral reconstruction. Compare direct and staged metric fits against independently measured chord distances.
 - [ ] Improve metric recovery on the fine torus. Compare spring relaxation, rectangular nonlinear least squares and constrained optimization. Include incompatible lengths, flexes and rigid modes.
 - [ ] Extend the mesh operators to wave motion, boundaries and consistent-mass eigenmodes. Compare against analytic spectra or regular-grid solutions under refinement.

@@ -1,3 +1,4 @@
+import { arrivals } from './arrivals.ts'
 import {
   type V,
   type Surface,
@@ -28,9 +29,15 @@ export type Options = {
   count: number
   compare: boolean
   anchors?: number[]
+  seed?: number
+  position?: number
+  junction?: number
+  showHit?: boolean
+  child?: number
 }
 export const colors = ['#ffb448', '#73f5fd', '#ff6385', '#fbf8dc', '#cc89ff']
 export type Drawing = {
+  arrival?: { seeds: number[]; index: number; hits: number }
   paths: { points: V[]; color: number; width: number }[]
   dots: { p: V; color: number; size: number }[]
   stats: Record<string, string>
@@ -56,6 +63,7 @@ export function study(s: Surface, mesh: Mesh, m: Topology, o: Options): Drawing 
     q = shape(s, p)
   dotAt(p, 3, 0.024)
   d.stats = { 'Gaussian K': fmt(q.K), 'Principal κ': fmt(q.lo) + ' / ' + fmt(q.hi) }
+  if (mode === 5) return arrivals(s, p, o, d)
   if (mode === 0) {
     const rays = fan(s, p, length, count, angle)
     const heading = turn(q.e, q.f, angle)

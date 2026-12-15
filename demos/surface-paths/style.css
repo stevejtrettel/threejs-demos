@@ -48,3 +48,23 @@ aside [hidden] {
 #actions button {
   padding: 5px 9px;
 }
+#junctions select {
+  font-size: 13px;
+  padding-block: 4px;
+}
+#junctions button,
+#flip {
+  padding: 5px 10px;
+}
+#counts dd {
+  max-width: 170px;
+}
+@media (min-width: 700px) {
+  .study:has(#arrival:not([hidden])) {
+    align-items: start;
+  }
+  .study:has(#arrival:not([hidden])) canvas {
+    position: sticky;
+    top: 5vh;
+  }
+}

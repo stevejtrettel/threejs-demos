@@ -8,6 +8,7 @@ export function crossings(rays: Ray[]) {
   const n = rays.length
   const foci = rays.map((r) => r.focus ?? Infinity)
   const times = foci.slice()
+  const partners = new Float64Array(n).fill(NaN)
   for (let i = 0; i < n; i++) {
     const a = rays[i]!
     for (let offset = 3; offset < n - 3; offset++) {
@@ -62,12 +63,17 @@ export function crossings(rays: Ray[]) {
           t < foci[(i + offset) % n]! + a.dt &&
           t < foci[(i + offset + 1) % n]! + a.dt
         )
-          times[i] = Math.min(t, times[i]!)
+          if (t < times[i]!) {
+            times[i] = t
+            partners[i] = i + offset + angle
+          }
       }
     }
   }
   return times.map((t, i) =>
-    Number.isFinite(t) ? { time: t, p: at(rays[i]!, t), focus: t === rays[i]!.focus } : null,
+    Number.isFinite(t)
+      ? { time: t, partner: partners[i]!, p: at(rays[i]!, t), focus: t === rays[i]!.focus }
+      : null,
   )
 }
 

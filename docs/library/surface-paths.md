@@ -26,4 +26,20 @@ Parallel transport uses Rodrigues rotations between neighboring normals. For cir
 
 The gold curve samples exp at fixed radius. Rapid angular variation triggers extra ray solves. Short segments interpolate with endpoint derivatives J(n × v) and project to the smooth surface. A finite subdivision budget leaves gaps on strongly diverging fronts. Clebsch paths stop at the last sample inside the sphere.
 
-The crossing search solves a local two-variable least-squares problem against a time-dependent strip between sampled rays, discarding post-focus samples. It can miss near-tangent intersections and can accept a meeting after some other route already became shorter. This produces candidate cut points only. A next study could refine the competing headings by shooting, compare with an independent shortest-distance field, and continue the paired endpoint equations through parameter space.
+The crossing search solves a local two-variable least-squares problem against a time-dependent strip between sampled rays, discarding post-focus samples. It can miss near-tangent intersections and can accept a meeting after some other route already became shorter. This produces candidate cut points only. The Equal arrivals study below uses these crossings to seed a smooth solve.
+
+## Equal arrivals and competing routes
+
+Open Surface paths with `?mode=arrivals&surface=gyroid`. Choose **Show three arrivals**, enable **See through** and try all three pairs. The slider selects corrected samples in continuation order. Each seed comes from a 64-ray fan sorted by estimated travel time. Several seeds can lead to the same branch.
+
+Let E(a,t) be the unit-speed endpoint for heading a at time t. Solve E(a,t) − E(b,t) = 0 with distinct headings. In a tangent frame held fixed during each correction, the [two residual rows](../../demos/surface-paths/maxwell.ts) have three columns given by
+
+    Jₐ(nₐ × vₐ),  −Jᵦ(nᵦ × vᵦ),  vₐ − vᵦ.
+
+The [shared pseudo-arclength corrector](../../demos/_shared/equations/branch.ts) adds a plane normal to the previous branch tangent. The full ambient endpoint gap must also be below 1e−7. A projected zero alone can match different sheets. Walk both ways, shrink failed or sharply turning steps, and insert corrected midpoints where a short step in parameter space spans a long distance on the surface. Avoid crossing the diagonal modulo 2π and stop when the headings nearly merge. Each walk has a finite step budget. The sphere has a whole family of headings meeting at the antipode and is displayed analytically.
+
+For three arrivals solve four equations for three headings and a common time. Search the other fan segments near each branch sample to get starting guesses. A meeting can have higher multiplicity. Each of the three pairs can seed another continuation. Violet marks a junction, cyan the selected equality curve and pink dots the first conjugate samples.
+
+A separate shooting solve varies both heading and time to find a shorter path to the selected point. A solid pink path is evidence against minimality. Failure to find one leaves minimality undecided. This finite search cannot certify a cut locus. Future checks could compare with an independent shortest-distance field.
+
+The [regression tests](../../test/kit/maxwell.test.mjs) compare the Jacobi derivatives with finite differences, check opposite meridians on the torus, prevent label exchange near the ellipsoid diagonal and repeat the gyroid triple solve at half step. The gyroid default triple has common length about 0.61718. Its numerical endpoint gap measures agreement for the chosen integrator, independently of discretization error.

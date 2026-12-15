@@ -5,7 +5,7 @@ import { scene } from '../ddg/scene.ts'
 import { view, grid, wire } from '../harmonic-map/view.ts'
 import type { Base, Result, Request } from './worker.ts'
 document.title = 'Surface charts'
-document.body.innerHTML = `<main><header><a href="../surface-paths/">← Surface paths</a><button id="why">The mathematics</button><a href="../harmonic-map/">Harmonic maps →</a></header>
+document.body.innerHTML = `<main><header><a href="../surface-paths/">← Surface paths</a><button id="why">The mathematics</button><a href="../chart-atlas/">Interactive atlas →</a></header>
 <article><h1>Surface <em>charts</em></h1><div class="tools">
 <select id="shape" aria-label="Surface"><option>Clebsch cubic</option><option>Gyroid garden</option></select>
 <select id="method" aria-label="Coordinates"><option>Tangent projection</option><option>Exponential coordinates</option><option>Harmonic disk</option><option selected>Least-squares conformal</option></select></div></article>

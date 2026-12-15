@@ -1,4 +1,4 @@
-import {hopfTorus,type SphereLoop} from 'kit/math'
+import {hopfTorus,type SphereLoop} from '../../kit/math/hopf-torus.ts'
 
 export function model(wave:number,lobes:number,latitude:number){
   const loop:SphereLoop=t=>{

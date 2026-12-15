@@ -1,0 +1,10 @@
+output {
+  width: auto;
+  font-variant-numeric: tabular-nums;
+}
+canvas {
+  height: min(46vh, 41vw);
+}
+dd {
+  font-size: 17px;
+}

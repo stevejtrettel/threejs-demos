@@ -19,7 +19,7 @@ import type { Base, Pair, Settings } from './worker.ts'
 
 document.title = 'Interactive atlas'
 document.body.innerHTML = `<main>
-<header><a href="../surface-charts/">← Surface charts</a><button id="why">The mathematics</button><a href="../harmonic-map/">Harmonic maps →</a></header>
+<header><a href="../surface-charts/">← Surface charts</a><button id="why">The mathematics</button><a href="../torus-lattice/">Conformal tori →</a></header>
 <article><h1>Interactive <em>atlas</em></h1><div class="tools">
 <select aria-label="Surface" id="surface"><option>Clebsch cubic</option><option>Gyroid garden</option></select>
 <select aria-label="Flattening" id="method"><option>Free boundary</option><option>Harmonic disks</option></select>

@@ -7,7 +7,7 @@ import { length } from '../ddg/mesh.ts'
 
 document.title = 'Intrinsic triangulation'
 document.body.innerHTML = `<main>
-<header><a href="../geometric-flows/">← Geometric flows</a><button id="why">The mathematics</button><a href="../ddg/">Mesh operators →</a></header>
+<header><a href="../geometric-flows/">← Geometric flows</a><button id="why">The mathematics</button><a href="../half-edge/">Half-edge lab →</a></header>
 <div class="study"><aside>
 <h1>Intrinsic <em>meshes</em></h1>
 <select id="view" aria-label="Surface"><option>Folded patch</option><option selected>Twisted torus</option><option>Ellipsoid</option></select>

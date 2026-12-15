@@ -1,0 +1,74 @@
+.study {
+  grid-template-columns: minmax(335px, 29%) 1fr;
+}
+#view {
+  width: auto;
+  margin: 0;
+}
+.tools {
+  margin: 18px 0 10px;
+}
+.buttons {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.buttons button {
+  flex: 1;
+  padding: 8px 6px;
+}
+button:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+.focus {
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid #ffc45a55;
+  border-radius: 12px;
+  background: #142335;
+}
+strong {
+  color: #ffce69;
+  font: 22px Georgia;
+}
+#desc {
+  margin-top: 5px;
+}
+#stats,
+#desc,
+#counts {
+  font-variant-numeric: tabular-nums;
+  color: #bdd4eb;
+}
+#hint {
+  font-size: 13px;
+}
+@media (max-width: 800px) {
+  .study {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  canvas {
+    height: 42vh;
+  }
+  .focus,
+  .tools,
+  .buttons,
+  #stats {
+    margin: 6px 0;
+  }
+  .focus {
+    padding: 8px 12px;
+  }
+  strong {
+    font-size: 18px;
+  }
+  #desc {
+    float: right;
+    font-size: 12px;
+  }
+  .buttons button {
+    padding: 5px 4px;
+  }
+}

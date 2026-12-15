@@ -14,7 +14,11 @@ import {
 } from 'three-study/tsl'
 import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
 import type { Mesh } from './mesh.ts'
-export async function scene(canvas: HTMLCanvasElement, pick: (i: number) => void, overlay = false) {
+export async function scene(
+  canvas: HTMLCanvasElement,
+  pick: (i: number, face: number, position: T.Vector3) => void,
+  overlay = false,
+) {
   const renderer = new T.WebGPURenderer({ canvas, antialias: true, alpha: true })
   await renderer.init()
   renderer.setClearColor(0, 0)
@@ -116,7 +120,11 @@ export async function scene(canvas: HTMLCanvasElement, pick: (i: number) => void
     if (!hit?.face) return
     const pos = mesh.geometry.getAttribute('position')
     const dist = (i: number) => new T.Vector3().fromBufferAttribute(pos, i).distanceToSquared(hit.point)
-    pick(faces[[hit.face.a, hit.face.b, hit.face.c].sort((a, b) => dist(a) - dist(b))[0]!]!)
+    pick(
+      faces[[hit.face.a, hit.face.b, hit.face.c].sort((a, b) => dist(a) - dist(b))[0]!]!,
+      hit.faceIndex!,
+      hit.point,
+    )
   }
   let positions: Float64Array | undefined
   function show(

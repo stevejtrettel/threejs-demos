@@ -8,7 +8,7 @@ The unit of progress is a mathematical picture someone can use, accompanied by t
 
 For the next mathematical studies, see [Generative mathematics](generative.md). It records questions to settle experimentally before committing to shared interfaces. The larger migration milestones below remain open.
 
-**Future library requirement** — support automatic differentiation for functions of one variable and functions of several variables (multivariate functions). Design and implementation are open.
+**Native functions and AD.** [The first kit implementation](../../kit/math/functions/README.md) supports scalar and multivariate maps, pushforwards, pullbacks, Taylor jets and indexed energies. The [comparison notes](compiled-autodiff.md) record the choice to develop our own backend.
 
 ## Absorbing boundaries
 

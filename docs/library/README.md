@@ -4,6 +4,22 @@
 
 **Design proposal · 13 December 2026 · Visual studies in progress**
 
+**[Authoring functions, differentials and jets](authoring-functions.md)** compares eleven maps through a common interface. [Runnable TypeScript](../../experiments/math/authoring/examples.ts)
+
+[Native functions and automatic differentiation](../../kit/math/functions/README.md) supports composition, jets and custom solver rules. The [design study](function-design.md) and [backend decision](compiled-autodiff.md) record measurements for orbits and mesh energies.
+
+[When a function returns a function](operators.md) tests an elliptic solution operator, a trajectory that stops at its fifth maximum and finite stable-norm series.
+
+[Differentiation on a curved space](spaces.md) compares sixth-order geodesic expansions across two sphere charts and derives the double pendulum equations from bob positions and potential energy.
+
+[Which linkages can move?](linkages.md) compares actual and first-order motion of planar and spatial bar networks, including eight coupled flexible octahedra.
+
+[Same lengths, four poses](linkage-branches.md) follows a platform through folds and verifies four distinct local inverses and their derivative signs with integer arithmetic.
+
+[Monodromy of a six-leg platform](monodromy.md) verifies a nonsingular path from A to C with identical final lengths and compares the Taylor expansions before and after the loop.
+
+[Braiding the roots](complex-monodromy.md) discovers entire complex fibers, certifies their monodromy permutations and transports jets through the [continuation API](../../kit/math/continuation/README.md).
+
 **Working now** — [A surface, a curve and their samples](../../kit/README.md) is the first portable implementation. [Lines on a saddle](../../demos/saddle/main.ts) draws them with [sheet and tube](../../kit/README.md#draw-a-sheet-and-a-tube). The [migration plan](foundation-plan.md) explains how to replace a demo while keeping its URL.
 
 [Equations, varieties and caustics](equations.md) links a ray map and an implicit renderer through a shared polynomial root problem.

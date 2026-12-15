@@ -6,7 +6,7 @@ This is the working list of things we want to make. Collect hard examples first.
 
 **How to read this list.** Checked means we have a working study to consult. It says nothing about production readiness or a final API. Open entries include both proposed projects and extensions to working examples. Priorities are provisional. When a study lands, check its entry, link its code or notes, and record the unresolved question separately. Keep the detailed derivations and measurements in the topic notes.
 
-**Suggested next experiment.** Build dense linear algebra and nonlinear solvers together. Use one caustic receiver, one inconsistent distance problem and one nearby point on a level set. Compare how the same step behaves with a square, tall and wide Jacobian. Keep the future autodiff design study separate until we can run it against these problems.
+**Suggested next experiment.** Build dense linear algebra and nonlinear solvers together. Use one caustic receiver, one inconsistent distance problem and one nearby point on a level set. Compare how the same step behaves with a square, tall and wide Jacobian. Exercise the native function module on all three problems.
 
 ## Index
 
@@ -78,10 +78,20 @@ For F from ℝⁿ to ℝᵐ, keep the question attached to the problem. A small 
 
 ## Differentiation
 
-See [language experiments](language.md), [numerics](numerics.md) and [existing derivative checks](equations.md#cases-for-the-future-autodiff-study).
+The [function casebook](function-cases.md) keeps the analytic controls, stable-norm brackets, fifth maximum and elliptic solution operator together for authoring decisions.
 
-- [ ] Dedicated autodiff design and testing study before deciding what belongs in the core. Include one and several variables, scalar and vector outputs, composition and coordinate changes.
-- [ ] Compare directional products Jv, transpose products Jᵀv and full Jacobians against hand derivatives and step-size sweeps of finite differences.
+Start with the [working function design and measurements](function-design.md), [function and autodiff plan](autodiff.md) and [gravity comparison](../../experiments/math/autodiff/gravity.mjs). See [language experiments](language.md), [numerics](numerics.md) and [existing derivative checks](equations.md#cases-for-the-future-autodiff-study).
+
+- [x] [Authoring functions and jets](authoring-functions.md). Propagate input jets through mixed formula and solver compositions, including a moving event and an elliptic solve.
+- [x] [Functions as inputs and outputs](operators.md). Compose callable fields and elliptic solves, pull a sensor through variable conductivity, differentiate an orbit through its fifth maximum and test implicit Taylor coefficients against finite stable-norm fixtures.
+- [x] [Differentiation on a curved space](spaces.md). Track the base point through a change of coordinates, separate the covector from its metric gradient, and test geodesic Taylor expansions and mechanical flows.
+- [x] [Implicit linkage maps](linkages.md). Compare pushes, pullbacks and path series on arbitrary bar graphs, including two octahedra with the same nullity and different second-order compatibility.
+- [x] [Same lengths, four poses](linkage-branches.md). Follow a spatial platform through folds, identify repeated settings and certify four poses and their derivative signs.
+- [x] [Real monodromy](monodromy.md). Certify a regular change of assembly along a closed square in two controls, then test a second lap and the transported Taylor expansion.
+- [x] [Reverse mode for mesh area](mesh-autodiff.md) through 122,886 active coordinates. Compare generated element sums, a handwritten derivative and Rose, including grouped descent steps.
+- [x] [Multivariate jet composition](autodiff.md#the-central-law-for-k-jets) with [checks](../../experiments/math/autodiff/jets.test.mjs) for shifted centers, mixed partials and restriction to curves.
+- [x] [Function design study](function-design.md) with [working maps](../../experiments/math/autodiff/examples.ts), scalar and vector outputs, nonlinear chart composition and a custom implicit rule. The [first native implementation](../../kit/math/functions/README.md) now lives in the kit.
+- [x] [Compare Jv, Jᵀv and full Jacobians](../../experiments/math/autodiff/formula.test.mjs) against hand derivatives and finite-difference step sweeps for pair gravity.
 - [ ] Hessians at stationary points, tangent cones, higher-order Taylor coefficients and Puiseux series. Check factorial conventions.
 - [ ] Differentiate a discrete integrator and compare with continuous variational equations under refinement. Include the moving event time, the energy lift and a near-grazing event.
 - [ ] Test complex spatial derivatives in changing projective charts, including W = 0. Keep the real homotopy parameter separate.
@@ -99,7 +109,8 @@ See [language experiments](language.md), [numerics](numerics.md) and [existing d
 - [ ] Adaptive atlas radii, chart overlap, frontier coverage, sheet identity and unresolved regions. Compare with the fixed-spacing atlas.
 - [ ] **Two-parameter continuation.** Grow a solution surface F(x, λ, μ) = 0. Separately trace distinguished curves on it by adding an equation for a fold, stability boundary or constant period. Test against one-parameter slices.
 - [ ] Localize branch points and switch branches. Compare numerical null spaces, higher derivatives and blow-up charts where applicable.
-- [ ] Parameter homotopy around loops, monodromy permutations and discovery of further solutions. Test singular endpoints with dedicated endgames.
+- [x] [Complex monodromy](complex-monodromy.md). Discover cubic and quintic roots, certify generator permutations, transport jets and resolve a known double root in a square-root coordinate.
+- [ ] Infer ramification indices and construct endgames for unknown singular endpoints. Test divergent branches in projective charts.
 - [ ] Extend resolution experiments beyond real plane centers. Compare generic procedures with known special parametrizations.
 
 ## Dynamics and periodic orbits

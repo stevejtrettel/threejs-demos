@@ -13,7 +13,7 @@ export function field(x: number, y: number, z: number) {
     1
   )
 }
-export function gradient(x: number, y: number, z: number) {
+export function gradient(x: number, y: number, z: number): [number, number, number] {
   const s = x + y + z,
     b = 378 * s + 144,
     c = 126 * s - 9 - 189 * (x * x + y * y + z * z)

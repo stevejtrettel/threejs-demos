@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { field, gradient, seed, radius } from '../../demos/clebsch/cubic.ts'
-import { solve } from '../../demos/clebsch/model.ts'
+import { boundaryFirst, project } from '../../demos/clebsch/boundary.ts'
+import { Topology } from '../../demos/half-edge/topology.ts'
+import { solve, clip } from '../../demos/clebsch/model.ts'
 
 test('Clebsch seed and analytic differential', () => {
   assert.ok(Math.abs(field(...seed)) < 1e-12)
@@ -14,24 +16,75 @@ test('Clebsch seed and analytic differential', () => {
 for (const [method, levels] of [
   [0, [0.055, 0.04, 0.029]],
   [1, [23, 31, 41]],
+  [2, [0.055, 0.04, 0.029]],
+  [3, [0.055, 0.04, 0.029]],
 ]) {
-  test((method ? 'Grid' : 'Atlas') + ' resolves the clipped cubic at all three resolutions', () => {
-    let previous = Infinity
-    for (const h of levels) {
-      const m = solve(method, h)
-      assert.equal(m.components, 1)
-      assert.equal(m.chi, -5)
-      assert.equal(m.loops.length, 1)
-      assert.ok(m.rimError < 1e-10)
-      assert.equal(m.flipped, 0)
-      assert.ok(m.rms < previous)
-      assert.ok(Math.abs(m.area - 10.54) < 0.03)
-      previous = m.rms
-      for (let k = 0; k < m.x.length; k += 3) {
-        const p = m.x.subarray(k, k + 3)
-        assert.ok(Math.hypot(...p) <= radius + 1e-10)
-        assert.ok(Math.abs(field(...p)) / Math.hypot(...gradient(...p)) < 2e-11)
+  test(
+    ['Atlas', 'Grid', 'Repaired cut', 'Boundary first'][method] +
+      ' resolves the clipped cubic at all three resolutions',
+    () => {
+      let previous = Infinity
+      for (const h of levels) {
+        const m = solve(method, h)
+        assert.equal(m.components, 1)
+        assert.equal(m.chi, -5)
+        assert.equal(m.loops.length, 1)
+        assert.ok(m.rimError < 1e-10)
+        assert.equal(m.flipped, 0)
+        assert.ok(m.rms < previous)
+        assert.ok(Math.abs(m.area - 10.54) < 0.03)
+        if (method >= 2) {
+          assert.equal(m.poor, 0)
+          assert.ok(m.longest / m.shortest < (method === 3 ? 1.002 : 1.7))
+          assert.ok(m.chordError < 0.55 * h * h)
+          assert.ok(m.scores.every((q) => q >= 0.3 && q <= 1))
+        }
+        previous = m.rms
+        for (let k = 0; k < m.x.length; k += 3) {
+          const p = m.x.subarray(k, k + 3)
+          assert.ok(Math.hypot(...p) <= radius + 1e-10)
+          assert.ok(Math.abs(field(...p)) / Math.hypot(...gradient(...p)) < 2e-11)
+        }
       }
-    }
-  })
+    },
+  )
 }
+
+test('A plane can trim a sphere and seed its cap independently of the cubic', () => {
+  const pair = [(p) => [(p.reduce((s, x) => s + x * x, 0) - 1) / 2, p], (p) => [p[2] - 0.2, [0, 0, 1]]]
+  const raw = boundaryFirst(pair, [0.98, 0, 0.2], 0.12)
+  const mesh = new Topology(raw.points.length, Uint32Array.from(raw.faces.flat()))
+  assert.equal(mesh.chi, 1)
+  assert.equal(mesh.boundary.length, 1)
+  for (const [i, p] of raw.points.entries()) {
+    assert.ok(Math.abs(pair[0](p)[0]) < 1e-10)
+    assert.ok(mesh.onBoundary(i) ? Math.abs(p[2] - 0.2) < 1e-10 : p[2] < 0.2)
+  }
+  const triangle = clip(
+    {
+      points: [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ],
+      faces: [[0, 1, 2]],
+    },
+    pair,
+  )
+  assert.equal(triangle.faces.length, 2)
+  assert.equal(triangle.points.filter((p) => Math.abs(p[2] - 0.2) < 1e-10).length, 2)
+  const exact = clip(
+    {
+      points: [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, -1],
+      ],
+      faces: [[0, 1, 2]],
+    },
+    [pair[0], (p) => [p[0] - p[1], [1, -1, 0]]],
+  )
+  assert.equal(exact.points.length, 3)
+  assert.equal(exact.faces.length, 1)
+  assert.throws(() => project([pair[0], pair[0]], [1, 0, 0]), /correction failed/)
+})

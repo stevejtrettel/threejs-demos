@@ -10,25 +10,30 @@ document.title = 'Meshing the Clebsch cubic'
 document.body.innerHTML = `<main>
 <header><a href="../adaptive-mesh/">← Adaptive meshes</a><button id="why">The mathematics</button><a href="../atlas/">Surface atlas →</a></header>
 <div class="study"><aside><h1>Clebsch <em>cubic</em></h1>
-<div class="tools"><select aria-label="Method" id="method"><option>Continuation</option><option>Tetrahedral grid</option></select>
+<div class="tools"><select aria-label="Method" id="method"><option value="0">Clip</option><option value="2">Clip + repair</option><option value="3" selected>Boundary first</option><option value="1">Tetrahedral grid</option></select>
 <select aria-label="Resolution" id="level"><option>Coarse</option><option selected>Medium</option><option>Fine</option></select></div>
 <p id="description"></p>
 <label><input id="wire" type="checkbox" checked> Show triangles</label>
-<label><input id="rim" type="checkbox" checked> Trace boundary</label>
+<label><input id="rim" type="checkbox" checked> Rim samples</label>
+<label><input id="quality" type="checkbox"> Color by triangle quality</label>
 <div id="tune"><button id="play">Replay</button><output></output><input id="amount" type="range" min="0" max="1000" value="1000" aria-label="Mesh progress"></div>
 <div id="stats" role="status"></div><dl id="counts"></dl>
 <p id="result"></p><p id="hint">Drag to orbit. Scroll to zoom.</p>
 </aside><canvas aria-label="Clebsch cubic inside a sphere"></canvas></div>
-<dialog><form method="dialog"><button>Close</button></form><h2>Two routes to a cubic</h2>
+<dialog><form method="dialog"><button>Close</button></form><h2>Meshing a bounded cubic</h2>
 <p>Write s = x + y + z and q = x² + y² + z². The surface is the zero set of</p>
 <p>F = 270(x³ + y³ + z³) − (189s + 72)q + 54xyz + 63s² − 9s + 1.</p>
 <p>Continuation starts at (0, 0, −⅓). Each chart proposes twelve steps in its tangent plane. Newton correction holds the two tangent coordinates fixed. Three samples form a triangle when a small empty ball centered on the surface touches them. Growth extends beyond the sphere to give the last triangles neighbors.</p>
 <p>The grid splits each cube into six tetrahedra. Sign changes bracket roots, refined by bisection. An edge can hide two crossings of the cubic. A seeded atlas can miss a disconnected component.</p>
-<p>Both meshes are clipped at radius 1.2. Newton correction puts the rim on both surfaces. Replay reveals completed faces in sample discovery order. Color follows height. Statistics describe the complete mesh.</p>
+<p>Clip cuts the atlas at radius 1.2. Repair contracts short boundary edges and splits long ones, redistributes nearby vertices and flips edges to improve triangle shapes. Newton correction keeps the rim on both surfaces.</p>
+<p>Boundary first traces the closed intersection with the sphere, samples it at nearly equal arc lengths and grows charts inward. Every prescribed rim edge is verified after triangulation.</p>
+<p>Replay reveals the final triangles by sample order, with repaired faces ordered by their surviving vertices. Gold dots mark the rim samples. Rim error is the largest distance a chord midpoint moves when corrected onto both equations. Spacing is the ratio of longest to shortest rim chord.</p>
+<p>Color follows height or triangle quality from violet (poor) through teal to gold (equilateral). Statistics describe the complete mesh.</p>
 <p>Half-edge cycles count boundaries. For one connected orientable mesh, genus is (2 − boundaries − χ)/2. Slivers score below 0.3 on 4√3 × area / sum of squared edge lengths. RMS estimates distance using |F|/‖∇F‖ at triangle centroids, weighted by area. It is not a maximum error bound.</p></dialog></main>`
 const el = (id: string) => document.getElementById(id)!
 const input = (id: string) => el(id) as HTMLInputElement
 const index = (id: string) => (el(id) as HTMLSelectElement).selectedIndex
+const methodId = () => Number(input('method').value)
 const slider = input('amount'),
   play = el('play') as HTMLButtonElement
 el('why').onclick = () => document.querySelector('dialog')!.showModal()
@@ -46,8 +51,8 @@ function draw() {
   if (!current) return
   const t = slider.valueAsNumber / 1000
   viewer.mesh.geometry.setDrawRange(0, 3 * Math.floor((current.faces.length / 3) * t))
-  boundary.visible = t === 1 && input('rim').checked
-  marker.visible = index('method') === 0 && t < 1
+  boundary.visible = (t === 1 || methodId() === 3) && input('rim').checked
+  marker.visible = methodId() === 0 && t < 1
   document.querySelector('output')!.textContent = Math.round(100 * t) + '%'
   viewer.style(input('wire').checked, false, 0)
 }
@@ -74,6 +79,19 @@ slider.oninput = () => {
   draw()
 }
 input('wire').onchange = input('rim').onchange = draw
+function recolor() {
+  if (!current) return
+  const attr = viewer.mesh.geometry.getAttribute('scalar')
+  const quality = input('quality').checked
+  for (let i = 0; i < current.faces.length; i++)
+    attr.setX(
+      i,
+      quality ? current.scores[Math.floor(i / 3)]! : 0.46 + 0.32 * current.x[3 * current.faces[i]! + 2]!,
+    )
+  attr.needsUpdate = true
+  draw()
+}
+input('quality').onchange = recolor
 function show(frame: Frame) {
   current = frame
   const { x, faces, loops, chi, components, rms, poor, ms, flipped, rimError } = frame
@@ -87,24 +105,39 @@ function show(frame: Frame) {
     normal.setXYZ(i, vec.x, vec.y, vec.z)
   }
   normal.needsUpdate = true
-  for (const child of boundary.children) (child as T.Mesh).geometry.dispose()
+  for (const child of boundary.children) {
+    const inst = child as T.InstancedMesh
+    inst.geometry.dispose()
+    inst.dispose()
+  }
   boundary.clear()
   for (const loop of loops) {
-    const curve = new T.CatmullRomCurve3(
-      loop.map((i) => new T.Vector3().fromArray(x, 3 * i)),
-      true,
-    )
-    boundary.add(new T.Mesh(new T.TubeGeometry(curve, 2 * loop.length, 0.005, 6, true), gold))
+    const dots = new T.InstancedMesh(new T.SphereGeometry(0.007, 10, 8), gold, loop.length)
+    const bars = new T.InstancedMesh(new T.CylinderGeometry(0.0025, 0.0025, 1, 8), gold, loop.length)
+    const axis = new T.Vector3(0, 1, 0),
+      obj = new T.Object3D()
+    loop.forEach((i, j) => {
+      const a = new T.Vector3().fromArray(x, 3 * i),
+        b = new T.Vector3().fromArray(x, 3 * loop[(j + 1) % loop.length]!)
+      dots.setMatrixAt(j, new T.Matrix4().makeTranslation(a.x, a.y, a.z))
+      obj.position.copy(a).lerp(b, 0.5)
+      obj.scale.y = a.distanceTo(b)
+      obj.quaternion.setFromUnitVectors(axis, b.sub(a).normalize())
+      obj.updateMatrix()
+      bars.setMatrixAt(j, obj.matrix)
+    })
+    boundary.add(dots, bars)
   }
   play.disabled = slider.disabled = false
   el('stats').textContent = 'Full mesh · ' + Math.round(ms) + ' ms'
   el('counts').innerHTML = Object.entries({
-    Vertices: (x.length / 3).toLocaleString(),
+    'Rim samples': loops.flat().length,
+    'Spacing ratio': (frame.longest / frame.shortest).toFixed(3),
+    'Rim error': frame.chordError.toExponential(2),
     Triangles: (faces.length / 3).toLocaleString(),
     Slivers: (100 * poor).toFixed(2) + '%',
     'RMS distance': rms.toExponential(2),
-    'Euler characteristic': chi,
-    'Boundary loops': loops.length,
+    'Euler χ / loops': chi + ' / ' + loops.length,
   })
     .map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>')
     .join('')
@@ -112,21 +145,24 @@ function show(frame: Frame) {
     flipped || rimError > 1e-9
       ? 'Check orientation or clipping'
       : components + ' component · genus ' + (2 * components - loops.length - chi) / 2
-  draw()
+  recolor()
 }
 const cache = new Map<string, Frame>()
 let worker: Worker | undefined
 function load() {
   worker?.terminate()
-  const method = index('method'),
+  const method = methodId(),
     level = index('level'),
-    res = (method ? [23, 31, 41] : [0.055, 0.04, 0.029])[level]!
+    res = (method === 1 ? [23, 31, 41] : [0.055, 0.04, 0.029])[level]!
   const key = method + '-' + res
   slider.value = '1000'
   stop()
-  el('description').textContent = method
-    ? 'Sweep a ' + res + '³ grid from bottom to top.'
-    : 'Grow from one seed with chart spacing ' + res + '.'
+  el('description').textContent = [
+    'Grow from one seed and cut at the sphere.',
+    'Sweep a ' + res + '³ grid from bottom to top.',
+    'Cut the atlas and improve the boundary strip.',
+    'Trace the rim, then grow inward from every gold point.',
+  ][method]!
   const cached = cache.get(key)
   if (cached) return show(cached)
   current = undefined

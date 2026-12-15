@@ -1,4 +1,4 @@
-# Two meshes of the Clebsch cubic
+# Meshing the Clebsch cubic
 
 [Study](../../demos/clebsch/main.ts) · [Numerical checks](../../test/kit/clebsch.test.mjs) · [Geometry references](geometry.md#mesh-study--draw-on-a-level-set)
 
@@ -9,7 +9,7 @@ Can one regular seed reach the handles of an unbounded cubic? In the affine coor
 - [Continuation](../../demos/atlas/solve.ts) grows a two-dimensional atlas in the ambient space. The new optional domain test runs after correction. Extend the sampling radius by 2.6 chart spacings so [restricted Delaunay triangles](../../demos/atlas/mesh.ts) near the cut have neighbors. The seed and growth bound determine what is reachable.
 - [Marching tetrahedra](../../demos/clebsch/grid.ts) takes inspiration from the implicit and trim kernels in PathTracerWGPU. Six permutations give compatible tetrahedra. Share edge roots, bisect sign changes and use the shorter diagonal for a quadrilateral. This small comparison keeps the whole sampled volume. The two-plane sweep in PathTracerWGPU is worth revisiting for large grids.
 - [Shared clipping and measurement](../../demos/clebsch/model.ts) first intersect each crossing chord with the sphere. Solve F = 0 and (‖p‖² − R²)/2 = 0 together by successive minimum-norm Newton corrections. Both adjacent triangles use the same corrected vertex. The half-edge mesh counts boundary cycles and checks vertex fans. Compare face normals against the analytic gradient separately.
-- Playback reveals the finished triangles in order of their last discovered sample. The gold curve interpolates the rim for display. Measurements use the actual triangle mesh.
+- Playback reveals the finished triangles in order of their last discovered sample. Gold dots and straight segments show the actual rim vertices and chords. Measurements use the actual triangle mesh.
 
 ## Evidence
 
@@ -47,9 +47,29 @@ A rim face has at least one vertex on an exterior half-edge cycle. Counts below 
 
 All six reversed faces on grid 61 are interior. Correcting the rim alone cannot address those. For the atlas, inspect the boundary first. A cut arbitrarily close to a vertex can leave a vanishingly short edge even when both endpoints satisfy the equations accurately.
 
-### Recommended order
+### Original experiment plan
 
 1. Keep the atlas interior fixed. Use the intersection tracer on the cubic and sphere as an independent reference for the rim. Compare the present cut with a local pass that contracts short rim edges, splits long ones and redistributes samples along the curve. Correct boundary vertices against both constraints. Reject folds, boundary crossings and changes to the loop structure. Measure spacing, poor faces, curve deviation between samples and cost.
 2. Compare against building the boundary first and filling the last strip with constrained edges. [CGAL Mesh_3](https://doc.cgal.org/latest/Mesh_3/index.html) treats curves as explicit features and protects them during refinement. Our proposed strip experiment is simpler and has no such guarantee.
 3. Run the same local improvement machinery on both initial meshes. Keep construction costs separate from improvement costs. [PMP remeshing](https://www.pmp-library.org/remeshing.html) is a useful reference for curvature-based sizing. Test two nearby flat sheets as well, since small curvature alone does not imply safe step sizes.
 4. Study component discovery independently. [CGAL surface meshing](https://cgal.github.io/9465/doc/Surface_mesher/index.html) describes the role of initial component samples. [Plantinga and Vegter](https://math.nyu.edu/~exact/pap/mesh/vegter/isotopic-meshing.pdf) show how interval subdivision can give stronger guarantees under regularity assumptions. A coarse sign grid may miss an entire small sphere inside a cell.
+
+## Boundary comparison
+
+For a regular patch F = 0, G ≤ 0, the same pair of value-and-gradient functions drives the [intersection tracer](../../demos/intersection/trace.ts), chart growth and vertex correction. The [tests](../../test/kit/clebsch.test.mjs) also use a sphere cut by a plane. The viewer uses Clebsch throughout.
+
+**Clip + repair** starts with the same clipped atlas. The [repair pass](../../demos/clebsch/repair.ts) attempts contractions below 0.68h and splits above 1.4h. For a contraction, score the two endpoints and corrected midpoint by the worst surviving triangle in either fan. Apply the half-edge link checks and carry vertex data through compaction. Relax the boundary toward its two curve neighbors and the adjacent interior row toward its surface neighbors. Project onto both equations for a rim sample and only F for an interior sample. Flip diagonals locally when the worse shape improves. Repeat five times.
+
+**Boundary first** starts near (−0.14, −0.155, −1.18). [Trace the closed intersection](../../demos/clebsch/boundary.ts) with step at most h/5, interpolate equal intervals of accumulated chord length, then correct each point onto both equations. Put an oriented chart at every point. With n = ∇F and m = ∇G, the first axis follows n × m and the second follows n × (n × m), pointing into G < 0. Grow all charts together. The restricted Delaunay test can omit required edges, so explicitly reject a mesh unless the entire prescribed loop appears in order as the sole boundary. This experiment assumes a single regular closed rim and does not recover missing constraints.
+
+### Medium resolution, h = 0.04
+
+| Construction | Triangles | Poor faces | Rim vertices | Longest / shortest chord | Largest midpoint correction |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Clip | 13,816 | 206 | 846 | 967.47 | 0.001231 |
+| Clip + repair | 13,418 | 0 | 448 | 1.570 | 0.000612 |
+| Boundary first | 13,138 | 0 | 428 | 1.0004 | 0.000528 |
+
+Both new methods had zero faces below the 0.3 threshold and zero reversed faces across all three resolutions. All retained one component, one boundary and χ = −5. The midpoint statistic measures the displacement of each chord midpoint under correction to both constraints. It can miss an error elsewhere on the chord. Boundary first improves that statistic here, while the repaired mesh gives slightly smaller area-weighted surface RMS at medium resolution. Timings in the viewer include construction and numerical checks in a worker and exclude rendering. Replay shows the final connectivity in sample order, with repaired faces ordered by their surviving vertices.
+
+Keep both routes available for future tests. Repair can reuse an existing surface mesh. Starting at the boundary gives direct control over the curve sampling. Neither method certifies coverage or rules out global self-intersections. Next test several disjoint loops and tangencies where the constraint gradients lose independence.

@@ -78,9 +78,15 @@ export function grow(system: System, seed: V, h: number, limit = 12000, inside?:
   const base = initial && correct(system, seed, initial)
   const frame = base && tangent(system, base)
   if (!base || !frame) throw Error('Choose a regular seed')
-  const charts: Chart[] = [{ p: base, frame, parent: -1 }]
+  return growFrom(system, [{ p: base, frame, parent: -1 }], h, limit, inside)
+}
+
+// Multiple seed charts must share an orientation and already satisfy the system.
+export function growFrom(system: System, initial: Chart[], h: number, limit: number, inside?: (p: V) => boolean) {
+  if (!(h > 0) || !initial.length || initial.length > limit) throw Error('Invalid atlas seeds or spacing')
+  const charts = initial.slice()
   const grid = buckets(h)
-  grid.insert(base, 0)
+  charts.forEach(({ p }, i) => grid.insert(p, i))
   let rejected = 0
   for (let i = 0; i < charts.length; i++) {
     const { p, frame } = charts[i]!

@@ -2,6 +2,10 @@
 
 This is the working part of the [library design](../docs/library/README.md). The mathematics runs in Node, in a Vite page and in a module worker. Use the repository's existing install, or run `npm ci` from the root on a fresh checkout. The math examples were tested on Node 22.18.0 and 26.13.1.
 
+See [Functions and automatic differentiation](math/functions/README.md) for the native map API, jets, pullbacks and generated mesh energies.
+
+See [Local solutions and monodromy](math/continuation/README.md) for implicit families, complex branches, path lifting and permutation actions.
+
 ## Draw the same path in two spaces
 
 ```ts

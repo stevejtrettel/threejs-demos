@@ -22,3 +22,11 @@ The planar test reproduces affine coordinates and deliberately swaps and collaps
 | Uniform | 3.487974 | 0.4801 | 0 |
 
 The TSL grid interpolates the same piecewise linear coordinates on both drawings. A regular grid on the target is automatic. The source view and per-face diagnostics reveal the distortion. The next comparison is a free-boundary conformal flattening with two pinned vertices, followed by discrete changes of metric. General surfaces first need a verified disk cut. See the [cut network coverage warning](surface-paths.md#coverage-audit).
+
+## Why the six kinks persist
+
+Select **Flat disk**, zero warp, and **Uniform weights**. Click a point in either drawing to see the same barycentric combination of corresponding triangle corners in both views. With overlapping triangles, a click chooses a ray intersection and the inverse need not be unique.
+
+The triangles connect like a regular triangular lattice cut into a hexagon. Drawing each ring on a circle changes edge lengths and angles. The uniform interior equation still sets each vertex to the average of its graph neighbors. Along the six sector boundaries that stencil is asymmetric in the physical disk, so even the identity coordinates fail the averaging equation. Refining the same construction preserves this bias. At radius 0.5 on the six spokes the uniform image radius is about 0.5537 for 16, 32 and 64 rings. Cotangent weights recover 0.5 to solver accuracy. The tests reconstruct adjacency from triangle indices and check both coordinate averages independently.
+
+Use the uniform solve to study graph embeddings with a convex boundary. For a physical Laplace problem on the given surface, use the metric stiffness matrix and check convergence. A small linear residual only checks the chosen discrete equation.

@@ -5,7 +5,7 @@ export function solve({ shape, n, uniform, warp }: Settings) {
     chart = harmonic(mesh, uniform, warp)
   const metrics = distortion(mesh, chart)
   let error: number | null = null
-  if (shape === 'cap' && !warp) {
+  if ((shape === 'cap' || shape === 'plane') && !warp) {
     error = 0
     for (let i = 0; i < chart.u.length; i++) {
       const d = 1 + mesh.x[3 * i + 2]!

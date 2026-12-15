@@ -153,10 +153,11 @@ export function distortion(mesh: Mesh, chart: Chart) {
       [vx, vy] = gradient(chart.v)
     const det = ux * vy - uy * vx,
       tr = ux * ux + uy * uy + vx * vx + vy * vy
-    const big2 = 0.5 * (tr + Math.sqrt(Math.max(0, tr * tr - 4 * det * det)))
+    // Compute σ_max directly to avoid cancellation near a conformal triangle.
+    const big = (Math.hypot(ux + vy, vx - uy) + Math.hypot(ux - vy, vx + uy)) / 2
     const source = (l * h) / 2
     area[f] = det
-    ratio[f] = det === 0 ? Infinity : big2 / Math.abs(det)
+    ratio[f] = det === 0 ? Infinity : (big * big) / Math.abs(det)
     if (det < 0) flips++
     if (Math.abs(det) <= 1e-12 * tr) collapsed++
     total += source

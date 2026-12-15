@@ -20,8 +20,10 @@ document.body.innerHTML = `<main>
 <label><input type="checkbox" id="grid" checked> Grid</label>
 <label><input type="checkbox" id="wire"> Triangles</label>
 <button id="reset">Reset</button></div>
-<div id="legend"></div><div role="status"></div><dl></dl>
+<div id="guide"></div><div id="legend"></div><div role="status"></div><dl></dl>
 <dialog><form method="dialog"><button>Close</button></form><h2>Two Dirichlet problems</h2>
+<p>Click either drawing to follow a point. Each vertex gets two coordinates (u, v) in the disk. Interpolate them inside each triangle to sample a texture or draw the disk’s straight grid lines on the curved surface.</p>
+<p>Try Flat disk, zero warp and Uniform weights. The triangles connect like a hexagonal lattice stretched to fit a circle. Equal neighbor weights preserve that sixfold pattern even under refinement. Cotangent weights use the physical triangle angles and recover the identity map on this disk.</p>
 <p>Walk along the rim by arc length, scaled to one turn. Assign angle θ + w sin θ on the unit circle. Changing w crowds the boundary points on one side without changing their order.</p>
 <p>Hold these values fixed and solve for two harmonic coordinates. Cotangent weights minimize the piecewise linear Dirichlet energy on the surface. Uniform weights average neighboring vertices and depend only on connectivity in the interior.</p>
 <p>On the hemisphere with zero warp, compare to the exact map (x,y)/(1+z). The square grid pulls back to orthogonal curves in the smooth limit. The local area scale still changes from ¼ at the pole to 1 at the rim.</p>
@@ -67,6 +69,45 @@ async function view(canvas: HTMLCanvasElement, flat: boolean) {
   sun.position.set(-2, -3, 5)
   world.add(object, sun, new T.HemisphereLight(0xfffaff, 0xbddeff, 1.6))
   object.visible = false
+  const pin = new T.Mesh(
+    new T.SphereGeometry(0.031, 24, 16),
+    new T.MeshBasicMaterial({ color: 0xff3768 }),
+  )
+  pin.visible = false
+  world.add(pin)
+  const ray = new T.Raycaster(),
+    down = new T.Vector2()
+  canvas.addEventListener('pointerdown', (e) => down.set(e.clientX, e.clientY))
+  canvas.onclick = (e) => {
+    if (!object.visible || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return
+    const r = canvas.getBoundingClientRect()
+    ray.setFromCamera(
+      new T.Vector2((2 * (e.clientX - r.left)) / r.width - 1, 1 - (2 * (e.clientY - r.top)) / r.height),
+      camera,
+    )
+    const hit = ray.intersectObject(object)[0]
+    if (!hit?.face || !hit.uv) return
+    const pos = object.geometry.getAttribute('position')
+    const corner = (i: number) => new T.Vector3().fromBufferAttribute(pos, i)
+    const { a, b, c } = hit.face
+    const weights = T.Triangle.getBarycoord(hit.point, corner(a), corner(b), corner(c), new T.Vector3())
+    if (!weights) return
+    for (const panel of panels) panel.mark(a, weights)
+    el('guide').textContent =
+      'Selected (u, v) = (' +
+      hit.uv.x.toFixed(4) +
+      ', ' +
+      hit.uv.y.toFixed(4) +
+      '). Rotate the surface if the point is hidden.'
+  }
+  function mark(a: number, w: T.Vector3) {
+    const pos = object.geometry.getAttribute('position')
+    pin.position.set(0, 0, 0)
+    for (let j = 0; j < 3; j++)
+      pin.position.addScaledVector(new T.Vector3().fromBufferAttribute(pos, a + j), w.getComponent(j))
+    pin.visible = true
+    render()
+  }
   function render() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
@@ -145,12 +186,21 @@ async function view(canvas: HTMLCanvasElement, flat: boolean) {
       geo.setAttribute('normal', dst)
       indexed.dispose()
     }
+    geo.setAttribute('uv', geo.getAttribute('chart'))
     object.geometry.dispose()
     object.geometry = geo
     object.visible = true
     render()
   }
-  return { show, render, reset: () => controls?.reset() }
+  return {
+    show,
+    render,
+    mark,
+    clear: () => {
+      pin.visible = false
+    },
+    reset: () => controls?.reset(),
+  }
 }
 const panels = await Promise.all(
   Array.from(document.querySelectorAll('canvas'), (c, i) => view(c, i === 1)),
@@ -178,6 +228,12 @@ function solve() {
       return
     }
     latest = data
+    for (const panel of panels) panel.clear()
+    el('guide').textContent =
+      'Click either view to match a point. ' +
+      (select('weights').selectedIndex === 1
+        ? 'Uniform weights follow the six sectors of this mesh. Try the flat disk to see the kinks.'
+        : 'Cotangent weights use the angles of the surface triangles.')
     const { metrics: m, chart: c, error } = data
     const stats = {
       Triangles: m.area.length.toLocaleString(),
@@ -185,7 +241,12 @@ function solve() {
       'RMS log K': m.rms.toFixed(4),
       'Flipped / collapsed': m.flips + ' / ' + m.collapsed,
       'CG residual': c.residual.toExponential(1),
-      ...(error === null ? {} : { 'Max chart error': error.toExponential(2) }),
+      ...(error === null
+        ? {}
+        : {
+            [select('shape').value === 'plane' ? 'Max identity gap' : 'Max stereo gap']:
+              error.toExponential(2),
+          }),
     }
     document.querySelector('dl')!.innerHTML = Object.entries(stats)
       .map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>')

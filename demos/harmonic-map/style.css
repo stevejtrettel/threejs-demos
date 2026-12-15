@@ -81,3 +81,9 @@ dd {
     justify-content: start;
   }
 }
+#guide {
+  color: #ffdb92;
+}
+canvas[aria-label^='Planar'] {
+  cursor: crosshair;
+}

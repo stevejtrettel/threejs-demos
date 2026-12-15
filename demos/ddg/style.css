@@ -1,0 +1,90 @@
+.study {
+  display: grid;
+  grid-template-columns: minmax(290px, 27%) 1fr;
+  gap: 3vw;
+  align-items: center;
+}
+canvas {
+  height: 82vh;
+  width: 100%;
+  min-width: 0;
+  touch-action: none;
+  cursor: grab;
+}
+aside {
+  padding: 16px 0;
+}
+em {
+  color: #75e7ce;
+}
+select {
+  flex: 1;
+}
+#view {
+  width: 100%;
+  font-size: 17px;
+  margin: 16px 0 10px;
+}
+#stats,
+#range,
+#hint {
+  color: #bcd4e8;
+  margin: 14px 0;
+}
+label {
+  display: block;
+  margin: 10px 0;
+}
+[hidden] {
+  display: none;
+}
+output {
+  float: right;
+  color: #ffdb92;
+}
+#amount {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}
+#scale {
+  height: 7px;
+  border-radius: 5px;
+  background: linear-gradient(to right, #413d98, #2cd3ca 55%, #ffbf57);
+}
+#range {
+  text-align: center;
+  margin-top: 6px;
+}
+#result {
+  color: #ffdb92;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 800px) {
+  .study {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  canvas {
+    height: 47vh;
+    grid-row: 1;
+  }
+  aside {
+    padding: 0 12px;
+  }
+  label {
+    display: inline-block;
+    margin: 4px 8px 4px 0;
+  }
+  #tune {
+    display: block;
+  }
+  #tune[hidden] {
+    display: none;
+  }
+  #view,
+  #hint,
+  #stats {
+    margin: 6px 0;
+  }
+}

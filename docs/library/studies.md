@@ -114,8 +114,9 @@ Read [the PathTracerWGPU source guide](geometry.md#mesh-study--draw-on-a-level-s
 
 - [ ] Compare tetrahedral extraction with refined roots, surface nets and atlas meshes. Test exact grid hits, empty components, open edges, orientation and triangle quality.
 - [ ] Trace geodesics, principal lines and sections directly on smooth equations. Compare against the polyhedral metric. Start with sphere and torus, then the Clebsch cubic.
-- [ ] Recover a metric in ℝ³ from target edge lengths. Compare spring relaxation, rectangular nonlinear least squares and constrained optimization. Include incompatible lengths, flexes and rigid modes.
-- [ ] Mesh operators for diffusion, wave motion and eigenmodes. Compare against analytic spectra or regular-grid solutions under refinement.
+- [x] [Closed mesh study](ddg.md) with cotangent stiffness, two mass matrices, curvature, diffusion, heat distance, low modes and spectral reconstruction. Compare direct and staged metric fits against independently measured chord distances.
+- [ ] Improve metric recovery on the fine torus. Compare spring relaxation, rectangular nonlinear least squares and constrained optimization. Include incompatible lengths, flexes and rigid modes.
+- [ ] Extend the mesh operators to wave motion, boundaries and consistent-mass eigenmodes. Compare against analytic spectra or regular-grid solutions under refinement.
 - [ ] Periodic seams, corner attributes, fitted cuts, rims, woven nets, thickness and export. Preserve source coordinates through picking and deformation.
 
 ## Particles and fluids

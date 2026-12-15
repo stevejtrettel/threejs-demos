@@ -4,7 +4,7 @@ import { exact, splitting, methods, type Options, type spectrum } from './model.
 import type { Step } from './block.ts'
 document.title = 'Low modes · Discrete Laplacian'
 document.body.innerHTML = `<main>
-<header><a href="../laplacian/">← Laplacian solves</a><button id="why">The mathematics</button><a href="../drum-modes/">Strike a drum →</a></header>
+<header><a href="../laplacian/">← Laplacian solves</a><a href="../ddg/">Mesh geometry →</a><button id="why">The mathematics</button><a href="../drum-modes/">Strike a drum →</a></header>
 <article><div><h1>Low modes</h1><div id="sub">K u = λ M u</div></div>
 <div class="tools">
 <select aria-label="Shape" id="shape"><option>Cut drum</option><option selected>Square</option></select>

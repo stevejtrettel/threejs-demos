@@ -1,0 +1,36 @@
+# Discrete differential geometry on closed surfaces
+
+[Master list](studies.md#meshes-metrics-and-differential-geometry) · [Study](../../demos/ddg/main.ts) · [Numerical checks](../../test/kit/ddg.test.mjs)
+
+Open `/demos/ddg/`. Try **Direct fit** on the medium sphere, then switch between the two error fields. Compare **Staged fit** at its last step. The two solvers see the same final target lengths. Only the diagnostics see target coordinates.
+
+## Operators worth keeping separate
+
+The [mesh calculation](../../demos/ddg/mesh.ts) assumes one closed, connected, oriented triangular surface. Check face area, paired opposite edges, connectivity and vertex links. A torus has shared indices across both seams. In the [renderer](../../demos/ddg/scene.ts), duplicate triangle corners for barycentric shader attributes only after computing shared normals. Keep this distinction when bringing in sheets and cuts from the [geometry plan](geometry.md). The smooth level sets in PathTracerWGPU are a useful independent comparison for later work.
+
+For a scalar at each vertex, G gives the constant gradient on each face in ambient coordinates. Each opposite oriented edge crossed on the left by the face unit normal gives a barycentric gradient after division by twice the area. Write W for face areas repeated across vector components. The independently assembled positive stiffness K uses one half of the sum of opposite cotangents per edge. Verify K = GᵀWG on arbitrary fields. Signed weights on obtuse triangles need care in diffusion even though this energy is nonnegative.
+
+The lumped mass M assigns one third of each incident area. The consistent element matrix is area times (I + 11ᵀ)/12. Both integrate constants identically. Shifted solves use diagonal-preconditioned CG. The integrated angle defect checks Gauss–Bonnet on both topologies. The magnitude of M⁻¹Kx/2 estimates unsigned mean curvature with the average-principal-curvature convention.
+
+## Diffusion, distance and spectra
+
+The [field experiments](../../demos/ddg/fields.ts) use a unit point load in the weak equation. For heat evolution solve (M + Δt K)u₁ = b and use Mu₁ as the next load. Check 1ᵀMu = 1. For [the heat method](https://www.cs.cmu.edu/~kmcrane/Projects/HeatMethod/), take one step at t = c h² with mean edge length h. Set X to the normalized negative gradient. Solve Kφ = GᵀWX with a rank-one lift of the constant mode, then subtract the value at the source. Underflow, obtuse elements and poor sampling of a cut locus can affect the directions even with small linear residuals. This implementation uses the original connectivity throughout.
+
+Unit sphere, vertex zero, c = 2. RMS great-circle errors at 42, 162, 642 and 2,562 vertices were 0.0989, 0.0448, 0.0219 and 0.0116 radians. Picking a different vertex changes these numbers.
+
+The [block eigensolver](spectrum.md) operates on M⁻¹ᐟ² K M⁻¹ᐟ² with the constant direction √M 1 projected away. Approximate (K + M)⁻¹ corrections use CG. Check every returned mode in the original equation and test mass orthogonality. The first two positive spherical clusters approach 2 and 6 with multiplicities three and five. Reconstruction keeps the center of mass plus projections of each coordinate onto the selected modes. Cutting through a repeated cluster is basis dependent. Shader displacement changes the view only.
+
+## Recovering the metric
+
+The stretch experiments in sim-webgpu motivated a separate [matrix-free length fit](../../demos/ddg/embedding.ts). Each row of J evaluates one difference of vertex velocities along an edge. The transpose scatters equal and opposite forces. Check both against central differences, the transpose identity and rigid motions. Approximately solve (JᵀJ + μI)δ = Jᵀ(target − lengths) and lower damping on accepted steps. The staged version takes twelve linear steps in squared lengths with the same initial damping and iteration budget per stage. This gives it more total work. A linear interpolation of positive definite ambient Gram matrices realizes this particular path.
+
+The target scales the axes by 1.24, 0.96 and 0.79. Report relative ℓ² edge mismatch to the current stage and maximum absolute chord discrepancy to the final target over all vertices paired with twelve landmarks. The latter ignores rigid motions. It is a diagnostic with limited coverage.
+
+| Mesh and method | Relative edge error | Landmark chord error |
+| --- | ---: | ---: |
+| Sphere, 642 vertices, direct | 3.85e-11 | 0.0207 |
+| Sphere, 642 vertices, staged | 3.89e-12 | 8.95e-11 |
+| Torus, 512 vertices, staged | 3.20e-8 | 2.20e-5 |
+| Torus, 2,048 vertices, staged | 1.00e-4 | 0.0386 |
+
+The direct sphere case is a regression example of local metric agreement with global shape mismatch. No convexity, bending or intersection constraints are imposed. Keep the fine torus as a challenge for adaptive continuation, explicit handling of rigid modes, bending regularization and comparisons with rectangular least-squares methods. Save the residuals and the geometry independently.

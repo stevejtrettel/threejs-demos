@@ -1,0 +1,135 @@
+import * as T from 'three-study/webgpu'
+import {
+  normalLocal,
+  positionLocal,
+  attribute,
+  color,
+  mix,
+  uniform,
+  smoothstep,
+  fwidth,
+  min,
+  abs,
+  fract,
+} from 'three-study/tsl'
+import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
+import type { Mesh } from './mesh.ts'
+export async function scene(canvas: HTMLCanvasElement, pick: (i: number) => void) {
+  const renderer = new T.WebGPURenderer({ canvas, antialias: true, alpha: true })
+  await renderer.init()
+  renderer.setClearColor(0, 0)
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 40)
+  camera.up.set(0, 0, 1)
+  camera.position.set(3, -5, 4)
+  const controls = new OrbitControls(
+    camera as unknown as ConstructorParameters<typeof OrbitControls>[0],
+    canvas,
+  )
+  controls.enablePan = false
+  controls.minZoom = 0.6
+  controls.maxZoom = 5
+  const world = new T.Scene(),
+    key = new T.DirectionalLight(0xfff5e8, 2.1)
+  key.position.set(2, -4, 6)
+  world.add(key, new T.HemisphereLight(0xf5fbff, 0xccdbff, 1.65))
+  const material = new T.MeshStandardNodeMaterial({ side: T.DoubleSide, roughness: 0.65 })
+  const mesh = new T.Mesh(new T.BufferGeometry(), material)
+  const marker = new T.Mesh(
+    new T.SphereGeometry(0.035, 24, 16),
+    new T.MeshBasicNodeMaterial({ color: 0xffffee }),
+  )
+  world.add(mesh, marker)
+  const wire = uniform(0),
+    lines = uniform(0)
+  const value = attribute('scalar', 'float'),
+    b = attribute('bary', 'vec3'),
+    pixel = b.div(fwidth(b).max(0.000001))
+  const edge = smoothstep(0.08, 1, min(pixel.x, min(pixel.y, pixel.z))).oneMinus()
+  const phase = value.mul(12)
+  const isoline = smoothstep(
+    0.2,
+    1,
+    abs(fract(phase.add(0.5)).sub(0.5)).div(fwidth(phase).max(0.0001)),
+  ).oneMinus()
+  const base = mix(
+    mix(color('#413d98'), color('#2cd3ca'), smoothstep(0, 0.55, value)),
+    color('#ffbf57'),
+    smoothstep(0.55, 1, value),
+  )
+  material.colorNode = mix(
+    mix(
+      base,
+      color('#fff5cf'),
+      isoline
+        .mul(lines)
+        .mul(smoothstep(0, 0.02, value))
+        .mul(smoothstep(0.98, 1, value).oneMinus()),
+    ),
+    color('#0c1933'),
+    edge.mul(wire),
+  )
+  const amplitude = uniform(0)
+  material.positionNode = positionLocal.add(normalLocal.mul(value.mul(2).sub(1)).mul(amplitude))
+  let faces: Uint32Array = new Uint32Array(0)
+  function render() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight
+    if (!w || !h) return
+    const r = 1.46 / Math.min(w, h)
+    camera.left = -w * r
+    camera.right = w * r
+    camera.top = h * r
+    camera.bottom = -h * r
+    camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+    renderer.setSize(w, h, false)
+    renderer.render(world, camera)
+  }
+  ;(controls as unknown as T.EventDispatcher<{ change: {} }>).addEventListener('change', render)
+  new ResizeObserver(render).observe(canvas)
+  const ray = new T.Raycaster()
+  let down = [0, 0]
+  canvas.onpointerdown = (e) => {
+    down = [e.clientX, e.clientY]
+  }
+  canvas.onclick = (e) => {
+    if (Math.hypot(e.clientX - down[0]!, e.clientY - down[1]!) > 4) return
+    const box = canvas.getBoundingClientRect()
+    ray.setFromCamera(
+      new T.Vector2(
+        (2 * (e.clientX - box.left)) / box.width - 1,
+        1 - (2 * (e.clientY - box.top)) / box.height,
+      ),
+      camera,
+    )
+    const hit = ray.intersectObject(mesh)[0]
+    if (!hit?.face) return
+    const pos = mesh.geometry.getAttribute('position')
+    const dist = (i: number) => new T.Vector3().fromBufferAttribute(pos, i).distanceToSquared(hit.point)
+    pick(faces[[hit.face.a, hit.face.b, hit.face.c].sort((a, b) => dist(a) - dist(b))[0]!]!)
+  }
+  function show(data: Mesh, u: Float64Array, source: number) {
+    faces = data.faces
+    const indexed = new T.BufferGeometry()
+    indexed.setIndex(new T.Uint32BufferAttribute(faces, 1))
+    indexed.setAttribute('position', new T.Float32BufferAttribute(data.x, 3))
+    indexed.computeVertexNormals()
+    indexed.setAttribute('scalar', new T.Float32BufferAttribute(u, 1))
+    const g = indexed.toNonIndexed()
+    indexed.dispose()
+    const coords = new Float32Array(3 * faces.length)
+    for (let i = 0; i < faces.length; i++) coords[3 * i + (i % 3)] = 1
+    g.setAttribute('bary', new T.Float32BufferAttribute(coords, 3))
+    mesh.geometry.dispose()
+    mesh.geometry = g
+    marker.visible = source >= 0
+    if (marker.visible) marker.position.fromArray(data.x, 3 * source)
+  }
+  function style(edges: boolean, contours: boolean, displacement: number) {
+    amplitude.value = displacement
+    wire.value = edges ? 0.75 : 0
+    lines.value = contours ? 0.8 : 0
+    render()
+  }
+  return { show, style }
+}

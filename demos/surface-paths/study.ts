@@ -1,3 +1,4 @@
+import { radius as clipRadius } from '../clebsch/cubic.ts'
 import { network } from './network.ts'
 import { arrivals } from './arrivals.ts'
 import {
@@ -86,11 +87,15 @@ export function study(s: Surface, mesh: Mesh, m: Topology, o: Options): Drawing 
     )
       cachedNetwork = { s, p, length, count, result: network(s, p, length, count) }
     const g = cachedNetwork.result
+    let rim = 0
     if (compare) for (const points of g.rejected) path(points, 2, 0.003)
     for (const points of g.arcs) {
       path(points, 1, 0.008)
       for (const z of [points[0]!, points.at(-1)!])
-        if (!g.hits.some((h) => h.p === z)) dotAt(z, 0, 0.012)
+        if (!g.hits.some((h) => h.p === z)) {
+          if (s.name === 'Clebsch cubic' && Math.abs(Math.hypot(...z) - clipRadius) < 0.001) rim++
+          dotAt(z, 0, 0.012)
+        }
     }
     for (const h of g.hits) dotAt(h.p, 4, 0.023)
     d.stats = {
@@ -98,6 +103,7 @@ export function study(s: Surface, mesh: Mesh, m: Topology, o: Options): Drawing 
       'From junctions': String(g.children),
       'Three arms found': g.degrees.filter((n) => n === 3).length + ' / ' + g.hits.length,
       'Arcs / open ends': g.arcs.length + ' / ' + g.ends,
+      ...(s.name === 'Clebsch cubic' ? { 'Rim / interior ends': rim + ' / ' + (g.ends - rim) } : {}),
       'Failed / queued': g.failed + ' / ' + g.remaining,
     }
     d.note =

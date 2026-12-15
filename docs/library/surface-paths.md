@@ -59,3 +59,9 @@ The negative side loses to C. Repeat cyclically. A separate shorter-route check 
 Gold ends include near-merging headings, clipping, unresolved switches and solver limits. The search stops after 32 continuation attempts and reports pending seeds, which may include duplicates. The reported degree counts incident retained ends. Nearby junctions, higher multiplicity, brief changes in shortest path, and poorly sampled directions can defeat these tests. Clipped geodesics do not model travel along the clipping boundary. A drained queue gives no completeness guarantee.
 
 [Regression tests](../../test/kit/cut-network.test.mjs) exercise a Clebsch junction with three retained and three rejected arms, a gyroid search with a tight budget and repeated seeds on the ellipsoid.
+
+### Clebsch endpoint check
+
+At the default source two rays meet nearly head-on near time 0.8292. The pair curve turns sharply in angle and time while its image on the cubic remains regular. The old minimum continuation step of 0.002 stalled there even when the flow integration step was quartered. The smaller floor of 0.00005 lets the predictor turn. Carry successful shorter shots between checkpoints in both directions to avoid inventing a transition when the sampled fan loses a competitor.
+
+With search length 2, both 96 and 192 headings give seven open ends on the clipping sphere. The panel counts ends within 0.001 of its radius as rim ends. Reintegrating 301 paired samples with half the integration step gave maximum separation below 3.4e−7. Searching every fifth sample on each arc with 512 directions found no shorter witness. These checks concern the branches found for this source and leave completeness open.

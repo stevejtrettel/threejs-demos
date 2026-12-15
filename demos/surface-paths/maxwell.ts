@@ -92,7 +92,9 @@ export function branch(s: Surface, p: V, seed: V, center: V, limit: number, step
         distance(a.p, next.sample.p) > 0.16
       ) {
         h /= 2
-        if (h < 0.002) {
+        // Near head-on arrivals the common time can turn on a very
+        // small angular scale even when the surface curve is regular.
+        if (h < 0.00005) {
           reason =
             separation(a.x) < 0.055
               ? 'headings merge'
@@ -197,18 +199,33 @@ export function junctions(
       const z = samples[i]!
       return shorter(s, p, z.p, z.x[2]!, rays)
     }
-    let prev = 0,
-      last = witness(0)
-    for (let i = 1; i < samples.length; i++) {
-      if (i % 8 && i !== samples.length - 1) continue
-      const next = witness(i)
+    const checks = samples.flatMap((_, i) =>
+      i % 8 === 0 || i === samples.length - 1 ? [{ i, w: witness(i) }] : [],
+    )
+    // A coarse fan can lose a perfectly regular shorter path. Continue its
+    // inverse shot from a nearby checkpoint before declaring a switch.
+    function carry(from: number, to: number, w: { a: number; t: number }) {
+      const z = samples[to]!,
+        time = z.x[2]!
+      return refineShorter(s, p, z.p, time, [{ a: w.a, t: w.t + time - samples[from]!.x[2]! }])
+    }
+    for (const order of [checks, checks.slice().reverse()]) {
+      for (let j = 1; j < order.length; j++) {
+        const a = order[j - 1]!,
+          b = order[j]!
+        if (a.w && !b.w) b.w = carry(a.i, b.i, a.w)
+      }
+    }
+    for (let j = 1; j < checks.length; j++) {
+      const { i: prev, w: last } = checks[j - 1]!,
+        { i, w: next } = checks[j]!
       if (Boolean(last) !== Boolean(next)) {
         let win = next ? prev : i,
           lose = next ? i : prev,
           other = (next ?? last)!
         while (Math.abs(win - lose) > 1) {
           const k = Math.floor((win + lose) / 2),
-            w = witness(k)
+            w = carry(lose, k, other) ?? witness(k)
           if (w) {
             lose = k
             other = w
@@ -218,8 +235,6 @@ export function junctions(
         const z = samples[lose]!
         proposals.push({ score: -1, guess: [z.x[0]!, z.x[1]!, other.a, z.x[2]!], p: z.p })
       }
-      last = next
-      prev = i
     }
   }
   const tried: V[] = []
@@ -263,8 +278,6 @@ export function follow(
 // Refine angular local minima of distance along the sampled trajectories.
 // Failure to find one says nothing about unsampled directions.
 export function shorter(s: Surface, p: V, target: V, time: number, rays: Ray[]) {
-  const frame = shape(s, target),
-    shoot = shooter(s, p)
   const guesses = rays.map((r, i) => {
     let best = Infinity,
       t = 0
@@ -283,7 +296,12 @@ export function shorter(s: Surface, p: V, target: V, time: number, rays: Ray[]) 
         best < 0.22 && [1, -1].every((j) => guesses[(i + j + rays.length) % rays.length]!.best >= best),
     )
     .sort((a, b) => a.t - b.t)
-  for (const guess of minima.slice(0, 10)) {
+  return refineShorter(s, p, target, time, minima.slice(0, 10))
+}
+function refineShorter(s: Surface, p: V, target: V, time: number, guesses: { a: number; t: number }[]) {
+  const frame = shape(s, target),
+    shoot = shooter(s, p)
+  for (const guess of guesses) {
     let { a, t } = guess
     for (let i = 0; i < 7; i++) {
       if (t < 0.00001 || t > time + 0.1 || Math.abs(a - guess.a) > 0.3) break

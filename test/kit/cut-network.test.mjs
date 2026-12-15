@@ -7,11 +7,18 @@ import { shooter } from '../../demos/surface-paths/maxwell.ts'
 test('Clebsch switches pairs automatically and retains exactly one arm per pair', () => {
   const s = surfaces[3],
     p = [0.11999098648735348, -0.13237980025679863, 0.5372433941143956]
-  const g = network(s, p, 1.75)
+  const g = network(s, p, 2)
   assert.equal(g.children, 2)
   assert.deepEqual(g.degrees, [3])
   assert.equal(g.remaining, 0)
+  // The common time turns sharply near 0.8292. A coarse minimum
+  // step stranded one arm deep inside the surface at radius 0.386.
+  assert.equal(g.ends, 7)
   const h = g.hits[0]
+  for (const arc of g.arcs)
+    for (const q of [arc[0], arc.at(-1)]) {
+      if (q !== h.p) assert.ok(Math.abs(Math.hypot(...q) - 1.2) < 0.001)
+    }
   const endsAtHit = (paths) => paths.filter((path) => path[0] === h.p || path.at(-1) === h.p)
   assert.equal(endsAtHit(g.arcs).length, 3)
   assert.equal(endsAtHit(g.rejected).length, 3)

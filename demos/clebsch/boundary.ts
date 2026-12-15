@@ -1,5 +1,5 @@
 import { trace, type Pair, type V as Point } from '../intersection/trace.ts'
-import { growFrom, shift, dist2, type Chart, type V, type System } from '../atlas/solve.ts'
+import { growFrom, shift, dist2, type Sizing, type Chart, type V, type System } from '../atlas/solve.ts'
 import { triangulate } from '../atlas/mesh.ts'
 import { orthogonal } from '../_shared/equations/rows.ts'
 import { Topology } from '../half-edge/topology.ts'
@@ -34,7 +34,7 @@ export function sampleLoop(pair: Pair, seed: Point, h: number) {
     return project(pair, shift(a, shift(b, a, -1), (t - s[j]!) / (s[j + 1]! - s[j]!)))
   })
 }
-export function boundaryFirst(pair: Pair, seed: Point, h: number): Raw {
+export function boundaryFirst(pair: Pair, seed: Point, h: number, sizing?: Sizing): Raw {
   const loop = sampleLoop(pair, seed, h)
   const initial: Chart[] = loop.map((p) => {
     const n = pair[0](p as Point)[1],
@@ -44,9 +44,16 @@ export function boundaryFirst(pair: Pair, seed: Point, h: number): Raw {
     return { p, frame: [tangent, unit(cross(n, tangent))], parent: -1 }
   })
   const system: System = (p) => [pair[0](p as Point)]
-  const { charts, limited } = growFrom(system, initial, h, 90000, (p) => pair[1](p as Point)[0] < 0)
+  const { charts, limited, spacing } = growFrom(
+    system,
+    initial,
+    h,
+    90000,
+    (p) => pair[1](p as Point)[0] < 0,
+    sizing,
+  )
   if (limited) throw Error('Chart budget exhausted')
-  const { faces } = triangulate(system, charts, h)
+  const { faces } = triangulate(system, charts, h, sizing ? spacing : undefined)
   const mesh = new Topology(charts.length, new Uint32Array(faces.flat()))
   const boundary = mesh.boundary[0]
   if (

@@ -11,27 +11,33 @@ function center(system: System, p: V, u: V, v: V) {
   const guess = shift(shift(p, u, (b * (a - c)) / (2 * det)), v, (a * (b - c)) / (2 * det))
   return correct(system, guess, [u, v])
 }
-export function triangulate(system: System, charts: Chart[], h: number) {
+export function triangulate(system: System, charts: Chart[], h: number, spacing?: number[]) {
   const faces: Face[] = []
   const dual: V[] = []
-  const max = 2.25 * h
-  const grid = buckets(max)
+  const bounds = spacing ? spacing.map((r) => 2.4 * r) : undefined
+  const grid = buckets(bounds ? bounds.reduce((a, b) => Math.max(a, b), 0) : 2.25 * h)
   charts.forEach(({ p }, i) => grid.insert(p, i))
   for (let i = 0; i < charts.length; i++) {
     const {
       p,
       frame: [e, f],
     } = charts[i]!
+    const max = bounds?.[i] ?? 2.25 * h
     const near: number[] = []
     grid.visit(p, (j) => {
       if (i !== j && dist2(p, charts[j]!.p) < max * max) near.push(j)
       return false
     })
-    for (const j of near) {
-      if (j <= i) continue
+    // Anchor each triple at its coarsest chart. An earlier fine site can
+    // have a search ball too small to reach the opposite edge. Keep all
+    // sites in near for the empty-ball test, including non-anchor sites.
+    const candidates = bounds
+      ? near.filter((j) => bounds[j]! < max || (bounds[j] === max && j > i))
+      : near.filter((j) => j > i)
+    for (const j of candidates) {
       const q = charts[j]!.p,
         u = shift(q, p, -1)
-      for (const k of near) {
+      for (const k of candidates) {
         if (k <= j) continue
         const r = charts[k]!.p
         if (dist2(q, r) > max * max) continue

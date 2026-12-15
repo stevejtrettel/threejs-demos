@@ -1,5 +1,6 @@
 import { dot, shift, type V } from '../atlas/solve.ts'
 import { boundaryFirst, project } from './boundary.ts'
+import { curvature, sizing } from './curvature.ts'
 import { repair } from './repair.ts'
 import type { Pair, V as Point } from '../intersection/trace.ts'
 import type { Face } from '../atlas/mesh.ts'
@@ -64,11 +65,11 @@ export function clip(raw: Raw, constraints: Pair = pair): Raw {
 export function solve(method: number, res: number) {
   const start = performance.now()
   const raw =
-    method === 3
-      ? boundaryFirst(pair, [-0.14, -0.155, -1.18], res)
+    method >= 3
+      ? boundaryFirst(pair, [-0.14, -0.155, -1.18], res, method === 4 ? sizing(res) : undefined)
       : clip(method === 1 ? grid(res) : atlas(res))
   const { points, faces } = method === 2 ? repair(pair, raw, res) : raw
-  if (method === 3) faces.sort((a, b) => Math.max(...a) - Math.max(...b))
+  if (method >= 3) faces.sort((a, b) => Math.max(...a) - Math.max(...b))
   const indices = new Uint32Array(faces.flat())
   const mesh = new Topology(points.length, indices)
   const loops = Array.from(mesh.boundary, (h) => Array.from(mesh.cycle(h), (k) => mesh.tail[k]!))
@@ -105,6 +106,16 @@ export function solve(method: number, res: number) {
         }
     }
   const scores = new Float32Array(faces.length)
+  const errors = new Float32Array(faces.length)
+  // A centroid can sit exactly on a saddle while its edges depart from it.
+  const edgeErrors = new Float64Array(mesh.E)
+  for (let i = 0; i < mesh.E; i++) {
+    const a = points[mesh.tail[2 * i]!]!,
+      b = points[mesh.head(2 * i)]!
+    const [f, g] = equation(shift(a, shift(b, a, -1), 0.5))[0]!
+    edgeErrors[i] = Math.abs(f) / Math.sqrt(dot(g, g))
+  }
+  let worst = 0
   let area = 0,
     error = 0,
     negative = 0,
@@ -121,6 +132,16 @@ export function solve(method: number, res: number) {
     const [f, g] = equation(shift(a, shift(u, v), 1 / 3))[0]!
     if (dot(normal, g) < 0) negative++
     const quality = (4 * Math.sqrt(3) * weight) / (dot(u, u) + dot(v, v) + dot(w, w))
+    const d = Math.abs(f) / Math.sqrt(dot(g, g))
+    const k0 = mesh.first[index]!
+    const peak = Math.max(
+      d,
+      edgeErrors[k0 >> 1]!,
+      edgeErrors[mesh.next[k0]! >> 1]!,
+      edgeErrors[mesh.prev[k0]! >> 1]!,
+    )
+    worst = Math.max(worst, peak)
+    errors[index] = peak
     scores[index] = quality
     if (quality < 0.3) poor++
     area += weight
@@ -130,6 +151,9 @@ export function solve(method: number, res: number) {
     x: new Float64Array(points.flat()),
     faces: indices,
     scores,
+    worst,
+    errors,
+    curvature: Float32Array.from(points, curvature),
     loops,
     components,
     chi: mesh.chi,

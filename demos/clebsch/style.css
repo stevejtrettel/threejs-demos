@@ -1,0 +1,39 @@
+#color,
+#compare {
+  padding: 6px 8px;
+  margin: 3px 0 9px;
+}
+#scale {
+  height: 5px;
+}
+#range {
+  margin: 3px 0 9px;
+}
+#stats,
+#result,
+#hint,
+#counts,
+#description {
+  margin: 8px 0;
+}
+#counts {
+  gap: 3px;
+}
+#level {
+  min-width: 90px;
+}
+@media (min-width: 801px) and (max-height: 800px) {
+  main {
+    padding-block: 12px;
+  }
+  aside {
+    padding-block: 8px;
+  }
+  .tools {
+    margin-top: 8px;
+  }
+  label {
+    display: inline-block;
+    margin: 0 7px 6px 0;
+  }
+}

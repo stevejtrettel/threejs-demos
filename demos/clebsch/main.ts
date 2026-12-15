@@ -1,6 +1,7 @@
 import '../_shared/equations/study.css'
 import '../ddg/style.css'
 import '../adaptive-mesh/style.css'
+import './style.css'
 import * as T from 'three-study/webgpu'
 import { scene } from '../ddg/scene.ts'
 import { gradient, seed } from './cubic.ts'
@@ -10,12 +11,14 @@ document.title = 'Meshing the Clebsch cubic'
 document.body.innerHTML = `<main>
 <header><a href="../adaptive-mesh/">← Adaptive meshes</a><button id="why">The mathematics</button><a href="../atlas/">Surface atlas →</a></header>
 <div class="study"><aside><h1>Clebsch <em>cubic</em></h1>
-<div class="tools"><select aria-label="Method" id="method"><option value="0">Clip</option><option value="2">Clip + repair</option><option value="3" selected>Boundary first</option><option value="1">Tetrahedral grid</option></select>
+<div class="tools"><select aria-label="Method" id="method"><option value="0">Clip</option><option value="2">Clip + repair</option><option value="3">Boundary first</option><option value="4" selected>Curvature adaptive</option><option value="1">Tetrahedral grid</option></select>
 <select aria-label="Resolution" id="level"><option>Coarse</option><option selected>Medium</option><option>Fine</option></select></div>
 <p id="description"></p>
 <label><input id="wire" type="checkbox" checked> Show triangles</label>
 <label><input id="rim" type="checkbox" checked> Rim samples</label>
-<label><input id="quality" type="checkbox"> Color by triangle quality</label>
+<select id="color" aria-label="Color by"><option>Height</option><option selected>Principal curvature</option><option>Sampled error</option><option>Triangle quality</option></select>
+<button id="compare">Compare</button>
+<div id="scale"></div><div id="range"></div>
 <div id="tune"><button id="play">Replay</button><output></output><input id="amount" type="range" min="0" max="1000" value="1000" aria-label="Mesh progress"></div>
 <div id="stats" role="status"></div><dl id="counts"></dl>
 <p id="result"></p><p id="hint">Drag to orbit. Scroll to zoom.</p>
@@ -23,12 +26,14 @@ document.body.innerHTML = `<main>
 <dialog><form method="dialog"><button>Close</button></form><h2>Meshing a bounded cubic</h2>
 <p>Write s = x + y + z and q = x² + y² + z². The surface is the zero set of</p>
 <p>F = 270(x³ + y³ + z³) − (189s + 72)q + 54xyz + 63s² − 9s + 1.</p>
-<p>Continuation starts at (0, 0, −⅓). Each chart proposes twelve steps in its tangent plane. Newton correction holds the two tangent coordinates fixed. Three samples form a triangle when a small empty ball centered on the surface touches them. Growth extends beyond the sphere to give the last triangles neighbors.</p>
+<p>In Clip mode, continuation starts at (0, 0, −⅓). Each chart proposes twelve steps in its tangent plane. Newton correction holds the two tangent coordinates fixed. Three samples form a triangle when a small empty ball centered on the surface touches them. Growth extends beyond the sphere to give the last triangles neighbors.</p>
 <p>The grid splits each cube into six tetrahedra. Sign changes bracket roots, refined by bisection. An edge can hide two crossings of the cubic. A seeded atlas can miss a disconnected component.</p>
 <p>Clip cuts the atlas at radius 1.2. Repair contracts short boundary edges and splits long ones, redistributes nearby vertices and flips edges to improve triangle shapes. Newton correction keeps the rim on both surfaces.</p>
 <p>Boundary first traces the closed intersection with the sphere, samples it at nearly equal arc lengths and grows charts inward. Every prescribed rim edge is verified after triangulation.</p>
+<p>Curvature adaptive uses the same boundary samples. Restrict the Hessian of F to an orthonormal tangent frame and divide by the gradient length. Let κ be the larger absolute eigenvalue. For a short chord of length ℓ the normal deviation is approximately κℓ²/8 in the most curved direction.</p>
+<p>The target spacing is h√(2.23/κ), clamped between 0.43h and 1.65h. We blend back to h within three nominal steps of the rim. The constant was tuned for similar triangle counts on this cubic. Compare with Boundary first at the same resolution.</p>
 <p>Replay reveals the final triangles by sample order, with repaired faces ordered by their surviving vertices. Gold dots mark the rim samples. Rim error is the largest distance a chord midpoint moves when corrected onto both equations. Spacing is the ratio of longest to shortest rim chord.</p>
-<p>Color follows height or triangle quality from violet (poor) through teal to gold (equilateral). Statistics describe the complete mesh.</p>
+<p>Color runs from violet (low) through teal to gold (high). Curvature and sampled error use fixed logarithmic scales. Each triangle’s sampled error is the largest estimate at its three edge midpoints and centroid. Statistics describe the complete mesh.</p>
 <p>Half-edge cycles count boundaries. For one connected orientable mesh, genus is (2 − boundaries − χ)/2. Slivers score below 0.3 on 4√3 × area / sum of squared edge lengths. RMS estimates distance using |F|/‖∇F‖ at triangle centroids, weighted by area. It is not a maximum error bound.</p></dialog></main>`
 const el = (id: string) => document.getElementById(id)!
 const input = (id: string) => el(id) as HTMLInputElement
@@ -51,7 +56,7 @@ function draw() {
   if (!current) return
   const t = slider.valueAsNumber / 1000
   viewer.mesh.geometry.setDrawRange(0, 3 * Math.floor((current.faces.length / 3) * t))
-  boundary.visible = (t === 1 || methodId() === 3) && input('rim').checked
+  boundary.visible = (t === 1 || methodId() >= 3) && input('rim').checked
   marker.visible = methodId() === 0 && t < 1
   document.querySelector('output')!.textContent = Math.round(100 * t) + '%'
   viewer.style(input('wire').checked, false, 0)
@@ -82,16 +87,30 @@ input('wire').onchange = input('rim').onchange = draw
 function recolor() {
   if (!current) return
   const attr = viewer.mesh.geometry.getAttribute('scalar')
-  const quality = input('quality').checked
-  for (let i = 0; i < current.faces.length; i++)
-    attr.setX(
-      i,
-      quality ? current.scores[Math.floor(i / 3)]! : 0.46 + 0.32 * current.x[3 * current.faces[i]! + 2]!,
-    )
+  const mode = index('color')
+  el('range').textContent = [
+    'Height  −1.2 to 1.2',
+    'Max |κ|  ·  0.1 to 20',
+    'Distance estimate  ·  10⁻⁵ to 10⁻²',
+    'Shape score  ·  0 to 1',
+  ][mode]!
+  for (let i = 0; i < current.faces.length; i++) {
+    const v = current.faces[i]!,
+      f = Math.floor(i / 3)
+    const t =
+      mode === 0
+        ? 0.5 + current.x[3 * v + 2]! / 2.4
+        : mode === 1
+          ? Math.log(10 * current.curvature[v]!) / Math.log(200)
+          : mode === 2
+            ? (Math.log10(current.errors[f]!) + 5) / 3
+            : current.scores[f]!
+    attr.setX(i, Math.max(0, Math.min(1, t)))
+  }
   attr.needsUpdate = true
   draw()
 }
-input('quality').onchange = recolor
+el('color').onchange = recolor
 function show(frame: Frame) {
   current = frame
   const { x, faces, loops, chi, components, rms, poor, ms, flipped, rimError } = frame
@@ -137,6 +156,7 @@ function show(frame: Frame) {
     Triangles: (faces.length / 3).toLocaleString(),
     Slivers: (100 * poor).toFixed(2) + '%',
     'RMS distance': rms.toExponential(2),
+    'Peak sampled error': frame.worst.toExponential(2),
     'Euler χ / loops': chi + ' / ' + loops.length,
   })
     .map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>')
@@ -161,8 +181,11 @@ function load() {
     'Grow from one seed and cut at the sphere.',
     'Sweep a ' + res + '³ grid from bottom to top.',
     'Cut the atlas and improve the boundary strip.',
-    'Trace the rim, then grow inward from every gold point.',
+    'Grow inward with uniform chart spacing.',
+    'Shorter steps in tight bends, longer steps on flatter patches.',
   ][method]!
+  el('compare').hidden = method < 3
+  el('compare').textContent = method === 4 ? 'Use uniform' : 'Use adaptive'
   const cached = cache.get(key)
   if (cached) return show(cached)
   current = undefined
@@ -185,6 +208,10 @@ function load() {
     el('stats').textContent = e.message
   }
   worker.postMessage([method, res])
+}
+el('compare').onclick = () => {
+  input('method').value = methodId() === 4 ? '3' : '4'
+  load()
 }
 el('method').onchange = el('level').onchange = load
 load()

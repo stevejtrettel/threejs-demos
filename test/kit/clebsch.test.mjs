@@ -1,3 +1,4 @@
+import { hessian, principal } from '../../demos/clebsch/curvature.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { field, gradient, seed, radius } from '../../demos/clebsch/cubic.ts'
@@ -87,4 +88,69 @@ test('A plane can trim a sphere and seed its cap independently of the cubic', ()
   assert.equal(exact.points.length, 3)
   assert.equal(exact.faces.length, 1)
   assert.throws(() => project([pair[0], pair[0]], [1, 0, 0]), /correction failed/)
+})
+
+test('Hessian matches the differential and tangent restriction recovers sphere and saddle curvatures', () => {
+  const p = [0.29, -0.71, 0.4],
+    H = hessian(p)
+  for (let i = 0; i < 3; i++) {
+    const sample = (t) => gradient(...p.map((x, j) => (i === j ? x + t : x)))
+    const plus = sample(1e-5),
+      minus = sample(-1e-5)
+    for (let j = 0; j < 3; j++) assert.ok(Math.abs(H[i][j] - (plus[j] - minus[j]) / 2e-5) < 1e-7)
+  }
+  for (const k of principal(
+    [0, 1, Math.sqrt(3)],
+    [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+  ))
+    assert.ok(Math.abs(k - 0.5) < 1e-12)
+  assert.deepEqual(
+    principal(
+      [0, 0, 1],
+      [
+        [0, 2, 0],
+        [2, 0, 0],
+        [0, 0, 0],
+      ],
+    ),
+    [-2, 2],
+  )
+  assert.throws(() => principal([0, 0, 0], H), /Critical/)
+})
+
+test('Curvature-adaptive charts improve error at comparable triangle counts with the same prescribed loop', () => {
+  for (const h of [0.055, 0.04, 0.029]) {
+    const base = solve(3, h),
+      m = solve(4, h)
+    assert.equal(m.components, 1)
+    assert.equal(m.chi, -5)
+    assert.equal(m.loops.length, 1)
+    const rim = base.loops[0].length
+    assert.equal(m.loops[0].length, rim)
+    assert.deepEqual(m.x.slice(0, 3 * rim), base.x.slice(0, 3 * rim))
+    assert.equal(m.flipped, 0)
+    assert.equal(m.poor, 0)
+    assert.ok(Math.abs(m.faces.length / base.faces.length - 1) < 0.05)
+    assert.ok(m.rms < base.rms * 0.75)
+    assert.ok(m.worst < base.worst * 0.5)
+    assert.ok(m.errors.every((x) => Number.isFinite(x)))
+    const meanEdge = (predicate) => {
+      let sum = 0,
+        n = 0
+      for (let k = 0; k < m.faces.length; k++) {
+        const a = m.faces[k],
+          b = m.faces[k % 3 === 2 ? k - 2 : k + 1]
+        if (predicate(m.curvature[a])) {
+          sum += Math.hypot(...[0, 1, 2].map((i) => m.x[3 * a + i] - m.x[3 * b + i]))
+          n++
+        }
+      }
+      return sum / n
+    }
+    assert.ok(meanEdge((k) => k > 6) < 0.65 * meanEdge((k) => k < 1))
+  }
 })

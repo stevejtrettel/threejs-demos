@@ -73,3 +73,23 @@ For a regular patch F = 0, G ≤ 0, the same pair of value-and-gradient function
 Both new methods had zero faces below the 0.3 threshold and zero reversed faces across all three resolutions. All retained one component, one boundary and χ = −5. The midpoint statistic measures the displacement of each chord midpoint under correction to both constraints. It can miss an error elsewhere on the chord. Boundary first improves that statistic here, while the repaired mesh gives slightly smaller area-weighted surface RMS at medium resolution. Timings in the viewer include construction and numerical checks in a worker and exclude rendering. Replay shows the final connectivity in sample order, with repaired faces ordered by their surviving vertices.
 
 Keep both routes available for future tests. Repair can reuse an existing surface mesh. Starting at the boundary gives direct control over the curve sampling. Neither method certifies coverage or rules out global self-intersections. Next test several disjoint loops and tangencies where the constraint gradients lose independence.
+
+## Curvature-adaptive continuation
+
+Switch between **Curvature adaptive** and **Boundary first** with the comparison button. Both grow inward from identical traced vertices. The curvature and sampled error colors use fixed logarithmic scales so colors remain comparable across resolutions. Turning off the wireframe helps reveal the error near the necks.
+
+[Compute the principal curvatures](../../demos/clebsch/curvature.ts) from the eigenvalues of the ambient Hessian restricted to an orthonormal tangent frame and divided by the gradient length. This uses the differential of the unit normal as the sign convention. Take κ = max(|κ₁|, |κ₂|). Mean curvature could vanish at a saddle with two large opposing principal curvatures.
+
+For a short chord, the leading normal deviation in the most curved direction is κℓ²/8. To roughly equalize it, request ℓ = h√(2.23/κ), clamp to [0.43h, 1.65h], and blend linearly back to h within radial distance 3h of the clipping sphere. The reference 2.23 was calibrated for similar face counts on this cubic. It has units of inverse length. The fixed rim isolates the effect of interior adaptation.
+
+- [Chart growth](../../demos/atlas/solve.ts) takes a bounded spacing function. Average the parent and predicted sizes for the tangent step. After correction compare the candidate to each neighbor using the mean of their two requested spacings.
+- [Triangulation](../../demos/atlas/mesh.ts) anchors each candidate triple at its coarsest site and breaks ties by index. The first implementation anchored by index alone and missed a single triangle at h = 0.055. The coarsest chart has the largest search radius. Retain all nearby samples for the empty-ball test.
+- [Measurement](../../demos/clebsch/model.ts) uses |F|/‖∇F‖. RMS weights centroids by area. Peak takes the largest estimate across centroids and edge midpoints. Midpoints help catch saddle triangles that happen to have an accurate centroid. Neither metric certifies a global maximum.
+
+| h | Uniform / adaptive faces | Uniform / adaptive RMS | Uniform / adaptive peak |
+| --- | ---: | ---: | ---: |
+| 0.055 | 7,073 / 6,931 | 0.001049 / 0.000612 | 0.01345 / 0.00426 |
+| 0.040 | 13,138 / 13,034 | 0.000525 / 0.000320 | 0.01003 / 0.00227 |
+| 0.029 | 25,368 / 24,778 | 0.000289 / 0.000167 | 0.00536 / 0.00113 |
+
+Each case has one loop, genus three, no reversed faces and no shape scores below 0.3. All three adaptive meshes took longer to construct locally. The tests also check that edges incident to κ > 6 average less than 65% of the length of those incident to κ < 1. These spacings are isotropic. Nearby distinct sheets can still require shorter steps than curvature suggests.

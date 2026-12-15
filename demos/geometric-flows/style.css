@@ -1,0 +1,43 @@
+#chart {
+  height: 110px;
+  cursor: default;
+  background: #07142178;
+  border-radius: 10px;
+}
+#caption {
+  color: #bcd4e8;
+  margin: 12px 0 6px;
+}
+#view {
+  font-size: 15px;
+}
+#tune {
+  margin-top: 14px;
+}
+output {
+  padding: 8px 0;
+}
+#world {
+  transition: opacity 0.2s;
+}
+@media (max-width: 800px) {
+  #world {
+    height: 39vh;
+  }
+  #chart {
+    height: 78px;
+  }
+  #tune,
+  #caption,
+  #hint,
+  #result {
+    margin: 6px 0;
+  }
+  aside {
+    min-width: 0;
+  }
+}
+#reference {
+  color: #81ead4;
+  font-variant-numeric: tabular-nums;
+}

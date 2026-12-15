@@ -4,7 +4,7 @@ import { evolve, shapes, sample, type Shape, type Loop } from './model.ts'
 
 document.title = 'Curve shortening'
 document.body.innerHTML = `<main>
-<header><a href="../ddg/">← Surface flows</a><button id="why">The mathematics</button><a href="../atlas/">Surface atlas →</a></header>
+<header><a href="../ddg/">← Surface flows</a><button id="why">The mathematics</button><a href="../geometric-flows/">Geometric flows →</a></header>
 <article><h1>Curve <em>shortening</em></h1><div class="tools">
 <select id="shape" aria-label="Initial curve">${shapes.map((s) => '<option>' + s + '</option>').join('')}</select>
 <select id="count" aria-label="Samples"><option value="128">128 points</option><option value="512" selected>512 points</option><option value="1024">1,024 points</option></select>

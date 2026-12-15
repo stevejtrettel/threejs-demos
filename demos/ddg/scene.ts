@@ -156,5 +156,5 @@ export async function scene(canvas: HTMLCanvasElement, pick: (i: number) => void
     lines.value = contours ? 0.8 : 0
     render()
   }
-  return { show, style }
+  return { show, style, world, render }
 }

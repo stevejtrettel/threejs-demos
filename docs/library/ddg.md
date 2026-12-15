@@ -62,3 +62,29 @@ At vertex i take mᵢ as the average of the two incident squared edge lengths. T
 For a simple counterclockwise curve the area derivative is −∫κ ds = −2π. Compare against the smooth initial area, including polygon sampling error. Stop at 96% of the predicted lifetime. The circle checks temporal error especially well since uniform vertices on a circle give the exact radial speed in the semidiscrete equation. The [Angenent oval](https://aosunmath.github.io/GMT-stack/sections/an-explicit-ancient-oval/) checks spatial variation. At 480 steps the maximum absolute residual in cos x − exp(t − 3) cosh y fell from 0.00102 to 0.000149 going from 128 to 512 vertices. This measures the defining equation, not Euclidean distance.
 
 The study assumes regular simple loops. It does not handle collisions or continue through extinction. A useful follow-up would compare tangential redistribution against explicit remeshing while transporting a marked material field.
+
+## Geometric flows on the torus and sphere
+
+[Interactive study](../../demos/geometric-flows/main.ts) · [Surface steps](../../demos/geometric-flows/surface.ts) · [Loop steps](../../demos/geometric-flows/loop.ts) · [Tests](../../test/kit/geometric-flows.test.mjs)
+
+### Normalization and bending
+
+Compare the same rippled seed under ordinary and normalized mean curvature flow. For normalization, follow each extrapolated step by a dilation about the new area centroid by √(A_old / A_new). Reassemble before the next step. This defines a discrete area-normalized evolution. Physical time in the unscaled problem differs from this clock. No volume constraint is imposed.
+
+For Willmore descent define p = M⁻¹Kx / 2 and W = Σ mᵢ |pᵢ|² with barycentric vertex masses. This choice makes W differentiable on nondegenerate meshes even when an angle crosses π/2. Use the identity Kx = ∇A. Differentiating the quadratic form gives
+
+    ∇W = Hess(A) p − Σ_faces average_face(|p|²) ∇A_face.
+
+The first term comes from differentiating each triangle's area gradient along p. The second accounts for changing mass. Test the result against centered differences and check x · ∇W = 0 from dilation invariance. The color and energy in this study both use barycentric masses. The mean curvature time step retains its mixed areas.
+
+With B = M + √(Δt/2) K, compute the displacement −Δt B⁻¹ M B⁻¹ ∇W by two shifted solves per coordinate. The corresponding implicit operator has a fourth-order term (Δt/2) K M⁻¹ K and additional second-order damping. Backtrack until the discrete energy decreases sufficiently. The filter approaches inverse mass for fixed mesh and vanishing step. This is a stabilized numerical descent with a step parameter, without a demonstrated continuum time accuracy or control of tangential mesh drift.
+
+The fine rippled torus went from W = 29.797 to 19.590 over 36 steps. The [smooth torus bound](https://warwick.ac.uk/fac/sci/maths/people/staff/peter_topping/papers/topping_willmore_calcvar.pdf) of 2π² is higher than this final discrete value. The medium mesh ended near 19.11. Compare under refinement before interpreting the final shape. The tests separately compare unperturbed samples to the smooth energies 4π for the unit sphere and π²R²/(r√(R²−r²)) for the circular torus. Connectivity stays fixed and the study stops before collapse.
+
+### Shortening a noncontractible loop
+
+Set a(v) = R + r cos v, R = 0.9 and r = 0.38. Compare the revolution metric a² du² + r² dv² to a flat one with a = R. The same map draws both. In the lift, X(σ + 1) = X(σ) + 2π(p,q). Solve for periodic displacements with the plane study's cyclic solver. Add the deck translations only when differencing across the closing edge.
+
+Divide the covariant acceleration by squared speed. The two connection terms in the revolution metric are −2r sin(v) u′v′/a and a sin(v) (u′)²/r. Treat them explicitly and the second differences implicitly, then extrapolate. The tangent component changes the labels. Test length decay and recover winding from wrapped increments at every frame. This requires samples fine enough to resolve each increment inside a half turn. The examples use five primitive classes and positive tube radius. They do not attempt singularity handling.
+
+For an independent closed geodesic with q ≠ 0, use unit speed and Clairaut's integral c = a² du/ds. For increasing v, ds/dv = ra/√(a²−c²). Integrate du/dv = (c/a²) ds/dv over one turn and bisect c to get longitude change 2π|p/q|. Multiply one turn's length by |q|. For (2,3), the reference is 11.570222. The final measured lengths at 128, 256 and 512 points were 11.571718, 11.570595 and 11.570315. For (1,0) compare the inner equator and for flat geometry use the straight segment between lifted endpoints. A stationary outer equator is another possible solution in class (1,0), so winding alone does not select a unique limit.

@@ -61,11 +61,8 @@ export function sample(shape: Shape, n: number, skew = 0, time = 0) {
 export function advance(x: Loop, dt: number): Loop {
   const n = x.length / 2
   if (!Number.isInteger(n) || n < 4 || !(dt > 0 && Number.isFinite(dt))) throw Error('Invalid step')
-  const last = n - 1
   const d = new Float64Array(n)
-  const border = new Float64Array(n)
   const y = new Float64Array(x.length)
-  border[0] = border[last - 1] = -dt
   for (let i = 0; i < n; i++) {
     const j = 2 * i,
       a = (j + x.length - 2) % x.length,
@@ -81,6 +78,14 @@ export function advance(x: Loop, dt: number): Loop {
     y[j] = m * x[j]!
     y[j + 1] = m * x[j + 1]!
   }
+  return solveCycle(d, y, dt)
+}
+
+// In-place solve for two right hand sides with periodic off-diagonals −dt.
+export function solveCycle(d: Float64Array, y: Loop, dt: number) {
+  const last = d.length - 1
+  const border = new Float64Array(d.length)
+  border[0] = border[last - 1] = -dt
   for (let i = 0; i < last; i++) {
     const f = border[i]! / d[i]!
     d[last] = d[last]! - f * border[i]!

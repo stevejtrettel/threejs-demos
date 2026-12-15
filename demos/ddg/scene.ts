@@ -14,7 +14,7 @@ import {
 } from 'three-study/tsl'
 import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
 import type { Mesh } from './mesh.ts'
-export async function scene(canvas: HTMLCanvasElement, pick: (i: number) => void) {
+export async function scene(canvas: HTMLCanvasElement, pick: (i: number) => void, overlay = false) {
   const renderer = new T.WebGPURenderer({ canvas, antialias: true, alpha: true })
   await renderer.init()
   renderer.setClearColor(0, 0)
@@ -69,6 +69,13 @@ export async function scene(canvas: HTMLCanvasElement, pick: (i: number) => void
     color('#0c1933'),
     edge.mul(wire),
   )
+  const original = uniform(0)
+  if (overlay) {
+    const src = attribute('sourceBary', 'vec3')
+    const dist = src.div(fwidth(src).max(0.000001))
+    const mask = smoothstep(0.1, 1, min(dist.x, min(dist.y, dist.z))).oneMinus()
+    material.colorNode = mix(material.colorNode, color('#fff4cc'), mask.mul(original))
+  }
   const amplitude = uniform(0)
   material.positionNode = positionLocal.add(normalLocal.mul(value.mul(2).sub(1)).mul(amplitude))
   let faces: Uint32Array = new Uint32Array(0)
@@ -112,15 +119,22 @@ export async function scene(canvas: HTMLCanvasElement, pick: (i: number) => void
     pick(faces[[hit.face.a, hit.face.b, hit.face.c].sort((a, b) => dist(a) - dist(b))[0]!]!)
   }
   let positions: Float64Array | undefined
-  function show(data: Mesh, u: Float64Array, source: number) {
+  function show(
+    data: Mesh,
+    u: Float64Array,
+    source: number,
+    charts?: { old: Float32Array; now: Float32Array },
+  ) {
     if (faces !== data.faces) {
       faces = data.faces
       mesh.geometry.dispose()
-      const g = mesh.geometry = new T.BufferGeometry()
+      const g = (mesh.geometry = new T.BufferGeometry())
       for (const key of ['position', 'normal', 'scalar', 'bary']) {
         const size = key === 'scalar' ? 1 : 3
         g.setAttribute(key, new T.BufferAttribute(new Float32Array(size * faces.length), size))
       }
+      if (overlay)
+        g.setAttribute('sourceBary', new T.BufferAttribute(new Float32Array(3 * faces.length), 3))
       const coords = g.getAttribute('bary').array
       for (let i = 0; i < faces.length; i++) coords[3 * i + (i % 3)] = 1
       positions = undefined
@@ -144,13 +158,24 @@ export async function scene(canvas: HTMLCanvasElement, pick: (i: number) => void
       indexed.dispose()
       g.computeBoundingSphere()
     }
+    if (overlay && charts) {
+      for (const [key, values] of [
+        ['sourceBary', charts.old],
+        ['bary', charts.now],
+      ] as const) {
+        const attr = g.getAttribute(key)
+        attr.array.set(values)
+        attr.needsUpdate = true
+      }
+    }
     const scalar = g.getAttribute('scalar')
     for (let i = 0; i < faces.length; i++) scalar.array[i] = u[faces[i]!]!
     scalar.needsUpdate = true
     marker.visible = source >= 0
     if (marker.visible) marker.position.fromArray(data.x, 3 * source)
   }
-  function style(edges: boolean, contours: boolean, displacement: number) {
+  function style(edges: boolean, contours: boolean, displacement: number, initial = false) {
+    original.value = initial ? 0.7 : 0
     amplitude.value = displacement
     wire.value = edges ? 0.75 : 0
     lines.value = contours ? 0.8 : 0

@@ -16,7 +16,7 @@ const winds: Winding[] = [
 ]
 document.title = 'Geometric flows'
 document.body.innerHTML = `<main>
-<header><a href="../curve-shortening/">← Plane curves</a><button id="why">The mathematics</button><a href="../ddg/">Mesh operators →</a></header>
+<header><a href="../curve-shortening/">← Plane curves</a><button id="why">The mathematics</button><a href="../intrinsic-mesh/">Intrinsic meshes →</a></header>
 <div class="study"><aside><h1>Geometric <em>flows</em></h1>
 <select id="view" aria-label="Flow"><option value="Loop">Curve on a torus</option><option value="Ordinary">Mean curvature</option><option value="Normalized">Area-normalized mean curvature</option><option>Willmore</option></select>
 <div id="loops">

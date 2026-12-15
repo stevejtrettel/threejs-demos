@@ -141,11 +141,12 @@ Read [the PathTracerWGPU source guide](geometry.md#mesh-study--draw-on-a-level-s
 Suggested build order while the audits run. Keep an analytic test and a challenging example for each method.
 
 1. [x] [Mean curvature flow](ddg.md#mean-curvature-flow) on the shrinking sphere and torus. Check the exact sphere radius and compare time steps with and without extrapolation.
-2. [ ] **More geometric flows.** Start with curve shortening on a circle and a nonconvex loop. Compare ordinary and area-normalized mean curvature flow on a perturbed sphere. Try Willmore flow and track bending energy on a deformed torus.
-3. [ ] **Mesh processing.** Separate connectivity from changing metric data. Compare adaptive splits, collapses and edge flips. Build an intrinsic Delaunay triangulation and verify distances across a flipped patch. Test field transfer during a flow.
-4. [ ] **Parameterization.** Start with a disk and prescribed boundary values for a harmonic map. Compare conformal flattening and discrete conformal changes of metric. Measure angular and area distortion separately and flag flipped triangles.
-5. [ ] **Variational problems.** Span fixed boundary curves with minimal surfaces. Compare competing catenoid solutions between two rings. Add constraints and elastic energies, then check stationarity, constraint violation and stability independently.
-6. [ ] **Metric embedding.** Return to the Orithan problems and the [fine torus benchmark](ddg.md#recovering-the-metric). Compare continuation, bending regularization and constrained fitting on the same prescribed lengths. Include a non-affine target and a metric with no exact fit.
+2. [x] [Curve shortening](ddg.md#curve-shortening) on the circle, Angenent oval and two nonconvex loops. Compare sampling, signed curvature, roundness and area loss.
+3. [ ] **More geometric flows.** Compare ordinary and area-normalized mean curvature flow on a perturbed sphere. Try Willmore flow and track bending energy on a deformed torus.
+4. [ ] **Mesh processing.** Separate connectivity from changing metric data. Compare adaptive splits, collapses and edge flips. Build an intrinsic Delaunay triangulation and verify distances across a flipped patch. Test field transfer during a flow.
+5. [ ] **Parameterization.** Start with a disk and prescribed boundary values for a harmonic map. Compare conformal flattening and discrete conformal changes of metric. Measure angular and area distortion separately and flag flipped triangles.
+6. [ ] **Variational problems.** Span fixed boundary curves with minimal surfaces. Compare competing catenoid solutions between two rings. Add constraints and elastic energies, then check stationarity, constraint violation and stability independently.
+7. [ ] **Metric embedding.** Return to the Orithan problems and the [fine torus benchmark](ddg.md#recovering-the-metric). Compare continuation, bending regularization and constrained fitting on the same prescribed lengths. Include a non-affine target and a metric with no exact fit.
 
 ## Particles and fluids
 

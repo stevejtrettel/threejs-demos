@@ -50,3 +50,15 @@ The worker reuses one assembly per heat or distance view. The renderer retains t
 [Flow code](../../demos/ddg/flow.ts) uses velocity Δx = −2H n. For each coordinate, solve (M + Δt K)δ = −Δt Kx using mixed areas, update x by δ and reassemble. Compare a full step with two half steps. Taking twice the latter positions minus the former cancels the leading local time error on smooth trajectories. Reassemble at the extrapolated positions as well. This costs more and extrapolation need not preserve the base scheme’s stability properties.
 
 The unit sphere has radius √(1 − 4t). At t = 0.16 on 2,562 vertices, maximum radius errors were 0.00157 and 0.000426 for 12 and 24 extrapolated steps respectively. On the torus check area decay over the tested interval ending at t = 0.045. The residual shown there concerns linear subsolves only. Both runs keep connectivity fixed and end early. Neither detects singularities or resolves changes in topology. A performance follow-up would cache vertex links and edge indices while updating the metric-dependent weights at each step.
+
+## Curve shortening
+
+[Interactive view](../../demos/curve-shortening/main.ts) · [Solver](../../demos/curve-shortening/model.ts) · [Tests](../../test/kit/curve-shortening.test.mjs)
+
+For a periodic immersion X(u), split Xᵤᵤ into its normal part |Xᵤ|²κN and tangential part (∂ᵤ|Xᵤ|)T. Dividing by |Xᵤ|² gives the required normal speed and moves samples along the curve. Compare shapes without assuming corresponding labels. Start with approximate equal arc lengths or deliberately uneven samples. The drawing can hold area fixed while all measurements continue to use physical coordinates.
+
+At vertex i take mᵢ as the average of the two incident squared edge lengths. The frozen equation is mᵢ(Yᵢ − Xᵢ) = Δt(Yᵢ₋₁ − 2Yᵢ + Yᵢ₊₁). Retain the closing vertex as a border, eliminate the tridiagonal chain, then back substitute. The two coordinates share one factorization with linear work and storage. Combine one step and two half steps as in the surface study. This extrapolation can lose monotonicity, so the tests check length throughout both nonconvex runs.
+
+For a simple counterclockwise curve the area derivative is −∫κ ds = −2π. Compare against the smooth initial area, including polygon sampling error. Stop at 96% of the predicted lifetime. The circle checks temporal error especially well since uniform vertices on a circle give the exact radial speed in the semidiscrete equation. The [Angenent oval](https://aosunmath.github.io/GMT-stack/sections/an-explicit-ancient-oval/) checks spatial variation. At 480 steps the maximum absolute residual in cos x − exp(t − 3) cosh y fell from 0.00102 to 0.000149 going from 128 to 512 vertices. This measures the defining equation, not Euclidean distance.
+
+The study assumes regular simple loops. It does not handle collisions or continue through extinction. A useful follow-up would compare tangential redistribution against explicit remeshing while transporting a marked material field.

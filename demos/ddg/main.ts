@@ -17,7 +17,7 @@ const views = [
 ]
 document.title = 'Discrete differential geometry'
 document.body.innerHTML = `<main>
-<header><a href="../spectrum/">← Low modes</a><button id="why">The mathematics</button><a href="../atlas/">Surface atlas →</a></header>
+<header><a href="../spectrum/">← Low modes</a><button id="why">The mathematics</button><a href="../curve-shortening/">Curve shortening →</a></header>
 <div class="study"><aside><h1>Discrete <em>geometry</em></h1>
 <select aria-label="Study" id="view">${views.map((v) => '<option>' + v + '</option>').join('')}</select>
 <div class="tools"><select aria-label="Shape" id="shape"><option>Sphere</option><option>Torus</option></select>

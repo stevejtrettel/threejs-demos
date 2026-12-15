@@ -1,0 +1,46 @@
+.tools {
+  margin-top: 14px;
+}
+#view {
+  margin: 10px 0;
+  font-size: 15px;
+}
+output {
+  padding: 8px 0;
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  border-top: 1px solid #a6d2ea26;
+  padding-top: 10px;
+}
+dd {
+  color: #85f4d5;
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#range {
+  font-size: 12px;
+}
+@media (max-width: 800px) {
+  canvas {
+    height: 40vh;
+  }
+  .tools,
+  dl,
+  #range,
+  #hint,
+  #view,
+  #stats,
+  #result {
+    margin: 5px 0;
+  }
+  dl {
+    gap: 3px;
+  }
+  label {
+    margin-bottom: 6px;
+  }
+}

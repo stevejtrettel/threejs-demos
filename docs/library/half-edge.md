@@ -26,7 +26,7 @@ Only the live prefixes count after growth. Integer slots survive array reallocat
 
 - Flip checks the opposite fan for a duplicate diagonal, then rewires two faces locally. Its two diagonal slots change meaning. The viewer uses a straight replacement edge in the embedding. To preserve the intrinsic metric through a crease use unfolded lengths and the common subdivision from the earlier study.
 - Split appends a vertex, two or three edge pairs and one or two faces. A boundary split splices the exterior cycle. Growth copies packed buffers occasionally. The example embedding inserts a midpoint. Applications must choose transfer rules for vertex, corner and edge data separately.
-- Collapse keeps the head. Check the [link condition](https://doc.cgal.org/4.12.2/BGL/group__PkgBGLEulerOperations.html), including the tetrahedral case where common neighbors also share a link edge. Forbid joining boundary arcs across the interior or moving a boundary vertex into the interior. Rebuild and verify a compact candidate and return vertex and face maps. The removed vertex maps to the survivor. Deleted faces map to −1. Old halfedge and edge indices do not transfer. This linear-time reference gives a comparison for future local contraction.
+- Collapse keeps the head. Check the [link condition](https://doc.cgal.org/4.12.2/BGL/group__PkgBGLEulerOperations.html), including the tetrahedral case where common neighbors also share a link edge. Forbid joining boundary arcs across the interior or moving a boundary vertex into the interior. The reference method rebuilds and verifies a compact candidate and returns vertex and face maps. The removed vertex maps to the survivor. Deleted faces map to −1. Old halfedge and edge indices do not transfer. The lab uses the local method described below.
 - The [example policy](../../demos/half-edge/examples.ts) rejects local face reversals and degeneracy in base coordinates. The deformation toggle changes the display and recomputed metric only. No distant collision test is performed. Undo rebuilds from the previous indexed triangles and resolves the selection by its endpoints.
 
 The UI runs a full audit after every change. The tests also reconstruct independent meshes during deterministic edit sequences and compare fans. Keep the cost of these audits separate from local rewiring.
@@ -35,7 +35,7 @@ The UI runs a full audit after every change. The tests also reconstruct independ
 
 Use signed incidence for d₀ and d₁. Check d₁d₀ = 0 and sum face circulations with the opposite exterior circulation to test discrete Stokes. Compute lumped masses and cotangent stiffness directly from lengths. Verify against the existing embedded assembly. Doubling every length quadruples each mass and leaves stiffness unchanged.
 
-For repeated products on a single CPU, first try scattering one contribution per edge using adjacent entries in tail. A compressed row pattern stores row offsets, neighbor vertices and edge references. It can gather one output per row without conflicting writes. Reuse the pattern across metrics. The pattern and its apply closures check the topology version after local edits. Raw arrays carry no automatic checks. A collapse creates a separate topology and leaves the previous one intact.
+For repeated products on a single CPU, first try scattering one contribution per edge using adjacent entries in tail. A compressed row pattern stores row offsets, neighbor vertices and edge references. It can gather one output per row without conflicting writes. Reuse the pattern across metrics. The pattern and its apply closures check the topology version after local edits. Raw arrays carry no automatic checks. The reference collapse creates a separate topology. Local contraction increments the version in place.
 
 Run `node demos/half-edge/bench.mjs`. Example local arm64 measurements used Node 26.13.1, one warm-up batch and the median of five timed batches. Each product batch visits at least 500,000 vertices. Times below are milliseconds per operation, with both outputs checked against direct circulation. Builders take prepared input, object polygons versus packed integer triples, and perform different validation. Timings include allocation and can vary with runtime load.
 
@@ -47,6 +47,35 @@ Run `node demos/half-edge/bench.mjs`. Example local arm64 measurements used Node
 
 At 40,962 vertices the input triangle indices used 983,040 bytes. Packed topology used 4,423,688 bytes. Optional row structure added 2,129,932 bytes and took 0.88 ms to build. Weights and mass are additional. These are typed-array sizes before edits, excluding construction maps, coordinates, application fields, undo and rendering. GPU gather versus scatter remains unmeasured.
 
-## Before adaptive remeshing
+## Local contraction
 
-Keep compact indexed triangles as an interchange format. Use packed connectivity for traversal and mutation. Try local reversible contraction against the rebuild reference. Decide how to handle edge data when an edge changes endpoints, invalidate only affected metric quantities, and benchmark batches of edits before choosing a deletion strategy. Exercise seams with discontinuous corner fields and measure conservation across repeated transfers on moving meshes.
+[Change records and field updates](../../demos/half-edge/changes.ts) · [Benchmark](../../demos/half-edge/contract-bench.mjs)
+
+Use `contract(h)` in place. Keep `collapse(h)` for the compact rebuild comparison. They share the link and boundary preflight. A boundary triangle cannot shrink to a two-edge loop. For each deleted triangle, keep the edge incident on the surviving vertex and splice it into the neighboring face or exterior cycle. Reassign the removed vertex fan, then repair outgoing representatives with exterior priority. Fill vacant slots from the ends of the live face, edge and vertex buffers. Move both halves of an edge together. The cost depends on the affected valences, including that of the last vertex when it moves.
+
+Each local edit records its owner, kind and resulting topology version. Apply transfers before the next mutation. Contraction records deleted elements and moves from old to new slots. Apply corner replacements across the removed triangles first, then transfer both halves of moved pairs. The survivor can itself move. Use the returned survivor index after compaction. When scanning for short edges, reconsider the current slot after a deletion. A different edge can now occupy it.
+
+Storage moves and mathematical field updates are separate decisions. The example transfers surviving vertex data, refreshes redirected lengths and computes two independent midpoint UVs on a split seam. The seam predicate flags discontinuities before a flip. The application must choose which seams to protect and how to merge values. The length cache checks the topology and edit sequence. Moving a position with fixed connectivity explicitly refreshes incident edges. Bulk arrays borrowed before an edit can become stale.
+
+The randomized comparison in the [half-edge tests](../../test/kit/half-edge.test.mjs) checks oriented faces and corner labels against a full reconstruction under different dense numberings. It also checks that rejected contractions preserve the original indices. This tests rewiring independently of the acceptance policy.
+
+Run `node demos/half-edge/contract-bench.mjs`. On an arm64 machine with Node 26.13.1, the 10,242-vertex sphere took a median 5.9 μs per local contraction versus 2,726 μs per rebuild. Both methods operated on the same directed edge each trial. Discard ten warm-ups and take the median of 101 trials. The rebuild runs first and includes construction and validation. The local edit includes bookkeeping and excludes the subsequent full audit. These are topology timings only.
+
+## Adaptive remeshing
+
+[Interactive study](../../demos/adaptive-mesh/main.ts) · [Model](../../demos/adaptive-mesh/model.ts) · [Checks](../../test/kit/adaptive-mesh.test.mjs)
+
+Open `/demos/adaptive-mesh/`. The gold focus travels a circuit on a fixed sphere or torus. A Gaussian in ambient distance sets the requested local edge length. The worker computes 37 successive meshes, including the return to the starting point. Scrubbing selects a stored frame. The final mesh reflects its entire history.
+
+Each pass splits long edges, contracts short edges, improves diagonals and optionally moves vertices. Compare each chord with the mean requested length at its ends. Split above 4/3 and try contraction below 0.68. Check shape, normals, predicted replacement lengths and the link condition. Score triangles by 4√3 times area divided by the sum of squared lengths. Move halfway toward the neighbor centroid, project onto the smooth surface and keep the move only when the worst incident quality improves sufficiently. The initial frame runs six passes and each subsequent frame runs three. This is a fixed work budget with no guarantee of reaching every target.
+
+The scalar initially samples a known function. The transfer uses midpoint averages, retention of the surviving value, and tangent-plane barycentric interpolation during redistribution. Reference samples are used only to measure error. The following measurements use focused refinement. Angle and in-range fraction are minima over all frames. RMS is the final unweighted vertex error. The samples differ between runs.
+
+| Surface | Redistribution | Minimum angle | Edges in range | Final RMS |
+| --- | --- | ---: | ---: | ---: |
+| Torus | Off | 14.91° | 91.46% | 0.0370 |
+| Torus | On | 28.84° | 95.96% | 0.0509 |
+| Sphere | Off | 15.35° | 87.55% | 0.0316 |
+| Sphere | On | 28.87° | 97.31% | 0.0621 |
+
+Repeated interpolation can smooth away detail even as triangle quality improves. Compare with the [common-subdivision projection](ddg.md#intrinsic-triangulation-and-field-transfer) when conservation matters. The current study assumes smooth closed reference surfaces with known projection. It checks orientation locally, without global intersection detection. Coupling to physical surface motion, conservative transport and full boundary and seam constraints remain open.

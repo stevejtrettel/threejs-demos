@@ -146,7 +146,9 @@ Suggested build order while the audits run. Keep an analytic test and a challeng
    - [ ] Check Willmore time accuracy and tangential drift under joint refinement. Test stability near the outer equator and convergence for higher windings.
 4. [x] [Intrinsic mesh processing](ddg.md#intrinsic-triangulation-and-field-transfer) with Delaunay flips, an isometric fold, common subdivision and conservative L² projection.
    - [x] [Half-edge lab](half-edge.md) with explicit exterior cycles, local flips and splits, checked contraction, signed incidence and numerical layout benchmarks.
-   - [ ] Compare local contraction against the compact rebuild. Test adaptive split and collapse schedules, seam data and field transfer error during a flow.
+   - [x] [Local contraction and field bookkeeping](half-edge.md#local-contraction) with reference comparisons, corner seams and incremental lengths.
+   - [x] [Adaptive remeshing](half-edge.md#adaptive-remeshing) on fixed smooth surfaces. Measure triangle quality against interpolation error as refinement moves.
+   - [ ] Couple remeshing to evolving surfaces. Compare conservative transfer with interpolation and protect marked features and seams throughout the adaptive schedule.
 5. [ ] **Parameterization.** Start with a disk and prescribed boundary values for a harmonic map. Compare conformal flattening and discrete conformal changes of metric. Measure angular and area distortion separately and flag flipped triangles.
 6. [ ] **Variational problems.** Span fixed boundary curves with minimal surfaces. Compare competing catenoid solutions between two rings. Add constraints and elastic energies, then check stationarity, constraint violation and stability independently.
 7. [ ] **Metric embedding.** Return to the Orithan problems and the [fine torus benchmark](ddg.md#recovering-the-metric). Compare continuation, bending regularization and constrained fitting on the same prescribed lengths. Include a non-affine target and a metric with no exact fit.

@@ -1,3 +1,4 @@
+import { relocate } from '../../demos/half-edge/changes.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Topology, twin, edge } from '../../demos/half-edge/topology.ts'
@@ -151,6 +152,75 @@ test('deterministic mutation sequences on closed and open meshes survive indepen
       assert.equal(m.boundary.length, loops)
       if (k % 12 === 0) audit(m)
     }
+    audit(m)
+  }
+})
+
+test('local contraction agrees with compact rebuild, including oriented corner and face labels', () => {
+  let s = 7911
+  const pick = () => (s = (Math.imul(1664525, s) + 1013904223) >>> 0)
+  for (const shape of [0, 1, 2, 3]) {
+    const m = build(example(shape))
+    let contractions = 0
+    for (let i = 0; i < 200; i++) {
+      const h = pick() % m.H
+      if (i % 4 === 0) {
+        m.split(h)
+        continue
+      }
+      if (i % 4 === 1) {
+        if (
+          !m.exterior(h) &&
+          !m.exterior(twin(h)) &&
+          m.find(m.tail[m.prev[h]], m.tail[m.prev[twin(h)]]) < 0
+        )
+          m.flip(h)
+        continue
+      }
+      const v = m.version
+      let ref
+      try {
+        ref = m.collapse(h)
+      } catch {
+        const before = m.indices()
+        assert.throws(() => m.contract(h))
+        assert.deepEqual(m.indices(), before)
+        assert.equal(m.version, v)
+        continue
+      }
+      const orig = m.indices(),
+        tags = Int32Array.from({ length: m.F }, (_, i) => i)
+      const corners = Int32Array.from({ length: m.H }, (_, k) => m.face[k] * 10000 + m.tail[k])
+      const vertices = Int32Array.from({ length: m.V }, (_, i) => i)
+      const old = m.tail[h],
+        keep = m.head(h)
+      const c = m.contract(h)
+      contractions++
+      m.validate()
+      assert.equal(m.version, v + 1)
+      relocate(c, 'vertex', vertices)
+      relocate(c, 'face', tags)
+      relocate(c, 'corner', corners)
+      assert.equal(vertices[c.survivor], keep)
+      const expected = ref.mesh.indices()
+      for (let f = 0; f < m.F; f++) {
+        const source = tags[f],
+          rf = ref.faceMap[source]
+        assert.ok(rf >= 0)
+        const tri = [...m.cycle(m.first[f])].map((k) => {
+          const id = vertices[m.tail[k]]
+          assert.equal(Math.floor(corners[k] / 10000), source)
+          const original = corners[k] % 10000
+          assert.equal(original === old ? keep : original, id)
+          return ref.vertexMap[id]
+        })
+        const abc = Array.from(expected.subarray(3 * rf, 3 * rf + 3))
+        const offset = abc.indexOf(tri[0])
+        assert.ok(tri.every((a, j) => a === abc[(offset + j) % 3]))
+      }
+      assert.equal(orig.length - 3 * c.removedFaces.length, m.indices().length)
+    }
+    assert.ok(contractions > 20)
     audit(m)
   }
 })

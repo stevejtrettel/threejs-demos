@@ -1,0 +1,86 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Topology } from '../../demos/half-edge/topology.ts'
+import { seam, updateCorners, EdgeLengths } from '../../demos/half-edge/changes.ts'
+import { distances } from '../../demos/half-edge/operators.ts'
+import { Adaptive } from '../../demos/adaptive-mesh/model.ts'
+
+test('midpoint transfer preserves distinct UV charts on both sides', () => {
+  const m = new Topology(4, Uint32Array.of(0, 1, 2, 1, 0, 3))
+  const uv = new Float64Array(64)
+  for (let i = 0; i < m.H; i++) {
+    uv[2 * i] = m.tail[i]
+    uv[2 * i + 1] = m.face[i]
+  }
+  assert.ok(seam(m, 0, uv))
+  const c = m.split(0)
+  updateCorners(c, uv)
+  for (let i = 0; i < m.H; i++)
+    if (!m.exterior(i)) {
+      assert.equal(uv[2 * i], m.tail[i] === 4 ? 0.5 : m.tail[i])
+      assert.equal(uv[2 * i + 1], m.face[i] % 2)
+    }
+  assert.ok(seam(m, 0, uv))
+  assert.ok(seam(m, c.second, uv))
+  const collapse = m.contract(m.find(4, 0))
+  updateCorners(collapse, uv)
+  m.validate()
+  assert.throws(() => updateCorners(c, uv), /Stale/)
+})
+test('continuous corner attributes survive a diagonal flip, stale metric snapshots fail', () => {
+  const m = new Topology(4, Uint32Array.of(0, 1, 2, 1, 0, 3))
+  const x = Float64Array.of(0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0)
+  const metric = new EdgeLengths(m, x)
+  const values = Float64Array.from(m.tail)
+  assert.ok(!seam(m, 0, values, 1))
+  const c = m.flip(0)
+  assert.throws(() => metric.lengths, /Stale/)
+  metric.update(c, x)
+  assert.throws(() => metric.update(c, x), /order/)
+  updateCorners(c, values, 1)
+  assert.deepEqual(values, Float64Array.from(m.tail))
+  assert.deepEqual(metric.lengths, distances(m, x))
+})
+for (const ring of [false, true])
+  test(
+    (ring ? 'torus' : 'sphere') +
+      ' · moving refinement agrees with full metric assembly and keeps outward orientation',
+    () => {
+      for (const smooth of [false, true]) {
+        const a = new Adaptive(ring)
+        let operations = 0
+        for (let j = 0; j <= 36; j++) {
+          const before = a.m.V
+          const f = a.adapt((j * 2 * Math.PI) / 36 - 1, 0.78, j ? 3 : 6, smooth)
+          assert.equal(a.m.chi, ring ? 0 : 2)
+          assert.equal(a.m.boundary.length, 0)
+          assert.equal(a.m.V, before + f.counts.split - f.counts.contract)
+          operations += f.counts.split + f.counts.contract + f.counts.flip
+          assert.deepEqual(a.metric.lengths, distances(a.m, f.x))
+          assert.ok(f.within > (smooth ? 0.93 : 0.83))
+          assert.ok(f.minAngle > (smooth ? 25 : 12))
+          assert.ok(f.field.every((x) => x >= 0.06 && x <= 0.94))
+          for (let i = 0; i < a.m.V; i++) {
+            const [x, y, z] = a.point(i)
+            assert.ok(
+              Math.abs(Math.hypot(Math.hypot(x, y) - (ring ? 0.9 : 0), z) - (ring ? 0.38 : 1)) < 1e-12,
+            )
+          }
+          for (let i = 0; i < f.faces.length; i += 3) {
+            const p = a.point(f.faces[i]),
+              u = a.point(f.faces[i + 1]).map((v, k) => v - p[k]),
+              v = a.point(f.faces[i + 2]).map((v, k) => v - p[k])
+            const normal = [
+              u[1] * v[2] - u[2] * v[1],
+              u[2] * v[0] - u[0] * v[2],
+              u[0] * v[1] - u[1] * v[0],
+            ]
+            const scale = ring ? 0.9 / Math.hypot(p[0], p[1]) : 0
+            const outward = [p[0] * (1 - scale), p[1] * (1 - scale), p[2]]
+            assert.ok(normal.reduce((sum, v, k) => sum + v * outward[k], 0) > 0)
+          }
+        }
+        assert.ok(operations > 1000)
+      }
+    },
+  )

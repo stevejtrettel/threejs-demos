@@ -10,7 +10,7 @@ import type { Mesh } from '../ddg/mesh.ts'
 
 document.title = 'Half-edge lab'
 document.body.innerHTML = `<main>
-<header><a href="../intrinsic-mesh/">← Intrinsic meshes</a><button id="why">The mathematics</button><a href="../geometric-flows/">Geometric flows →</a></header>
+<header><a href="../intrinsic-mesh/">← Intrinsic meshes</a><button id="why">The mathematics</button><a href="../adaptive-mesh/">Adaptive mesh →</a></header>
 <div class="study"><aside><h1>Half-edge <em>lab</em></h1>
 <div class="tools"><select id="view" aria-label="Surface"><option>Cut torus</option><option>Torus</option><option>Icosphere</option><option>Cylinder</option></select><button id="reset">Reset</button></div>
 <div id="counts"></div>
@@ -191,7 +191,7 @@ for (const op of ['flip', 'split', 'collapse'])
       history.push(prev)
       button('undo').disabled = false
       el('result').textContent =
-        op === 'collapse' ? 'Compacted and remapped the mesh.' : 'Local edit verified.'
+        op === 'collapse' ? 'Local contraction verified.' : 'Local edit verified.'
     } catch (error) {
       if (m !== before || m.version !== version) load(prev.mesh, prev.a, prev.b)
       el('result').textContent = (error as Error).message

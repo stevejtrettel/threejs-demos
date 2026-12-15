@@ -69,15 +69,15 @@ export function edit(data: Mesh, m: Topology, h: number, op: string) {
     return { m, x: y, h: m.find(a, vertex) }
   }
   if (op !== 'collapse') throw Error('Unknown edit')
-  const result = m.collapse(h)
   for (const k of m.ring(a)) {
     if (m.exterior(k)) continue
     const i = m.head(k),
       j = m.tail[m.prev[k]!]!
     if (i !== b && j !== b) guard(normal(a, i, j), normal(b, i, j))
   }
-  const y = new Float64Array(x.length - 3)
-  y.set(x.subarray(0, 3 * a))
-  y.set(x.subarray(3 * a + 3), 3 * a)
-  return { m: result.mesh, x: y, h: result.mesh.outgoing[result.survivor]! }
+  const change = m.contract(h)
+  const y = x.slice(0, 3 * m.V)
+  if (change.vertex)
+    y.set(x.subarray(3 * change.vertex.from, 3 * change.vertex.from + 3), 3 * change.vertex.to)
+  return { m, x: y, h: m.outgoing[change.survivor]! }
 }

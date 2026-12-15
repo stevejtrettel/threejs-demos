@@ -226,7 +226,18 @@ export class Topology {
     this.triangle(f, h, db, bc)
     this.triangle(g, t, ca, ad)
     this.version++
-    return { a, b, c, d, edge: edge(h), faces: [f, g] }
+    return {
+      kind: 'flip' as const,
+      owner: this,
+      h,
+      a,
+      b,
+      c,
+      d,
+      edge: edge(h),
+      faces: [f, g],
+      version: this.version,
+    }
   }
   split(selected: number) {
     this.require(selected)
@@ -265,11 +276,20 @@ export class Topology {
       this.triangle(this.F++, twin(mb), md, db)
     }
     this.version++
-    return { a, b, vertex: m, second: mb }
+    return {
+      kind: 'split' as const,
+      owner: this,
+      h,
+      a,
+      b,
+      vertex: m,
+      second: mb,
+      edge: edge(h),
+      faces: g < 0 ? [f, this.F - 1] : [f, g, this.F - 2, this.F - 1],
+      version: this.version,
+    }
   }
-  // A conservative reference contraction. Keep the head. Return a new
-  // compact mesh and the maps needed to transfer vertex and face fields.
-  collapse(h: number) {
+  private checkContraction(h: number) {
     this.require(h)
     const a = this.tail[h]!,
       b = this.head(h)
@@ -288,6 +308,102 @@ export class Topology {
         check(!linkPair(opposite(cd), opposite(twin(cd)), a, b), 'Link contains a common edge')
       }
     }
+    if (boundary) {
+      const k = this.exterior(h) ? h : twin(h)
+      check(this.next[this.next[k]!] !== this.prev[k], 'Cannot remove a triangular boundary')
+    }
+    return { a, b, common }
+  }
+
+  // Delete the tail. Keep the survivor's incident edge slots at the
+  // seams of the removed triangles. All move lists refer to pre-edit IDs.
+  contract(h: number) {
+    const { a, b, common } = this.checkContraction(h)
+    const patch = [a, b, ...common].flatMap((v) => Array.from(this.ring(v)))
+    const removedEdges = [edge(h)],
+      removedFaces: number[] = []
+    const corners: Move[] = []
+    for (const k of [h, twin(h)]) {
+      const f = this.face[k]!
+      if (f < 0) {
+        this.link(this.prev[k]!, this.next[k]!)
+        if (this.boundary[-1 - f] === k) this.boundary[-1 - f] = this.next[k]!
+        continue
+      }
+      removedFaces.push(f)
+      const keep = k === h ? this.next[k]! : this.prev[k]!
+      const drop = k === h ? this.prev[k]! : this.next[k]!
+      removedEdges.push(edge(drop))
+      // The neighboring triangle (or exterior cycle) inherits the seam.
+      const from = twin(drop),
+        owner = this.face[from]!
+      this.link(this.prev[from]!, keep)
+      this.link(keep, this.next[from]!)
+      this.face[keep] = owner
+      if (owner < 0) {
+        if (this.boundary[-1 - owner] === from) this.boundary[-1 - owner] = keep
+      } else if (this.first[owner] === from) this.first[owner] = keep
+      corners.push({ from, to: keep })
+    }
+    // Rebuild representatives only in the incident fans. Exterior wins.
+    for (const k of patch) {
+      if (removedEdges.includes(edge(k))) continue
+      if (this.tail[k] === a) this.tail[k] = b
+      this.outgoing[this.tail[k]!] = k
+    }
+    for (const k of patch)
+      if (!removedEdges.includes(edge(k)) && this.exterior(k)) this.outgoing[this.tail[k]!] = k
+
+    const faces = compaction(this.F, removedFaces)
+    for (const { from, to } of faces) {
+      this.first[to] = this.first[from]!
+      for (const k of this.cycle(this.first[to]!)) this.face[k] = to
+    }
+    this.F -= removedFaces.length
+    const edges = compaction(this.E, removedEdges)
+    for (const move of edges) {
+      for (const sign of [0, 1]) {
+        const from = 2 * move.from + sign,
+          to = 2 * move.to + sign
+        const v = this.tail[from]!,
+          f = this.face[from]!
+        this.tail[to] = v
+        this.face[to] = f
+        this.link(this.prev[from]!, to)
+        this.link(to, this.next[from]!)
+        if (this.outgoing[v] === from) this.outgoing[v] = to
+        if (f < 0) {
+          if (this.boundary[-1 - f] === from) this.boundary[-1 - f] = to
+        } else if (this.first[f] === from) this.first[f] = to
+      }
+    }
+    this.E -= removedEdges.length
+    const last = this.V - 1
+    if (a !== last) {
+      this.outgoing[a] = this.outgoing[last]!
+      for (const k of this.ring(last)) this.tail[k] = a
+    }
+    this.V--
+    this.version++
+    return {
+      kind: 'contract' as const,
+      owner: this,
+      removed: a,
+      kept: b,
+      survivor: b === last ? a : b,
+      vertex: a === last ? null : { from: last, to: a },
+      removedEdges,
+      removedFaces,
+      edges,
+      faces,
+      corners,
+      version: this.version,
+    }
+  }
+
+  // Independent compact rebuild for comparison.
+  collapse(h: number) {
+    const { a, b } = this.checkContraction(h)
     const compact = (v: number) => (v > a ? v - 1 : v)
     const vertexMap = Int32Array.from({ length: this.V }, (_, v) => compact(v === a ? b : v))
     const faceMap = new Int32Array(this.F).fill(-1)
@@ -308,4 +424,20 @@ export class Topology {
 }
 function linkPair(i: number, j: number, a: number, b: number) {
   return (i === a && j === b) || (i === b && j === a)
+}
+
+export type Move = { from: number; to: number }
+// Fill only holes inside the new live prefix. Sources and destinations
+// are disjoint even if several removed slots lie at the end.
+function compaction(count: number, removed: number[]) {
+  const end = count - removed.length
+  const moves: Move[] = []
+  for (const to of removed)
+    if (to < end) {
+      do {
+        count--
+      } while (removed.includes(count))
+      moves.push({ from: count, to })
+    }
+  return moves
 }

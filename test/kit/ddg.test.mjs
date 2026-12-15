@@ -1,3 +1,4 @@
+import { flow } from "../../demos/ddg/flow.ts"
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { sphere, torus, assemble, curvature } from '../../demos/ddg/mesh.ts'
@@ -124,4 +125,56 @@ test('reject open, collapsed and inconsistently oriented inputs', () => {
   assert.throws(() => assemble({ ...mesh, faces: f }), /winding/)
   f[0] = f[1]
   assert.throws(() => assemble({ ...mesh, faces: f }), /Degenerate/)
+})
+
+test('dense sphere distance resolves the far side even with a tiny local heat signal', () => {
+  const s = assemble(sphere(5))
+  const { u } = distance(s, 0)
+  const { x } = s.mesh
+  const errors = u.map((d, i) => {
+    const c = x[1] * x[3 * i + 1] + x[2] * x[3 * i + 2]
+    return d - Math.acos(Math.max(-1, Math.min(1, c)))
+  })
+  assert.ok(norm(errors) / Math.sqrt(s.n) < 0.007)
+  assert.ok(Math.max(...u) > 3.11)
+})
+
+test('mixed dual cells partition area and reduce curvature spikes on the sphere', () => {
+  const skew = sphere(2)
+  skew.x = skew.x.map((v, i) => i % 3 === 0 ? v * 4 : v)
+  for (const mesh of [sphere(4), torus(16), skew]) {
+    const s = assemble(mesh)
+    assert.ok(s.mixed.every((v) => v > 0))
+    assert.ok(Math.abs(sum(s.mixed) - s.area) < 1e-10)
+    const c = curvature(s, s.mixed)
+    assert.ok(Math.abs(dot(c.gaussian, s.mixed) - 2 * Math.PI * s.chi) < 1e-10)
+    if (s.n === 2562) {
+      assert.ok(c.mean.every((v) => Math.abs(v - 1) < 1e-5))
+      assert.ok(c.gaussian.every((v) => Math.abs(v - 1) < 0.0015))
+    }
+  }
+})
+
+test('flow converges toward the shrinking sphere under time refinement', () => {
+  const s = assemble(sphere(3))
+  function error(steps, extrapolate) {
+    const { x } = flow(s, 0.16, steps, extrapolate).at(-1)
+    return Math.max(...s.mass.map((_, i) =>
+      Math.abs(Math.hypot(x[3 * i], x[3 * i + 1], x[3 * i + 2]) - 0.6)))
+  }
+  const fine = error(24, true)
+  assert.ok(fine < 0.00045)
+  assert.ok(fine < 0.3 * error(12, true))
+  assert.ok(fine < 0.1 * error(24, false))
+})
+
+test('torus flow decreases area and preserves connectivity over the study interval', () => {
+  const s = assemble(torus(16))
+  const frames = flow(s, 0.045)
+  for (const [j, f] of frames.entries()) {
+    if (j) assert.ok(f.area < frames[j - 1].area)
+    assert.ok(f.error < 1e-9)
+    assert.ok(f.mean.every(Number.isFinite))
+  }
+  assert.equal(assemble({ x: frames.at(-1).x, faces: s.mesh.faces }).chi, 0)
 })

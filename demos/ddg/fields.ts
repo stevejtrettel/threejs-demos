@@ -4,7 +4,7 @@ import type { Vector, Apply } from '../laplacian/grid.ts'
 import { lowest } from '../spectrum/block.ts'
 
 // Diagonal preconditioning. Check convergence against a fresh matrix product.
-export function cg(A: Apply, diag: Vector, b: Vector, tol = 1e-11, limit = 1000) {
+export function cg(A: Apply, diag: Vector, b: Vector, tol = 1e-11, limit = 1000, resolveTail = false) {
   const x = new Float64Array(b.length),
     r = b.slice(),
     p = new Float64Array(b.length),
@@ -13,7 +13,8 @@ export function cg(A: Apply, diag: Vector, b: Vector, tol = 1e-11, limit = 1000)
     steps = 0
   const norm = dot(b, b)
   if (!norm) return { x, steps, error: 0 }
-  for (; steps < limit;) {
+  let tailResolved = !resolveTail
+  while (steps < limit) {
     let d = 0
     for (let i = 0; i < b.length; i++) d += r[i]! ** 2 / diag[i]!
     const beta = rho ? d / rho : 0
@@ -29,8 +30,24 @@ export function cg(A: Apply, diag: Vector, b: Vector, tol = 1e-11, limit = 1000)
     }
     steps++
     rho = d
-    if (rr <= tol * tol * norm) break
+    if (rr <= tol * tol * norm) {
+      if (!resolveTail) break
+      // Distance normalizes even exponentially small gradients. A global
+      // residual alone can accept a solution with entire rings of zeros.
+      if (steps % 8 !== 0 && rr !== 0 && steps < limit) continue
+      A(x, q)
+      tailResolved = true
+      for (let i = 0; i < x.length; i++) {
+        const scale = Math.abs(diag[i]! * x[i]!)
+        if (!scale || Math.abs(q[i]! - b[i]!) > 1e-8 * scale) {
+          tailResolved = false
+          break
+        }
+      }
+      if (tailResolved || !rr) break
+    }
   }
+  if (!tailResolved) throw Error('Unresolved heat tail')
   A(x, q)
   let err = 0
   for (let i = 0; i < b.length; i++) err += (q[i]! - b[i]!) ** 2
@@ -42,7 +59,7 @@ export function impulse(s: Surface, source: number) {
   b[source] = 1
   return b
 }
-export function diffuse(s: Surface, load: Vector, time: number, steps = 1, consistent = false) {
+export function diffuse(s: Surface, load: Vector, time: number, steps = 1, consistent = false, resolveTail = false) {
   if (!(time > 0) || !Number.isInteger(steps) || steps < 1) throw Error('Invalid diffusion time')
   const dt = time / steps,
     m = new Float64Array(s.n)
@@ -60,7 +77,7 @@ export function diffuse(s: Surface, load: Vector, time: number, steps = 1, consi
     u: Vector = new Float64Array(s.n),
     error = 0
   for (let j = 0; j < steps; j++) {
-    const result = cg(A, diag, b, 1e-13)
+    const result = cg(A, diag, b, 1e-13, 1000, resolveTail)
     error = Math.max(error, result.error)
     u = result.x
     multiply(u)
@@ -69,7 +86,7 @@ export function diffuse(s: Surface, load: Vector, time: number, steps = 1, consi
   return { u, error, integral: dot(u, s.mass) }
 }
 export function distance(s: Surface, source: number, scale = 2) {
-  const heat = diffuse(s, impulse(s, source), scale * s.h ** 2)
+  const heat = diffuse(s, impulse(s, source), scale * s.h ** 2, 1, false, true)
   const X = s.gradient(heat.u)
   for (let k = 0; k < X.length; k += 3) {
     const d = Math.hypot(X[k]!, X[k + 1]!, X[k + 2]!)

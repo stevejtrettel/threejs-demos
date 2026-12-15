@@ -34,3 +34,19 @@ The target scales the axes by 1.24, 0.96 and 0.79. Report relative ℓ² edge mi
 | Torus, 2,048 vertices, staged | 1.00e-4 | 0.0386 |
 
 The direct sphere case is a regression example of local metric agreement with global shape mismatch. No convexity, bending or intersection constraints are imposed. Keep the fine torus as a challenge for adaptive continuation, explicit handling of rigid modes, bending regularization and comparisons with rectangular least-squares methods. Save the residuals and the geometry independently.
+
+## Refinement and local accuracy
+
+Keep three separate checks for a computed field. Measure the residual of the linear system, compare the observable with an exact solution where available, and inspect its variation as the mesh or time grid changes. Color scales can exaggerate small errors. The spherical curvature views use a stable range and report maximum error directly.
+
+At vertex zero with c = 2 on 10,242 sphere vertices, ordinary CG stopped with 4,081 untouched zeros in the implicit heat solution. Normalizing the gradient then gave 0.364 radians RMS distance error. For distance only, after the global tolerance is met, periodically recompute the residual at every vertex and require |rᵢ| ≤ 10⁻⁸ |Aᵢᵢ uᵢ| with nonzero scale. RMS error fell to 0.00687 radians and reached 0.00460 at 40,962 vertices. This check assumes a nonvanishing heat field. It can fail with underflow or cancellation and does not bound angular error at a critical point.
+
+For pointwise curvature try [mixed Voronoi areas from Meyer et al.](https://cs-people.bu.edu/edchien/gpcourse24/papers/meyer-2003.pdf#page=10). Split obtuse faces in fractions ½, ¼, ¼ with the largest part at the obtuse vertex. Otherwise sum circumcentric wedges. On the 2,562-vertex sphere the maximum unsigned mean curvature dropped from 1.14517 to 1.000009 against an exact value of one. Keep barycentric lumping for the original heat and spectral comparisons.
+
+The worker reuses one assembly per heat or distance view. The renderer retains triangle buffers across updates and uploads only the scalar field when positions are unchanged. Dense and Ultra refer to actual mesh refinements. The study caps modes at Dense and the iterative fits and flow at Fine to control latency.
+
+## Mean curvature flow
+
+[Flow code](../../demos/ddg/flow.ts) uses velocity Δx = −2H n. For each coordinate, solve (M + Δt K)δ = −Δt Kx using mixed areas, update x by δ and reassemble. Compare a full step with two half steps. Taking twice the latter positions minus the former cancels the leading local time error on smooth trajectories. Reassemble at the extrapolated positions as well. This costs more and extrapolation need not preserve the base scheme’s stability properties.
+
+The unit sphere has radius √(1 − 4t). At t = 0.16 on 2,562 vertices, maximum radius errors were 0.00157 and 0.000426 for 12 and 24 extrapolated steps respectively. On the torus check area decay over the tested interval ending at t = 0.045. The residual shown there concerns linear subsolves only. Both runs keep connectivity fixed and end early. Neither detects singularities or resolves changes in topology. A performance follow-up would cache vertex links and edge indices while updating the metric-dependent weights at each step.

@@ -62,6 +62,7 @@ export async function scene(canvas: HTMLCanvasElement, pick: (i: number) => void
       color('#fff5cf'),
       isoline
         .mul(lines)
+        .mul(smoothstep(0.0001, 0.0005, fwidth(phase)))
         .mul(smoothstep(0, 0.02, value))
         .mul(smoothstep(0.98, 1, value).oneMinus()),
     ),
@@ -81,8 +82,10 @@ export async function scene(canvas: HTMLCanvasElement, pick: (i: number) => void
     camera.top = h * r
     camera.bottom = -h * r
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-    renderer.setSize(w, h, false)
+    const ratio = Math.min(devicePixelRatio, 2)
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
+    if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio))
+      renderer.setSize(w, h, false)
     renderer.render(world, camera)
   }
   ;(controls as unknown as T.EventDispatcher<{ change: {} }>).addEventListener('change', render)
@@ -108,20 +111,42 @@ export async function scene(canvas: HTMLCanvasElement, pick: (i: number) => void
     const dist = (i: number) => new T.Vector3().fromBufferAttribute(pos, i).distanceToSquared(hit.point)
     pick(faces[[hit.face.a, hit.face.b, hit.face.c].sort((a, b) => dist(a) - dist(b))[0]!]!)
   }
+  let positions: Float64Array | undefined
   function show(data: Mesh, u: Float64Array, source: number) {
-    faces = data.faces
-    const indexed = new T.BufferGeometry()
-    indexed.setIndex(new T.Uint32BufferAttribute(faces, 1))
-    indexed.setAttribute('position', new T.Float32BufferAttribute(data.x, 3))
-    indexed.computeVertexNormals()
-    indexed.setAttribute('scalar', new T.Float32BufferAttribute(u, 1))
-    const g = indexed.toNonIndexed()
-    indexed.dispose()
-    const coords = new Float32Array(3 * faces.length)
-    for (let i = 0; i < faces.length; i++) coords[3 * i + (i % 3)] = 1
-    g.setAttribute('bary', new T.Float32BufferAttribute(coords, 3))
-    mesh.geometry.dispose()
-    mesh.geometry = g
+    if (faces !== data.faces) {
+      faces = data.faces
+      mesh.geometry.dispose()
+      const g = mesh.geometry = new T.BufferGeometry()
+      for (const key of ['position', 'normal', 'scalar', 'bary']) {
+        const size = key === 'scalar' ? 1 : 3
+        g.setAttribute(key, new T.BufferAttribute(new Float32Array(size * faces.length), size))
+      }
+      const coords = g.getAttribute('bary').array
+      for (let i = 0; i < faces.length; i++) coords[3 * i + (i % 3)] = 1
+      positions = undefined
+    }
+    const g = mesh.geometry
+    if (positions !== data.x) {
+      positions = data.x
+      const indexed = new T.BufferGeometry()
+      indexed.setIndex(new T.BufferAttribute(faces, 1))
+      indexed.setAttribute('position', new T.Float32BufferAttribute(data.x, 3))
+      indexed.computeVertexNormals()
+      for (const key of ['position', 'normal']) {
+        const dst = g.getAttribute(key)
+        const src = indexed.getAttribute(key)
+        for (let i = 0; i < faces.length; i++) {
+          const j = faces[i]!
+          dst.setXYZ(i, src.getX(j), src.getY(j), src.getZ(j))
+        }
+        dst.needsUpdate = true
+      }
+      indexed.dispose()
+      g.computeBoundingSphere()
+    }
+    const scalar = g.getAttribute('scalar')
+    for (let i = 0; i < faces.length; i++) scalar.array[i] = u[faces[i]!]!
+    scalar.needsUpdate = true
     marker.visible = source >= 0
     if (marker.visible) marker.position.fromArray(data.x, 3 * source)
   }

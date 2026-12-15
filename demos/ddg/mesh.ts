@@ -83,6 +83,7 @@ export function assemble(mesh: Mesh) {
   if (n < 4 || !Number.isInteger(n) || !f.length || f.length % 3 || !x.every(Number.isFinite))
     throw Error('Invalid mesh buffers')
   const mass = new Float64Array(n),
+    mixed = new Float64Array(n),
     defect = new Float64Array(n).fill(2 * Math.PI)
   const areas = new Float64Array(f.length / 3),
     grad = new Float64Array(3 * f.length)
@@ -111,6 +112,10 @@ export function assemble(mesh: Mesh) {
     )
       throw Error('Degenerate face')
     areas[t / 3] = twice / 2
+    // Mixed Voronoi areas (Meyer et al.). Each edge contributes a
+    // circumcentric wedge to both endpoints unless the face is obtuse.
+    const dots = p.map((a, r) => inner(sub(p[(r + 1) % 3]!, a), sub(p[(r + 2) % 3]!, a)))
+    const obtuse = dots.findIndex((d) => d < 0)
     for (let r = 0; r < 3; r++) {
       const s = (r + 1) % 3,
         u = (r + 2) % 3,
@@ -118,10 +123,16 @@ export function assemble(mesh: Mesh) {
         i = ids[s]!,
         j = ids[u]!
       links[k]!.set(i, j)
-      const a = p[r]!,
-        b = p[s]!,
+      const b = p[s]!,
         c = p[u]!,
-        d = inner(sub(b, a), sub(c, a))
+        d = dots[r]!
+      if (obtuse >= 0) mixed[k] = mixed[k]! + twice / (r === obtuse ? 4 : 8)
+      else {
+        const edge = sub(c, b)
+        const wedge = (inner(edge, edge) * d) / (8 * twice)
+        mixed[i] = mixed[i]! + wedge
+        mixed[j] = mixed[j]! + wedge
+      }
       mass[k] = mass[k]! + twice / 6
       defect[k] = defect[k]! - Math.atan2(twice, d)
       const g = cross(normal, sub(c, b))
@@ -212,6 +223,7 @@ export function assemble(mesh: Mesh) {
     areas,
     area,
     mass,
+    mixed,
     diagonal,
     defect,
     h: total / e,
@@ -223,7 +235,7 @@ export function assemble(mesh: Mesh) {
   }
 }
 export type Surface = ReturnType<typeof assemble>
-export function curvature(s: Surface) {
+export function curvature(s: Surface, area = s.mass) {
   const mean = new Float64Array(s.n),
     v = new Float64Array(s.n)
   for (let j = 0; j < 3; j++) {
@@ -234,7 +246,7 @@ export function curvature(s: Surface) {
     for (let i = 0; i < v.length; i++) mean[i] = mean[i]! + v[i]! ** 2
   }
   return {
-    gaussian: s.defect.map((d, i) => d / s.mass[i]!),
-    mean: mean.map((d, i) => Math.sqrt(d) / (2 * s.mass[i]!)),
+    gaussian: s.defect.map((d, i) => d / area[i]!),
+    mean: mean.map((d, i) => Math.sqrt(d) / (2 * area[i]!)),
   }
 }

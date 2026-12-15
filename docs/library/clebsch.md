@@ -93,3 +93,19 @@ For a short chord, the leading normal deviation in the most curved direction is 
 | 0.029 | 25,368 / 24,778 | 0.000289 / 0.000167 | 0.00536 / 0.00113 |
 
 Each case has one loop, genus three, no reversed faces and no shape scores below 0.3. All three adaptive meshes took longer to construct locally. The tests also check that edges incident to κ > 6 average less than 65% of the length of those incident to κ < 1. These spacings are isotropic. Nearby distinct sheets can still require shorter steps than curvature suggests.
+
+## Gyroid garden
+
+Open the [second surface](../../demos/clebsch/gyroid.ts) with the Gyroid garden link or append `?surface=gyroid` to the study URL. Let (X, Y, Z) = 7.5(x, y, z) and r² = X² + Y² + Z². The level set is
+
+    sin X cos Y + sin Y cos Z + sin Z cos X + (r / 8.9)⁶ = 0.
+
+The trigonometric pattern approximates a gyroid. Adding the positive sixth power confines the zero set to a ball because the periodic part is bounded. This creates a closed sculpture without a clipping curve. The origin is regular, with gradient 7.5(1,1,1). Grow from this one chart using the same atlas and empty-ball triangulation. The adaptive target is h√(6/κ), clamped to [0.29h, 1.32h]. The cutaway is a display operation and leaves the half-edge mesh intact.
+
+| h | Uniform / adaptive faces | Uniform / adaptive RMS | Uniform / adaptive peak |
+| --- | ---: | ---: | ---: |
+| 0.050 | 22,312 / 24,048 | 0.002122 / 0.001408 | 0.02326 / 0.00684 |
+| 0.040 | 34,966 / 37,920 | 0.001342 / 0.000878 | 0.01667 / 0.00434 |
+| 0.032 | 55,148 / 59,748 | 0.000824 / 0.000547 | 0.00980 / 0.00262 |
+
+All six meshes are connected with no boundary, χ = −70 and genus 36. None has a reversed face or a shape score below 0.3. The adaptive runs use about 8% more triangles. Agreement across resolutions is numerical evidence for the component reached by the seed. Other components and global self-intersections are not ruled out.

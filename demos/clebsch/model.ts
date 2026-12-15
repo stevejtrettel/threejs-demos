@@ -1,6 +1,7 @@
 import { dot, shift, type V } from '../atlas/solve.ts'
 import { boundaryFirst, project } from './boundary.ts'
 import { curvature, sizing } from './curvature.ts'
+import { gyroid, gyroidCurvature, shell } from './gyroid.ts'
 import { repair } from './repair.ts'
 import type { Pair, V as Point } from '../intersection/trace.ts'
 import type { Face } from '../atlas/mesh.ts'
@@ -64,8 +65,11 @@ export function clip(raw: Raw, constraints: Pair = pair): Raw {
 }
 export function solve(method: number, res: number) {
   const start = performance.now()
-  const raw =
-    method >= 3
+  const closed = method >= 5
+  const system = closed ? gyroid : equation
+  const raw = closed
+    ? shell(res, method === 5)
+    : method >= 3
       ? boundaryFirst(pair, [-0.14, -0.155, -1.18], res, method === 4 ? sizing(res) : undefined)
       : clip(method === 1 ? grid(res) : atlas(res))
   const { points, faces } = method === 2 ? repair(pair, raw, res) : raw
@@ -112,7 +116,7 @@ export function solve(method: number, res: number) {
   for (let i = 0; i < mesh.E; i++) {
     const a = points[mesh.tail[2 * i]!]!,
       b = points[mesh.head(2 * i)]!
-    const [f, g] = equation(shift(a, shift(b, a, -1), 0.5))[0]!
+    const [f, g] = system(shift(a, shift(b, a, -1), 0.5))[0]!
     edgeErrors[i] = Math.abs(f) / Math.sqrt(dot(g, g))
   }
   let worst = 0
@@ -129,7 +133,7 @@ export function solve(method: number, res: number) {
       w = shift(c, b, -1)
     const normal = cross(u, v),
       weight = Math.hypot(...normal) / 2
-    const [f, g] = equation(shift(a, shift(u, v), 1 / 3))[0]!
+    const [f, g] = system(shift(a, shift(u, v), 1 / 3))[0]!
     if (dot(normal, g) < 0) negative++
     const quality = (4 * Math.sqrt(3) * weight) / (dot(u, u) + dot(v, v) + dot(w, w))
     const d = Math.abs(f) / Math.sqrt(dot(g, g))
@@ -153,7 +157,7 @@ export function solve(method: number, res: number) {
     scores,
     worst,
     errors,
-    curvature: Float32Array.from(points, curvature),
+    curvature: Float32Array.from(points, closed ? gyroidCurvature : curvature),
     loops,
     components,
     chi: mesh.chi,

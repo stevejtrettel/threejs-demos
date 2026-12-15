@@ -37,3 +37,40 @@
     margin: 0 7px 6px 0;
   }
 }
+label[hidden] {
+  display: none;
+}
+#cut {
+  width: 70%;
+  vertical-align: middle;
+}
+label:has(#cut):not([hidden]) {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#cut {
+  flex: 1;
+}
+@media (min-width: 700px) and (max-width: 800px) {
+  main {
+    padding: 12px 18px;
+  }
+  .study {
+    grid-template-columns: 277px 1fr;
+    gap: 8px;
+  }
+  aside {
+    padding: 12px 0;
+  }
+  canvas {
+    grid-row: auto;
+    height: 76vh;
+  }
+  .tools {
+    gap: 5px;
+  }
+  select {
+    padding: 6px;
+  }
+}

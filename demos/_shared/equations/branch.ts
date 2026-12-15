@@ -55,7 +55,7 @@ export function differences(f: (x: V) => V | null, h = 6e-6): System {
 }
 // The last equation keeps Newton in the normal plane of the predictor.
 // The last orthogonalized row is also the oriented null vector of DF.
-export function correct(system: System, prediction: V, normal: V): Node | null {
+export function correct(system: System, prediction: V, normal: V, tolerance = 1e-10): Node | null {
   let x = prediction
   for (let iterations = 0; iterations <= 10; iterations++) {
     const rows = system(x)
@@ -71,7 +71,7 @@ export function correct(system: System, prediction: V, normal: V): Node | null {
     const basis = orthogonal(augmented)
     if (!basis) return null
     const error = Math.max(...rows.map((r) => Math.abs(r[0])))
-    if (error < 1e-9 && basis.every(([v]) => Math.abs(v) < 1e-10)) {
+    if (error < 10 * tolerance && basis.every(([v]) => Math.abs(v) < tolerance)) {
       // Smallest relative row innovation, a scale-free rank warning, not a condition number.
       const quality = Math.min(...rows.map(([, v], i) => Math.abs(dot(v, basis[i]![1])) / norm(v)))
       return {
@@ -90,9 +90,32 @@ export function correct(system: System, prediction: V, normal: V): Node | null {
   }
   return null
 }
-export type Options = { step: number; limit: number; inside?: (x: V) => boolean; minimum?: number }
+/** Refine an oriented bracket where the last coordinate reverses. */
+export function refineFold(system: System, a: Node, b: Node, iterations: number, tolerance: number) {
+  const axis = a.x.length - 1
+  let l = a,
+    r = b
+  for (let j = 0; j < iterations; j++) {
+    const mid = correct(system, shift(l.x, difference(r.x, l.x), 0.5), l.tangent, tolerance)
+    if (!mid) break
+    if (mid.tangent[axis]! * l.tangent[axis]! > 0) l = mid
+    else r = mid
+  }
+  return Math.abs(l.tangent[axis]!) < Math.abs(r.tangent[axis]!) ? l : r
+}
+export type Options = {
+  step: number
+  limit: number
+  inside?: (x: V) => boolean
+  minimum?: number
+  tolerance?: number
+  foldIterations?: number
+}
 export function trace(system: System, seed: V, direction: V, options: Options) {
-  const start = correct(system, seed, direction)
+  const { tolerance = 1e-10, foldIterations = 22 } = options
+  if (!(tolerance > 0 && Number.isFinite(tolerance) && Number.isSafeInteger(foldIterations) && foldIterations >= 0))
+    throw Error('Invalid correction or fold budget')
+  const start = correct(system, seed, direction, tolerance)
   if (!start) throw Error('Seed correction failed. Check the domain, rank and initial direction.')
   const nodes = [start],
     folds: Node[] = []
@@ -106,7 +129,7 @@ export function trace(system: System, seed: V, direction: V, options: Options) {
   while (nodes.length < limit) {
     const a = nodes.at(-1)!
     const guess = shift(a.x, a.tangent, h)
-    const b = correct(system, guess, a.tangent)
+    const b = correct(system, guess, a.tangent, tolerance)
     if (!b || dot(a.tangent, b.tangent) < 0.86 || norm(difference(b.x, guess)) > 0.28 * h) {
       h *= 0.5
       retries++
@@ -132,15 +155,7 @@ export function trace(system: System, seed: V, direction: V, options: Options) {
     b.retries = retries
     retries = 0
     if (a.tangent[axis] !== 0 && a.tangent[axis]! * b.tangent[axis]! <= 0) {
-      let l = a,
-        r = b
-      for (let j = 0; j < 22; j++) {
-        const mid = correct(system, shift(l.x, difference(r.x, l.x), 0.5), l.tangent)
-        if (!mid) break
-        if (mid.tangent[axis]! * l.tangent[axis]! > 0) l = mid
-        else r = mid
-      }
-      folds.push(Math.abs(l.tangent[axis]!) < Math.abs(r.tangent[axis]!) ? l : r)
+      folds.push(refineFold(system, a, b, foldIterations, tolerance))
     }
     nodes.push(b)
     h = Math.min(step, h * (b.iterations > 4 ? 0.75 : 1.3))

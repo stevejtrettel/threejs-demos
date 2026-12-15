@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "paths": { "three": ["../../node_modules/@types/three-study"] }
+  },
+  "include": ["*.ts"]
+}

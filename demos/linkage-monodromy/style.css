@@ -1,0 +1,75 @@
+.modes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-block: 14px;
+}
+.modes button {
+  font-size: 13px;
+  padding: 0.45em 0.7em;
+}
+.modes [aria-pressed='true'] {
+  background: #e1eee6;
+  color: var(--teal);
+  border-color: #85ada6;
+}
+.readings {
+  display: flex;
+  align-items: center;
+  gap: 8%;
+}
+.readings svg {
+  width: 44%;
+  max-width: 200px;
+  height: clamp(130px, 22vh, 215px);
+  cursor: default;
+}
+.metrics {
+  flex: 1;
+  max-width: 205px;
+}
+.metrics div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 7px 0;
+  align-items: center;
+}
+.metrics b {
+  font:
+    500 16px ui-monospace,
+    monospace;
+}
+.five {
+  color: var(--red);
+  fill: var(--red);
+}
+.six {
+  color: var(--teal);
+  fill: var(--teal);
+}
+#trail {
+  stroke-width: 3;
+}
+#scale {
+  font-weight: 400;
+  fill: var(--muted);
+  font-size: 12px;
+}
+#proof {
+  min-height: 3em;
+}
+.grid {
+  stroke: var(--line);
+}
+@media (max-width: 850px) {
+  .modes button {
+    font-size: 12px;
+  }
+  .metrics b {
+    font-size: 14px;
+  }
+  .readings {
+    gap: 5%;
+  }
+}

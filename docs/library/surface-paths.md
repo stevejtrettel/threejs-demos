@@ -1,5 +1,8 @@
 # Paths on smooth surfaces
 
+> [!WARNING]
+> **Known coverage failure — the default Clebsch search misses a candidate arc.** Seven rim ends and zero interior ends do not establish completeness. The default Clebsch graph fails a conditional Euler characteristic check. See [the coverage audit](#coverage-audit) before using this study as a reference for a global solver.
+
 [Viewer](../../demos/surface-paths/main.ts) · [Numerical checks](../../test/kit/surface-paths.test.mjs) · [Geodesic Boards](../../demos/geodesic-boards/model.ts)
 
 Start with **Exponential map → Ellipsoid → Opposite view**. Increase the front radius. Pink samples are local failures of the exponential map. Cyan samples come from two distinct headings reaching approximately the same point at the same time. On a torus, opposite meridians reach the inner equator from the outer equator after π × 0.38, before either ray focuses.
@@ -45,6 +48,16 @@ A separate shooting solve varies both heading and time to find a shorter path to
 The [regression tests](../../test/kit/maxwell.test.mjs) compare the Jacobi derivatives with finite differences, check opposite meridians on the torus, prevent label exchange near the ellipsoid diagonal and repeat the gyroid triple solve at half step. The gyroid default triple has common length about 0.61718. Its numerical endpoint gap measures agreement for the chosen integrator, independently of discretization error.
 
 ## Cut network
+
+### Coverage audit
+
+The [clipped Clebsch mesh](clebsch.md) has genus three, one rim and χ = −5. Suppose the rim together with the cut graph divides the surface into one disk. Subdividing the rim adds equally many vertices and edges. The default graph adds one interior junction and five edges, so adding the disk gives χ = 1 − 5 + 1 = −3. This leaves a discrepancy of two in the edge count minus interior vertex count. It does **not** identify two particular missing arcs. Check the graph incidence, the disk assumption and the treatment of the rim. The current solver stops rays at first exit and ignores paths that follow the boundary.
+
+A denser search at 384 headings and length 2.4 recovered an additional rim-to-rim candidate near (0.522, −0.509, −0.953) and (0.520, −0.954, −0.509). It also appeared at 768 headings and length 2. Reintegrating its 68 samples at half step gave a maximum endpoint gap below 8e−8. A 1024-direction search found no shorter witness at those samples. Adding this arc still leaves a discrepancy of one under the disk assumption.
+
+For a follow-up, cut the mesh along the candidate graph and measure the connected components, boundary loops and Euler characteristics of the pieces. Independently propagate distance on the mesh, look for competing arrival directions away from traced arcs, and feed those regions back to smooth shooting. Repeat under mesh refinement and shifts of the launch fan. Keep evidence of shortest arrival on existing arcs separate from evidence of coverage.
+
+### Tracing procedure
 
 [Try Clebsch](../../demos/surface-paths/?surface=clebsch&mode=network) or [Gyroid garden](../../demos/surface-paths/?surface=gyroid&mode=network). Enable See through to see the far side.
 

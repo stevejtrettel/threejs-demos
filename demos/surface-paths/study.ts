@@ -107,6 +107,9 @@ export function study(s: Surface, mesh: Mesh, m: Topology, o: Options): Drawing 
       'Failed / queued': g.failed + ' / ' + g.remaining,
     }
     d.note =
+      (s.name === 'Clebsch cubic'
+        ? 'Coverage warning. The default search misses a rim-to-rim candidate even with zero interior ends. '
+        : '') +
       (g.remaining ? 'Work limit reached. ' : '') +
       (g.arcs.length
         ? 'Cyan marks candidate cuts, violet marks meetings and gold marks open ends. Try See through.'

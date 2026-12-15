@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./math": "./math/index.ts",
+    "./math/functions": "./math/functions/index.ts",
     "./three": "./three/index.ts"
   }
 }

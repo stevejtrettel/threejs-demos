@@ -189,5 +189,5 @@ export async function scene(
     lines.value = contours ? 0.8 : 0
     render()
   }
-  return { show, style, world, render }
+  return { show, style, world, render, camera, mesh }
 }

@@ -7,7 +7,7 @@ import type { Frame } from './worker.ts'
 
 document.title = 'Adaptive remeshing'
 document.body.innerHTML = `<main>
-<header><a href="../half-edge/">← Half-edge lab</a><button id="why">The mathematics</button><a href="../geometric-flows/">Geometric flows →</a></header>
+<header><a href="../half-edge/">← Half-edge lab</a><button id="why">The mathematics</button><a href="../clebsch/">Clebsch cubic →</a></header>
 <div class="study"><aside><h1>Adaptive <em>meshes</em></h1>
 <div class="tools"><select aria-label="Surface" id="surface"><option>Torus</option><option>Sphere</option></select>
 <select aria-label="Refinement" id="density"><option>Uniform</option><option>Moderate</option><option selected>Focused</option></select></div>

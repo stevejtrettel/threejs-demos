@@ -129,7 +129,8 @@ See [language experiments](language.md), [numerics](numerics.md) and [existing d
 
 Read [the PathTracerWGPU source guide](geometry.md#mesh-study--draw-on-a-level-set) before mesh work. Revisit the Orithan and sim-wgpu experiments for metric embedding. Use the older projects as mathematical references and build independent comparisons here.
 
-- [ ] Compare tetrahedral extraction with refined roots, surface nets and atlas meshes. Test exact grid hits, empty components, open edges, orientation and triangle quality.
+- [x] [Clebsch cubic](clebsch.md) with refined tetrahedral crossings and single-seed surface continuation. Compare boundary loops, orientation, triangle quality and error at similar face counts.
+- [ ] Add surface nets, disconnected components, exact grid hits and empty levels. Compare grid-seeded continuation with projected remeshing.
 - [ ] Trace geodesics, principal lines and sections directly on smooth equations. Compare against the polyhedral metric. Start with sphere and torus, then the Clebsch cubic.
 - [x] [Closed mesh study](ddg.md) with cotangent stiffness, two mass matrices, curvature, diffusion, heat distance, low modes and spectral reconstruction. Compare direct and staged metric fits against independently measured chord distances.
 - [ ] Improve metric recovery on the fine torus. Compare spring relaxation, rectangular nonlinear least squares and constrained optimization. Include incompatible lengths, flexes and rigid modes.

@@ -72,7 +72,7 @@ export function buckets(width: number) {
   }
   return { insert, visit }
 }
-export function grow(system: System, seed: V, h: number, limit = 12000) {
+export function grow(system: System, seed: V, h: number, limit = 12000, inside?: (p: V) => boolean) {
   if (!(h > 0)) throw Error('Invalid spacing')
   const initial = tangent(system, seed)
   const base = initial && correct(system, seed, initial)
@@ -94,6 +94,7 @@ export function grow(system: System, seed: V, h: number, limit = 12000) {
         rejected++
         continue
       }
+      if (inside && !inside(q)) continue
       if (grid.visit(q, (l) => dist2(charts[l]!.p, q) < 0.75 * h * h)) continue
       const next = tangent(system, q, frame)
       if (!next) {

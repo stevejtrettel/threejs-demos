@@ -1,0 +1,83 @@
+em {
+  color: #75e7ce;
+}
+section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2vw;
+}
+section > div {
+  min-width: 0;
+  background: #03122142;
+  border: 1px solid #aacaff25;
+  border-radius: 18px;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: min(49vh, 41vw);
+  touch-action: none;
+}
+canvas[aria-label^='Surface'] {
+  cursor: grab;
+}
+h3 {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 16px 22px 0;
+}
+h3 span {
+  float: right;
+  color: #93b6c6;
+  font-size: 13px;
+}
+.panel {
+  margin: 18px 0 10px;
+}
+label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+input {
+  accent-color: #75e7ce;
+}
+output {
+  width: 42px;
+  color: #ffd187;
+  font-variant-numeric: tabular-nums;
+}
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #aacaff33;
+  padding: 14px 0;
+}
+dt,
+#legend {
+  color: #adc7db;
+}
+dd {
+  margin: 0;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+[role='status'] {
+  color: #ffd187;
+}
+@media (max-width: 720px) {
+  section {
+    grid-template-columns: 1fr;
+  }
+  canvas {
+    height: 34vh;
+  }
+  h3 {
+    margin: 10px 15px 0;
+  }
+  .panel {
+    justify-content: start;
+  }
+}

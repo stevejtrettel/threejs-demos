@@ -7,7 +7,7 @@ import { scene } from '../ddg/scene.ts'
 import type { Result } from './worker.ts'
 document.title = 'Genus two · Periods'
 document.body.innerHTML = `<main>
-<header><a href="../torus-lattice/">← Conformal tori</a><button id="why">The mathematics</button><a href="../chart-atlas/">Interactive atlas →</a></header>
+<header><a href="../torus-lattice/">← Conformal tori</a><button id="why">The mathematics</button><a href="../differentials/">Differentials →</a></header>
 <article><h1>Periods of a <em>double torus</em></h1><div class="tools">
 <select id="shape" aria-label="Surface"><option value="0">Symmetric</option><option value="0.55">Sheared</option></select>
 <select id="step" aria-label="Mesh spacing"><option>.095</option><option>.070</option><option selected>.050</option><option>.035</option></select></div></article>

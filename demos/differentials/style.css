@@ -1,0 +1,66 @@
+section {
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 1vw;
+}
+section > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+}
+section p {
+  margin: 8px auto 14px;
+  color: #a9c3d6;
+  font-size: 13px;
+}
+canvas {
+  height: auto;
+  aspect-ratio: 1;
+  width: min(96%, 42vh);
+  margin: auto;
+}
+canvas[aria-label='Surface'] {
+  width: 100%;
+  height: min(42vh, 26vw);
+  aspect-ratio: auto;
+}
+canvas[aria-label='Canonical plane'] {
+  cursor: crosshair;
+}
+[hidden] {
+  display: none;
+}
+#values {
+  display: grid;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+#values button {
+  white-space: pre;
+}
+output {
+  min-width: 40px;
+}
+@media (max-width: 900px) {
+  section {
+    grid-template-columns: 1fr 1fr;
+  }
+  section > div:first-child {
+    grid-column: span 2;
+  }
+  canvas[aria-label='Surface'] {
+    height: 32vh;
+  }
+}
+@media (max-width: 560px) {
+  section p {
+    font-size: 11px;
+    text-align: center;
+  }
+  h3 {
+    font-size: 13px;
+  }
+  h3 span {
+    display: none;
+  }
+}

@@ -37,7 +37,7 @@ export function disk(kind: Shape, n: number): Mesh {
 }
 
 // Coordinates of C in a positively oriented frame with A = 0 and B = (l,0).
-function frame(mesh: Mesh, f: number) {
+export function frame(mesh: Mesh, f: number) {
   const { x, faces } = mesh
   const a = faces[3 * f]!,
     b = faces[3 * f + 1]!,

@@ -1,0 +1,24 @@
+section {
+  grid-template-columns: 0.9fr 1fr 1fr;
+  gap: 1.2vw;
+}
+canvas {
+  height: min(46vh, 32vw);
+}
+h3 {
+  margin: 14px 14px 0;
+}
+@media (max-width: 840px) {
+  section {
+    grid-template-columns: 1fr 1fr;
+  }
+  section > div:first-child {
+    grid-column: 1/-1;
+  }
+  canvas {
+    height: 30vh;
+  }
+  h3 span {
+    display: none;
+  }
+}

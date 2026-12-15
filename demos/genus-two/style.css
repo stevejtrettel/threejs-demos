@@ -1,0 +1,56 @@
+@media (min-width: 940px) {
+  section {
+    grid-template-columns: 1.45fr 1fr;
+  }
+}
+#data {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  padding-bottom: 16px;
+}
+#matrix,
+.pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  gap: 10px;
+}
+#matrix {
+  margin: 14px auto;
+  padding: 6px 12px;
+  border-inline: 2px solid #bfdeed;
+  border-radius: 10px;
+  font-size: clamp(12px, 1.14vw, 19px);
+}
+.pairs {
+  margin: 16px 14px 0;
+}
+.plot {
+  width: min(100%, 25vh);
+  aspect-ratio: 1;
+  margin: 0 auto 10px;
+  position: relative;
+  background: #081524;
+  border: 1px solid #73a8ba;
+}
+.plot canvas {
+  height: 100%;
+}
+.plot i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #ff4689;
+  border: 2px solid white;
+  border-radius: 50%;
+  transform: translate(-50%, 50%);
+}
+.read {
+  color: #bbe1ed;
+  font-size: 13px;
+}
+#guide {
+  max-width: 54ch;
+}

@@ -81,10 +81,8 @@ export function reducePeriod([re, im]: readonly [number, number]) {
   throw Error('Lattice reduction failed')
 }
 
-export function harmonicForms(mesh: Mesh) {
-  const m = new Topology(mesh.x.length / 3, mesh.faces)
-  const { forms, rest } = generators(m),
-    s = assemble(mesh)
+export function harmonicProjection(mesh: Mesh, m: Topology) {
+  const s = assemble(mesh)
   // Accumulate cotangents in half-edge order. The two mesh builders
   // enumerate edges differently.
   const weights = new Float64Array(m.E)
@@ -117,6 +115,13 @@ export function harmonicForms(mesh: Mesh) {
     const h = z.map((v, i) => v + x[m.head(i)]! - x[m.tail[i]!]!)
     return { x, h, error }
   }
+  return { weights, project }
+}
+
+export function harmonicForms(mesh: Mesh) {
+  const m = new Topology(mesh.x.length / 3, mesh.faces)
+  const { forms, rest } = generators(m)
+  const { weights, project } = harmonicProjection(mesh, m)
   const first = project(forms[0]!),
     second = project(forms[1]!)
   const alpha = first.h,

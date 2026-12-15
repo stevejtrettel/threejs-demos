@@ -31,3 +31,25 @@ Shape score is 4√3 times triangle area divided by the sum of squared edge leng
 At atlas spacing 0.10 the raw mesh has inconsistent edge orientations near a tight bend. At 61 grid cells per axis six faces oppose the analytic gradient even though the combinatorial checks pass. Sign sampling can miss multiple roots, and vertex-based clipping can miss a chord with both endpoints outside. Neither path tests for global self-intersection.
 
 Try a coarse grid to discover candidate components, followed by an atlas seeded on each uncovered patch. Compare against remeshing the grid directly with the [half-edge edits](half-edge.md#adaptive-remeshing). Project interior edits onto the equation and boundary edits onto both equations. Measure angular quality, error and time at equal face budgets, retaining the two failure cases as stress tests.
+
+## Where quality is lost
+
+A rim face has at least one vertex on an exterior half-edge cycle. Counts below use the same shape threshold as the viewer. The first column of counts excludes the rim faces.
+
+| Sampling | Poor interior / interior | Poor rim / rim |
+| --- | ---: | ---: |
+| Atlas 0.055 | 0 / 6,533 | 148 / 917 |
+| Grid 23 | 558 / 6,564 | 297 / 924 |
+| Atlas 0.040 | 0 / 12,553 | 206 / 1,263 |
+| Grid 31 | 1,056 / 12,798 | 405 / 1,296 |
+| Atlas 0.029 | 0 / 23,618 | 270 / 1,706 |
+| Grid 41 | 2,718 / 23,550 | 600 / 1,776 |
+
+All six reversed faces on grid 61 are interior. Correcting the rim alone cannot address those. For the atlas, inspect the boundary first. A cut arbitrarily close to a vertex can leave a vanishingly short edge even when both endpoints satisfy the equations accurately.
+
+### Recommended order
+
+1. Keep the atlas interior fixed. Use the intersection tracer on the cubic and sphere as an independent reference for the rim. Compare the present cut with a local pass that contracts short rim edges, splits long ones and redistributes samples along the curve. Correct boundary vertices against both constraints. Reject folds, boundary crossings and changes to the loop structure. Measure spacing, poor faces, curve deviation between samples and cost.
+2. Compare against building the boundary first and filling the last strip with constrained edges. [CGAL Mesh_3](https://doc.cgal.org/latest/Mesh_3/index.html) treats curves as explicit features and protects them during refinement. Our proposed strip experiment is simpler and has no such guarantee.
+3. Run the same local improvement machinery on both initial meshes. Keep construction costs separate from improvement costs. [PMP remeshing](https://www.pmp-library.org/remeshing.html) is a useful reference for curvature-based sizing. Test two nearby flat sheets as well, since small curvature alone does not imply safe step sizes.
+4. Study component discovery independently. [CGAL surface meshing](https://cgal.github.io/9465/doc/Surface_mesher/index.html) describes the role of initial component samples. [Plantinga and Vegter](https://math.nyu.edu/~exact/pap/mesh/vegter/isotopic-meshing.pdf) show how interval subdivision can give stronger guarantees under regularity assumptions. A coarse sign grid may miss an entire small sphere inside a cell.

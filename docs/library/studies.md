@@ -10,11 +10,28 @@ This is the working list of things we want to make. Collect hard examples first.
 
 ## Index
 
+- [Independent audits](#independent-audits) · [Geometric flows and mesh experiments](#geometric-flows-and-mesh-experiments)
 - [Linear algebra](#linear-algebra) · [Large systems](#large-linear-systems-and-inverse-operators) · [Nonlinear systems](#nonlinear-systems) · [Differentiation](#differentiation)
 - [Continuation and singularities](#continuation-and-singularities) · [Dynamics](#dynamics-and-periodic-orbits)
 - [Caustics and rendering](#caustics-and-implicit-rendering) · [Meshes](#meshes-metrics-and-differential-geometry)
 - [Particles](#particles-and-fluids) · [PDEs](#pdes-and-fields) · [Geometry and views](#geometry-and-views)
 - [Questions for the rewrite](#questions-for-the-rewrite)
+
+## Independent audits
+
+These are open assignments for separate reviewers. Pick one while new studies continue. Start by reproducing a failure or measuring a baseline. Keep changes local to the study and leave library design decisions for the rewrite.
+
+- [ ] **Numerical correctness.** Stress [nonlinear solves](#nonlinear-systems) with badly scaled, nearly dependent and exactly rank-deficient equations. Compare with known solutions and an independent reference. For [continuation](#continuation-and-singularities), approach a fold, a node and a tangency from both directions while reducing the step size. Check which branch returns, when the tracker stops and what the local model actually guarantees.
+- [ ] **Linear algebra and performance.** Use the [Laplacian benchmarks](laplacian.md) and [spectrum study](spectrum.md). Compare sparse layouts, preconditioners and multigrid as the problem grows. Time setup and repeated solves separately, count allocations and measure peak storage. Split a repeated eigenvalue by a controlled perturbation. Check the whole invariant subspace as the gap closes.
+- [ ] **Discrete geometry.** Start with the [closed mesh measurements](ddg.md). Vary mesh spacing, element quality and time step independently. Compare curvature estimators and check distances near the cut locus. Reproduce the folded sphere and the fine torus fit. Track chord errors, intersections and triangle quality alongside edge strain. Measure how remeshing changes the metric and transported fields.
+- [ ] **GPU computation and rendering.** Run [particles](particles.md) and [PDEs](pdes.md) from identical seeded inputs against a double-precision CPU reference. Measure short-time error and long-time drift in appropriate invariants or statistics. Separate TSL compute, reductions, synchronization, transfers and drawing. Render a known field to isolate interpolation and shading errors from solver errors.
+
+**What each reviewer should leave behind**
+
+- [ ] A small reproducible case with inputs, reference answer or invariant, tolerance and a regression test.
+- [ ] A working fix for confirmed defects where feasible. Preserve a failing example and explain any remaining limits.
+- [ ] Before and after measurements at several sizes, including accuracy at matched cost or cost at matched accuracy. Record commands, hardware, precision and warm-up procedure.
+- [ ] Findings in the relevant topic notes, linked here. Record assumptions and counterexamples to revisit alongside the [differentiation studies](#differentiation) during the rewrite.
 
 ## Linear algebra
 
@@ -118,6 +135,17 @@ Read [the PathTracerWGPU source guide](geometry.md#mesh-study--draw-on-a-level-s
 - [ ] Improve metric recovery on the fine torus. Compare spring relaxation, rectangular nonlinear least squares and constrained optimization. Include incompatible lengths, flexes and rigid modes.
 - [ ] Extend the mesh operators to wave motion, boundaries and consistent-mass eigenmodes. Compare against analytic spectra or regular-grid solutions under refinement.
 - [ ] Periodic seams, corner attributes, fitted cuts, rims, woven nets, thickness and export. Preserve source coordinates through picking and deformation.
+
+### Geometric flows and mesh experiments
+
+Suggested build order while the audits run. Keep an analytic test and a challenging example for each method.
+
+1. [x] [Mean curvature flow](ddg.md#mean-curvature-flow) on the shrinking sphere and torus. Check the exact sphere radius and compare time steps with and without extrapolation.
+2. [ ] **More geometric flows.** Start with curve shortening on a circle and a nonconvex loop. Compare ordinary and area-normalized mean curvature flow on a perturbed sphere. Try Willmore flow and track bending energy on a deformed torus.
+3. [ ] **Mesh processing.** Separate connectivity from changing metric data. Compare adaptive splits, collapses and edge flips. Build an intrinsic Delaunay triangulation and verify distances across a flipped patch. Test field transfer during a flow.
+4. [ ] **Parameterization.** Start with a disk and prescribed boundary values for a harmonic map. Compare conformal flattening and discrete conformal changes of metric. Measure angular and area distortion separately and flag flipped triangles.
+5. [ ] **Variational problems.** Span fixed boundary curves with minimal surfaces. Compare competing catenoid solutions between two rings. Add constraints and elastic energies, then check stationarity, constraint violation and stability independently.
+6. [ ] **Metric embedding.** Return to the Orithan problems and the [fine torus benchmark](ddg.md#recovering-the-metric). Compare continuation, bending regularization and constrained fitting on the same prescribed lengths. Include a non-affine target and a metric with no exact fit.
 
 ## Particles and fluids
 

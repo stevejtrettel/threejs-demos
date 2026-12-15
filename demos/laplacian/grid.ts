@@ -2,7 +2,7 @@
 // A = h²(-Δ_h). Missing sites impose zero Dirichlet data.
 export type Vector = Float64Array
 export type Apply = (x: Vector, out: Vector) => void
-export function grid(n: number, hole = false) {
+export function grid(n: number, hole: boolean | ((i: number, j: number) => boolean) = false) {
   if (!Number.isInteger(n) || n < 2 || n > 2048 || n & (n - 1))
     throw Error('Use 2 to 2048 intervals, a power of two.')
   const w = n + 1,
@@ -13,7 +13,11 @@ export function grid(n: number, hole = false) {
       for (let i = 1; i < n; i++) {
         const x = i / n - 0.5,
           y = j / n - 0.5
-        if (x * x + y * y >= 0.25 || (x - 0.13) ** 2 + (y + 0.08) ** 2 <= 0.18 ** 2)
+        if (
+          typeof hole === 'function'
+            ? hole(i, j)
+            : x * x + y * y >= 0.25 || (x - 0.13) ** 2 + (y + 0.08) ** 2 <= 0.18 ** 2
+        )
           indices.push(j * w + i)
       }
   const excluded = Int32Array.from(indices)

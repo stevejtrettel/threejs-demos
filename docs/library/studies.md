@@ -37,6 +37,7 @@ Build a small reference suite with known singular values, changes of scale, near
 - [ ] **Iterative solvers.** Compare preconditioned CG on positive-definite problems, MINRES on symmetric indefinite constraints, restarted GMRES on nonsymmetric transport and LSQR on rectangular mesh fitting. Check transpose products with an inner-product identity.
 - [ ] **Preconditioning.** Compare diagonal scaling, incomplete factorizations and geometric multigrid V-cycles. Test anisotropy, irregular domains and how iteration counts grow with refinement. Explore algebraic multigrid on unstructured meshes.
 - [ ] **Inverse operators.** Compare explicit inversion on small matrices with reusable solves for A⁻¹b, transpose solves and blocks of right-hand sides. Inspect individual inverse columns as discrete Green functions. For periodic Poisson, check compatibility of the forcing and fix the constant mode before comparing solutions.
+- [x] [Large eigenproblems](spectrum.md) with block iteration, multigrid corrections, a variable-density membrane and first-order splitting of a repeated mode.
 - [ ] **Spectra.** Compare the drum method with Lanczos for symmetric problems and Arnoldi for nonsymmetric return maps. Use shifted solves to target interior eigenvalues. Include generalized mesh modes Kx = λMx, mass orthogonality and nearly repeated eigenspaces.
 - [ ] **CPU and GPU.** Keep a double-precision CPU reference. Measure GPU stencil passes, reductions, transfers and synchronization. Test mixed-precision iterative refinement and report when it stalls.
 

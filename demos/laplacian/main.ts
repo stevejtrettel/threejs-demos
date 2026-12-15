@@ -3,7 +3,7 @@ import './style.css'
 import type { Request, Row } from './compare.ts'
 document.title = 'Discrete Laplacian · Solver study'
 document.body.innerHTML = `<main>
-<header><a href="../drum-modes/">← Drum modes</a> CPU · Float64 <a href="../pressure-flow/">Pressure projection →</a></header>
+<header><a href="../drum-modes/">← Drum modes</a> <a href="../spectrum/">Large eigenproblems →</a> CPU · Float64 <a href="../pressure-flow/">Pressure projection →</a></header>
 <article><div><h1>Discrete Laplacian</h1><div id="sub">−Δₕ u = f &nbsp; · &nbsp; u = 0 on the boundary</div></div>
 <div class="tools">
 <select id="domain" aria-label="Domain"><option>Cut drum</option><option>Square</option></select>

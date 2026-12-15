@@ -42,6 +42,6 @@ The sine inverse won on the large square. Keeping the boundary in the hierarchy 
 
 ## Next comparisons
 
-1. Reuse these inverse applications inside the [drum eigensolver](../../demos/drum-modes/model.ts) on identical discrete masks. Match sample placement and eigenvalue scaling before comparing low eigenspaces and repeated-solve cost.
+1. The [large eigenproblem study](spectrum.md) now compares multigrid and inverse corrections with the original drum on identical discrete masks. Try warm starts and interior eigenvalues next.
 2. Stress thin channels, coefficient contrast and anisotropy. Compare smoother choices, compact sparse layouts and algebraic multigrid.
 3. Benchmark WebGPU with the same loads. Measure resident solves separately from transfers, account for reductions and check the true residual in Float64. Test mixed-precision refinement before setting GPU tolerances.

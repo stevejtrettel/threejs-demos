@@ -421,15 +421,12 @@ canvas.addEventListener('pointercancel', release)
 const card = document.createElement('div')
 card.className = 'g-card'
 const cardCanvas = document.createElement('canvas')
-const credit = document.createElement('div')
-credit.textContent = 'Joint work with Edmund Harriss, Aaron Abrams and Dave Bachmann.'
-card.append(cardCanvas, credit)
+card.append(cardCanvas) // credits live on the site page (collaborators), not in the demo
 document.body.appendChild(card)
 const cardCss = document.createElement('style')
 cardCss.textContent = `
   .lk-card { position: fixed; right: 28px; top: 50%; transform: translateY(-50%); width: 320px; border-radius: 14px; padding: 10px 10px 12px; box-sizing: border-box; }
   .lk-card canvas { display: block; width: 100%; height: 220px; }
-  .lk-credit { font: 400 11px/1.4 'IBM Plex Sans', 'Helvetica Neue', sans-serif; color: ${P.secondary}; padding: 4px 6px 0; }
   @media (max-width: 640px) {
     .lk-card { right: 16px; left: 16px; width: auto; top: auto; bottom: 128px; transform: none; padding: 6px 8px 8px; }
     .lk-card canvas { height: 140px; }
@@ -437,7 +434,6 @@ cardCss.textContent = `
 `
 document.head.appendChild(cardCss)
 card.classList.add('lk-card')
-credit.className = 'lk-credit'
 const ctx = cardCanvas.getContext('2d')!
 
 const p2Trail: number[] = []
@@ -517,15 +513,8 @@ const setPlay = addPlay(bar, playing, (p) => { playing = p })
 addSep(bar)
 const readout = document.createElement('span')
 readout.className = 'g-readout'
-const describe = () => {
-  const l = L.toFixed(2)
-  const what = L < 1.995 ? 'a surface of genus 4'
-    : L <= 2.005 ? 'pinched'
-    : L < 3.995 ? 'a sphere'
-    : L <= 4.005 ? 'a single point'
-    : 'empty'
-  readout.textContent = `L = ${l} · ${what}`
-}
+// just L: what the surface is at each L is said once, in the description
+const describe = () => { readout.textContent = `L = ${L.toFixed(2)}` }
 addRange(bar, 'L', 1.5, 4.5, 0.01, L, (val) => { L = val; onL() })
 bar.appendChild(readout)
 void setPlay

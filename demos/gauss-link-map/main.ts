@@ -8,11 +8,13 @@
  * middle, their configuration torus S¹ × S¹ of pairs (s, t), coloured by
  * Gauss' integrand, which is the Jacobian of the map up to a positive factor:
  * rose where the map preserves orientation, steel blue where it reverses it.
- * On the right, S², shaded by signed coverage: every direction is counted
- * once for each pair (s, t) with (K(s) − L(t))/‖K(s) − L(t)‖ pointing that
- * way, +1 or −1 by orientation. The net count is the degree, the same at
- * every regular value, and that is the linking number. Hatching marks where
- * sheets of opposite sign overlap and cancel.
+ * On the right, S², shaded by how many sheets of the torus lie over each
+ * direction: the number of pairs (s, t) with (K(s) − L(t))/‖K(s) − L(t)‖
+ * pointing that way. The hue is the net count, each sheet +1 or −1 by
+ * orientation, which is the degree, the same at every regular value, and that
+ * is the linking number; the depth of the shade is the sheet count, which
+ * changes by two across a fold curve (drawn, the image of the zero set of
+ * Gauss' integrand) as a pair of opposite sheets appears or vanishes.
  *
  * The coverage is computed, not drawn: the torus is triangulated, each
  * triangle carried to S² (a flat triangle seen from the centre is exactly a
@@ -264,7 +266,7 @@ const sphereMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0
 const covUniforms = {
   covMap: { value: covRT.texture },
   inkPos: { value: INK.pos }, inkNeg: { value: INK.neg }, inkZero: { value: INK.zero },
-  hatchInk: { value: new THREE.Color(DARK ? 0xf0ece4 : 0x24262c) },
+  inkMid: { value: oklchColor(DARK ? 0.6 : 0.55, 0.09, 320) },  // plum: sheets that cancel to zero
 }
 sphereMat.onBeforeCompile = (sh) => {
   Object.assign(sh.uniforms, covUniforms)
@@ -275,23 +277,20 @@ sphereMat.onBeforeCompile = (sh) => {
     .replace('#include <common>', `#include <common>
       varying vec3 vDir;
       uniform samplerCube covMap;
-      uniform vec3 inkPos, inkNeg, inkZero, hatchInk;`)
+      uniform vec3 inkPos, inkNeg, inkZero, inkMid;`)
     .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
       vec3 dir = normalize(vDir);
       vec4 cv = textureCube(covMap, dir);
       float np = cv.r * 255.0 / 8.0, nn = cv.g * 255.0 / 8.0;
       float net = np - nn;
-      float pairs = min(np, nn);
-      vec3 c = inkZero;
-      c = mix(c, inkPos, clamp(net, 0.0, 1.0));
-      c = mix(c, inkNeg, clamp(-net, 0.0, 1.0));
-      c *= 1.0 - 0.18 * clamp(abs(net) - 1.0, 0.0, 2.0);
-      // hatching where sheets of opposite sign overlap and cancel
-      float h = dir.x * 0.62 + dir.y * 0.55 + dir.z * 0.56;
-      float f = abs(fract(h * 20.0) - 0.5);
-      float w = fwidth(h * 20.0);
-      float line = 1.0 - smoothstep(0.08 - w, 0.08 + w, f);
-      c = mix(c, hatchInk, line * clamp(pairs, 0.0, 1.0) * (0.42 + 0.12 * clamp(pairs - 1.0, 0.0, 2.0)));
+      float sheets = np + nn;
+      // hue: the net count (the degree); depth: how many sheets lie over this direction
+      vec3 hue = inkMid;
+      hue = mix(hue, inkPos, clamp(net, 0.0, 1.0));
+      hue = mix(hue, inkNeg, clamp(-net, 0.0, 1.0));
+      float depth = 1.0 - exp(-0.55 * sheets);
+      vec3 c = mix(inkZero, hue, depth);
+      c *= 1.0 - 0.1 * clamp(sheets - 3.0, 0.0, 4.0);
       vec4 diffuseColor = vec4( c, opacity );`)
 }
 const sphere = onLayer(new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), sphereMat), LAYER.sphere)
@@ -309,6 +308,37 @@ sphereGroup.add(sphere)
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3))
   sphereGroup.add(onLayer(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: DARK ? 0xffffff : 0x1c1e24, transparent: true, opacity: 0.12 })), LAYER.sphere))
+}
+// fold curves: the zero set of Gauss' integrand on the torus, carried to S²
+const foldGeo = new THREE.BufferGeometry()
+const foldLines = onLayer(new THREE.LineSegments(foldGeo, new THREE.LineBasicMaterial({ color: DARK ? 0xf0ece4 : 0x24262c, transparent: true, opacity: DARK ? 0.75 : 0.7 })), LAYER.sphere)
+foldLines.frustumCulled = false
+sphereGroup.add(foldLines)
+const Gint = new Float64Array(NG * NG)
+function computeFolds() {
+  for (let i = 0; i < NG; i++) for (let j = 0; j < NG; j++) Gint[i * NG + j] = integrandAt(i, j)
+  const out: number[] = []
+  const g = (i: number, j: number) => Gint[(i % NG) * NG + (j % NG)]
+  const pt = (i0: number, j0: number, i1: number, j1: number, acc: number[]) => {
+    const a = g(i0, j0), b = g(i1, j1)
+    const t = a / (a - b)
+    const m0 = 3 * ((i0 % NG) * NG + (j0 % NG)), m1 = 3 * ((i1 % NG) * NG + (j1 % NG))
+    const x = Fdir[m0] + t * (Fdir[m1] - Fdir[m0]), y = Fdir[m0 + 1] + t * (Fdir[m1 + 1] - Fdir[m0 + 1]), z = Fdir[m0 + 2] + t * (Fdir[m1 + 2] - Fdir[m0 + 2])
+    const r = 1.004 / Math.hypot(x, y, z)
+    acc.push(x * r, y * r, z * r)
+  }
+  const cross: number[] = []
+  for (let i = 0; i < NG; i++) for (let j = 0; j < NG; j++) {
+    cross.length = 0
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]
+    for (let e = 0; e < 4; e++) {
+      const [i0, j0] = c[e], [i1, j1] = c[(e + 1) % 4]
+      if ((g(i0, j0) > 0) !== (g(i1, j1) > 0)) pt(i0, j0, i1, j1, cross)
+    }
+    if (cross.length >= 6) out.push(...cross.slice(0, 6))
+    if (cross.length === 12) out.push(...cross.slice(6, 12))
+  }
+  foldGeo.setAttribute('position', new THREE.Float32BufferAttribute(out, 3))
 }
 const sphereProbe = onLayer(new THREE.Mesh(new THREE.SphereGeometry(0.045, 20, 14), probeMat), LAYER.sphere)
 sphereGroup.add(sphereProbe)
@@ -381,6 +411,7 @@ function rebuild() {
   linkGroup.add(tubeK, tubeL)
   colourTorus()
   computeMap()
+  computeFolds()
   renderCoverage()
 
   // the meeting marker, sized by the true gap

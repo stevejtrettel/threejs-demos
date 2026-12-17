@@ -461,7 +461,7 @@ const setPlay = addPlay(bar, true, (p) => { playing = p; if (p) playT = startPla
 addSep(bar)
 const readout = document.createElement('span')
 readout.className = 'g-readout'
-readout.style.minWidth = '8.5em'
+readout.style.minWidth = '13em'; readout.style.whiteSpace = 'nowrap'
 bar.appendChild(readout)
 addSep(bar)
 let lifted = true
@@ -470,14 +470,16 @@ addChips(bar, ['Lifted', 'Flat'], 0, (i) => { lifted = i === 0; liftTarget = lif
 function syncSliders(): void {
   fR.value = String(params[0][0]); gR.value = String(params[0][1]); sR.value = String(params[1][0])
 }
+// The readout is the curve's own equation, with the current numbers in it.
+const num = (x: number): string => Math.abs(x).toFixed(2)
+const signed = (x: number, term: string): string => (Math.abs(x) < 0.005 ? '' : ` ${x < 0 ? '−' : '+'} ${num(x)}${term}`)
 function updateReadout(): void {
   if (mode === 0) {
     const [f, g] = params[0]
-    const D = -(4 * f * f * f + 27 * g * g)
-    readout.textContent = Math.abs(D) < 0.02 ? 'Δ = 0, a node' : `Δ = ${D.toFixed(2)}`
+    readout.textContent = `y² = x³${signed(f, 'x')}${signed(g, '')}`
   } else {
     const s = params[1][0]
-    readout.textContent = s < 0.006 ? 'branch points meet' : `gap 2s = ${(2 * s).toFixed(2)}`
+    readout.textContent = `y² = (x² − ${num(A2 * A2)})(x² − 1)(x² − ${(s * s).toFixed(3)})`
   }
 }
 

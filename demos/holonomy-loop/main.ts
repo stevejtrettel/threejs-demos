@@ -332,15 +332,14 @@ rLabelHost.style.width = isNarrow() ? '110px' : '140px'
 addSep(bar)
 const readout = document.createElement('span')
 readout.className = 'g-readout'
-readout.style.cssText = 'display:inline-grid;grid-template-columns:auto auto;column-gap:10px;row-gap:0;font-size:15px;line-height:1.25'
+readout.style.cssText = 'font-size:15px;line-height:1.25;white-space:nowrap'
 bar.appendChild(readout)
 
-function fmt(x: number): string { return (x >= 0 ? '' : '−') + Math.abs(x).toFixed(3) }
 function updateReadout(): void {
+  // one line, as the equation it is: the turn, = Gauss–Bonnet's side
   const deg = (tr.angle * 180) / Math.PI
   const right = mode === 0 ? `∫K dA` : `2π(1 − cos θ)`
-  const rv = mode === 0 ? tr.integral : 2 * Math.PI * (1 - Math.cos(theta0))
-  readout.innerHTML = `<span>arrow turns</span><span>${fmt(tr.angle)} <span style="color:${P.secondary}">(${deg >= 0 ? '' : '−'}${Math.abs(deg).toFixed(1)}°)</span></span><span>${right}</span><span>${fmt(rv)}</span>`
+  readout.textContent = `${deg >= 0 ? '' : '−'}${Math.abs(deg).toFixed(1)}° = ${right}`
 }
 
 function setMode(m: 0 | 1): void {

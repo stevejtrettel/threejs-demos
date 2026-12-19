@@ -52,9 +52,13 @@ export class EdgeLengths {
       b = 3 * this.m.tail[2 * e + 1]!
     this.values[e] = Math.hypot(x[a]! - x[b]!, x[a + 1]! - x[b + 1]!, x[a + 2]! - x[b + 2]!)
   }
+  /** Borrowed until the next motion or edit. Use snapshot() for comparison. */
   get lengths() {
     if (this.m.version !== this.revision) throw Error('Stale metric')
     return this.values.subarray(0, this.m.E)
+  }
+  snapshot() {
+    return this.lengths.slice()
   }
   moved(v: number, x: Float64Array) {
     if (this.m.version !== this.revision) throw Error('Stale metric')
@@ -95,14 +99,41 @@ export function seam(m: Topology, h: number, data: Float64Array, stride = 2) {
   return false
 }
 
-// Caller supplies capacity for the post-edit mesh. Protect seams before
-// flipping. A contraction preserves surviving corner labels verbatim.
-export function updateCorners(change: Change, data: Float64Array, stride = 2) {
+/** Bind the initialized storage before editing. Each field advances independently.
+ * Supply capacity for splits and protect seams before flipping. */
+export class CornerField {
+  private readonly mesh: Topology
+  private readonly data: Float64Array
+  private readonly stride: number
+  private revision: number
+
+  constructor(mesh: Topology, data: Float64Array, stride = 2) {
+    if (!Number.isSafeInteger(stride) || stride < 1 || data.length < mesh.H * stride)
+      throw Error('Invalid corner storage')
+    this.mesh = mesh
+    this.data = data
+    this.stride = stride
+    this.revision = mesh.version
+  }
+
+  /** Borrowed until the next edit. */
+  get values() {
+    if (this.mesh.version !== this.revision) throw Error('Stale corner field')
+    return this.data.subarray(0, this.mesh.H * this.stride)
+  }
+
+  update(change: Change) {
+    if (change.owner !== this.mesh || change.version !== this.mesh.version || change.version !== this.revision + 1)
+      throw Error('Stale corner edit')
+    updateCorners(change, this.data, this.stride)
+    this.revision = change.version
+  }
+}
+
+function updateCorners(change: Change, data: Float64Array, stride: number) {
   const m = change.owner
-  if (change.version !== m.version) throw Error('Stale corner edit')
   const required = m.H + (change.kind === 'contract' ? 2 * change.removedEdges.length : 0)
-  if (!Number.isInteger(stride) || stride < 1 || data.length < required * stride)
-    throw Error('Invalid corner storage')
+  if (data.length < required * stride) throw Error('Invalid corner storage')
   if (change.kind === 'contract') return relocate(change, 'corner', data, stride)
   const h = change.h,
     t = h ^ 1

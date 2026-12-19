@@ -1,5 +1,7 @@
 # Build sequence
 
+Use the [recommended build order](design.md#build) for work on the mathematical library. This earlier sequence preserves the gallery milestones, handover criteria and quality checks.
+
 For the current study backlog and links to working examples, see the [master list of mathematical studies](studies.md). This page tracks the longer library build.
 
 [Proposal](README.md) / What ships together and how we will judge it

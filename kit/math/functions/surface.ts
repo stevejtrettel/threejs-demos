@@ -1,4 +1,4 @@
-import { EvaluationError, type Chart, type Triple } from '../domain.ts'
+import { checkCoordinates, EvaluationError, type Chart, type Triple } from '../domain.ts'
 import { patchInto, type Surface } from '../maps.ts'
 import { R3 } from '../values.ts'
 import type { SurfaceJet } from '../surface-geometry.ts'
@@ -15,6 +15,7 @@ export interface FormulaSurface extends Surface {
  * the value kernel. Prepare quadratic Taylor storage on the first jet request. */
 export function surfaceFromFormula(domain: Chart, f: Formula): FormulaSurface {
   if (f.source.size !== 2 || f.target.size !== 3) throw new TypeError('Expected a map from R² to R³')
+  checkCoordinates(domain, { coordinateSpace: f.source })
   const run = prepare(f)
   const point = new Float64Array(2),
     value = new Float64Array(3)
@@ -54,6 +55,7 @@ export function surfaceFromFormula(domain: Chart, f: Formula): FormulaSurface {
   let partials: ReturnType<typeof preparePartials> | undefined
   return {
     ...patch,
+    coordinateSpace: f.source,
     formula: f,
     partials(u, v) {
       partials ??= preparePartials()

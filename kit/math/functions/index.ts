@@ -31,3 +31,10 @@ export { jet, series, pushJet, makeJet, taylor, composeJets, type Jet } from './
 export { elementEnergy, elementSum, emitElementSum } from './element-sum.ts'
 export { surfaceFromFormula, type FormulaSurface } from './surface.ts'
 export { partial } from './partial.ts'
+export { chartPathFromFormula, metricFromFormula } from './geometry.ts'
+export { prepareSystem } from './system.ts'
+export { flow, type FlowOptions, type FlowShot, type DirectionalShot, type SectionOptions } from './flow.ts'
+export {
+  point, tangent, covector, pair, chartOn, evaluateAt, linearizeAt, metricAt, velocityAt,
+  type Point, type Tangent, type Covector,
+} from './based.ts'

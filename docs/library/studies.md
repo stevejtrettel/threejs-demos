@@ -6,7 +6,7 @@ This is the working list of things we want to make. Collect hard examples first.
 
 **How to read this list.** Checked means we have a working study to consult. It says nothing about production readiness or a final API. Open entries include both proposed projects and extensions to working examples. Priorities are provisional. When a study lands, check its entry, link its code or notes, and record the unresolved question separately. Keep the detailed derivations and measurements in the topic notes.
 
-**Suggested next experiment.** Build dense linear algebra and nonlinear solvers together. Use one caustic receiver, one inconsistent distance problem and one nearby point on a level set. Compare how the same step behaves with a square, tall and wide Jacobian. Exercise the native function module on all three problems.
+**First nonlinear comparisons.** The [three examples](../../experiments/math/nonlinear/examples.ts) use the native function module on a caustic receiver, inconsistent distances and an elliptical level set. The [interactive ellipse](../../demos/ellipse-projection/main.ts) compares correction with a nearest point. The [flow examples](../../experiments/math/flows/examples.ts) add shooting with a moving return time.
 
 ## Index
 
@@ -38,10 +38,13 @@ These are open assignments for separate reviewers. Pick one while new studies co
 Build a small reference suite with known singular values, changes of scale, nearly dependent rows and exact null spaces. Compare residuals, backward error and sensitivity of the answer. Count factorizations separately from solves.
 
 - [x] [Orthogonalized constraint rows](../../demos/_shared/equations/rows.ts) used by the atlas and real continuation studies. Keep as a comparison for small dense systems.
-- [ ] Pivoted LU for square systems, including repeated right-hand sides.
+- [x] [Dense vectors, matrices and pivoted LU](../../kit/math/linear/README.md) for repeated right-hand sides, transpose solves, condition and backward error checks. [Tests](../../test/kit/linear.test.mjs)
+- [ ] Compare scaling and iterative refinement for badly scaled systems. Measure when a cheaper reciprocal condition estimate is preferable to n solves.
 - [ ] Cholesky for positive-definite problems and pivoted LDLᵀ for symmetric indefinite constraints.
-- [ ] Householder QR and column-pivoted QR for least squares and rank estimation.
-- [ ] SVD for minimum-norm solutions, pseudoinverses, null spaces and truncation. Vary the rank threshold on purpose.
+- [x] [Column-pivoted Householder QR and minimum-norm least squares](../../kit/math/linear/README.md#fit-all-equations-with-pivoted-qr). [Tests](../../test/kit/qr.test.mjs) include a Kahan-type counterexample to diagonal rank estimation.
+- [x] [Linkage obstructions and noisy range fitting](../../experiments/math/least-squares/examples.ts) with AD Jacobians, a second-order compatibility check and height observability near the anchor plane.
+- [x] [Thin SVD](../../kit/math/linear/README.md#inspect-weak-directions-with-svd) for minimum-norm solutions, pseudoinverses, both null spaces and truncation. [Examples](../../experiments/math/svd/examples.ts) vary the rank threshold, pair flexes with self-stresses and fit a proper rotation. [Tests](../../test/kit/svd.test.mjs)
+
 ### Large linear systems and inverse operators
 
 **First comparison.** Use the same positive Dirichlet Laplacian for a Poisson solve, a point-source response and the first drum modes. Start on a square with known discrete sine modes, then use the existing cut-out drums. Compare one solve with many right-hand sides on the same domain. Change the mask to test what has to be rebuilt.
@@ -65,9 +68,11 @@ Record peak storage, factor fill, setup time, cost per subsequent solve, iterati
 For F from ℝⁿ to ℝᵐ, keep the question attached to the problem. A small step, small gradient of the cost and small equation residual have different meanings. Record rejected trials, domain failures, rank estimates, residual evaluations and derivative work.
 
 - [x] Local reference cases in the [ray map](../../demos/ray-map/main.ts), [complex homotopy](../../demos/homotopy/solver.ts) and [real branch tracker](../../demos/_shared/equations/branch.ts).
-- [ ] **Square.** Compare full Newton, fixed damping, backtracking with sufficient decrease and trust regions from identical starts. Include cycles, invalid trials and a nearly singular root.
+- [x] [Local square Newton](../../kit/math/linear/newton.ts) with joint residual and Jacobian evaluation, tested on a formula and on [single and multiple shooting](../../experiments/math/surface-curves/multiple.test.mjs) for a closed geodesic.
+- [x] [Square, tall and wide nonlinear solves](../../kit/math/linear/README.md#choose-a-nonlinear-solve) with [tests](../../test/kit/nonlinear.test.mjs) for invalid trials, rank loss and distinct stopping reasons. Compare full and backtracked Newton, Gauss–Newton and Levenberg–Marquardt, and level correction against the nearest point on an ellipse.
+- [ ] **Square.** Add fixed damping and trust regions to the comparison. Include cycles and a nearly singular root.
 - [ ] **Expensive Jacobians.** Compare frozen or periodically refreshed Newton steps and Broyden updates on a numerical flow.
-- [ ] **Tall.** Gauss–Newton, Levenberg–Marquardt, Powell dogleg and exact objective Hessians. Fit inconsistent distances and noisy data. Compare weights and robust losses.
+- [ ] **Tall.** Add Powell dogleg and exact objective Hessians to the range fit. Compare weights and robust losses.
 - [ ] **Wide.** Minimum-norm linearized corrections, null-space motion, pinned coordinates and projection along chosen directions. Compare with the true nearest point using a constrained solve.
 - [ ] **Constraints.** Lagrange multipliers, saddle-point systems and sequential quadratic programming. Test gauge fixing for rigid motions and optimization along a manifold.
 - [ ] **Singular.** Compare rank truncation, regularization, multiplicity corrections and deflation of a multiple root. Track conditioning as two roots coalesce.
@@ -93,6 +98,7 @@ Start with the [working function design and measurements](function-design.md), [
 - [x] [Function design study](function-design.md) with [working maps](../../experiments/math/autodiff/examples.ts), scalar and vector outputs, nonlinear chart composition and a custom implicit rule. The [first native implementation](../../kit/math/functions/README.md) now lives in the kit.
 - [x] [Compare Jv, Jᵀv and full Jacobians](../../experiments/math/autodiff/formula.test.mjs) against hand derivatives and finite-difference step sweeps for pair gravity.
 - [ ] Hessians at stationary points, tangent cones, higher-order Taylor coefficients and Puiseux series. Check factorial conventions.
+- [x] [Differentiable ODE flows](../../kit/math/functions/README.md#differentiate-an-ode-flow) with continuous variational equations, energy lift, moving event time and a near-grazing test. Compare [fixed and moving Kepler observations](../../demos/moving-apocenter/main.ts). [Tests](../../experiments/math/flows/examples.test.mjs) cover geodesics, Kepler, van der Pol and Hénon–Heiles.
 - [ ] Differentiate a discrete integrator and compare with continuous variational equations under refinement. Include the moving event time, the energy lift and a near-grazing event.
 - [ ] Test complex spatial derivatives in changing projective charts, including W = 0. Keep the real homotopy parameter separate.
 - [ ] Evaluate which derivative operations need CPU precision and which are useful in TSL. Compare values and derivatives at identical inputs.

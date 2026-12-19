@@ -1,10 +1,29 @@
-# A surface, a curve and their samples
+# The mathematics and visualization kit
 
 This is the working part of the [library design](../docs/library/README.md). The mathematics runs in Node, in a Vite page and in a module worker. Use the repository's existing install, or run `npm ci` from the root on a fresh checkout. The math examples were tested on Node 22.18.0 and 26.13.1.
 
-See [Functions and automatic differentiation](math/functions/README.md) for the native map API, jets, pullbacks and generated mesh energies.
+## Find a working example
 
-See [Local solutions and monodromy](math/continuation/README.md) for implicit families, complex branches, path lifting and permutation actions.
+Start with a mathematical task. Each guide uses public imports. The examples run from the repository root.
+
+| I want to… | Guide | Example |
+| --- | --- | --- |
+| Lift a curve and draw a surface | [Curves and charts](#draw-the-same-path-in-two-spaces) · [Sheets and tubes](#draw-a-sheet-and-a-tube) | [Saddle](../test/kit/saddle.ts) |
+| Measure a path or transport a direction | [Metrics and geodesics](#measure-a-path-transport-a-direction-and-draw-a-geodesic) | [Spherical latitude](../test/kit/types/latitude.ts) |
+| Launch a geodesic by chart velocity and compare clocks | [Affine geodesics](../docs/library/saddle-geodesic.md) | [Two clocks on a saddle](../demos/saddle-geodesic/model.ts) |
+| Share a geodesic across changing immersions | [Bending a geodesic](../docs/library/associate-geodesic.md) | [Model and explicit edits](../demos/associate-geodesic/model.ts) |
+| Push a tangent, pull back a covector or compute a gradient | [Points and local actions](math/functions/README.md#points-tangents-and-covectors) | [Height on a saddle](../test/kit/types/based.ts) |
+| Differentiate a formula or a composition | [Maps, pushforwards, pullbacks and jets](math/functions/README.md) | [Eleven worked examples](../docs/library/authoring-functions.md) |
+| Solve linear systems or fit measurements | [LU and pivoted QR](math/linear/README.md) | [Six distances](../experiments/math/least-squares/examples.ts) |
+| Find weak directions or null spaces | [SVD and rank thresholds](math/linear/README.md#inspect-weak-directions-with-svd) | [Flexes and self-stresses](../experiments/math/svd/examples.ts) |
+| Find a root, fit noisy data or return to a level set | [Choosing a nonlinear solver](math/linear/README.md#choose-a-nonlinear-solve) | [Three Jacobian shapes](../experiments/math/nonlinear/examples.ts) |
+| Integrate an ODE, locate an event or replay a trajectory | [Integration](#solve-an-ode-and-find-crossings) · [Recording](#replay-a-solution) | [Oscillator](../test/kit/types/oscillator.ts) |
+| Differentiate a return map or shoot a periodic orbit | [Flow API](math/functions/README.md#differentiate-an-ode-flow) · [Newton shooting walkthrough](../docs/library/shooting.md) | [Four flows](../experiments/math/flows/examples.ts) |
+| Continue a solution along a path | [Local branches and monodromy](math/continuation/README.md) | [Six-leg platform](../docs/library/monodromy.md) |
+
+The public entry points are [`kit/math`](math/index.ts), [`kit/math/functions`](math/functions/index.ts), [`kit/math/continuation`](math/continuation/index.ts) and [`kit/three`](three/index.ts). Keep the equations, solvers and measurements in the first three. A drawing can consume their output without pulling Three.js into the computation.
+
+For a numerical comparison run `node experiments/math/flows/run.mjs`. The `least-squares`, `svd` and `nonlinear` folders have the same `run.mjs` entry point. For interactive comparisons run `npm run dev` and choose **moving-apocenter** or **ellipse-projection**.
 
 ## Draw the same path in two spaces
 
@@ -31,6 +50,67 @@ The [saddle fixture](../test/kit/saddle.ts) runs against the actual public expor
 
 ```sh
 node --input-type=module -e "import {point,data} from './test/kit/saddle.ts'; console.log(point, data.values)"
+```
+
+## Measure a path, transport a direction and draw a geodesic
+
+On the unit sphere, go east around the latitude at height 1/4. Parallel transport turns an initially eastward unit vector south. Launch a unit speed geodesic in that direction and lift the recorded coordinates into space.
+
+```ts
+import { chart, chartPath, inducedMetric, lift } from 'kit/math'
+import { formula, space, surfaceFromFormula } from 'kit/math/functions'
+
+const tau = 2*Math.PI
+const D = chart([-1, tau + 1], [-1, 1])
+const uv = space('longitude and latitude', 2)
+const xyz = space('ambient', 3)
+const X = surfaceFromFormula(D, formula(uv, xyz, (u, v) => [
+  v.cos().mul(u.cos()), v.cos().mul(u.sin()), v.sin(),
+]))
+const c = chartPath([0, tau], D, t => ({
+  point: [t, Math.asin(1/4)],
+  velocity: [1, 0],
+}))
+const g = inducedMetric(X)
+const { length, turn } = g.transport(c)   // π√15/2 and −π/2
+const ray = g.geodesic(c.at(tau).point, turn, 0.5)
+const trace = lift(X, ray.curve)           // pass to tube(trace) in kit/three
+```
+
+Use `g.arcLength(c)` for length alone and `g.transportAlong(c)` for parallel turn in the original parameter. Both permit stationary intervals. Use `g.transport(c)` for a regular guide when you also need an inverse arc-length map. All three accept `{ tolerance, maxStep }` as a second argument. The angle is measured from the first unit frame vector along increasing u. A nonzero initial angle is added to `turn`. The [typed example](../test/kit/types/latitude.ts) gets velocity from a formula instead.
+
+### Supply a metric independently of the drawing
+
+The same chart can carry other metrics. With the preceding imports and variables, compare the round sphere to a flat cylinder using coefficients in the order E, F, G for E du² + 2F du dv + G dv².
+
+```ts
+import { metricFromFormula } from 'kit/math/functions'
+
+const forms = space('metric coefficients', 3)
+const round = metricFromFormula(D, formula(uv, forms, (_u, v) => [v.cos().square(), 0, 1]))
+const flat = metricFromFormula(D, formula(uv, forms, () => [1, 0, 1]))
+round.frame(0, 0).K   // 1
+flat.arcLength(c)     // 2π
+```
+
+The formula must be smooth and positive definite on the region used. The library differentiates it to compute the orthonormal frame, connection and Gaussian curvature. For a hand-derived frame use `metric(D, field)` with the same field as `parallelGuide` below. The [torus experiment](../experiments/math/surface-curves/study.ts) measures 31 closed geodesics in 31 metrics. Each recorded path supplies its **coordinate velocity** in the common chart, so changing the measuring metric preserves the path.
+
+**Share the chart and coordinate convention.** Define `D` and `uv` once. Use that same `uv` as the target of a formula path and the source of its surface and metric formulas. Lifting, measuring and transporting check the identities when both sides supply them. Two calls to `space` create different identities even with identical names. Compose with an explicit coordinate change to switch conventions. For plain callbacks the author supplies coordinates in the order the chart expects.
+
+The rectangle is a single coordinate window. It does not identify edges or switch charts. Internal integration stages must stay in the chart. Use a smaller `bounds` rectangle in the geodesic options for clipping. The full numerical solution is available as `ray.trajectory`. Both a trajectory and a drawable curve implement `Path<P>`, with a parameter interval and an `evaluate(t)` method.
+
+**Keep captured inputs stable.** Compute a ray once and pass its curve to each view. Drawing a recorded position uses only the trajectory. Calling `ray.curve.at(s)` also reconstructs the velocity from the original frame. If the frame reads a mutable slider, an old position can acquire a new velocity. Capture the parameter value at construction and create a new metric for an edit.
+
+```ts
+import { metric } from 'kit/math'
+
+function stretched(A: number) {
+  return metric(D, () => ({ A, B: 0, C: 1, omegaU: 0, omegaV: 0, K: 0 }), uv)
+}
+const before = stretched(1).geodesic([0, 0], 0, 1)
+const after = stretched(2).geodesic([0, 0], 0, 1)
+before.curve.at(0.5).velocity   // [1, 0]
+after.curve.at(0.5).velocity    // [0.5, 0]
 ```
 
 ## Launch geodesics from a guide
@@ -88,6 +168,10 @@ const crossings = run.events.map(e => [e.t, e.direction]) // [π/2, −1], [3π/
 The [executable example](../test/kit/types/oscillator.ts) uses the same two state coordinates throughout. At `run.times[i]` the position and velocity are `run.values[2*i]` and `run.values[2*i+1]`. The final state `run.y` is at `run.t`, here $2\pi$. Each event has its own time and state. Omitting `sampleAt` keeps just the final state and any events.
 
 Use `direction: 1` or `-1` on an event to select rising or falling crossings along the direction of travel. Set `terminal: true` to end the result at that event. See [the solver notes](../docs/library/ode.md) for partial results, accuracy, licensing and the comparison with `choreographies`.
+
+## Differentiate a solution
+
+The [flow map](math/functions/README.md#differentiate-an-ode-flow) evolves initial conditions and their first variations with DOP853. Both fixed times and section crossings work with `linearize`, `compose` and `prepareSystem`. Use [shootDirection](math/functions/README.md#record-one-direction) for one seed and retain its fixed-time variation alongside the state. The [shooting examples](../experiments/math/flows/examples.ts) include a closed geodesic and a van der Pol cycle. Run `npm run dev` and open `/demos/moving-apocenter/` to compare a fixed-time observation with the fifth apocenter of a Kepler orbit.
 
 ## Replay a solution
 
@@ -183,6 +267,43 @@ Both drawings are Three.js meshes. Remove them from the scene and call `patch.di
 - `tube` samples uniformly in the curve parameter. `segments` counts steps along the path and `sides` counts edges around the circular cross section. Ends are open. Use `closed: true` for a loop with coincident endpoints. Parallel transport keeps the frame defined through straight sections. Duplicate adjacent samples and undefined tangents raise an error before the buffers change.
 - Updates are explicit. The [proposed parameter graph](../docs/library/parameters.md) and shared studio remain future work.
 
+## Save a sampled surface and interpret a pick
+
+Keep the sampling plan with the model. Assign the saved observation a source name and a revision that changes when its data or interpretation changes. The [observation tests](../test/kit/observations.test.mjs) exercise transfer, holes, two independent views and a translated mesh.
+
+```ts
+import { grid, sample, snapshotSurface, openSurfaceSnapshot, surface } from 'kit/math'
+
+const X = surface([0,1], [0,1], (u,v) => [u,v,Number(u === .5 && v === .5)])
+const nodes = sample(X, grid(X.domain, { samples: [5,5] }))
+const saved = snapshotSurface(nodes, {
+  source: 'nodal hat', revision: 1, reconstruction: 'bilinear',
+})
+const field = openSurfaceSnapshot(saved)
+const p = field.bilinear?.(1, 1, .4, .4)   // cell indices, then fractions within it
+```
+
+The height of `p` is 0.16. This is a reconstruction from the four supporting nodes. The sampling callback above only sets the nodal data. The default reconstruction is `'none'`. Invalid nodes exclude every incident cell from drawing and reconstruction.
+
+The packet contains ranges, counts, values, validity, diagnostics and provenance. It works with structured cloning and worker transfers. Each reader takes its own copy. Transferring the packet's buffers detaches them from the sender. No chart callback, renderer or solver is required to read a packet.
+
+```ts
+import { sheetFromSnapshot } from 'kit/three'
+import { Raycaster, Vector3 } from 'three-study/webgpu'
+
+const drawing = sheetFromSnapshot(saved)
+const ray = new Raycaster(new Vector3(.35,.35,4), new Vector3(0,0,-1))
+const hit = ray.intersectObject(drawing)[0]
+if (hit) {
+  const pick = drawing.readHit(hit)
+  pick.worldPoint[2]        // 0 on the displayed triangle
+  pick.reconstructed?.[2]   // 0.16 in the source field
+}
+drawing.dispose()
+```
+
+Each reading identifies its source, revision, face, vertices, barycentric weights, grid cell and chart coordinates. The triangle hit is in world space. The optional reconstruction is in source space. Use the original model separately for an analytic evaluation. Treat snapshot geometry as fixed. Create a new drawing for revised data and take hits from that drawing.
+
 ## Draw a Hopf fiber
 
 ```ts
@@ -256,10 +377,17 @@ const result = sampleInto(X, plan, positions, mask)
 - `patchInto` writers must fill all components and release the borrowed view after each call. The sampler reuses one point per pass. `sampleInto` reuses both output buffers. Earlier results referring to those buffers see the new values.
 - Counts are samples, including both ends. A grid of `[nu,nv]` has `nu*nv` points. The point at `plan.coordinate(i,j)` has index `i + nu*j`. Positions are packed point by point, with `u` varying fastest. `sample` uses doubles.
 - `valid[k] === 0` means omit that point and incident cells. The stored coordinates are finite zeros. Inspect `issues.get(k)` for the failure. A float32 conversion can overflow even if the mathematical value is finite. Unrelated exceptions propagate.
-- This slice supports bounded, unjoined rectangles and two- or three-coordinate tuple curves. Periodic charts, derivatives and live parameters remain in the [design](../docs/library/core/README.md).
+- These tuple curves have two or three coordinates. A rectangular chart has no automatic seam identification or chart transitions. For derivatives, define a [formula](math/functions/README.md#define-a-piece-once) or supply a differentiable numerical map.
 
 ## Check a change
 
 Run `npm run check:kit` for TypeScript and import boundaries, then `npm run test:kit` for the calculations and an in-memory Vite build. To exercise the browser and worker, run `npm run dev` and open `/test/kit/browser/` on that server. The test compares both results against known coordinates. No gallery entry is created.
+
+### Document a new operation
+
+- Add a task or update its row in the [example index](#find-a-working-example). Link the module guide and a small runnable example using public imports.
+- In the module guide, state the mathematical problem, coordinate and shape conventions, assumptions, defaults and what a successful result establishes. Include one case where the method can mislead or fail.
+- Put a reproducible check beside the example. Give the run command, an expected result and an independent check such as an exact solution, conservation law or refinement comparison. Run the example tests separately from `npm run test:kit`.
+- Link the study and its tests in the [study inventory](../docs/library/studies.md). Keep open questions visible there. For a new sketch, include the gallery name and a control to try.
 
 The storage, interval and map patterns adapt `math-lib@f865b37`, especially `spaces/real.ts`, `domains/interval.ts` and `maps/{curve,surface,vector-field}.ts`. Tests adapt the corresponding domain, space and map cases. [The associate-family comparison](../test/kit/associate.test.mjs) uses the original illustration's equation and checks its lifted waist independently. No sibling checkout is required.

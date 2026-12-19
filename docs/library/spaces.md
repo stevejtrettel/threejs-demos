@@ -1,5 +1,7 @@
 # Differentiation on a curved space
 
+The [working kit guide](../../kit/math/functions/README.md#points-tangents-and-covectors) and [typed example](../../test/kit/types/based.ts) show the implemented subset. The experiment below uses equality of local coordinates within one chart. The kit requires the same point handle. It keeps the existing formula and numerical map APIs for the underlying calculation.
+
 [Authoring examples](../../experiments/math/spaces/examples.ts) · [Checks](../../experiments/math/spaces/spaces.test.mjs) · [Functions as values](operators.md) · [Coordinate AD](function-design.md)
 
 [Follow-up on implicitly defined spaces](linkages.md) tests constrained linkages and a second-order obstruction.

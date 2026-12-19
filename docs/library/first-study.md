@@ -4,6 +4,8 @@
 
 ## Working comparison
 
+The companion study [Bending a geodesic](associate-geodesic.md) lets the launch vary away from the waist and checks which calculations survive a bend.
+
 Run `npm run dev` and open **unwind** for the matte WebGPU version. The original **associate-family** remains in the gallery for the lighting comparison. Start at 45° in Iris, then select Catenoid and press Play for the full six-second motion. Drag to orbit, pinch or scroll to zoom, and press H for a clean view or R to reset. Display offers the chord and a movable normal. Drag on the sheet to choose coordinates, or focus the canvas and use the arrow keys with the normal enabled.
 
 The [model](../../demos/unwind/model.ts) lifts a fixed chart curve. The [drawing](../../demos/unwind/drawing.ts) samples the two endpoint surfaces once and blends their positions in place. This shortcut relies on the linear combination below and the invariant normal field. For a different family, verify both identities before reusing it. The grid follows chart coordinates. Both studies use the same [approximate visibility calculation](../../demos/associate-family/visibility.ts). The new version uses matte pigments, a lighter reverse side and a dashed trace behind folds. The normal is drawn over both sides so its positive direction stays visible.

@@ -4,6 +4,12 @@
 
 Open `/demos/half-edge/`. Select a triangle near one of its edges. **Next** follows a face. **Twin** crosses to the other side. **Rotate** stays at the tail. Try **Boundary**, then **Next** repeatedly, then **Split**. An exterior loop gains one halfedge while the interior gains one triangle. Try the same edit away from the boundary. Compare the changes in V, E and F. Deform the embedding and watch which measurements change.
 
+## Keeping fields synchronized
+
+Bind initialized corner storage before the first edit with `const field = new CornerField(m, uv, 2)` from [changes.ts](../../demos/half-edge/changes.ts). Pass each accepted change immediately to `field.update(change)`. A skipped change, duplicate or edit from another mesh fails before any write. Rebuild from authoritative data if the edit history is lost. Ensure room for splits and protect seams before flipping. The [edit tests](../../test/kit/adaptive-mesh.test.mjs) cover two independent fields on the same mesh.
+
+`field.values` and `metric.lengths` are borrowed views. Use `field.values.slice()` or `metric.snapshot()` before an edit to retain a comparison. A previously borrowed typed array cannot signal a later revision.
+
 ## Choices to carry into the rewrite
 
 The [earlier mesh](../../src/math/mesh/HalfEdgeMesh.ts) links JavaScript objects, supports polygonal faces and uses a null twin for an exposed edge. The [DDG studies](ddg.md) keep indexed triangles, assemble geometry and then apply edge operators. The [intrinsic flip study](ddg.md#intrinsic-triangulation-and-field-transfer) maintains correspondences across changes of triangulation. Each solves a different problem.

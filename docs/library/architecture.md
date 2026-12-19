@@ -1,5 +1,7 @@
 # Architecture
 
+The [recommended design](design.md) resolves the choices below and gives the current proposed build order. This earlier proposal preserves the original boundaries and rendering direction.
+
 [Proposal](README.md) / How the pieces fit
 
 **Proposed, subject to review.** Judge these boundaries by whether the same mathematical object works in a ten-line sketch, a multi-view application and a numerical test.

@@ -1,0 +1,27 @@
+* { box-sizing: border-box }
+html body { margin: 0; overflow: auto; background: #f5f3ed; color: #213946; font: 16px/1.5 system-ui, sans-serif }
+main { width: min(94%, 960px); margin: 4vh auto }
+header, footer, nav { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px }
+header { margin-bottom: 20px }
+small, footer { font: 13px/1.5 ui-monospace, monospace; color: #49626a }
+small { letter-spacing: .16em; font-size: 11px }
+h1, strong, .equation { font: 400 clamp(30px, 5vw, 48px)/1.2 Georgia, serif; margin: 6px 0 }
+.equation { font: italic 22px Georgia, serif; fill: #344e53 }
+button { background: transparent; border: 1px solid #9babae; color: inherit; padding: 9px 14px; border-radius: 20px; cursor: pointer }
+button:hover, button:focus-visible { background: #213946; color: white }
+section { background: #fffefa; border: 1px solid #d3d9d6; border-radius: 10px }
+svg { width: 100%; display: block; touch-action: none; cursor: crosshair }
+footer { padding: 12px 18px; border-top: 1px solid #d3d9d6 }
+article { display: grid; grid-template-columns: repeat(3,1fr); gap: 32px; margin-top: 22px }
+h2 { font-size: 15px; margin: 0 0 4px }
+.orange { color: #ae4618 }
+.teal { color: #006e63 }
+strong { font-size: 36px; font-variant-numeric: tabular-nums }
+p { font-size: 14px; margin: 6px 0; color: #425861 }
+@media (max-width: 640px) {
+  article { grid-template-columns: 1fr; gap: 16px }
+  article div { border-top: 1px solid #cdd7d5; padding-top: 12px }
+  h2 { float: left }
+  strong { display: block; text-align: right; font-size: 23px }
+  footer { font-size: 11px }
+}

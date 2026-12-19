@@ -6,6 +6,7 @@ import url from './escape.bin?url'
 import { longestSide } from 'kit/math'
 import { atlas } from './atlas.ts'
 import { orbit } from './orbit.ts'
+import { orbitClient } from './orbit-client.ts'
 import { type Chart,type Pick,toChart } from './map.ts'
 import { pending,side } from './survey.ts'
 import { stride,warning,type Preview } from './compute.ts'
@@ -92,11 +93,24 @@ const slider=get<HTMLInputElement>('time')
 const dialog=root.querySelector('dialog')!
 dialog.querySelector('pre')!.textContent=license
 const events=new AbortController()
-const worker=new Worker(new URL('./orbit.worker.ts',import.meta.url),{type:'module'})
+const previews=orbitClient(
+  ()=>new Worker(new URL('./orbit.worker.ts',import.meta.url),{type:'module'}),
+  receivePreview,
+  ()=>{
+    get('picture').classList.remove('loading')
+    if(!preview){
+      scene.set(new Float64Array())
+      limit=0
+      play(false)
+    }
+    get('note').textContent=preview?'Extension failed. Showing the last agreed interval.':
+      'Could not calculate a preview. Select a triangle to retry.'
+  },
+)
 let dark=true,illustrated=false,palette:PaletteName='Lagoon',chart:Chart='disk'
 let time=0,limit=0,rate=1,frame=0,last=0,running=false
 let first=false,preview:Preview|undefined
-let sequence=0,busy=false,latest:Pick,local=false,autoPlay=false
+let sequence=0,latest:Pick,local=false,autoPlay=false
 const [scene,bin]=await Promise.all([
   orbit(get('art'),get('paths'),invalidate),
   fetch(url).then(r=>{if(!r.ok)throw new Error('Survey unavailable');return r.arrayBuffer()}),
@@ -166,15 +180,9 @@ function startPlayback(){
   autoPlay=false
   if(start)play(true)
 }
-function request(){
-  busy=true
-  worker.postMessage({id:sequence,start:{u:latest.u,v:latest.v}})
-}
 function extend(){
-  if(busy)return
-  busy=true
   get('note').textContent='Checking agreement beyond t = '+(preview!.rows.at(-stride)??0).toFixed(1)+'…'
-  worker.postMessage({id:sequence})
+  previews.extend()
 }
 function choose(p:Pick,live:boolean){
   time=0
@@ -190,11 +198,9 @@ function choose(p:Pick,live:boolean){
   sequence++
   autoPlay=sequence===1 || map.locked
   play(false)
-  if(!busy)request()
+  previews.start(p)
 }
-worker.onmessage=({data:r}:MessageEvent<Preview & {id:number}>)=>{
-  busy=false
-  if(r.id!==sequence){request();return}
+function receivePreview(r:Preview){
   get('picture').classList.remove('loading')
   const initial=!preview
   preview=r
@@ -303,12 +309,11 @@ window.addEventListener('keydown',e=>{
   }
   if(e.key===' ' && !(e.target as Element).closest('button')){e.preventDefault();autoPlay=false;play(!running)}
 },{signal:events.signal})
-worker.onerror=()=>{get('note').textContent='Could not calculate a preview.'}
 paint()
 switchTo('disk',true)
 if(import.meta.hot)import.meta.hot.dispose(()=>{
   events.abort()
-  worker.terminate()
+  previews.dispose()
   cancelAnimationFrame(frame)
   map.dispose()
   scene.dispose()

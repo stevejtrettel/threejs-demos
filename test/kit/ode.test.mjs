@@ -177,3 +177,20 @@ test('a planar figure eight returns through six syzygies with only two output sa
   near(run.events[5].t,period)
   for(let i=0;i<12;i++) near(run.values[12+i],initial[i])
 })
+
+test('subdivide a single accepted step in either direction, counting shared endpoints once', () => {
+  for (const from of [0,1]) {
+    const to = 1-from
+    const g = t => (t-.25)*(t-.5)*(t-.75)
+    const run = solve(fixed(constant),[2],{from,to,initialStep:1,
+      events:[{name:'zeros',g,subdivisions:4}]})
+    assert.equal(run.stats.accepted,1)
+    assert.deepEqual(run.events.map(e=>e.t),from ? [.75,.5,.25] : [.25,.5,.75])
+    assert.deepEqual(run.events.map(e=>e.occurrence),[1,2,3])
+    assert.deepEqual(run.events[1].bracket,from ? [.625,.5] : [.375,.5])
+  }
+  for (const subdivisions of [0,-1,.5,Infinity,NaN]) {
+    assert.throws(()=>solve(fixed(constant),[0],{from:0,to:1,initialStep:1,
+      events:[{name:'bad',g:t=>t,subdivisions}]}),/subdivisions/)
+  }
+})

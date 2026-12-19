@@ -1,4 +1,4 @@
-export { sheet, gridInk } from './sheet.ts'
+export { sheet, sheetFromSnapshot, gridInk } from './sheet.ts'
 export type { SheetOptions } from './sheet.ts'
 export { tube } from './tube.ts'
 export type { TubeOptions } from './tube.ts'

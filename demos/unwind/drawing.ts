@@ -1,31 +1,17 @@
 import * as T from 'three-study/webgpu'
 import { cameraPosition, frontFacing, mix, normalLocal, positionLocal, select, smoothstep, texture, uniform, uv, vec2 } from 'three-study/tsl'
-import { curve, sample } from 'kit/math'
-import { gridInk, sheet, tube } from 'kit/three'
+import { curve } from 'kit/math'
+import { gridInk, tube } from 'kit/three'
 import type { Palette } from '../_shared/studies/palettes.ts'
-import { blend, extent, limit, normal, point } from '../associate-family/model.ts'
+import { extent, limit, normal, point } from '../associate-family/model.ts'
 import { visibilitySamples } from '../associate-family/visibility.ts'
-import { domain, family, thread } from './model.ts'
+import { movingSheet as cutSheet } from '../associate-family/moving-sheet.ts'
+import { domain, thread } from './model.ts'
 
 const { PI, cos, sin } = Math
 
-// The two endpoint surfaces form a basis. Keep a single cut mesh, including
-// separate copies of the meridian at ±π, even when the two copies coincide.
 export function movingSheet(material: T.Material) {
-  const patch = sheet(family(0), { material, samples: [193, 97] })
-  const positions = patch.geometry.getAttribute('position') as T.BufferAttribute
-  positions.setUsage(T.DynamicDrawUsage)
-  const c = (positions.array as Float32Array).slice()
-  const d = new Float32Array(sample(family(limit), patch.plan).values)
-  const normals = patch.geometry.getAttribute('normal')
-  patch.plan.forEach((u,v,k) => normals.setXYZ(k, ...normal(u,v)))
-  // |xy| ≤ cosh(extent), |z| ≤ hypot(π,extent) throughout the deformation.
-  patch.geometry.boundingSphere = new T.Sphere(new T.Vector3(), Math.hypot(Math.cosh(extent), PI, extent))
-  function update(theta: number) {
-    blend(positions.array as Float32Array, c, d, theta)
-    positions.needsUpdate = true
-  }
-  return { patch, update }
+  return cutSheet(domain, material, [193,97])
 }
 
 export function drawing() {

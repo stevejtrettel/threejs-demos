@@ -4,6 +4,10 @@
 
 Hover to inspect nearby starts. Click to pin a shape before moving to the controls. Click the ring, choose Unpin or press Esc to resume hover previews. Clicking another shape moves the pin. Use **Anosova** to see a single fundamental region or **Shape disk** for all six labelings. Zoom with the wheel or the buttons. Drag a zoomed map to pan. Select **First fall** to fit just the first two dynamical times $2\sqrt{L_0^3/3}$, where $L_0$ is the initial longest side. Both orbit views use a fixed camera throughout playback.
 
+## Interrupted previews
+
+The [orbit client](../../demos/falling-triangles/orbit-client.ts) keeps one active batch per view and coalesces pending hovers to the latest selection. A failed worker is retired. A waiting selection starts from its own coordinates on a fresh worker. Without a waiting selection the view reports failure and allows a retry. An extension can resume only on the worker that holds its generator. A replacement restarts at the saved initial shape. The [client tests](../../test/kit/orbit-client.test.mjs) simulate interruptions, stale replies and independent teardown.
+
 ## Coordinates and labels
 
 For three equal unit masses released from rest, translating, rotating and uniformly rescaling the starting triangle preserves which body escapes. Reflection also preserves that label. The disk represents the counterclockwise hemisphere of the [shape sphere](figure-eight.md). Its center is equilateral, its boundary collinear. For a unit shape $s$, normalized Lambert coordinates are

@@ -1,18 +1,35 @@
 import type { Chart, Pair, Range } from './domain.ts'
 import { asInterval } from './domain.ts'
 import { Dop853 } from './integrate/dop853.ts'
-import { record } from './integrate/solve.ts'
+import { record, solve } from './integrate/solve.ts'
 import type { OdeEvent } from './integrate/events.ts'
 import type { OdeSystem } from './integrate/types.ts'
-import type { FrameField } from './surface-geometry.ts'
+import type { FrameField, SurfaceFrame } from './surface-geometry.ts'
 
 export interface GuidePoint { point:Pair, velocity:Pair }
 export interface GeometryAccuracy { tolerance?:number, maxStep?:number }
 
-function checked(field:FrameField,u:number,v:number){
-  const g=field(u,v)
-  if(!(g.A>0 && g.C>0 && Number.isFinite(g.A) && Number.isFinite(g.C) &&
-    Number.isFinite(g.B) && Number.isFinite(g.omegaU) && Number.isFinite(g.omegaV) && Number.isFinite(g.K)))
+type Factor = Pick<SurfaceFrame, 'A' | 'B' | 'C'>
+type FrameConnection = Omit<SurfaceFrame, 'K'>
+type Field<T> = (u: number, v: number) => T
+
+function checkedFactor<T extends Factor>(field: Field<T>, u: number, v: number) {
+  const g = field(u,v)
+  if (!(g.A>0 && g.C>0 && Number.isFinite(g.A) && Number.isFinite(g.B) && Number.isFinite(g.C)))
+    throw new RangeError('Invalid surface frame at ('+u+', '+v+')')
+  return g
+}
+
+function checkedConnection<T extends FrameConnection>(field: Field<T>, u: number, v: number) {
+  const g = checkedFactor(field,u,v)
+  if (!Number.isFinite(g.omegaU) || !Number.isFinite(g.omegaV))
+    throw new RangeError('Invalid surface frame at ('+u+', '+v+')')
+  return g
+}
+
+export function checkedFrame(field:FrameField,u:number,v:number){
+  const g=checkedConnection(field,u,v)
+  if(!Number.isFinite(g.K))
     throw new RangeError('Invalid surface frame at ('+u+', '+v+')')
   return g
 }
@@ -21,23 +38,51 @@ function solver(system:OdeSystem,{tolerance=1e-10,maxStep=Infinity}:GeometryAccu
   return new Dop853(system,{atol:tolerance,rtol:tolerance,hmax:maxStep})
 }
 
-/** Transport along a regular parameterized guide. In an oriented orthonormal
- * frame a parallel direction satisfies theta' = -omega(c'). A single angle
- * therefore transports every vector, including a launch frame. */
-export function parallelGuide(field:FrameField,domain:Range,guide:(t:number)=>GuidePoint,
-    accuracy:GeometryAccuracy={}){
+/** Integrate speed alone. Unlike the inverse arc-length map this also accepts stops. */
+export function arcLength(field: Field<Factor>, domain: Range, guide: (t: number) => GuidePoint,
+    accuracy: GeometryAccuracy = {}) {
+  const { a, b } = asInterval(domain)
+  const stepper = solver({ dimension: 1, rhs(t, _state, out) {
+    const { point, velocity: [u, v] } = guide(t)
+    const g = checkedFactor(field, ...point)
+    out[0] = Math.hypot(g.A*u + g.B*v, g.C*v)
+    if (!Number.isFinite(out[0])) throw new RangeError('Nonfinite speed')
+  } }, accuracy)
+  const result = solve(stepper, [0], { from: a, to: b })
+  if (result.status !== 'ok') throw new Error('Length integration: ' + result.status)
+  return result.y[0]!
+}
+
+// In an oriented orthonormal frame, theta' = -omega(c'). Transport
+// itself remains defined when a guide stops for an interval.
+function integrateGuide(field:Field<FrameConnection>,domain:Range,guide:(t:number)=>GuidePoint,
+    accuracy:GeometryAccuracy,regular:boolean){
   const {a,b}=asInterval(domain)
   const stepper=solver({dimension:2,rhs(t,_state,out){
     const {point,velocity:[u,v]}=guide(t)
-    const g=checked(field,...point)
+    const g=checkedConnection(field,...point)
     const speed=Math.hypot(g.A*u+g.B*v,g.C*v)
-    if(!(speed>0 && Number.isFinite(speed)))throw new RangeError('Expected a regular guide')
+    if(!Number.isFinite(speed) || (regular && !speed))throw new RangeError('Expected a regular guide')
     out[0]=speed
     out[1]=-g.omegaU*u-g.omegaV*v
   }},accuracy)
   const result=record(stepper,[0,0],{from:a,to:b})
   if(result.status!=='ok' || !result.trajectory)throw new Error('Guide integration: '+result.status)
   const path=result.trajectory,length=result.y[0]!
+  return {length,turn:result.y[1]!,trajectory:path}
+}
+
+/** Transport in the original parameter, without inverting arc length. */
+export function transportAlong(field:Field<FrameConnection>,domain:Range,guide:(t:number)=>GuidePoint,
+    accuracy:GeometryAccuracy={}){
+  return integrateGuide(field,domain,guide,accuracy,false)
+}
+
+/** For a regular guide also recover the point and tangent at a given distance. */
+export function parallelGuide(field:Field<FrameConnection>,domain:Range,guide:(t:number)=>GuidePoint,
+    accuracy:GeometryAccuracy={}){
+  const {a,b}=asInterval(domain)
+  const {length,turn,trajectory:path}=integrateGuide(field,domain,guide,accuracy,true)
   if(!(length>0 && Number.isFinite(length)))throw new RangeError('Invalid guide length')
   function atDistance(s:number){
     if(!(s>=0 && s<=length))throw new RangeError('Outside guide length')
@@ -55,11 +100,11 @@ export function parallelGuide(field:FrameField,domain:Range,guide:(t:number)=>Gu
     }
     path.evaluateInto(z,t)
     const {point,velocity:[u,v]}=guide(t)
-    const g=checked(field,...point)
+    const g=checkedConnection(field,...point)
     const tangent=Math.atan2(g.C*v,g.A*u+g.B*v)
     return {t,point,tangent,turn:z[1]!}
   }
-  return {length,turn:result.y[1]!,atDistance,trajectory:path}
+  return {length,turn,atDistance,trajectory:path}
 }
 
 export interface RayOptions extends GeometryAccuracy {
@@ -76,7 +121,7 @@ const edges=['uMin','uMax','vMin','vMax'] as const
 export function geodesic(field:FrameField,point:Pair,angle:number,distance:number,options:RayOptions={}){
   if(!(distance>0 && Number.isFinite(distance)))throw new RangeError('Expected a positive finite distance')
   const system:OdeSystem={dimension:5,rhs(_s,y,out){
-    const g=checked(field,y[0]!,y[1]!)
+    const g=checkedFrame(field,y[0]!,y[1]!)
     const v=Math.sin(y[2]!)/g.C,u=(Math.cos(y[2]!)-g.B*v)/g.A
     out[0]=u
     out[1]=v

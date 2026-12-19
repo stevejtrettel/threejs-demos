@@ -1,4 +1,5 @@
-import { EvaluationError, interval, type Interval } from '../domain.ts'
+import { EvaluationError, interval } from '../domain.ts'
+import type { Path } from '../maps.ts'
 import type { Stepper } from './types.ts'
 
 /** One owned piece, in traversal order. Its evaluator owns any clock conversion. */
@@ -15,11 +16,9 @@ export interface RecordingStepper extends Stepper {
   captureStep(): RecordedStep
 }
 
-export interface Trajectory extends RecordedStep {
-  readonly domain: Interval
+export interface Trajectory extends RecordedStep, Path<Float64Array> {
   readonly dimension: number
   readonly steps: number
-  evaluate(t: number): Float64Array
 }
 
 /** Take ownership of pieces in traversal order. The last polynomial may

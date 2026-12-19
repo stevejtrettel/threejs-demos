@@ -42,8 +42,8 @@ export function liftPath(
         error = max(residual)
       const A = factor(rows)
       if (A.rank < n) return
-      if (error <= tol) return { sample: { t, input, point, error }, solve: A.solve }
       const dx = A.solve(residual)
+      if (error <= tol && max(dx) <= tol) return { sample: { t, input, point, error }, solve: A.solve }
       point = point.map((x, k) => x + dx[k]!)
     }
   }

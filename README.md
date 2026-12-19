@@ -6,6 +6,8 @@ and TypeScript. Each *demo* is a small self-contained scene (`demos/<name>/main.
 the existing framework, mathematical objects and scene helpers live in `src/`.
 The new portable mathematics library is growing alongside them in [kit/](kit/README.md).
 
+[Find an example by mathematical task](kit/README.md#find-a-working-example) · [Find a periodic orbit with Newton shooting](docs/library/shooting.md) · [Browse the research studies](docs/library/studies.md)
+
 There are ~140 demos spanning differential geometry, algebraic geometry,
 dynamical systems, general relativity, Teichmüller theory, and classical
 mechanics.
@@ -19,6 +21,10 @@ Run `npm run dev` and open **[saddle](demos/saddle/main.ts)** in the gallery. Ro
 [The saddle example](test/kit/saddle.ts) uses `kit/math` to lift a curve and sample a surface. Run `npm run check:kit` and `npm run test:kit` from the root. See the [guide](kit/README.md) for browser, worker and buffer examples.
 
 ## Rendering studies
+
+Choose **[moving-apocenter](demos/moving-apocenter/main.ts)** and vary the launch speed. Compare the position at a fixed time with the position at the fifth apocenter. The [flow guide](kit/math/functions/README.md#differentiate-an-ode-flow) explains why their derivatives differ.
+
+Choose **[ellipse-projection](demos/ellipse-projection/main.ts)** and drag the query off an axis. Compare the nearest point with the result of repeated [minimum-norm corrections](kit/math/linear/README.md#choose-a-nonlinear-solve).
 
 Choose **[geodesic-boards](demos/geodesic-boards/main.ts)** to compare parallel stripes and an angular fan. Try **Jump to focus**, then switch to the plane. See the [working example](kit/README.md#launch-geodesics-from-a-guide).
 

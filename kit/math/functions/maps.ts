@@ -96,21 +96,32 @@ export interface Differential extends Local {
   readonly pull: (w: ArrayLike<number>, out?: Float64Array) => Float64Array
 }
 
+/** Checked actions use disjoint seed and output ranges, even when a
+ * particular implementation happens to support an in-place operation. */
 export function linearize(f: MathMap, point: ArrayLike<number>): Differential {
   if (point.length !== f.source.size) throw new RangeError('Wrong input dimension')
   const x = Float64Array.from(point)
   const local = 'nodes' in f ? prepareLinearization(f)(x) : f.linearize?.(x)
   if (!local) throw new TypeError('Differential unavailable')
+  return checkedDifferential(local, f.source.size, f.target.size)
+}
+
+export function checkedDifferential(local: Local, inputs: number, outputs: number): Differential {
   function action(run: Kernel, n: number, m: number) {
     return (seed: ArrayLike<number>, out: Float64Array = new Float64Array(m)) => {
       if (seed.length !== n || out.length !== m) throw new RangeError('Wrong differential dimensions')
+      if (ArrayBuffer.isView(seed) && seed.buffer === out.buffer &&
+          seed.byteOffset < out.byteOffset + out.byteLength &&
+          out.byteOffset < seed.byteOffset + seed.byteLength) {
+        throw new RangeError('Differential seed and output must not overlap')
+      }
       run(seed instanceof Float64Array ? seed : Float64Array.from(seed), out)
       return out
     }
   }
   return {
     value: local.value,
-    push: action(local.push.bind(local), f.source.size, f.target.size),
-    pull: action(local.pull.bind(local), f.target.size, f.source.size),
+    push: action(local.push.bind(local), inputs, outputs),
+    pull: action(local.pull.bind(local), outputs, inputs),
   }
 }

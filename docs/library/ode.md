@@ -21,7 +21,11 @@ The [detector](../../kit/math/integrate/events.ts) watches a continuous scalar `
 
 A single excursion can hide two crossings between equal-sign endpoints. When the slopes indicate a turn toward zero and back, the detector brackets a zero of the derivative and checks the function there. This differs from the extremum search on function values in `choreographies`. Both directions are tested. Multiple extrema, tangencies and discontinuities need special care. Decrease `hmax` and check that the sequence stabilizes. Adding output samples alone cannot improve event detection.
 
-Multiple events are returned in traversal order. The earliest terminal event trims the output. Exactly simultaneous events keep their declaration order. Small residuals at detected roots tell us about the interpolant. The true trajectory has its own integration error.
+Set `subdivisions` on an event to a positive integer to search that many equal intervals per accepted step. The default is one. This samples the dense interpolant without asking the stepper for smaller steps. It adds event evaluations and can trigger dense output work. Shared boundaries belong to the incoming interval. If both boundary values vanish, the detector can use an interior sign to classify the exit. A bracket reports the segment used for localization in travel order. More subdivisions can reveal missed roots, but they cannot certify completeness or resolve integration error.
+
+Multiple events are returned in traversal order. The earliest terminal event trims the output. Exactly simultaneous events keep their declaration order. Set `occurrence: k` to report only the kth detected crossing of one event after direction filtering. Counting starts at one for each integration. Earlier matches of that event will neither appear nor stop the integration. Small residuals at detected roots tell us about the interpolant. The true trajectory has its own integration error.
+
+For derivatives of the endpoint and crossing time, see [differentiable ODE flows](../../kit/math/functions/README.md#differentiate-an-ode-flow).
 
 ## Why this DOP853 implementation?
 

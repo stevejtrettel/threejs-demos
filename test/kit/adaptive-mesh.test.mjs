@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Topology } from '../../demos/half-edge/topology.ts'
-import { seam, updateCorners, EdgeLengths } from '../../demos/half-edge/changes.ts'
+import { seam, CornerField, EdgeLengths } from '../../demos/half-edge/changes.ts'
+import { example } from '../../demos/half-edge/examples.ts'
 import { distances } from '../../demos/half-edge/operators.ts'
 import { Adaptive } from '../../demos/adaptive-mesh/model.ts'
 
@@ -13,8 +14,9 @@ test('midpoint transfer preserves distinct UV charts on both sides', () => {
     uv[2 * i + 1] = m.face[i]
   }
   assert.ok(seam(m, 0, uv))
+  const field = new CornerField(m, uv)
   const c = m.split(0)
-  updateCorners(c, uv)
+  field.update(c)
   for (let i = 0; i < m.H; i++)
     if (!m.exterior(i)) {
       assert.equal(uv[2 * i], m.tail[i] === 4 ? 0.5 : m.tail[i])
@@ -23,23 +25,48 @@ test('midpoint transfer preserves distinct UV charts on both sides', () => {
   assert.ok(seam(m, 0, uv))
   assert.ok(seam(m, c.second, uv))
   const collapse = m.contract(m.find(4, 0))
-  updateCorners(collapse, uv)
+  field.update(collapse)
   m.validate()
-  assert.throws(() => updateCorners(c, uv), /Stale/)
+  assert.throws(() => field.update(c), /Stale/)
 })
 test('continuous corner attributes survive a diagonal flip, stale metric snapshots fail', () => {
   const m = new Topology(4, Uint32Array.of(0, 1, 2, 1, 0, 3))
   const x = Float64Array.of(0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0)
   const metric = new EdgeLengths(m, x)
   const values = Float64Array.from(m.tail)
+  const field = new CornerField(m, values, 1)
   assert.ok(!seam(m, 0, values, 1))
   const c = m.flip(0)
   assert.throws(() => metric.lengths, /Stale/)
   metric.update(c, x)
   assert.throws(() => metric.update(c, x), /order/)
-  updateCorners(c, values, 1)
+  field.update(c)
   assert.deepEqual(values, Float64Array.from(m.tail))
   assert.deepEqual(metric.lengths, distances(m, x))
+})
+test('corner transfers require the exact predecessor, including the first update', () => {
+  const { x, faces } = example(2)
+  const m = new Topology(x.length / 3, faces)
+  const metric = new EdgeLengths(m, x)
+  const original = metric.snapshot()
+  const labels = () => Float64Array.from(m.tail.subarray(0, m.H))
+  const data = labels()
+  const missed = new CornerField(m, data, 1)
+  const current = new CornerField(m, labels(), 1)
+  const other = new Topology(m.V, faces)
+  const first = m.flip(0)
+  assert.throws(() => current.update(other.flip(0)), /Stale/)
+  current.update(first)
+  metric.update(first, x)
+  assert.notEqual(metric.lengths[0], original[0])
+  assert.throws(() => current.update(first), /Stale/)
+  const second = m.flip(20)
+  const saved = data.slice()
+  assert.throws(() => missed.update(second), /Stale/)
+  assert.throws(() => missed.values, /Stale/)
+  assert.deepEqual(data, saved)
+  current.update(second)
+  assert.deepEqual(current.values, labels())
 })
 for (const ring of [false, true])
   test(

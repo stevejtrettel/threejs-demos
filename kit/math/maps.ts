@@ -1,17 +1,21 @@
-import { asInterval, chart, EvaluationError } from './domain.ts'
-import type { Chart, Interval, Pair, Range, Triple } from './domain.ts'
+import { asInterval, chart, checkCoordinates, EvaluationError } from './domain.ts'
+import type { Chart, ChartCoordinates, Interval, Pair, Range, Triple } from './domain.ts'
 import { R2, R3, Vec2, Vec3 } from './values.ts'
 import type { Space, View } from './values.ts'
 
-export interface Curve<V extends View> {
+/** Common to recorded solutions and parameterized maps in any representation. */
+export interface Path<P> {
   readonly domain: Interval
+  evaluate(t: number): P
+}
+
+export interface Curve<V extends View> extends Path<V>, ChartCoordinates {
   readonly chart?: Chart
   readonly codomain?: Space<V>
-  evaluate(t: number): V
   evaluateInto(out: V, t: number): void
 }
 
-export interface Patch<V extends View> {
+export interface Patch<V extends View> extends ChartCoordinates {
   readonly domain: Chart
   readonly codomain: Space<V>
   evaluate(u: number, v: number): V
@@ -50,7 +54,7 @@ function coordinates(domain: Interval, rule: (t: number) => Coordinates,
 
   return {
     domain,
-    ...(bound ? { chart: bound, codomain: R2 } : {}),
+    ...(bound ? { chart: bound, codomain: R2, coordinateSpace: bound.coordinateSpace } : {}),
     evaluate(t) {
       const p = read(t)
       return p.length === 2 ? new Vec2(p[0], p[1]) : new Vec3(p[0], p[1], p[2])
@@ -88,7 +92,7 @@ export function patchInto<V extends View>(domain: Chart, codomain: Space<V>,
   }
 
   return {
-    domain, codomain, evaluateInto,
+    domain, codomain, coordinateSpace: domain.coordinateSpace, evaluateInto,
     evaluate(u, v) {
       const out = codomain.create()
       evaluateInto(out, u, v)
@@ -122,8 +126,9 @@ export function surface(...args: [Chart, SurfaceRule] | [Range, Range, SurfaceRu
   })
 }
 
-export function lift<V extends View>(X: Patch<V>, path: Curve<Vec2>): Curve<V> {
+export function lift<V extends View>(X: Patch<V>, path: Path<Vec2> & ChartCoordinates & { readonly chart?: Chart }): Curve<V> {
   if (path.chart && path.chart !== X.domain) throw new RangeError('Cannot lift across different charts')
+  checkCoordinates(X, path)
 
   function evaluateInto(out: V, t: number): void {
     const q = path.evaluate(t)

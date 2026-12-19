@@ -1,5 +1,5 @@
 import { formula, space, type Expr, type Space, type Jet } from '../functions/index.ts'
-import { family, type Branch, type Coordinates } from './family.ts'
+import { family, type Branch, type BranchOptions, type Coordinates } from './family.ts'
 import type { Vector } from './rows.ts'
 
 type Plane = Space<2>
@@ -75,7 +75,8 @@ export function complexFamily(
     const jet = (k: number) => complexJet(parameterSpace, rootSpace, local.base, local.series([1, 0], k))
     return Object.assign(local, { jet })
   })
-  const branch = (z: Coordinates, w: Coordinates): ComplexBranch => compiled.branch(z, w)
+  const branch = (z: Coordinates, w: Coordinates, options?: BranchOptions): ComplexBranch =>
+    compiled.branch(z, w, options)
   return { ...compiled, branch }
 }
 

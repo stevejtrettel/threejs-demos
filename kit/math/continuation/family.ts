@@ -5,8 +5,10 @@ import {
   type Formula,
   type Space,
   type Jet,
+  type Differential,
   type NumericalMap,
 } from '../functions/index.ts'
+import { checkedDifferential } from '../functions/maps.ts'
 import { levelSet } from './implicit.ts'
 import { liftPath, type LiftSample } from './transport.ts'
 import { check, type Vector } from './rows.ts'
@@ -17,10 +19,28 @@ export interface TrackingOptions {
 }
 export type Coordinates = ArrayLike<number>
 
+/** Local assumptions for queries from this center. Transport defines a new center. */
+export interface BranchOptions {
+  domain?: (parameter: Vector) => boolean
+  accepts?: (root: Vector, parameter: Vector) => boolean
+}
+
+/** A numerical candidate and its implicit differential at the recovered point. */
+export interface RootCorrection extends Differential {
+  readonly requested: Vector
+  readonly parameter: Vector
+  readonly iterations: number
+  readonly residual: number
+  readonly correction: number
+  readonly tolerance: number
+  readonly rankTolerance: number
+}
+
 export interface LocalSolution {
   readonly base: Vector
   readonly value: Vector
   readonly lift: NumericalMap
+  correct(parameter: Coordinates): RootCorrection
   series(direction: Coordinates, order: number): Jet
 }
 // Each transport preserves the capabilities of its starting branch.
@@ -59,13 +79,38 @@ export function family<T extends LocalSolution>(
   const root = formula(equations.source, rootSpace, (...q) => q.slice(0, m))
   const projection = stack(equations, drivers)
   const surface = levelSet(equations)
-  function branch(z: Coordinates, w: Coordinates): T & Branch {
+  function branch(z: Coordinates, w: Coordinates, options: BranchOptions = {}): T & Branch {
     const value = check(Float64Array.from(z), m),
       base = check(Float64Array.from(w), d)
     const seed = new Float64Array(m + d)
     seed.set(value)
     seed.set(base, m)
-    const local = surface.chart(seed, { drivers })
+    const { domain, accepts } = options
+    const local = surface.chart(seed, {
+      drivers,
+      ...(domain && { domain }),
+      ...(accepts && { accepts: (point: Vector, u: Vector) => accepts(point.slice(0, m), u) }),
+    })
+    if (local.correct(base).iterations !== 0) throw new RangeError('Unresolved branch center')
+    function correct(parameter: Coordinates): RootCorrection {
+      const requested = Float64Array.from(parameter)
+      const { differential: full, ...report } = local.correct(requested)
+      // Project [root, parameter] onto the root, padding the dual seed by zero.
+      const work = new Float64Array(m + d)
+      const differential = checkedDifferential({
+        value: full.value.slice(0, m),
+        push(seed, out) {
+          full.push(seed, work)
+          out.set(work.subarray(0, m))
+        },
+        pull(seed, out) {
+          work.set(seed)
+          work.fill(0, m)
+          full.pull(work, out)
+        },
+      }, d, m)
+      return { ...differential, requested, parameter: full.value.slice(m), ...report }
+    }
     const series = (direction: Coordinates, k: number) =>
       local.series(Float64Array.from(direction), k).observe(root)
     function transport(
@@ -105,6 +150,7 @@ export function family<T extends LocalSolution>(
         return base.slice()
       },
       lift: compose(root, local.lift),
+      correct,
       series,
     })
     return Object.freeze(Object.assign(solution, { transport }))

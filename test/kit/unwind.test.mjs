@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { MeshBasicNodeMaterial, Vector3 } from 'three-study/webgpu'
+import { DoubleSide, MeshBasicNodeMaterial, Raycaster, Vector3 } from 'three-study/webgpu'
 import { movingSheet, drawing } from '../../demos/unwind/drawing.ts'
 import { thread, family, angleAt, phaseAt } from '../../demos/unwind/model.ts'
 import { extent, limit, normal } from '../../demos/associate-family/model.ts'
@@ -31,6 +31,27 @@ test('unwinding preserves the cut, analytic normals and the identity of the GPU 
   }
   patch.dispose()
   material.dispose()
+})
+
+test('a host-cached bounding box cannot hide a hit after the sheet bends', () => {
+  const material = new MeshBasicNodeMaterial({ side: DoubleSide })
+  const { patch, update } = movingSheet(material)
+  const a = 2.64
+  const ray = new Raycaster(new Vector3(4*Math.cos(a), 4*Math.sin(a), a),
+    new Vector3(-Math.cos(a), -Math.sin(a), 0))
+  const hits = () => ray.intersectObject(patch).map(hit => hit.distance)
+  try {
+    patch.geometry.computeBoundingBox()
+    update(limit)
+    const actual = hits()
+    patch.geometry.computeBoundingBox()
+    const fresh = hits()
+    assert.ok(fresh.length > 0)
+    assert.deepEqual(actual, fresh)
+  } finally {
+    patch.dispose()
+    material.dispose()
+  }
 })
 
 test('the displayed waist has unit speed and the motion is reversible from any scrub position', () => {

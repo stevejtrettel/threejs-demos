@@ -1,4 +1,5 @@
 // Local maps on F(q)=0. No bar-specific knowledge in this file.
+import { EvaluationError } from '../domain.ts'
 import {
   formula,
   makeJet,
@@ -10,6 +11,7 @@ import {
   stack,
   taylor,
   type Formula,
+  type Local,
   type NumericalMap,
 } from '../functions/index.ts'
 import { seededTaylor } from '../functions/taylor.ts'
@@ -54,6 +56,9 @@ type Options = {
   drivers?: Formula
   // Permit an exploratory chart only with explicit acknowledgement.
   probeDependencies?: boolean
+  /** Caller-supplied restrictions on driver coordinates and recovered points. */
+  domain?: (u: Vector) => boolean
+  accepts?: (point: Vector, u: Vector) => boolean
 }
 
 export function levelSet(F: Formula, rtol = 1e-10, tol = 1e-11) {
@@ -136,23 +141,29 @@ export function levelSet(F: Formula, rtol = 1e-10, tol = 1e-11) {
       return { rows: a.rows, a: a.value, b: b.value, solve, transpose: B.transpose, correction: B.solve }
     }
     const start = local(center)
+    const { domain, accepts } = options
     function recover(u: Vector) {
       check(u, d)
+      if (domain && !domain(u.slice())) throw new EvaluationError('outside', 'local parameter domain', ...u)
       let x: Vector = center.slice(),
         L = start
       for (let step = 0; step <= 16; step++) {
         const error = L.b.map((z, i) => u[i]! - z)
         const residual = Math.max(max(L.a), max(error))
-        if (residual <= tol) {
-          // Newton iterates generally leave the variety and can have higher rank.
-          if (rank < m && factor(L.rows, rtol).rank !== rank) throw new RangeError('Constraint rank changed')
-          return { x, L, step }
-        }
-        if (step === 16) break
         const b = new Float64Array(n)
         active.forEach((i, j) => (b[j] = -L.a[i]!))
         b.set(error, rank)
         const dx = L.correction(b)
+        // A small residual can hide a large displacement near a fold.
+        // Test the full Newton correction, never a damped step.
+        const correction = max(dx)
+        if (residual <= tol && correction <= tol) {
+          // Newton iterates generally leave the variety and can have higher rank.
+          if (rank < m && factor(L.rows, rtol).rank !== rank) throw new RangeError('Constraint rank changed')
+          if (accepts && !accepts(x.slice(), u.slice())) throw new EvaluationError('outside', 'requested branch', ...u)
+          return { x, L, step, correction, residual }
+        }
+        if (step === 16) break
         let accepted = false
         for (let h = 1; h >= 1 / 128; h /= 2) {
           const y = x.map((v, j) => v + h * dx[j]!)
@@ -172,6 +183,23 @@ export function levelSet(F: Formula, rtol = 1e-10, tol = 1e-11) {
     // Evaluate the known terms once per total degree, solve each monomial,
     // then expose the completed degree to the next pass.
     let system: Formula | undefined
+    function correct(u: Vector) {
+      const { x, L, step, correction, residual } = recover(u)
+      const differential: Local = {
+        value: x,
+        push(seed, out) {
+          if (out.length !== n) throw new RangeError('Wrong output size')
+          const rhs = new Float64Array(m + d)
+          rhs.set(check(seed, d), m)
+          out.set(L.solve(rhs))
+        },
+        pull(seed, out) {
+          if (out.length !== d) throw new RangeError('Wrong output size')
+          out.set(L.transpose(seed).subarray(rank))
+        },
+      }
+      return { differential, iterations: step, residual, correction, tolerance: tol, rankTolerance: rtol }
+    }
     const lift: NumericalMap = {
       pushJet(input) {
         const { x, L } = recover(input.value)
@@ -203,20 +231,7 @@ export function levelSet(F: Formula, rtol = 1e-10, tol = 1e-11) {
         out.set(recover(u).x)
       },
       linearize(u) {
-        const { x, L } = recover(u)
-        return {
-          value: x,
-          push(seed, out) {
-            if (out.length !== n) throw new RangeError('Wrong output size')
-            const rhs = new Float64Array(m + d)
-            rhs.set(check(seed, d), m)
-            out.set(L.solve(rhs))
-          },
-          pull(seed, out) {
-            if (out.length !== d) throw new RangeError('Wrong output size')
-            out.set(L.transpose(seed).subarray(rank))
-          },
-        }
+        return correct(u).differential
       },
     }
     function series(direction: Vector, k: number) {
@@ -229,7 +244,7 @@ export function levelSet(F: Formula, rtol = 1e-10, tol = 1e-11) {
         },
       }
     }
-    return { origin: origin.slice(), lift, series, drivers: G, dependent: m - rank }
+    return { origin: origin.slice(), lift, correct, series, drivers: G, dependent: m - rank }
   }
   return { inspect, chart, residual: f.value }
 }

@@ -32,7 +32,8 @@ A complex coordinate is a pair [real, imaginary]. The expression builder support
 
 | Operation | Contract |
 | --- | --- |
-| `family.branch(z, w)` | A regular local solution centered at the supplied root and parameter. Off-constraint seeds and numerically singular charts throw. |
+| `family.branch(z, w, options?)` | A local solution centered at the supplied root and parameter. Off-constraint seeds, unresolved corrections and numerically singular charts throw. |
+| `branch.correct(w)` | One correction from the center with diagnostics and reusable `push` and `pull` at the recovered point. |
 | `branch.lift` | A local numerical map W → Z with pushes and pulls. Each evaluation starts from the same center. No guaranteed convergence radius. A successful distant Newton solve can land on another sheet. Use transport to prescribe a path. |
 | `branch.series(direction, k)` | Ordinary coefficients of the solution for w + t direction. Reuses the bordered factorization across orders. |
 | `branch.jet(k)` | On a scalar complex family, a real two-input Jet computed from a single holomorphic series. Supports `composeJets` and `atOffset`. |
@@ -40,6 +41,31 @@ A complex coordinate is a pair [real, imaginary]. The expression builder support
 | `monodromy(seed, loops, options)` | Numerical orbit of one seed under based loops. Requires completed lifts and bijective endpoint matching on the discovered orbit. |
 
 Branch centers are snapshots. Transport preserves the original branch. `trip.lifted` differentiates with respect to time on open polygon edges. A vertex has a value but the API declines its two-sided time derivative. `trip.arrival.lift` differentiates with respect to all parameters at the endpoint. These two derivatives live in different spaces. A stopped lift can still be inspected through `end.t`. A stop alone cannot diagnose a singularity. Invalid inputs, nonfinite arithmetic and invalid starting charts can throw.
+
+## Which root did we differentiate?
+
+```ts
+import { real, scalar, space } from 'kit/math/functions'
+import { implicitFamily } from 'kit/math/continuation'
+
+const F = scalar(space('z,w', 2), (z, w) => z.square().sub(w))
+const positive = implicitFamily(real, real, F).branch([1], [1], {
+  domain: ([w]) => w! > 0,
+  accepts: ([z]) => z! > 0,
+})
+const root = positive.correct([4])
+root.value                 // approximately [2]
+root.push([1])             // approximately [0.25]
+root.pull([3])             // approximately [0.75]
+root.residual              // maximum equation and driver mismatch
+root.correction            // size of the remaining undamped Newton correction
+```
+
+`requested` snapshots the input. `value` and `parameter` are the actual coordinates used in the implicit differential. Both the residual and full Newton correction must fit the absolute `tolerance` in the chosen coordinates, measured in the maximum norm. `iterations` counts accepted corrections. The bordered Jacobian must have full numerical rank at `rankTolerance`. These checks are sensitive to scaling. Near a fold the displacement test can decline a derivative that a residual-only test would have accepted. They cannot certify existence, regularity or a unique sheet.
+
+`domain` restricts the requested parameter. `accepts` tests the recovered root against that request. Failed predicates raise `EvaluationError` for corrections, values, differentials and jets. Supply stable predicates. They apply to queries from this center. Transport follows the supplied polygon and creates a fresh arrival chart without these local predicates.
+
+For $F=(z-w^2)(z-w+1)$ start at $(0,0)$. At $w=1$ a fresh correction finds $z=0$ with derivative 1. Transport along the real segment finds $z=1$ with derivative 2. Both are regular roots. The [selection tests](../../../test/kit/selection.test.mjs) show how a separating inequality can reject the unintended candidate. A rejected candidate never triggers an automatic search for another sheet.
 
 ## Reuse generator lifts
 

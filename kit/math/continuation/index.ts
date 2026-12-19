@@ -5,6 +5,8 @@ export { monodromy } from './orbit.ts'
 export {
   implicitFamily,
   type Branch,
+  type BranchOptions,
+  type RootCorrection,
   type Coordinates,
   type TrackingOptions,
   type Transport,

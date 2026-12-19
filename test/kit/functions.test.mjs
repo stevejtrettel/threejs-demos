@@ -10,6 +10,7 @@ import {
   stack,
   evaluate,
   linearize,
+  numerical,
   partial,
   differential,
   hessianAction,
@@ -46,6 +47,31 @@ test('one definition supplies a point, push, pull and higher derivatives', () =>
   assert.deepEqual([...evaluate(hessianAction(h), [2, 4, 1, 3])], [3, 1])
   assert.deepEqual([...evaluate(partial(lifted, 0), [2])], [1, 4, 12])
   assert.deepEqual([...evaluate(jacobian(saddle, 'pull'), [2, 4])], [1, 0, 0, 1, 4, 2])
+})
+
+test('checked differential actions reject overlapping views before writing', () => {
+  const square = scalar(real, x => x.square())
+  const pair = formula(plane, plane, (x, y) => [x.square(), x.mul(y)])
+  for (const asMap of [f => f, numerical]) {
+    const L = linearize(partial(asMap(square), 0), [3])
+    const seed = Float64Array.of(1)
+    assert.deepEqual([...L.push(seed)], [2])
+    assert.throws(() => L.push(seed, seed), /overlap/)
+    assert.deepEqual([...seed], [1])
+
+    const D = linearize(partial(asMap(pair), 0), [3, 5])
+    for (const act of [D.push, D.pull]) {
+      const data = Float64Array.of(1, 2, 3, 4)
+      const first = data.subarray(0, 2)
+      const middle = data.subarray(1, 3)
+      const last = data.subarray(2)
+      assert.throws(() => act(first, middle), /overlap/)
+      assert.throws(() => act(middle, first), /overlap/)
+      assert.deepEqual([...data], [1, 2, 3, 4])
+      assert.equal(act(first, last), last)
+      assert.deepEqual([...data], [1, 2, 2, 2])
+    }
+  }
 })
 
 test('stack shares a source, and repeated terms add in the pull', () => {
@@ -137,6 +163,19 @@ test('mixed composition preserves custom rules and reports missing capabilities'
   const opaque = compose({ source: real, target: real, run: timesTwo.run }, f)
   assert.deepEqual([...evaluate(opaque, [1])], [32])
   assert.throws(() => linearize(opaque, [1]), /unavailable/)
+})
+
+test('indexed kernel failures identify the local element coordinates', async () => {
+  const edge = scalar(plane, (a, b) => a.sub(b).log())
+  const indices = Uint32Array.of(1, 0, 0, 2)
+  for (const bind of [elementSum(edge, 1), await load(emitElementSum(edge, 1))]) {
+    const run = bind(3, indices)
+    assert.throws(() => run(Float64Array.of(2, 4, 3), new Float64Array(3)), error => {
+      assert.ok(error instanceof EvaluationError)
+      assert.deepEqual(error.problem, { kind: 'nonfinite', operation: 'log', coordinates: [2, 3] })
+      return true
+    })
+  }
 })
 
 test('indexed sums agree in portable and emitted kernels, including shared indices', async () => {

@@ -279,7 +279,11 @@ export function action(f: Formula, mode: 'push' | 'pull', withValue = false) {
     n = f.source.size
   const source = space('point and seed', n + (reverse ? f.target : f.source).size)
   const result = reverse ? f.source : f.target
-  const target = withValue ? space('value and action', f.target.size + result.size) : result
+  // The result is a list of coefficients. Treating it as a point in the
+  // original coordinates would silently identify distinct mathematical roles.
+  const target = withValue
+    ? space('value and action', f.target.size + result.size)
+    : space(reverse ? 'covector components' : 'tangent components', result.size)
   return formula(source, target, (...x) => {
     const v = inline(f, x.slice(0, n))
     const d = propagate(f, v, x.slice(n), reverse)

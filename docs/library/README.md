@@ -1,5 +1,17 @@
 # A mathematics library for making pictures
 
+**Start with the [recommended architecture and build order](design.md).** It gives the [authoring examples](design.md#authoring), technical decisions, tradeoffs and [implementation progress](design.md#build). Explicit computation and author-managed sharing are agreed. The first numerical and geometry checks are in place. The working guide describes what you can use today.
+
+[Review record](review/README.md) · [Independent objections and counterexamples](review/findings.md) · [Study inventory](studies.md)
+
+**[Two clocks on a saddle](saddle-geodesic.md)** compares a geodesic and a lifted straight line at equal time and equal arc length. Run `npm run dev` and choose **saddle-geodesic** or run `node demos/saddle-geodesic/check.mjs` for the numerical study alone.
+
+**[Bending a geodesic](associate-geodesic.md)** measures which edits require a new solve as a catenoid bends into a helicoid. Open **associate-geodesic** or run `node demos/associate-geodesic/check.mjs`.
+
+**[Working library guide](../../kit/README.md#find-a-working-example)** · Choose an operation by task, find its public import and open a runnable example. The [documentation checklist](../../kit/README.md#document-a-new-operation) covers additions to the kit.
+
+**[Find a periodic orbit without guessing its period](shooting.md)** works through a return map, Newton correction, stability check and trajectory replay. See also [linear algebra and nonlinear solves](../../kit/math/linear/README.md) and [differentiable flows](../../kit/math/functions/README.md#differentiate-an-ode-flow).
+
 **[Master list of mathematical studies](studies.md)** · Working examples, proposed experiments and questions for the rewrite.
 
 **Design proposal · 13 December 2026 · Visual studies in progress**
@@ -20,7 +32,7 @@
 
 [Braiding the roots](complex-monodromy.md) discovers entire complex fibers, certifies their monodromy permutations and transports jets through the [continuation API](../../kit/math/continuation/README.md).
 
-**Working now** — [A surface, a curve and their samples](../../kit/README.md) is the first portable implementation. [Lines on a saddle](../../demos/saddle/main.ts) draws them with [sheet and tube](../../kit/README.md#draw-a-sheet-and-a-tube). The [migration plan](foundation-plan.md) explains how to replace a demo while keeping its URL.
+[A surface, a curve and their samples](../../kit/README.md#draw-the-same-path-in-two-spaces) introduces the geometry API. [Lines on a saddle](../../demos/saddle/main.ts) draws them with [sheet and tube](../../kit/README.md#draw-a-sheet-and-a-tube). The [migration plan](foundation-plan.md) explains how to replace a demo while keeping its URL.
 
 [Equations, varieties and caustics](equations.md) links a ray map and an implicit renderer through a shared polynomial root problem.
 

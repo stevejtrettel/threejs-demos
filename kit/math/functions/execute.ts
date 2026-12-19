@@ -1,4 +1,4 @@
-import { EvaluationError } from '../domain.ts'
+import { EvaluationError, generatedFailureKey } from '../domain.ts'
 import { weights, type Formula } from './formula.ts'
 
 export type Kernel = (x: Float64Array, out: Float64Array) => void
@@ -62,6 +62,7 @@ export function prepare(f: Formula): Kernel {
 // dynamic imports or code generation needed in a deployed application.
 export function emit(f: Formula) {
   const lines = [
+    emitFailure(),
     'export default function run(x,out) {',
     '  if(x.length!==' +
       f.source.size +
@@ -74,8 +75,20 @@ export function emit(f: Formula) {
   return lines.join('\n') + '\n}\n'
 }
 
+// Gather coordinates only on failure, even for indexed element kernels.
+export function emitFailure(coordinates = 'Array.from(x)') {
+  return `function nonfinite(operation,x,indices,t) {
+  const coordinates = ${coordinates}
+  const error = new RangeError(operation + ": nonfinite at (" + coordinates.join(", ") + ")")
+  error.name = "EvaluationError"
+  error.problem = { kind: "nonfinite", operation, coordinates }
+  error[Symbol.for("${generatedFailureKey}")] = true
+  return error
+}`
+}
+
 // Bind the same scalar operations to either flat inputs or indexed elements.
-export function emitNodes(f: Formula, input: (axis: number) => string) {
+export function emitNodes(f: Formula, input: (axis: number) => string, args = 'x') {
   const lines: string[] = []
   f.nodes.forEach(({ op, a, b }, i) => {
     const v = 'v' + a,
@@ -95,7 +108,7 @@ export function emitNodes(f: Formula, input: (axis: number) => string) {
     }[op]
     lines.push(
       '  const v' + i + ' = ' + rhs,
-      '  if(!Number.isFinite(v' + i + ')) throw new RangeError("Nonfinite expression")',
+      `  if(!Number.isFinite(v${i})) throw nonfinite("${op}",${args})`,
     )
   })
   return lines

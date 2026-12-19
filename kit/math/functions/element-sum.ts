@@ -1,7 +1,7 @@
 import { valueAndGradient, type Formula, type Space } from './formula.ts'
 import type { NumericalMap } from './maps.ts'
 import { makeJet, seededTaylor } from './taylor.ts'
-import { emitNodes, prepare, type Kernel } from './execute.ts'
+import { emitFailure, emitNodes, prepare, type Kernel } from './execute.ts'
 
 // Build-time transformation for sums over indexed elements. One scalar
 // formula per element. Every vertex contributes "width" consecutive variables.
@@ -59,6 +59,7 @@ export function emitElementSum(energy: Formula, width: number) {
   const f = valueAndGradient(energy)
   const index = (i: number) => 'p' + Math.floor(i / width) + '+' + (i % width)
   const lines = [
+    emitFailure(`Array.from({length:${f.source.size}}, (_,i) => x[${width}*indices[t+Math.floor(i/${width})]+i%${width}])`),
     'export default function prepare(size,indices) {',
     '  if(!Number.isSafeInteger(size) || size<=0 || size%' +
       width +
@@ -74,7 +75,7 @@ export function emitElementSum(energy: Formula, width: number) {
     '    for(let t=0;t<indices.length;t+=' + count + ') {',
   ]
   for (let j = 0; j < count; j++) lines.push('      const p' + j + '=' + width + '*indices[t+' + j + ']')
-  lines.push(...emitNodes(f, (i) => 'x[' + index(i) + ']').map((line) => '    ' + line))
+  lines.push(...emitNodes(f, (i) => 'x[' + index(i) + ']', 'x,indices,t').map((line) => '    ' + line))
   lines.push('      sum+=v' + f.outputs[0])
   f.outputs.slice(1).forEach((id, i) => lines.push('      out[' + index(i) + ']+=v' + id))
   return [...lines, '    }', '    return sum', '  }', '}'].join('\n') + '\n'

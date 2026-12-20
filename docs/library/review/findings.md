@@ -97,7 +97,9 @@ At tolerance 0.1 all solves pass and the two rates differ by 9.0% relative to th
 
 ### R5 · Three false inferences from successful stopping tests
 
-* **Arithmetic.** In [the Laplacian study](../../../demos/laplacian/solve.ts#L53), use the complete 16-interval square and Sine CG at tolerance $10^{-12}$. Set each interior load to $10^{-160}/256$ and the rim to zero. Squaring underflows. The reported residual is zero after zero iterations. A scaled norm using `Math.hypot` gives relative residual 1.
+The first two observations below describe the reviewed implementation. The [shared solver](../../../kit/math/discrete/kernels.ts) now covers them with [regression tests](../../../test/kit/laplacian.test.mjs). The eigenvalue ordering issue remains distinct.
+
+* **Arithmetic.** In [the Laplacian study](../../../demos/laplacian/solve.ts), use the complete 16-interval square and Sine CG at tolerance $10^{-12}$. Set each interior load to $10^{-160}/256$ and the rim to zero. Squaring underflows. The reported residual is zero after zero iterations. A scaled norm using `Math.hypot` gives relative residual 1.
 * **Lifetime.** On the same plan use a regular interior load of $1/256$, then pass the previous `x.subarray(0)` as the next right-hand side. The identity test misses the alias and clearing the workspace destroys the input. Against a saved copy, the relative residual is again 1. Test byte ranges and preserve the original right-hand side during verification.
 * **Ordering.** Give [the block eigensolver](../../../demos/spectrum/block.ts#L116) $A=\mathrm{diag}(1,2,3,4)$, identity correction, starting block $e_2,e_3,e_4$ and request one mode. It converges at iteration zero to 2 with zero residual. The smallest eigenvalue is 1. The [spectrum notes](../spectrum.md) already warn about incomplete subspaces. Preserve that distinction in result names.
 

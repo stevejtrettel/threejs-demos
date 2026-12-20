@@ -59,6 +59,8 @@ Check the differentiated section equation, fresh perturbed solves and cancellati
 <a id="C"></a>
 ## C · Which field did the solver return?
 
+[Square-grid study and measurements](../field-sensor.md) · [Public API regressions](../../../test/kit/field-sensor.test.mjs) · [Shared solver checks](../../../test/kit/laplacian.test.mjs)
+
 **First experiment.** On the unit square with zero Dirichlet data solve $-\nabla\cdot(\kappa\nabla u)=f$ for positive conductivity. For $\kappa=1$, take $u=\sin(\pi x)\sin(\pi y)$ and $f=2\pi^2u$. Compare the sampled continuum solution with the numerical solution. Separately manufacture a discrete right-hand side from a known coefficient vector to isolate solver error.
 
 * Compare the [grid operator](../../../demos/laplacian/grid.ts), an iterative method and the [sine inverse](../../../demos/laplacian/sine.ts) where applicable. Report the true residual, observable error and refinement trend separately.

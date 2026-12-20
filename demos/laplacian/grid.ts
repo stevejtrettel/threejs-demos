@@ -1,40 +1,14 @@
-// n intervals, (n-1)^2 interior sites. Padded vectors include a zero rim.
-// A = h²(-Δ_h). Missing sites impose zero Dirichlet data.
-export type Vector = Float64Array
-export type Apply = (x: Vector, out: Vector) => void
+import { kernels, type Stencil as Grid, type Apply, type Vector } from 'kit/math/discrete'
+export type { Grid, Apply, Vector }
+
 export function grid(n: number, hole: boolean | ((i: number, j: number) => boolean) = false) {
-  if (!Number.isInteger(n) || n < 2 || n > 2048 || n & (n - 1))
-    throw Error('Use 2 to 2048 intervals, a power of two.')
-  const w = n + 1,
-    length = w * w
-  const indices: number[] = []
-  if (hole)
-    for (let j = 1; j < n; j++)
-      for (let i = 1; i < n; i++) {
-        const x = i / n - 0.5,
-          y = j / n - 0.5
-        if (
-          typeof hole === 'function'
-            ? hole(i, j)
-            : x * x + y * y >= 0.25 || (x - 0.13) ** 2 + (y + 0.08) ** 2 <= 0.18 ** 2
-        )
-          indices.push(j * w + i)
-      }
-  const excluded = Int32Array.from(indices)
-  function project(x: Vector) {
-    for (let i = 0; i < excluded.length; i++) x[excluded[i]!] = 0
-  }
-  const apply: Apply = (x, out) => {
-    for (let j = 1; j < n; j++) {
-      const end = j * w + n
-      for (let k = j * w + 1; k < end; k++)
-        out[k] = 4 * x[k]! - x[k - 1]! - x[k + 1]! - x[k - w]! - x[k + w]!
-    }
-    project(out)
-  }
-  return { n, w, length, project, apply, excluded, active: (n - 1) ** 2 - excluded.length }
+  if (typeof hole === 'function') return kernels.grid(n,hole)
+  if (!hole) return kernels.grid(n)
+  return kernels.grid(n,(i,j) => {
+    const x = i/n-.5, y = j/n-.5
+    return x*x+y*y >= .25 || (x-.13)**2+(y+.08)**2 <= .18**2
+  })
 }
-export type Grid = ReturnType<typeof grid>
 
 // Same padded layout as the stencil so both backends use identical CG operations.
 export function sparse(g: Grid) {

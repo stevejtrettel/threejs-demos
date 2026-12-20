@@ -33,7 +33,7 @@ The reviewers differed about what to put at the center. The mathematical review 
 
 **Rule for humans and coding agents.** Define a shared chart, mesh, marking or branch once. Prepare the work that survives a change of input. Compute once for each intended set of inputs. Pass that same answer to probes, measurements and pictures. Put a solve inside a sampling loop only when the experiment really is a family of solves. Two calls request two calculations. Sharing is ordinary naming and argument passing. There is no global session to initialize.
 
-The first excerpt uses existing calls. Later excerpts illustrate the recommended API, with problem data supplied by the study. They are design examples, outside the current package contract. In those examples `solve`, `prepare` and `requireComplete` come from a proposed `kit/math/problems` entry point. The existing stepper and formula APIs keep their names.
+The geodesic and Poisson excerpts use working calls, with problem data supplied by the study. The stable norm excerpt is a design proposal. The problem-oriented `solve`, `prepare` and `requireComplete` come from `kit/math/problems`. The existing stepper and formula APIs keep their names.
 
 ### A geodesic in two pictures
 
@@ -70,7 +70,7 @@ Solve $-\Delta u=f$ on the unit square with zero Dirichlet data. Use $f=2\pi^2\s
 
 ```ts
 const grid = squareGrid({ intervals: 64 })
-const A = discretize(poisson(unitSquare, dirichlet(0)), fivePoint(grid))
+const A = poisson(grid)
 const inverse = prepare(A, sineTransform())
 const f = (x: number, y: number) =>
   2 * Math.PI**2 * Math.sin(Math.PI*x) * Math.sin(Math.PI*y)
@@ -267,7 +267,7 @@ Keep sampling separate from appearance, camera, selection and scheduling. Refres
 | --- | --- |
 | `kit/math` | Portable values, geometry, linear algebra and numerical methods. No UI, renderer or scheduler. Keep hot kernels internal. |
 | `kit/math/functions` and `kit/math/continuation` | Formulas, map adapters and branch operations above shared math primitives. Keep the basic curve and surface entry points usable without AD. |
-| Proposed `kit/math/discrete` | Grid and mesh structures, fields and discrete operators using the mathematical primitives. |
+| `kit/math/discrete` | Square grids, retained fields, reconstruction, loads and Poisson operators. The mesh counterpart is planned. |
 | Proposed `kit/geometry` | Portable sampled data and source correspondence. Keep data readers independent of solvers. Put conversion from a particular mathematical model in an adapter importing both. |
 | `kit/three` | Drawings from portable data, with convenience adapters for current math inputs. Keep [sheet](../../kit/three/sheet.ts) and [tube](../../kit/three/tube.ts) usable in custom hosts. |
 | Proposed `kit/params` and optional host | A renderer-independent scheduler. The application wires calculations, workers, controls, views and capture together. |
@@ -287,13 +287,15 @@ Keep the existing [rendering direction](rendering.md) for new Three.js work with
 
 **Roles and base points.** The [checked interface](../../kit/math/functions/README.md#points-tangents-and-covectors) uses point identity and immutable components. The [saddle example](../../test/kit/types/based.ts) uses a chart velocity, a pullback and a metric gradient. [Regression tests](../../test/kit/based.test.mjs) include a folded map, a nonlinear coordinate transition, a restricted chart and the mistaken composition from R6. The current adapter uses the existing paired actions. Independent push-only and pull-only capabilities remain future work.
 
-**First geometry study.** [Two clocks on a saddle](saddle-geodesic.md) implements the first experiment of [study A](review/studies.md#A). The new `kit/math/problems` entry point supplies `geodesicProblem`, `dop853`, `solve` and `requireComplete`. Both diagrams share one recorded path. Preparation for the discrete field example remains a proposal.
+**First geometry study.** [Two clocks on a saddle](saddle-geodesic.md) implements the first experiment of [study A](review/studies.md#A). The new `kit/math/problems` entry point supplies `geodesicProblem`, `dop853`, `solve` and `requireComplete`. Both diagrams share one recorded path.
 
 **Geometry edits.** [Bending a geodesic](associate-geodesic.md) completes the edit experiment in increment 2. A bend preserves the recording at natural height. A vertical stretch makes the metric depend on angle. The study measures solves, sampling, position uploads and sheet replacements, including a simultaneous bend and relaunch.
 
 **Return maps.** [Kepler and van der Pol](shooting.md) exercise increment 3. One selected return supplies the physical path, fixed-time variation, event-time variation and moving endpoint. The four-input Kepler study compares 8 integrated coordinates with 20 for the full matrix. The periodic orbit study retains the accepted Newton shot and independently checks the multiplier by replaying the divergence integral. [Event subdivisions](ode.md#which-events-can-we-find) refine detection on the dense interpolant independently of ODE tolerances.
 
-**Next in increment 4.** Start [the field and sensor study](review/studies.md#C) with a rectangular discrete sine mode. Separate operator preparation, solving and reconstruction, then measure the work of probing a retained solution.
+**Field and sensor.** [The square-grid study](field-sensor.md) exercises increment 4. Explicit preparation and retained fields support multiple loads, variable conductivity, bilinear observations and forward and adjoint sensor checks. The current operator specializes to a homogeneous Dirichlet square. [Tests](../../test/kit/field-sensor.test.mjs) check stale preparations, discretization error and pairing defects. The [shared kernels](../../kit/math/discrete/kernels.ts) address the first two R5 cases.
+
+**Next in increment 5.** Promote the finite stable norm calculation, preserving the marking and numerical evidence for the chosen cutoff.
 
 Then build in this order. Each row is a usable increment and can contain several small changes.
 
@@ -309,7 +311,7 @@ Then build in this order. Each row is a usable increment and can contain several
 
 The order puts a real drawing in increment 2 and postpones the shared host until 7. That deliberately tolerates some duplicate demo code. It keeps the mathematics and the saved-data path independently usable. Preserve the original demo route and its reference until the [handover checks](foundation-plan.md#how-an-old-demo-becomes-a-new-one) pass.
 
-**Migration detail.** Keep today's `solve(stepper, initial, options)`, `record` and formula `prepare` intact. In the examples above, the proposed problem-oriented `solve`, `prepare` and `requireComplete` belong together in a separate `kit/math/problems` entry point. Implement them as typed calls to the method supplied by the author. Start with geometry and reuse in the field example. No global overload list or automatic solver selection. Carry specialized result data through adapters. Do not rename working factories wholesale.
+**Migration detail.** Keep today's `solve(stepper, initial, options)`, `record` and formula `prepare` intact. In the examples above, the problem-oriented `solve`, `prepare` and `requireComplete` belong together in a separate `kit/math/problems` entry point. Implement them as typed calls to the method supplied by the author. Start with geometry and reuse in the field example. No global overload list or automatic solver selection. Carry specialized result data through adapters. Do not rename working factories wholesale.
 
 **For the implementing agent.** Read the specific row, its linked control and the [current guide](../../kit/README.md). Preserve strict import checks. For each change run `npm run check:kit` and `npm run test:kit` plus the relevant experiment or demo checks. Add public consumer examples for new calls. Report numerical error against a named reference, setup versus repeated cost, storage retained and work triggered by edits where applicable. Mark browser, GPU or independent-reference checks that were unavailable. A passing bundle says nothing about the rendered answer.
 

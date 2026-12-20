@@ -8,6 +8,8 @@
 
 **[Bending a geodesic](associate-geodesic.md)** measures which edits require a new solve as a catenoid bends into a helicoid. Open **associate-geodesic** or run `node demos/associate-geodesic/check.mjs`.
 
+**[A field and a sensor](field-sensor.md)** measures a Poisson solution repeatedly and checks a sensor derivative in two ways. Open **field-sensor** or run `node demos/field-sensor/check.mjs`.
+
 **[Working library guide](../../kit/README.md#find-a-working-example)** · Choose an operation by task, find its public import and open a runnable example. The [documentation checklist](../../kit/README.md#document-a-new-operation) covers additions to the kit.
 
 **[Find a periodic orbit without guessing its period](shooting.md)** works through a return map, Newton correction, stability check and trajectory replay. See also [linear algebra and nonlinear solves](../../kit/math/linear/README.md) and [differentiable flows](../../kit/math/functions/README.md#differentiate-an-ode-flow).

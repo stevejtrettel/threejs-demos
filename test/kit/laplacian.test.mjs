@@ -78,6 +78,7 @@ test('multigrid keeps iteration counts bounded in the refinement study', () => {
 })
 test('reject incompatible domains and report iteration limits', () => {
   assert.throws(() => grid(7))
+  assert.throws(() => sine(7),/power of two/)
   const g = grid(32, true)
   assert.throws(() => plan(g, 'Sine inverse'))
   const s = plan(g, 'Stencil CG'),
@@ -85,4 +86,28 @@ test('reject incompatible domains and report iteration limits', () => {
   assert.equal(s.solve(b, 1e-10, 1).status, 'limit')
   b[g.excluded[0]] = 1
   assert.throws(() => s.solve(b))
+})
+
+test('R5: scale before squaring and reject overlapping previous solutions before clearing', () => {
+  const g = grid(16), {b} = problem(g,'uniform')
+  for (const name of ['Sine CG','Sine inverse','Stencil CG']) {
+    const p = plan(g,name)
+    for (const scale of [1e-160,1e160]) {
+      const rhs = b.map(v=>scale*v)
+      if (name!=='Sine inverse') {
+        const stopped = p.solve(rhs,1e-12,0)
+        assert.equal(stopped.status,'limit')
+        assert.equal(stopped.residual,1)
+      }
+      const {x,status,residual} = p.solve(rhs,1e-12)
+      assert.equal(status,'converged')
+      const r = new Float64Array(g.length)
+      g.apply(x,r)
+      const actual = Math.hypot(...r.map((v,i)=>v-rhs[i]))/Math.hypot(...rhs)
+      assert.ok(actual<1e-12 && Math.abs(actual-residual)<1e-18)
+    }
+    const {x} = p.solve(b), original = x.slice()
+    assert.throws(()=>p.solve(x.subarray(0)),/overlap/)
+    assert.deepEqual(x,original)
+  }
 })

@@ -141,6 +141,11 @@ export function dop853(options: Dop853Options & { maxSteps?: number }) {
   }
 }
 
+/** Perform operator-specific setup now. The prepared method can serve many loads. */
+export function prepare<A,P>(operator: A, method: { prepare(operator: A): P }): P {
+  return method.prepare(operator)
+}
+
 export function solve<P,R>(problem: P, method: { solve(problem: P): R }): R {
   return method.solve(problem)
 }

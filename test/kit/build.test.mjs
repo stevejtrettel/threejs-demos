@@ -73,3 +73,13 @@ test('falling triangles ships the survey, license and three independent workers'
   for(const name of ['orbit','survey','raster'])assert.ok(output.some(a=>a.type==='asset' && a.fileName.includes(name+'.worker')))
   assert.ok(output.some(a=>a.type==='chunk' && a.code.includes('Copyright (c) 2004, Ernst Hairer')))
 })
+
+test('field and sensor bundles the public discrete API independently of Three.js', async () => {
+  const { output } = await build({
+    logLevel:'error',
+    build:{write:false,rollupOptions:{input:'demos/field-sensor/main.ts'}},
+  })
+  const modules = output.flatMap(item => item.type==='chunk' ? Object.keys(item.modules) : [])
+  assert.ok(modules.some(id=>id.endsWith('/kit/math/discrete/poisson.ts')))
+  assert.ok(!modules.some(id=>/node_modules\/three(-study)?\//.test(id)))
+})

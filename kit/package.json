@@ -6,6 +6,7 @@
   "exports": {
     "./math": "./math/index.ts",
     "./math/continuation": "./math/continuation/index.ts",
+    "./math/discrete": "./math/discrete/index.ts",
     "./math/functions": "./math/functions/index.ts",
     "./math/problems": "./math/problems/index.ts",
     "./three": "./three/index.ts"

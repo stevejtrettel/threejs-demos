@@ -8,6 +8,8 @@
 
 **[Bending a geodesic](associate-geodesic.md)** measures which edits require a new solve as a catenoid bends into a helicoid. Open **associate-geodesic** or run `node demos/associate-geodesic/check.mjs`.
 
+**[Area of a stable norm ball](stable-area.md)** compares a marked polygon, support estimates and second partials as the cutoff grows. Open **stable-area** or run `node demos/stable-area/check.mjs`.
+
 **[A field and a sensor](field-sensor.md)** measures a Poisson solution repeatedly and checks a sensor derivative in two ways. Open **field-sensor** or run `node demos/field-sensor/check.mjs`.
 
 **[Working library guide](../../kit/README.md#find-a-working-example)** · Choose an operation by task, find its public import and open a runnable example. The [documentation checklist](../../kit/README.md#document-a-new-operation) covers additions to the kit.

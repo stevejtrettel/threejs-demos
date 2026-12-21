@@ -74,12 +74,13 @@ test('falling triangles ships the survey, license and three independent workers'
   assert.ok(output.some(a=>a.type==='chunk' && a.code.includes('Copyright (c) 2004, Ernst Hairer')))
 })
 
-test('field and sensor bundles the public discrete API independently of Three.js', async () => {
+for (const [demo,entry] of [['field-sensor','discrete/poisson'],['stable-area','continuation/implicit']])
+test(demo+' bundles the public mathematics independently of Three.js', async () => {
   const { output } = await build({
     logLevel:'error',
-    build:{write:false,rollupOptions:{input:'demos/field-sensor/main.ts'}},
+    build:{write:false,rollupOptions:{input:'demos/'+demo+'/main.ts'}},
   })
   const modules = output.flatMap(item => item.type==='chunk' ? Object.keys(item.modules) : [])
-  assert.ok(modules.some(id=>id.endsWith('/kit/math/discrete/poisson.ts')))
+  assert.ok(modules.some(id=>id.endsWith('/kit/math/'+entry+'.ts')))
   assert.ok(!modules.some(id=>/node_modules\/three(-study)?\//.test(id)))
 })

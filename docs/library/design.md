@@ -33,7 +33,7 @@ The reviewers differed about what to put at the center. The mathematical review 
 
 **Rule for humans and coding agents.** Define a shared chart, mesh, marking or branch once. Prepare the work that survives a change of input. Compute once for each intended set of inputs. Pass that same answer to probes, measurements and pictures. Put a solve inside a sampling loop only when the experiment really is a family of solves. Two calls request two calculations. Sharing is ordinary naming and argument passing. There is no global session to initialize.
 
-The geodesic and Poisson excerpts use working calls, with problem data supplied by the study. The stable norm excerpt is a design proposal. The problem-oriented `solve`, `prepare` and `requireComplete` come from `kit/math/problems`. The existing stepper and formula APIs keep their names.
+The geodesic, Poisson and stable norm excerpts use working calls, with problem data supplied by the studies. The problem-oriented `solve`, `prepare` and `requireComplete` come from `kit/math/problems`. The existing stepper and formula APIs keep their names.
 
 ### A geodesic in two pictures
 
@@ -91,7 +91,7 @@ Change the forcing and reuse the preparation. Change a coefficient in the operat
 The mathematical question concerns a limiting ball. The repeatable computation fixes a marking, a local chart and a finite fan. Keep that distinction in the names.
 
 ```ts
-const family = stableNormBalls(marking, hexChart)
+const family = stableNormBalls() // standard marking and local hex chart
 const B8 = prepare(family, markedFan(8))
 const p = [0, 0] as const
 const b = requireComplete(solve(family.at(p), B8))
@@ -104,7 +104,7 @@ const coarse = requireComplete(solve(family.at(p), B4))
 
 The polygon and scalar estimates come from the same finite calculation. `B8.innerArea` is a differentiable finite scalar formula in the chosen chart. Asking for its jet explicitly pays for additional computation. Holding the combinatorics fixed is part of the question. An adaptive rule that changes the fan with the parameter defines a different function.
 
-In the [Float64 study](../../experiments/math/operators/stable.ts) at the origin the two estimates at cutoff 8 are approximately 0.8918031568 and 0.8918031661. Even with zero unresolved caps these are **uncertified**. If any cap is unresolved, retain the inner polygon, report the count and withhold the outer estimate. The second chart partial of the inner area changes from about −0.09272 at cutoff 1 to +0.02563 at 8. A narrow gap in values alone says nothing decisive about that derivative. Reserve `area(b.polygon)` for an ordinary finite measurement. Offer no implicit scalar conversion for the limiting area.
+In the [Float64 study](stable-area.md) at the origin the two estimates at cutoff 8 are approximately 0.8918031568 and 0.8918031661. Even with zero unresolved caps these are **uncertified**. If any cap is unresolved, retain the inner polygon, report the count and withhold the outer estimate. The second chart partial of the inner area changes from about −0.09272 at cutoff 1 to +0.02563 at 8. A narrow gap in values alone says nothing decisive about that derivative. Reserve `area(b.polygon)` for an ordinary finite measurement. Offer no implicit scalar conversion for the limiting area.
 
 **Cost of this style.** A one-off sketch names more intermediate results than a lazy expression would. A solve can go unused, retained data occupies memory, and a stale answer can be paired with fresh inputs. Offer strict short calls, explicit retention options and checked compatibility. A global cache would need to infer equivalence of closures, tolerances, branches and mutable data. The author can usually express the desired reuse with a single variable.
 
@@ -295,7 +295,9 @@ Keep the existing [rendering direction](rendering.md) for new Three.js work with
 
 **Field and sensor.** [The square-grid study](field-sensor.md) exercises increment 4. Explicit preparation and retained fields support multiple loads, variable conductivity, bilinear observations and forward and adjoint sensor checks. The current operator specializes to a homogeneous Dirichlet square. [Tests](../../test/kit/field-sensor.test.mjs) check stale preparations, discretization error and pairing defects. The [shared kernels](../../kit/math/discrete/kernels.ts) address the first two R5 cases.
 
-**Next in increment 5.** Promote the finite stable norm calculation, preserving the marking and numerical evidence for the chosen cutoff.
+**Finite stable norm.** [Area of a stable norm ball](stable-area.md) exercises increment 5. It retains the polygon and cap diagnostics together, differentiates a fixed-fan scalar through the implicit chart, and checks the second partial against independent polygon differences. At cutoff 10 the symmetric example withholds the outer estimate.
+
+**Next in increment 6.** Start the [closed mesh heat study](review/studies.md#C) with a specified mass matrix on a triangulated sphere. Check constants, total heat and decay of a coordinate mode under independent space and time refinement before changing the mesh.
 
 Then build in this order. Each row is a usable increment and can contain several small changes.
 

@@ -153,6 +153,8 @@ The pullback uses a stored forward variation for one scalar parameter. This is n
 
 ## Stable norm and the limits of a common interface
 
+The [interactive study](stable-area.md) extends this comparison to cutoff 10 and reports unresolved caps when the support differences approach Float64 precision.
+
 The [implicit series experiment](../../experiments/math/operators/implicit.ts) takes a scalar residual R(s,p), a chosen regular root s₀ and an input series p(t). At degree j, set the unknown coefficient sⱼ to zero, evaluate the residual series and divide the negative degree-j residual by Rₛ at the base point. Every degree uses the same denominator. This low-order implementation replays a whole series per order. The slope and base residual checks are heuristic. A multiple root is rejected.
 
 The [stable-norm experiment](../../experiments/math/operators/stable.ts) uses it twice, first on the symmetric Markoff chart and then on 2 cosh(ℓ/2) − trace = 0. A fixed Farey fan uses p²−pq+q² ≤ N² and the actual marked mediant trace. Each gap gives a finite inner-area contribution and an outer support estimate. The output records unresolved caps and never claims certification. The inner-area path series and its derivatives are available separately.

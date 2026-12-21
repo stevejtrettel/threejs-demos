@@ -297,7 +297,9 @@ Keep the existing [rendering direction](rendering.md) for new Three.js work with
 
 **Finite stable norm.** [Area of a stable norm ball](stable-area.md) exercises increment 5. It retains the polygon and cap diagnostics together, differentiates a fixed-fan scalar through the implicit chart, and checks the second partial against independent polygon differences. At cutoff 10 the symmetric example withholds the outer estimate.
 
-**Next in increment 6.** Start the [closed mesh heat study](review/studies.md#C) with a specified mass matrix on a triangulated sphere. Check constants, total heat and decay of a coordinate mode under independent space and time refinement before changing the mesh.
+**Closed mesh heat.** [Heat on a sphere](sphere-heat.md) exercises increment 6 with lumped vertex mass, cotangent stiffness and backward Euler. It checks the coordinate mode under independent refinements, rotates a repeated eigenspace, and compares interpolation and conservation after a diagonal flip. Fields, loads and picks carry the surface identity. A new assembly represents a new revision.
+
+**Next in increment 7.** Save one portable observation and replay it without the solver. Mount two independent views and exercise the [release checks](review/studies.md#shared-release-exercise) before generalizing the presentation layer.
 
 Then build in this order. Each row is a usable increment and can contain several small changes.
 

@@ -74,7 +74,7 @@ test('falling triangles ships the survey, license and three independent workers'
   assert.ok(output.some(a=>a.type==='chunk' && a.code.includes('Copyright (c) 2004, Ernst Hairer')))
 })
 
-for (const [demo,entry] of [['field-sensor','discrete/poisson'],['stable-area','continuation/implicit']])
+for (const [demo,entry] of [['field-sensor','discrete/poisson'],['stable-area','continuation/implicit'],['sphere-heat','discrete/surface']])
 test(demo+' bundles the public mathematics independently of Three.js', async () => {
   const { output } = await build({
     logLevel:'error',

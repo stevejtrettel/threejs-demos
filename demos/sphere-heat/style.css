@@ -1,0 +1,74 @@
+:root { font: 15px/1.5 system-ui,sans-serif; color: #203333; background: #f9f8f3;
+  --muted:#526762; --line:#d4d9d0; --accent:#12665d; }
+* { box-sizing: border-box }
+body { overflow: auto !important }
+main { width:min(1180px,92%); margin: 4vh auto }
+header,.label,.probe,.legend { display:flex; align-items:center; justify-content:space-between }
+header { border-bottom: 1px solid var(--line); padding-bottom:20px; margin-bottom:28px }
+small { color:var(--accent); font-size:11px; text-transform:uppercase; letter-spacing:.16em; font-weight:720 }
+h1,h2,.equation { font-family: Georgia,serif; font-weight:400 }
+h1 { font-size:clamp(40px,5vw,68px); line-height:1.1; letter-spacing:-.045em; margin:6px 0 0 }
+i { color:var(--accent) }
+.equation { font-size:clamp(20px,2.2vw,32px); font-style:italic; margin-top:12px }
+.layout { display:grid; grid-template-columns: minmax(0,1fr) 345px; gap:34px }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:5% }
+figure { margin:0; min-width:0 }
+h2 { font-size:clamp(17px,1.9vw,26px); text-align:center; margin:0 0 16px; letter-spacing:-.025em }
+canvas { display:block; width:100%; aspect-ratio:1; cursor:crosshair }
+.legend,.probe,.label span,dd,strong { font-family:ui-monospace,Menlo,monospace; font-variant-numeric:tabular-nums }
+.legend { width:84%; position:relative; margin:18px auto 0; font-size:12px; color:var(--muted);
+  padding-top:9px; background:linear-gradient(90deg,#1a3d6c,#2c8aa7,#8ccdc9,#f7f4e0,#f9c67e,#e66b41,#a02e2c) top / 100% 6px no-repeat }
+.legend span:nth-child(2) { position:absolute; left:49% }
+.probe { margin:26px 0 12px; color:var(--muted); font-size:12px; min-height:22px }
+input { margin:0; accent-color:var(--accent); vertical-align:middle }
+.metrics { display:grid; grid-template-columns:repeat(4,1fr); padding:16px 0;
+  border-block:1px solid var(--line); font-size:13px; color:var(--muted) }
+strong { display:block; color:#203333; font-size:clamp(16px,1.65vw,22px); font-weight:500 }
+aside { border-left:1px solid var(--line); padding-left:28px }
+.label { margin:18px 0 6px; font-weight:550 }
+.label span { font-weight:400; font-size:12px; color:var(--muted) }
+.group { display:flex; gap:3px; padding:3px; background:#eaece5; border-radius:8px }
+button { font:550 14px system-ui; flex:1; background:none; border:none; border-radius:6px;
+  color:inherit; padding:8px 3px; cursor:pointer }
+button:hover { background:#fff }
+button[aria-pressed=true] { background:var(--accent); color:white }
+aside>div+div { margin-top:22px; padding-top:22px; border-top:1px solid var(--line) }
+#policy { margin-top:14px }
+#policy button { font-size:13px; padding:9px }
+p,dl,details { font-size:14px; color:var(--muted) }
+dl { display:grid; grid-template-columns:1fr auto; gap:6px; margin-bottom:0 }
+dd { margin:0; text-align:right; color:#203333 }
+details { max-width:760px; margin-top:22px }
+summary { color:var(--accent); font-weight:600; cursor:pointer }
+@media (max-width:960px) {
+  .layout { grid-template-columns:1fr; gap:20px }
+  aside { border:none; padding:0 }
+  main { max-width:760px }
+  #policy button { padding:9px 3px }
+}
+@media (max-width:620px) {
+  header { display:block; margin-bottom:18px; padding-bottom:14px }
+  .equation { margin-top:6px }
+  h2 { margin-bottom:6px }
+  .metrics { grid-template-columns:1fr 1fr; gap:8px; padding:10px 0 }
+  .legend { width:100%; font-size:10px; margin-top:10px }
+  .probe { font-size:10px; margin-top:14px }
+  .pair { gap:12px }
+  main { margin-top:18px }
+  button { min-width:0 }
+}
+
+@media (min-width:680px) and (max-width:960px) {
+  main { margin:16px auto }
+  header { padding-bottom:10px; margin-bottom:14px }
+  aside { display:grid; grid-template-columns:1fr 1fr; gap:24px }
+  aside>div+div { margin:0; padding:0; border:0 }
+  .pair { max-width:min(67vh,610px); margin:auto }
+  h2 { margin-bottom:7px }
+  .legend { margin-top:10px }
+  .probe { margin:12px 0 6px }
+  .metrics { padding:8px 0 }
+  .layout { gap:12px }
+  .label,#policy { margin-top:8px }
+  p,dl { font-size:13px; margin:8px 0 }
+}

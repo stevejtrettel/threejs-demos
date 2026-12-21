@@ -190,6 +190,7 @@ Suggested build order while the audits run. Keep an analytic test and a challeng
 
 [Methods, old experiments and comparisons](pdes.md)
 
+- [x] [Heat on a sphere](sphere-heat.md) compares space and time refinement on closed meshes. In **sphere-heat**, flip the marked edge and switch transfer methods. [Tests](../../test/kit/sphere-heat.test.mjs) include skipped edits and repeated eigenspaces. General remeshing remains open.
 - [x] Heat diffusion, explicit and implicit methods, Laplacian stencils and Walk on Spheres for steady Dirichlet problems.
 - [x] Classical and Schrödinger double slits, spectral and finite-difference evolution, CPU and GPU comparisons.
 - [x] Dedicated [absorbing boundary study](../../demos/absorbing-layers/main.ts) with wall, sponge, split-field PML and quantum absorption.

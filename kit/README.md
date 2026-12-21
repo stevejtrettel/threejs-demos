@@ -18,12 +18,13 @@ Start with a mathematical task. Each guide uses public imports. The examples run
 | Find weak directions or null spaces | [SVD and rank thresholds](math/linear/README.md#inspect-weak-directions-with-svd) | [Flexes and self-stresses](../experiments/math/svd/examples.ts) |
 | Find a root, fit noisy data or return to a level set | [Choosing a nonlinear solver](math/linear/README.md#choose-a-nonlinear-solve) | [Three Jacobian shapes](../experiments/math/nonlinear/examples.ts) |
 | Integrate an ODE, locate an event or replay a trajectory | [Integration](#solve-an-ode-and-find-crossings) · [Recording](#replay-a-solution) | [Oscillator](../test/kit/types/oscillator.ts) |
+| Evolve heat on a closed mesh and transfer a field | [Heat on a sphere](../docs/library/sphere-heat.md) | [Heat flow](../demos/sphere-heat/model.ts) · [One flip](../demos/sphere-heat/edit.ts) |
 | Differentiate a finite stable norm area | [Marked slopes and support estimates](../docs/library/stable-area.md) | [Fixed-fan comparison](../demos/stable-area/study.ts) |
 | Solve a Poisson equation and move a sensor | [Prepared solves and reconstruction](../docs/library/field-sensor.md) | [Field and sensor](../demos/field-sensor/model.ts) |
 | Differentiate a return map or shoot a periodic orbit | [Flow API](math/functions/README.md#differentiate-an-ode-flow) · [Newton shooting walkthrough](../docs/library/shooting.md) | [Four flows](../experiments/math/flows/examples.ts) |
 | Continue a solution along a path | [Local branches and monodromy](math/continuation/README.md) | [Six-leg platform](../docs/library/monodromy.md) |
 
-The public entry points are [`kit/math`](math/index.ts), [`kit/math/functions`](math/functions/index.ts), [`kit/math/continuation`](math/continuation/index.ts) and [`kit/three`](three/index.ts). Keep the equations, solvers and measurements in the first three. A drawing can consume their output without pulling Three.js into the computation.
+The public entry points are [`kit/math`](math/index.ts), [`kit/math/functions`](math/functions/index.ts), [`kit/math/continuation`](math/continuation/index.ts), [`kit/math/problems`](math/problems/index.ts), [`kit/math/discrete`](math/discrete/index.ts) and [`kit/three`](three/index.ts). Keep the equations, solvers and measurements in the math entries. A drawing can consume their output without pulling Three.js into the computation.
 
 For a numerical comparison run `node experiments/math/flows/run.mjs`. The `least-squares`, `svd` and `nonlinear` folders have the same `run.mjs` entry point. For interactive comparisons run `npm run dev` and choose **moving-apocenter** or **ellipse-projection**.
 

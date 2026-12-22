@@ -1,3 +1,4 @@
+import { frameEdits } from 'kit/interactive'
 import './style.css'
 import * as T from 'three-study/webgpu'
 import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
@@ -55,6 +56,7 @@ root.innerHTML = `
   <p>At natural height the metric is cosh²(v) (du² + dv²). Stretching the vertical coordinate by a factor a adds (a² − 1)(sin θ du + cos θ dv)². The slider labels name the original endpoints. Stretching generally destroys minimality.</p>
   <p>Launch from (−1.5, 0) with chart velocity (3, v′). Both views use the same DOP853 recording on 0 ≤ t ≤ 1. Set v′ to zero to follow the waist from a circle arc to a straight segment. The dashed edges of the chart stay separate. Drag the surface to orbit. The pale arrow gives the direction of the normal at the probe. Dashes on the surface show hidden segments.</p>
   <p id="work"></p>
+  <p id="batches"></p>
   <p>Change bend and launch in one edit, keeping the selected height.</p>
   <button id="waist">Waist on the helicoid</button> <button id="example">Original launch at 30°</button>
   <p>Sheet points count samples of the two endpoint surfaces. Rebuilds count replacements after the initial mesh. Position uploads count calls to the renderer backend for sheet and tube positions, including creation. Dragging can combine several edits in a frame.</p>
@@ -101,23 +103,38 @@ light.position.set(6,-3,8)
 const rim = new T.DirectionalLight(0xdaedff,1.25)
 rim.position.set(-4,5,2)
 scene.add(art.group,fill,light,rim)
-let frame = 0, closed = false
+let closed = false
 let uploads:ReturnType<typeof observePositions> | undefined
-function invalidate() {
-  if (closed || frame || !uploads) return
-  frame = requestAnimationFrame(() => {
-    frame = 0
-    renderer.render(scene,view)
-    const {sheet,tube} = uploads!.counts
-    el('uploads').textContent = sheet+' sheet · '+tube+' tube'
-  })
-}
+let edits = 0, updates = 0
+type Change = Inputs & { time:number, resolution:Resolution, indigo:boolean }
+const frames = frameEdits<Change>(window, (change,count)=>{
+  const {time,resolution:mesh,indigo:color,...inputs} = change
+  if (inputs.angle!==undefined || inputs.dv!==undefined || inputs.stretch!==undefined) {
+    applyInputs(inputs,time)
+  } else {
+    if (mesh!==undefined) {
+      art.show(run.current,mesh)
+      counts()
+    }
+    if (time!==undefined) probe(time)
+  }
+  if (color!==undefined) art.recolor(color ? 'indigo' : 'lagoon')
+  edits+=count
+  updates++
+  el('batches').textContent = edits+' requests including camera changes · '+updates+' frame updates'
+  if (!uploads) return
+  renderer.render(scene,view)
+  const {sheet,tube} = uploads.counts
+  el('uploads').textContent = sheet+' sheet · '+tube+' tube'
+})
+function invalidate() { frames.edit({}) }
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight
   if (!w || !h || !uploads) return
   renderer.setPixelRatio(Math.min(devicePixelRatio,2))
   renderer.setSize(w,h,false)
   fit()
+  invalidate()
 }
 function fit() {
   const w = canvas.clientWidth, h = canvas.clientHeight
@@ -127,17 +144,14 @@ function fit() {
   const half = (radius+.08)*Math.max(1,h/w)
   Object.assign(view,{left:-half*w/h, right:half*w/h, top:half, bottom:-half})
   view.updateProjectionMatrix()
-  invalidate()
 }
-function probe() {
-  const t = slider('t').valueAsNumber
+function probe(t:number) {
   const p = run.current.probe(t)
   el('sample').setAttribute('cx',String(scale*p.u))
   el('sample').setAttribute('cy',String(-scale*p.v))
   el('coords').textContent = '(u, v) = ('+p.u.toFixed(4)+', '+p.v.toFixed(4)+')'
   el('time').textContent = 't = '+t.toFixed(3)
   art.mark(p)
-  invalidate()
 }
 function counts() {
   const {sheetPoints,replacements,blends,tubePasses} = art.counts
@@ -148,7 +162,7 @@ function counts() {
   el('work').textContent = 'Sheet blends '+blends+' · Tube passes '+tubePasses+
     ' · Accepted steps on this path '+run.current.shot.report.stats.accepted
 }
-function edit(change:Partial<Inputs>) {
+function applyInputs(change:Partial<Inputs>,time=slider('t').valueAsNumber) {
   const previous = run.current
   const answer = run.update(change)
   if (answer.shot !== previous.shot || !el('trace').hasAttribute('d')) chart(answer)
@@ -165,14 +179,15 @@ function edit(change:Partial<Inputs>) {
       ? 'The waist stays geodesic even under this stretch. Move the launch slider off zero to see how the endpoint changes with the bend.'
       : 'The vertical stretch changes the metric. Now each bend requires a fresh geodesic. Watch the endpoint move in the chart.'
   counts()
-  probe()
+  probe(time)
 }
+const edit = frames.edit
 function bend() { edit({angle:slider('angle').valueAsNumber*Math.PI/180}) }
 slider('angle').oninput = bend
 el('cat').onclick = () => { slider('angle').value = '0'; bend() }
 el('hel').onclick = () => { slider('angle').value = '90'; bend() }
 slider('dv').oninput = () => edit({dv:slider('dv').valueAsNumber})
-slider('t').oninput = probe
+slider('t').oninput = () => edit({time:slider('t').valueAsNumber})
 el('original').onclick = () => edit({stretch:1})
 el('stretch').onclick = () => edit({stretch:1.4})
 function example(degrees:number,dv:number) {
@@ -186,16 +201,13 @@ el('reset').onclick = () => controls.reset()
 let indigo = false
 el('color').onclick = () => {
   indigo = !indigo
-  art.recolor(indigo ? 'indigo' : 'lagoon')
-  invalidate()
+  edit({indigo})
 }
 el('mesh').onclick = () => {
   resolution = resolution === 160 ? 48 : 160
-  art.show(run.current,resolution)
-  counts()
-  invalidate()
+  edit({resolution})
 }
-edit({})
+applyInputs({})
 const observer = new ResizeObserver(resize)
 controls.addEventListener('change',invalidate)
 renderer.init().then(() => {
@@ -209,7 +221,7 @@ renderer.init().then(() => {
 })
 if (import.meta.hot) import.meta.hot.dispose(() => {
   closed = true
-  cancelAnimationFrame(frame)
+  frames.dispose()
   observer.disconnect()
   controls.dispose()
   uploads?.dispose()

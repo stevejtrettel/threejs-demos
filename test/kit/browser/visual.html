@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sphere replay · Image comparison</title>
+<style>
+body {margin:2rem auto;width:min(94%,980px)}
+#host {position:fixed;left:-2000px;width:900px;top:0}
+section {border-top:1px solid #b7c6bf;padding-block:1rem;display:grid;grid-template-columns:repeat(3,1fr);gap:12px 2%}
+section h2,section p {grid-column:1/-1;margin:0;text-align:left}
+figcaption {font-weight:600;margin-block:.5rem}
+section canvas {background:#e8eae5;cursor:auto}
+</style>
+<h1>Heat on a sphere</h1>
+<p>Spatial discrepancy from the saved fields. Red marks coverage errors and blue marks color errors.</p>
+<strong role="status">Comparing exported images…</strong>
+<div id="host" inert></div>
+<script type="module">
+import { WebGPURenderer } from 'three-study/webgpu'
+import { readMeshFields } from 'kit/mesh-fields'
+import { mountReplay } from '../../../demos/sphere-heat-replay/replay.ts'
+import sample from '../../../demos/sphere-heat-replay/sphere.ktmf?url'
+import { reference,compare } from './sphere-reference.mjs'
+
+const status=document.querySelector('strong')
+const host=document.querySelector('#host')
+const renderer=new WebGPURenderer({antialias:true,alpha:true})
+const view=mountReplay(host,renderer)
+const part=name=>view.root.querySelector('[data-part="'+name+'"]')
+const canvas=view.root.querySelectorAll('canvas')[1]
+canvas.style.width=Math.round(384/Math.max(2,devicePixelRatio))+'px'
+function show(section,label,pixels,size) {
+  const figure=document.createElement('figure')
+  const caption=document.createElement('figcaption')
+  const image=document.createElement('canvas')
+  caption.textContent=label
+  image.width=image.height=size
+  image.getContext('2d').putImageData(new ImageData(pixels,size,size),0,0)
+  figure.append(caption,image)
+  section.append(figure)
+}
+async function pixels() {
+  const blob=await view.exportDifference()
+  if(!blob) throw Error('Missing PNG')
+  const bitmap=await createImageBitmap(blob)
+  try {
+    const size=canvas.width
+    if(bitmap.width!==size || bitmap.height!==size) throw Error('Wrong PNG size')
+    const ctx=document.createElement('canvas').getContext('2d')
+    ctx.canvas.width=ctx.canvas.height=size
+    ctx.drawImage(bitmap,0,0)
+    return ctx.getImageData(0,0,size,size).data
+  } finally { bitmap.close() }
+}
+try {
+  await view.ready
+  if(part('save').disabled) throw Error(part('status').textContent || 'Replay failed')
+  const data=readMeshFields(new Uint8Array(await (await fetch(sample)).arrayBuffer()))
+  let pass=true
+  for(const cut of [false,true]) {
+    if(cut) part('cut').click()
+    if(part('wire').checked) part('wire').click()
+    const size=canvas.width
+    if(Math.abs(size-384)>3) throw Error('Unexpected image size '+size)
+    const original=reference(data,size,cut), png=await pixels()
+    const result=compare(original,png,size)
+    part('wire').click()
+    const grid=await pixels()
+    let darkened=0
+    for(let i=0;i<grid.length;i+=4) if(png[i+3]===255 && grid[i+1]<png[i+1]-10) darkened++
+    const ok=result.pass && darkened>.01*result.interior && darkened<.3*result.interior
+    pass &&=ok
+    const section=document.createElement('section')
+    const title=document.createElement('h2'), details=document.createElement('p')
+    title.textContent=(cut?'Temperature ≤ 0.01':'Whole sphere')+(ok?' · PASS':' · FAIL')
+    details.textContent=result.interior+' interior pixels · '+result.coverage+' coverage errors · '+
+      result.color+' color errors · '+darkened+' pixels darkened by grid'
+    section.append(title,details)
+    show(section,'Reference',original,size)
+    show(section,'Exported PNG',png,size)
+    show(section,'Differences',result.diff,size)
+    document.body.append(section)
+  }
+  status.textContent=(pass?'PASS':'FAIL')+' · Whole sphere, cut region and triangle overlays'
+} catch(error) { status.textContent='FAIL · '+error; throw error }
+finally { view.dispose(); await renderer.dispose() }
+</script>
+</html>

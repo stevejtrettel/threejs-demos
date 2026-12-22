@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Presentation · Layout checks</title>
+<style>
+body {background:#eff3f2;color:#193d3c;font:14px system-ui;margin:12px}
+nav {display:flex;gap:6px;flex-wrap:wrap}
+button,select {font:inherit;padding:6px 10px;border:1px solid #8daca7;border-radius:4px;background:white}
+pre {white-space:pre-wrap;margin:8px 0}
+#preview {margin:auto;overflow:clip}
+iframe {border:0;transform-origin:0 0;display:block;background:white}
+</style>
+<nav><select aria-label="Study"></select><select aria-label="Viewport"></select>
+<button>Run all checks</button></nav>
+<pre role="status">Preparing…</pre>
+<div id="preview"></div>
+<script type="module">
+const demos=['sphere-heat-replay','kepler-replay','saddle-cut','associate-geodesic','field-sensor','torus-pde']
+const sizes=[[390,844],[720,480],[1440,900]]
+const [study,size]=document.querySelectorAll('select')
+const run=document.querySelector('button'), report=document.querySelector('pre')
+const preview=document.querySelector('#preview')
+for(const name of demos) study.add(new Option(name,name))
+for(const [i,pair] of sizes.entries()) size.add(new Option(pair.join(' × '),i))
+const tick=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+function fit() {
+  const frame=preview.firstChild
+  if(!frame) return
+  const scale=Math.min(1,document.body.clientWidth/frame.width)
+  frame.style.transform='scale('+scale+')'
+  preview.style.width=frame.width*scale+'px'
+  preview.style.height=frame.height*scale+'px'
+}
+window.addEventListener('resize',fit)
+function pending(doc) {
+  const status=doc.querySelector('[role=status]:not(#result):not([hidden])')?.textContent.trim()
+  if(status) return status
+  if(!doc.querySelector('canvas')) return 'missing drawing'
+  const output=doc.querySelector('#uploads,#reading,#lines,#result')
+  if(output && !output.textContent.trim()) return 'waiting for '+output.id
+  if(output?.textContent.includes('3D unavailable')) return '3D unavailable'
+}
+async function openStudy(name,index) {
+  const frame=document.createElement('iframe')
+  frame.title=name
+  const [w,h]=sizes[index]
+  frame.width=w
+  frame.height=h
+  frame.src='/demos/'+name+'/'
+  const loaded=new Promise(resolve=>frame.onload=resolve)
+  preview.replaceChildren(frame)
+  fit()
+  await loaded
+  const doc=frame.contentDocument
+  await doc.fonts.ready
+  for(let i=0;i<120;i++) {
+    await tick()
+    if(!pending(doc)) break
+  }
+  return frame
+}
+function inspect(frame) {
+  const doc=frame.contentDocument, win=frame.contentWindow
+  const issues=new Set()
+  if(win.innerWidth!==+frame.width || win.innerHeight!==+frame.height) issues.add('wrong viewport')
+  if(doc.documentElement.scrollWidth>win.innerWidth+1) issues.add('horizontal overflow')
+  if(doc.documentElement.scrollHeight>win.innerHeight+1 &&
+    [doc.documentElement,doc.body].some(node=>['hidden','clip'].includes(win.getComputedStyle(node).overflowY)))
+    issues.add('vertical scrolling blocked')
+  const closed=[...doc.querySelectorAll('details:not([open])')]
+  for(const element of doc.querySelectorAll('button,input,select,summary,a,canvas')) {
+    if(closed.some(d=>d.contains(element) && d.querySelector(':scope > summary')!==element)) continue
+    if(!element.getClientRects().length || win.getComputedStyle(element).visibility==='hidden') continue
+    const name=element.id||element.getAttribute('aria-label')||element.textContent.trim()||element.tagName
+    const box=element.getBoundingClientRect()
+    if(box.width<1 || box.height<1 || box.left< -1 || box.right>win.innerWidth+1) issues.add(name+' outside width')
+    if(element.matches('canvas')) {
+      if(Math.min(box.width,box.height)<135) issues.add(name+' too small')
+      continue
+    }
+    if(element.disabled) continue
+    element.focus()
+    element.scrollIntoView({block:'center',behavior:'instant'})
+    if(doc.activeElement!==element) issues.add(name+' cannot focus')
+    const r=element.getBoundingClientRect()
+    const hit=doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
+    if(!hit||!element.contains(hit)) issues.add(name+' unreachable')
+    if(element.matches('button') && element.scrollWidth>element.clientWidth+1) issues.add(name+' clipped')
+  }
+  doc.activeElement?.blur()
+  win.scrollTo(0,0)
+  return [...issues]
+}
+async function check(all) {
+  run.disabled=study.disabled=size.disabled=true
+  const failures=[]
+  let count=0
+  try {
+    for(const name of all?demos:[study.value]) for(const index of all?sizes.keys():[+size.value]) {
+      study.value=name
+      size.value=index
+      const label=name+' '+sizes[index].join('×')
+      report.textContent='Checking '+label
+      const frame=await openStudy(name,index)
+      const doc=frame.contentDocument
+      const problem=pending(doc)
+      const issues=problem?[problem]:inspect(frame)
+      const closed=doc.querySelectorAll('details:not([open])')
+      if(!problem && closed.length) {
+        for(const d of closed) d.open=true
+        await tick()
+        issues.push(...inspect(frame))
+        for(const d of closed) d.open=false
+      }
+      if(issues.length) failures.push(label+' · '+[...new Set(issues)].join(', '))
+      count++
+    }
+    report.textContent=failures.length?'FAIL\n'+failures.join('\n'):'PASS · '+count+' layout check'+(count===1?'':'s')
+  } catch(error) { report.textContent='FAIL · '+error;throw error }
+  finally { window.scrollTo(0,0); run.disabled=study.disabled=size.disabled=false }
+}
+run.onclick=()=>check(true)
+study.onchange=size.onchange=()=>check(false)
+await check(true)
+</script>
+</html>

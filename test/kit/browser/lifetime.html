@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Sphere replay lifetime checks</title>
+<style>
+  pre {white-space:pre-wrap;padding:16px}
+  .hosts {display:flex;gap:10px}
+  .hosts>div {width:46vw;min-width:0}
+  .hosts main {width:100%;margin:0}
+  .hosts header,.hosts .probe {flex-wrap:wrap}
+</style>
+<pre>Running…</pre>
+<div class="hosts"><div></div><div></div></div>
+<script type="module">
+import { WebGPURenderer, Scene, OrthographicCamera } from 'three-study/webgpu'
+import { mountReplay } from '../../../demos/sphere-heat-replay/replay.ts'
+
+const report=document.querySelector('pre')
+const [first,second]=document.querySelectorAll('.hosts>div')
+const check=(condition,message)=>{ if(!condition) throw Error(message) }
+const tick=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+const part=(view,key)=>view.root.querySelector('[data-part="'+key+'"]')
+const renderer=new WebGPURenderer({antialias:true,alpha:true})
+const other=new WebGPURenderer({antialias:true,alpha:true})
+// Count distinct registrations on the document and reusable canvas. Restore
+// the original methods after the test. OrbitControls also uses capture.
+function track(target) {
+  const listeners=[]
+  const add=target.addEventListener, remove=target.removeEventListener
+  const index=(type,fn,options)=>listeners.findIndex(item=>
+    item.type===type && item.fn===fn && item.capture===(options===true || !!options?.capture))
+  target.addEventListener=function(type,fn,options) {
+    if(index(type,fn,options)<0) listeners.push({type,fn,capture:options===true || !!options?.capture})
+    return add.call(this,type,fn,options)
+  }
+  target.removeEventListener=function(type,fn,options) {
+    const i=index(type,fn,options)
+    if(i>=0) listeners.splice(i,1)
+    return remove.call(this,type,fn,options)
+  }
+  return {listeners,restore(){delete target.addEventListener;delete target.removeEventListener}}
+}
+const doc=track(document), canvas=track(renderer.domElement)
+const observers=new Set()
+const NativeObserver=window.ResizeObserver
+window.ResizeObserver=class extends NativeObserver {
+  observe(...args) { super.observe(...args); observers.add(this) }
+  disconnect() { super.disconnect(); observers.delete(this) }
+}
+const frames=new Set()
+const request=window.requestAnimationFrame, cancel=window.cancelAnimationFrame
+window.requestAnimationFrame=callback=>{
+  const id=request.call(window,time=>{frames.delete(id);callback(time)})
+  frames.add(id)
+  return id
+}
+window.cancelAnimationFrame=id=>{frames.delete(id);cancel.call(window,id)}
+const sibling=mountReplay(second,other)
+let view
+try {
+  await sibling.ready
+  check(part(sibling,'area').textContent==='320 triangles','second view failed to load')
+  await renderer.init()
+  // The renderer itself draws a full-screen color conversion pass.
+  renderer.render(new Scene(),new OrthographicCamera())
+  const empty={...renderer.info.memory}
+  report.textContent+='\nEmpty scene '+JSON.stringify(empty)
+  const baseline=doc.listeners.length
+  const baselineObservers=observers.size
+  const pending=mountReplay(first,renderer)
+  pending.dispose()
+  await pending.ready
+  check(first.childElementCount===0 && !renderer.domElement.onpointermove,'late initial load')
+  let warm
+  for(let i=0;i<=20;i++) {
+    view=mountReplay(first,renderer)
+    await view.ready
+    check(part(view,'area').textContent==='320 triangles',part(view,'status').textContent || 'initial load')
+    const [left,right]=view.root.querySelectorAll('canvas')
+    const before=left.width
+    check(doc.listeners.length>baseline && canvas.listeners.length>0,'controls missing')
+    check(observers.size===baselineObservers+1,'resize observer missing')
+    view.root.style.width='80%'
+    await tick()
+    check(left.width<before,'resize missed')
+    part(view,'cut').click()
+    check(part(view,'area').textContent.startsWith('222 triangles'),'cut failed')
+    part(view,'wire').click()
+    const png=await view.exportDifference()
+    check(png?.type==='image/png' && png.size>0,'empty PNG')
+    const bitmap=await createImageBitmap(png)
+    check(bitmap.width===right.width && bitmap.height===right.height,'wrong export dimensions')
+    bitmap.close()
+    const stale=view.exportDifference()
+    part(view,'full').click()
+    check(await stale===undefined,'stale export after edit')
+    const last=view.exportDifference()
+    view.dispose()
+    view.dispose()
+    check(await last===undefined,'late export after disposal')
+    check(!left.onpointermove && !right.onpointermove && !first.childElementCount,'retained DOM handlers')
+    check(doc.listeners.length===baseline && !canvas.listeners.length,'listener growth')
+    const clip=i%2===0
+    part(sibling,clip?'cut':'full').click()
+    check(part(sibling,'area').textContent.startsWith(clip?'222':'320'),'sibling stopped responding')
+    check(observers.size===baselineObservers,'retained resize observer')
+    const calls=renderer.info.render.calls
+    await tick()
+    check(renderer.info.render.calls===calls,'unexpected render after disposal')
+    const m=renderer.info.memory
+    for(const key of ['geometries','attributes','indexAttributes'])
+      check(m[key]===empty[key],'expected '+empty[key]+' '+key+', got '+JSON.stringify(m))
+    if(!i) warm={...m}
+    for(const key of Object.keys(warm)) check(m[key]<=warm[key],key+' grew from '+warm[key]+' to '+m[key]+' at cycle '+i+' '+JSON.stringify(m))
+    report.textContent='Running… '+i+'/20 · '+renderer.backend.constructor.name+
+      '\nAfter disposal '+JSON.stringify(m)+'\nTracked canvas listeners '+canvas.listeners.length+
+      ' · Extra document listeners '+(doc.listeners.length-baseline)+
+      ' · Extra observers '+(observers.size-baselineObservers)
+  }
+  check((await sibling.exportDifference())?.size>0,'sibling export failed')
+  sibling.dispose()
+  check(!doc.listeners.length && !observers.size,'retained sibling resources')
+  await Promise.all([renderer.dispose(),other.dispose()])
+  await tick()
+  check(!frames.size,'pending animation frames after renderer disposal')
+  report.textContent=report.textContent.replace('Running…','PASS')+' · Pending frames 0'
+} catch(error) {
+  report.textContent+='\nFAIL · '+error
+  throw error
+} finally {
+  view?.dispose()
+  sibling.dispose()
+  doc.restore()
+  canvas.restore()
+  window.ResizeObserver=NativeObserver
+  window.requestAnimationFrame=request
+  window.cancelAnimationFrame=cancel
+  if (!report.textContent.startsWith('PASS')) await Promise.all([renderer.dispose(),other.dispose()])
+}
+</script>
+</html>

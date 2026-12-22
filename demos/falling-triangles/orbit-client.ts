@@ -1,3 +1,4 @@
+import { latestRequest } from 'kit/interactive'
 import type { Preview } from './compute.ts'
 import type { Point } from './map.ts'
 
@@ -6,7 +7,8 @@ import type { Point } from './map.ts'
 export function orbitClient(create: () => Worker, receive: (result: Preview) => void, failed: () => void) {
   let worker: Worker | undefined
   let latest: Point | undefined
-  let active: { id: number, point: Point } | undefined
+  const previews = latestRequest()
+  let active: { id: number, finish: () => boolean } | undefined
   let serial = 0, disposed = false, resumable = false
 
   function failure() {
@@ -16,7 +18,7 @@ export function orbitClient(create: () => Worker, receive: (result: Preview) => 
     active = undefined
     old?.terminate()
     if (!job || disposed) return
-    if (job.point !== latest) send()
+    if (!job.finish()) send()
     else failed()
   }
 
@@ -29,7 +31,7 @@ export function orbitClient(create: () => Worker, receive: (result: Preview) => 
       if (worker !== current || !active || data.id !== active.id) return
       const job = active
       active = undefined
-      if (job.point !== latest) return send()
+      if (!job.finish()) return send()
       resumable = data.reason === 'limit'
       receive(data)
     }
@@ -39,7 +41,7 @@ export function orbitClient(create: () => Worker, receive: (result: Preview) => 
   function send() {
     if (disposed || active || !latest) return
     const id = ++serial
-    active = { id, point: latest }
+    active = { id, finish: previews.start() }
     try {
       const resume = resumable && worker !== undefined
       worker ??= open()
@@ -52,6 +54,7 @@ export function orbitClient(create: () => Worker, receive: (result: Preview) => 
   return {
     start({ u, v }: Point) {
       if (disposed) return
+      previews.cancel()
       latest = { u, v }
       resumable = false
       send()
@@ -60,6 +63,7 @@ export function orbitClient(create: () => Worker, receive: (result: Preview) => 
       if (resumable) send()
     },
     dispose() {
+      previews.dispose()
       disposed = true
       active = latest = undefined
       const old = worker

@@ -26,5 +26,5 @@ export function movingSheet(chart: Chart, material: T.Material, samples: Pair) {
     // Raycasting consults this optional cache if a host has populated it.
     if (patch.geometry.boundingBox) patch.geometry.computeBoundingBox()
   }
-  return { patch, update, evaluations }
+  return { patch, update, get evaluations() { return evaluations } }
 }

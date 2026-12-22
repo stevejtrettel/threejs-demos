@@ -1,7 +1,8 @@
 import './style.css'
 import license from '../../kit/math/integrate/dop853-license.txt?raw'
 import { plane, saddle, study, type Clock, type Geometry, type Slope } from './model.ts'
-import type { Surface, Vec3, Path } from 'kit/math'
+import type { Surface, Vec3 } from 'kit/math'
+import { samplePath, svgPath, type PathSamples } from 'kit/paths'
 
 document.title = 'Geodesics on a saddle · Steve Trettel'
 const root = document.createElement('main')
@@ -61,7 +62,7 @@ let clock: Clock = 'time'
 
 // Both figures are linear projections of the retained lifts. The saddle
 // projection is one-to-one on this patch so no hidden-line rule is needed.
-function diagram(view: 'chart'|'surface', patch: Surface, model: Study) {
+function diagram(view: 'chart'|'surface', patch: Surface, model: Study, geodesic:PathSamples<XY>, reference:PathSamples<XY>) {
   const chart = view === 'chart'
   const svg = root.querySelector<SVGSVGElement>('#'+view)!
   const low = -.12, high = 1.16, top = model.b+.16
@@ -81,9 +82,7 @@ function diagram(view: 'chart'|'surface', patch: Surface, model: Study) {
   for (let j=1;j/8<top;j++) net += field(low,j/8,high,j/8)
   const label = (p:XY, text:string, dx:number, dy:number) =>
     '<text x="'+(p[0]+dx)+'" y="'+(p[1]+dy)+'">'+text+'</text>'
-  const trace = (path:Path<Vec3>) =>
-    Array.from({length:161},(_,i)=>screen(project(path.evaluate(i/160))).join(',')).join(' ')
-  const geo = model.geodesic[view], line = model.reference[view]
+  const trace = (path:PathSamples<XY>) => svgPath(path,([u,v])=>at(u,v))
   svg.innerHTML = `
     <polygon points="${corners.map(screen).join(' ')}"/>
     <g class="grid">${net}</g>
@@ -91,15 +90,15 @@ function diagram(view: 'chart'|'surface', patch: Surface, model: Study) {
     ${label(at(high,0),'u',10,5)}${label(at(0,top),'v',-4,-9)}
     ${label(at(0,0),'0',-13,15)}
     ${label(at(1,0),'1',-3,17)}${label(at(0,model.b),String(model.b),-17,4)}
-    <polyline class="geo" points="${trace(geo)}"/>
-    <polyline class="line" points="${trace(line)}"/>
+    <path class="geo" d="${trace(geodesic)}"/>
+    <path class="line" d="${trace(reference)}"/>
     <line class="gap"/>
     <circle class="ring" r="9"/>
     <circle class="dot" r="5.6"/>`
   const dot = svg.querySelector('.dot')!, ring = svg.querySelector('.ring')!, gap = svg.querySelector('.gap')!
-  return (t:number,r:number) => {
-    const [x,y] = screen(project(geo.evaluate(t)))
-    const [a,b] = screen(project(line.evaluate(r)))
+  return (q:ReturnType<Study['compare']>) => {
+    const [x,y] = at(q.u,q.v)
+    const [a,b] = at(...q.linePoint)
     dot.setAttribute('cx',String(x)); dot.setAttribute('cy',String(y))
     ring.setAttribute('cx',String(a)); ring.setAttribute('cy',String(b))
     gap.setAttribute('x1',String(x)); gap.setAttribute('y1',String(y))
@@ -107,7 +106,11 @@ function diagram(view: 'chart'|'surface', patch: Surface, model: Study) {
   }
 }
 
-const figures = () => [diagram('chart',plane,run), diagram('surface',saddle,run)]
+function figures() {
+  const geodesic = samplePath([0,1],t=>run.curve.at(t).point,{segments:160})
+  const reference = samplePath([0,1],r=>run.line.at(r).point,{segments:160})
+  return [diagram('chart',plane,run,geodesic,reference),diagram('surface',saddle,run,geodesic,reference)]
+}
 let markers = figures()
 function explain() {
   const flat = run.geometry==='flat', diagonal = run.b===1
@@ -132,7 +135,7 @@ function explain() {
 function update() {
   const t = slider.valueAsNumber
   const q = run.compare(t,clock)
-  for (const move of markers) move(t,q.r)
+  for (const move of markers) move(q)
   el('now').textContent = t.toFixed(3)
   const [a,b] = q.linePoint
   for (const [id,value] of Object.entries({u:q.u,v:q.v,s:q.distance,a,b,l:q.lineDistance}))

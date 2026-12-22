@@ -1,0 +1,18 @@
+main {max-width:940px}
+.view {position:relative}
+.view b {position:absolute;pointer-events:none;width:10px;height:10px;background:#142535;
+  border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #142535;transform:translate(-50%,-50%)}
+button {padding:9px 14px}
+[data-part="open"] {background:var(--accent);color:white}
+a {color:var(--accent)}
+[data-part="status"]:empty {display:none}
+@media(max-width:620px) {
+  header>div+div {margin-top:12px}
+  .legend {font-size:9px}
+  .probe {flex-wrap:wrap;gap:8px}
+}
+.region {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.region button {flex:1 0 auto;white-space:nowrap}
+[data-part="area"],[data-part="transfer"] {font-size:13px;font-variant-numeric:tabular-nums;color:var(--accent)}
+@media(max-width:620px) { .region button {font-size:12px;padding:8px} }
+.probe button {flex:none;color:var(--accent);font-size:12px;padding:5px 8px}

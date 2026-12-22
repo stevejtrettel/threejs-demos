@@ -1,7 +1,7 @@
 import type { FacePoint, VertexField } from 'kit/math/discrete'
 
-const palette = [[26,61,108],[44,138,167],[140,205,201],[247,244,224],
-  [249,198,126],[230,107,65],[160,46,44]]
+export const palette = [[26,61,108],[44,138,167],[140,205,201],[247,244,224],
+  [249,198,126],[230,107,65],[160,46,44]] as const
 
 function color(value:number) {
   const t = Math.max(0,Math.min(6,3+3*value))
@@ -17,13 +17,21 @@ type Face = {a:Point,b:Point,c:Point,face:number,det:number}
 export function draw(canvas:HTMLCanvasElement,field:VertexField,limit:number,
     edge:readonly [number,number],wire:boolean) {
   const {surface} = field
-  const {x,faces} = surface.mesh()
+  const pick = drawTriangles(canvas,surface.mesh(),field,limit,edge,wire)
+  return (event:PointerEvent):FacePoint|undefined => {
+    const p=pick(event)
+    if(p) return {surface,...p}
+  }
+}
+
+export function drawTriangles(canvas:HTMLCanvasElement,{x,faces}:{x:Float64Array,faces:Uint32Array},
+    field:{at(i:number):number},limit:number,edge:readonly [number,number]|undefined,wire:boolean) {
   const ctx = canvas.getContext('2d')!
   const size = canvas.width = canvas.height =
     Math.round(canvas.clientWidth*Math.max(2,devicePixelRatio))
   const scale = size/2
   ctx.setTransform(scale,0,0,scale,scale,scale)
-  const nodes = Array.from({length:surface.vertices},(_,i)=>({
+  const nodes = Array.from({length:x.length/3},(_,i)=>({
     x:x[3*i]!,y:-x[3*i+1]!,u:field.at(i)/limit,
   }))
   const front:Face[] = []
@@ -60,25 +68,27 @@ export function draw(canvas:HTMLCanvasElement,field:VertexField,limit:number,
     ctx.strokeStyle = 'rgba(22,40,50,.30)'
     ctx.stroke(grid)
   }
-  const a = nodes[edge[0]]!, b = nodes[edge[1]]!
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.moveTo(a.x,a.y)
-  ctx.lineTo(b.x,b.y)
-  for (const [width,ink] of [[11,'white'],[6,'#222738']] as const) {
-    ctx.strokeStyle = ink
-    ctx.lineWidth = width/scale
-    ctx.stroke()
+  if (edge) {
+    const a = nodes[edge[0]]!, b = nodes[edge[1]]!
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(a.x,a.y)
+    ctx.lineTo(b.x,b.y)
+    for (const [width,ink] of [[11,'white'],[6,'#222738']] as const) {
+      ctx.strokeStyle = ink
+      ctx.lineWidth = width/scale
+      ctx.stroke()
+    }
   }
 
-  return function pick(event:PointerEvent):FacePoint|undefined {
+  return function pick(event:PointerEvent) {
     const box = canvas.getBoundingClientRect()
     const u = 2*(event.clientX-box.left)/box.width-1
     const v = 2*(event.clientY-box.top)/box.height-1
     for (const {a,b,c,face,det} of front) {
       const s = ((u-a.x)*(c.y-a.y)-(v-a.y)*(c.x-a.x))/det
       const t = ((v-a.y)*(b.x-a.x)-(u-a.x)*(b.y-a.y))/det
-      if (s>=0 && t>=0 && 1-s-t>=0) return {surface,face,weights:[1-s-t,s,t]}
+      if (s>=0 && t>=0 && 1-s-t>=0) return {face,weights:[1-s-t,s,t] as const}
     }
   }
 }

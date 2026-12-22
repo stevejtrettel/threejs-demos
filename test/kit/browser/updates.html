@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Interactive update checks</title>
+<style>
+  body {font:15px system-ui;background:#f8f7f1;color:#153335}
+  iframe {width:48%;height:65vh;border:1px solid #b8c5c1}
+  pre {white-space:pre-wrap}
+</style>
+<h1>Interactive update checks</h1>
+<pre>Running…</pre>
+<script type="module">
+  const report=document.querySelector('pre')
+  const check=(condition,message)=>{
+    if (!condition) throw Error(message)
+    report.textContent+='\n✓ '+message
+  }
+  function load(name) {
+    return new Promise(resolve=>{
+      const frame=document.createElement('iframe')
+      frame.title=name
+      frame.src='/demos/'+name+'/'
+      frame.onload=()=>resolve(id=>frame.contentDocument.getElementById(id))
+      document.body.append(frame)
+    })
+  }
+  const tick=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  function set(input,value) {
+    input.valueAsNumber=value
+    input.dispatchEvent(new Event('input'))
+  }
+  try {
+    const [bend,plate]=await Promise.all([load('associate-geodesic'),load('field-sensor')])
+    for(let i=0;i<300&&!bend('uploads').textContent;i++) await tick()
+    check(bend('uploads').textContent.includes('sheet'),'3D position uploads recorded')
+    for(let i=1;i<=90;i++) set(bend('angle'),i)
+    check(bend('degrees').textContent==='30°','Bends wait for a frame')
+    await tick()
+    check(bend('degrees').textContent==='90°' && bend('solves').textContent==='1' &&
+      bend('work').textContent.includes('Tube passes 2'),'90 bends, one tube update, no new solve')
+    const uploads=bend('uploads').textContent
+    bend('color').click()
+    set(bend('t'),.4)
+    await tick()
+    check(bend('uploads').textContent===uploads && bend('time').textContent==='t = 0.400',
+      'Palette and probe edits leave positions alone')
+    bend('stretch').click()
+    set(bend('angle'),45)
+    set(bend('dv'),.1)
+    await tick()
+    check(bend('solves').textContent==='2' && bend('work').textContent.includes('Tube passes 3'),
+      'Stretch, angle and launch share one integration')
+    for(let i=0;i<100;i++) set(plate('x'),i/100)
+    await tick()
+    check(plate('batches').textContent==='Edits 100 · Updates 1 · Field images 1' &&
+      plate('counts').textContent.endsWith('Solves 1'),'100 probe moves, no extra field images or solves')
+    set(plate('contrast'),0)
+    set(plate('strength'),1.5)
+    plate('center').click()
+    plate('compare').click()
+    await tick()
+    check(plate('value').textContent==='u = 1.500301' && plate('result').textContent.startsWith('Forward') &&
+      plate('counts').textContent.includes('Preparations 2') && plate('counts').textContent.endsWith('Solves 4'),
+      'Compare uses the new field immediately and runs two sensitivity solves')
+    report.textContent=report.textContent.replace('Running…','PASS')
+  } catch(error) {
+    report.textContent+='\nFAIL · '+error
+  }
+</script>
+</html>

@@ -1,0 +1,39 @@
+* {box-sizing:border-box}
+html body {margin:0;overflow:auto;background:#f8f7f1;color:#172f39;font:15px/1.5 system-ui,sans-serif}
+main {width:min(990px,93%);margin:3vh auto}
+small {color:#08686b;text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:.15em}
+h1,h2,text {font-family:Georgia,serif;font-weight:400}
+h1 {font-size:clamp(35px,5vw,60px);letter-spacing:-.045em;margin:6px 0;line-height:1.15}
+i,summary {color:#08686b}
+p {color:#466069;margin:10px 0;max-width:85ch}
+section {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:18px auto 12px}
+figure {margin:0;text-align:center}
+figure+figure {border-left:1px solid #c9d4d0}
+h2 {font-size:clamp(17px,2.2vw,25px);margin:0}
+svg,canvas {width:min(100%,44vh);aspect-ratio:1;display:block;margin:auto;fill:none;stroke-linejoin:round}
+canvas {cursor:grab}
+canvas:active {cursor:grabbing}
+text {font-size:19px;font-style:italic;fill:#546664}
+.controls,.key,label {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.controls {background:#e7ece6;padding:12px 16px;border-radius:9px;margin-top:18px;font-weight:550}
+label {gap:6px}
+input,select,summary {cursor:pointer;accent-color:#006a71}
+input[type=range] {flex:1;min-width:70px}
+select {font:inherit;border:1px solid #abc1ba;background:#fff;color:#173b3e;padding:5px;border-radius:5px}
+.key {justify-content:center;margin-bottom:16px;gap:10px 22px;font-size:14px}
+.key span::before {content:"";display:inline-block;width:24px;margin:0 7px 3px 0;border-top:3px solid #f05722}
+.key span:nth-child(2)::before {border-top:2px dashed #59210e}
+.key span:nth-child(3)::before {border-top:3px double #09797a}
+.key span:nth-child(4)::before {border-color:#172238}
+.hideExact .exact,.hideExact .key span:nth-child(2),.hideMesh .wire {display:none}
+.metrics {display:grid;grid-template-columns:1fr 1fr 1.5fr 1.25fr;gap:6px;border-block:1px solid #cad5ce;padding:13px 0;color:#466069;font-size:14px}
+strong,output {font:15px ui-monospace,monospace;color:#182f39}
+strong {display:block;font-size:clamp(16px,2vw,21px)}
+pre {white-space:pre-wrap}
+@media(max-width:680px){
+ .controls {display:grid;grid-template-columns:auto 1fr;gap:7px 12px;font-size:13px}
+ .controls label:last-child {grid-column:2;grid-row:3}
+ .metrics {grid-template-columns:1fr 1fr;font-size:12px}
+ .key {font-size:12px;gap:6px 12px}
+ text {font-size:26px}
+}

@@ -1,6 +1,8 @@
 # A mathematical sketchbook · Recommended architecture and build order
 
-**17 December 2026 · Design recommendation · Geometry increment underway**
+**[Current project checkpoint](review/current.md)** · Increment 8 results, rendering direction and open decisions.
+
+**Original recommendation · 17 December 2026** · [Architecture checkpoint after increment 7](review/after-seven.md)
 
 [Authoring](#authoring) · [Mathematical contracts](#contracts) · [Execution and drawing](#execution) · [Build order](#build) · [Evidence](review/findings.md) · [Available API](../../kit/README.md)
 
@@ -251,12 +253,15 @@ Distinguish three forms of dependence.
 
 ## 9 · Visualization, TypeScript boundaries and extension
 
-Make a portable observation a first-class input. It can consist entirely of arrays, primitive topology, validity masks, source references, coordinate metadata and a revision. Put evaluators in a separate optional attachment. Support both entry routes.
+Give each drawing a concrete input that an author can compute or load. A sampled path carries parameters, points and breaks. A mesh file carries triangle indices, coordinates and named vertex fields. Keep the original evaluator separately when the study needs more than interpolation. See [increment 7](presentation.md) for the working examples and limits.
 
 ```ts
-const samples = sample(onSphere, { segments: 256 })
-const liveDrawing = polyline(samples)
-const replay = polyline(readSamples(file))
+import { samplePath, readPath } from 'kit/paths'
+import { pathTubes } from 'kit/three/path'
+
+const helix = samplePath([0, 6], t => [Math.cos(t), Math.sin(t), t], { segments: 256 })
+const liveDrawing = pathTubes(helix)
+const replay = pathTubes(readPath(JSON.parse(JSON.stringify(helix)), 3))
 ```
 
 A hit records the source and revision, primitive and local coordinates, plus the display mapping needed to interpret them. Ask explicitly for the drawn interpolation, reconstructed field or original evaluator. Only offer available readings. In [R7](review/findings.md), a triangle hit at $(0.35,0.35)$ reads 0 and the bilinear field reads 0.16. A saved mesh can answer the former without the original field. Save enough additional data to support the latter when that is the figure's purpose.
@@ -267,12 +272,15 @@ Keep sampling separate from appearance, camera, selection and scheduling. Refres
 | --- | --- |
 | `kit/math` | Portable values, geometry, linear algebra and numerical methods. No UI, renderer or scheduler. Keep hot kernels internal. |
 | `kit/math/functions` and `kit/math/continuation` | Formulas, map adapters and branch operations above shared math primitives. Keep the basic curve and surface entry points usable without AD. |
-| `kit/math/discrete` | Square grids, retained fields, reconstruction, loads and Poisson operators. The mesh counterpart is planned. |
-| Proposed `kit/geometry` | Portable sampled data and source correspondence. Keep data readers independent of solvers. Put conversion from a particular mathematical model in an adapter importing both. |
+| `kit/math/discrete` | Square grids and triangle surfaces, retained fields, reconstruction, loads, Poisson operators and heat flow. |
+| `kit/math/problems` | Explicit problem, method and solve calls with retained results and diagnostics. |
+| `kit/paths` and `kit/mesh-fields` | Sampled paths and triangle fields. Read saved values without a renderer or solver. |
+| `kit/geometry` | Triangulate charts, cut meshes and trace boundaries and sections. Retain source faces and weights. |
+| `kit/three/path` and `kit/three/field` | Draw sampled paths and fields in Three.js. Map hits back to parameters or mesh points. |
 | `kit/three` | Drawings from portable data, with convenience adapters for current math inputs. Keep [sheet](../../kit/three/sheet.ts) and [tube](../../kit/three/tube.ts) usable in custom hosts. |
-| Proposed `kit/params` and optional host | A renderer-independent scheduler. The application wires calculations, workers, controls, views and capture together. |
+| `kit/interactive` | Merge replacement edits and discard superseded replies. The application owns the clock, computation, workers and views. |
 
-Maintain one repository, strict TypeScript source entry points and the [import checks](../../scripts/check-kit-imports.mjs). Add exports as the corresponding working examples land. A new method supplies a preparation and run for a stated problem with its own diagnostics. A new renderer consumes ordinary observations. Neither requires registering a global object type.
+Maintain one repository, strict TypeScript source entry points and the [import checks](../../scripts/check-kit-imports.mjs). Add exports as the corresponding working examples land. A new method supplies a preparation and run for a stated problem with its own diagnostics. A new renderer can consume the same paths or fields. Neither requires registering a global object type.
 
 Keep the existing [rendering direction](rendering.md) for new Three.js work with WebGPU and TSL. Use SVG or Canvas for suitable planar figures. A tracer, editor and studio are optional consumers. Separate numerical recipes from figure recipes. Record mathematical inputs, history, source version, discretization, method, tolerances, precision and seed independently of samples, projection, camera, palette and capture settings. Include retained data for replay when reconstructing the computation is impractical.
 
@@ -283,7 +291,7 @@ Keep the existing [rendering direction](rendering.md) for new Three.js work with
 
 **Roots and returns.** The [selection regressions](../../test/kit/selection.test.mjs) cover P1 and R1–R3. [Branch correction](../../kit/math/continuation/README.md#which-root-did-we-differentiate) exposes the recovered point, differential and stopping evidence, with optional local predicates. [Recorded shots](../../kit/math/functions/README.md#which-crossing) share one integration across the path, return and derivative. The [Kepler study](../../experiments/math/flows/examples.test.mjs) checks the first and fifth apocenters on that recording and the fifth crossing's time derivative. Detection completeness, stable ordinal selection and branch identity remain mathematical hypotheses. A [directional shot](../../kit/math/functions/README.md#record-one-direction) records only the requested variation alongside the state.
 
-**Observations and edits.** A [sampled sheet](../../kit/README.md#save-a-sampled-surface-and-interpret-a-pick) can be transferred and picked with no live model. The [half-edge lab](half-edge.md#keeping-fields-synchronized) checks each field's predecessor. [Unwind](../../test/kit/unwind.test.mjs) maintains cached picking bounds. [Orbit previews](falling-triangles.md#interrupted-previews) recover from worker failure and discard late replies. These cover rectangular grids, CPU raycasting and simulated worker failures. The general geometry layer, GPU readback during export and browser timing remain ahead.
+**Samples and edits.** A [sampled sheet](../../kit/README.md#save-a-sampled-surface-and-interpret-a-pick) can be transferred and picked with no live model. The [half-edge lab](half-edge.md#keeping-fields-synchronized) checks each field's predecessor. [Unwind](../../test/kit/unwind.test.mjs) maintains cached picking bounds. [Orbit previews](falling-triangles.md#interrupted-previews) recover from worker failure and discard late replies. These cover rectangular grids, CPU raycasting and simulated worker failures. The [torus study](presentation.md#capturing-one-torus-step) adds a real GPU readback check.
 
 **Roles and base points.** The [checked interface](../../kit/math/functions/README.md#points-tangents-and-covectors) uses point identity and immutable components. The [saddle example](../../test/kit/types/based.ts) uses a chart velocity, a pullback and a metric gradient. [Regression tests](../../test/kit/based.test.mjs) include a folded map, a nonlinear coordinate transition, a restricted chart and the mistaken composition from R6. The current adapter uses the existing paired actions. Independent push-only and pull-only capabilities remain future work.
 
@@ -299,9 +307,11 @@ Keep the existing [rendering direction](rendering.md) for new Three.js work with
 
 **Closed mesh heat.** [Heat on a sphere](sphere-heat.md) exercises increment 6 with lumped vertex mass, cotangent stiffness and backward Euler. It checks the coordinate mode under independent refinements, rotates a repeated eigenspace, and compares interpolation and conservation after a diagonal flip. Fields, loads and picks carry the surface identity. A new assembly represents a new revision.
 
-**Next in increment 7.** Save one portable observation and replay it without the solver. Mount two independent views and exercise the [release checks](review/studies.md#shared-release-exercise) before generalizing the presentation layer.
+**Presentation.** All six [increment 7 studies and checks](presentation.md#what-shipped) are implemented. The sphere and Kepler replays work without the original solvers. The saddle and torus share results between views. Keep explicit computation and author-managed sharing. The [remaining release checks](presentation.md#before-a-wider-release) cover broader usage than these studies.
 
-Then build in this order. Each row is a usable increment and can contain several small changes.
+**Increment 8.** The [heat contour study](review/after-seven.md#increment-8-contour-fix) makes edge interpolation independent of vertex numbering and reports unusable cut triangles. The [linked replay](review/after-seven.md#checking-a-second-field-after-a-cut) follows both fields back to their original faces. [Portable import checks](../../kit/README.md#portable-imports) now cover all five source modules alongside the replay bundle checks.
+
+The table records the original build order and the evidence sought for each increment.
 
 | Order | Deliverable and migration | Evidence required before relying on it |
 | --- | --- | --- |
@@ -311,9 +321,9 @@ Then build in this order. Each row is a usable increment and can contain several
 | 4 · Ship a field and a sensor | Extract the rectangular operator, reusable preparation and reconstruction from the Laplacian demo. Add variable conductivity and an action-based solver. Reuse the local duality contract in [study C](review/studies.md#C). | Match the discrete sine amplitude and observe decreasing continuum error. Ten thousand probes cost one base solve. Compare forward, transpose and fresh perturbed solves. Reject a stale preparation. Fail the underflow and aliased-residual controls in [R5](review/findings.md) safely. |
 | 5 · Ship the finite stable norm study | Promote the [marked calculation](../../experiments/math/operators/stable.ts) into a self-contained study using public formula and implicit APIs. Keep the specialized fan in the study. Save the finite polygon and diagnostics together. | Reproduce the values and partials in section 1, vary the cutoff, compare a fixed-fan partial against an independent calculation, and exercise an unresolved cap. Never report a certified endpoint from this Float64 path. |
 | 6 · Validate a second discretization | Add closed-mesh heat flow, then one mesh edit and transfer. Use existing [DDG](ddg.md) and [spectrum](spectrum.md) studies for comparisons. | Preserve constants and mass, check the unit sphere coordinate mode against $e^{-2t}x$, refine time and space independently, and reject a skipped edit. Rotate a basis in a repeated eigenspace without changing its projector. |
-| 7 · Share the presentation layer | Extract portable observations and optional refresh scheduling from the working examples. Keep their custom hosts. Deliver one saved figure, a replay with the solver absent and two independently mounted views. | Run [the release exercise](review/studies.md#shared-release-exercise) and [gallery checks](roadmap.md#quality-checks-that-follow-every-study). Measure real browser and GPU behavior independently of builds. Exercise retry, stale reply, disposal during export, pick after deformation and palette-only edits. |
+| 7 · Share the presentation layer | Share sampled paths, mesh fields and optional update helpers. Keep their custom hosts. Deliver one saved figure, a replay with the solver absent and two independently mounted views. | Run [the release exercise](review/studies.md#shared-release-exercise) and [gallery checks](roadmap.md#quality-checks-that-follow-every-study). Measure real browser and GPU behavior independently of builds. Exercise retry, stale reply, disposal during export, pick after deformation and palette-only edits. |
 
-The order puts a real drawing in increment 2 and postpones the shared host until 7. That deliberately tolerates some duplicate demo code. It keeps the mathematics and the saved-data path independently usable. Preserve the original demo route and its reference until the [handover checks](foundation-plan.md#how-an-old-demo-becomes-a-new-one) pass.
+Increment 2 introduced a real drawing. Increment 7 kept independent hosts, accepting some duplicate demo code. It keeps the mathematics and the saved-data path independently usable. Preserve the original demo route and its reference until the [handover checks](foundation-plan.md#how-an-old-demo-becomes-a-new-one) pass.
 
 **Migration detail.** Keep today's `solve(stepper, initial, options)`, `record` and formula `prepare` intact. In the examples above, the problem-oriented `solve`, `prepare` and `requireComplete` belong together in a separate `kit/math/problems` entry point. Implement them as typed calls to the method supplied by the author. Start with geometry and reuse in the field example. No global overload list or automatic solver selection. Carry specialized result data through adapters. Do not rename working factories wholesale.
 

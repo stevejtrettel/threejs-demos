@@ -1,5 +1,6 @@
 import type * as T from 'three-study/webgpu'
 import { Fn, instanceIndex as id, instancedArray, storage, uint, vec2 } from 'three-study/tsl'
+import { chartCapture } from './capture.ts'
 import { n, m, initial, metric } from './model.ts'
 
 export function surface(r: T.WebGPURenderer) {
@@ -37,10 +38,20 @@ export function surface(r: T.WebGPURenderer) {
       dst.element(id).assign(next)
     })().compute(n * m)
   const kernels = [0, 1, 2].map((k) => [pass(a, b, k), pass(b, a, k)])
-  let kind = 0
+  let kind = 0, flat = false, step = 0
+  async function read() {
+    // A reset can precede the first GPU upload. At step zero the CPU owns the data.
+    if (step === 0) return new Float32Array(a.value.array)
+    // Three r187 submits copyBufferToBuffer into private storage before awaiting mapAsync.
+    return new Float32Array(await r.getArrayBufferAsync(a.value))
+  }
+  const chart = chartCapture(read)
   return {
     field: storage(a.value, 'vec2', n * m).toReadOnly(),
-    reset(k: number, flat = false) {
+    reset(k: number, useFlat = false) {
+      chart.cancel()
+      step = 0
+      flat = useFlat
       kind = k
       a.value.array.set(initial(kind))
       a.value.needsUpdate = true
@@ -48,10 +59,16 @@ export function surface(r: T.WebGPURenderer) {
       rows.value.needsUpdate = true
     },
     advance(pairs: number) {
-      for (let i = 0; i < pairs; i++) r.compute(kernels[kind]!)
+      if (!Number.isSafeInteger(pairs) || pairs < 0) throw new RangeError('Invalid step count')
+      for (let i = 0; i < pairs; i++) {
+        r.compute(kernels[kind]!)
+        step += 2
+      }
     },
-    async read() {
-      return new Float32Array(await r.getArrayBufferAsync(a.value))
-    },
+    get step() { return step },
+    read,
+    capture: () => chart.take({ step, kind, flat }),
+    cancel: chart.cancel,
+    get pending() { return chart.pending },
   }
 }

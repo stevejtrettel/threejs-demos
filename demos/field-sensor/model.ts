@@ -37,3 +37,27 @@ export function medium(n:number, contrast:number) {
 
   return { grid,A,inverse,field,contrast }
 }
+
+export type Settings = { intervals:number, contrast:number, strength:number }
+
+/** Keep the previous solution available until a changed problem succeeds. */
+export function study(initial:Settings) {
+  let model = medium(initial.intervals,initial.contrast)
+  let current = model.field(initial.strength)
+  let preparations = 1, previousSolves = 0
+  function update({intervals=model.grid.intervals,contrast=model.contrast,strength=current.strength}:Partial<Settings>) {
+    const changed = intervals!==model.grid.intervals || contrast!==model.contrast
+    if (!changed && strength===current.strength) return current
+    const next = changed ? medium(intervals,contrast) : model
+    const answer = next.field(strength)
+    if (changed) {
+      previousSolves+=model.inverse.solves
+      preparations++
+      model=next
+    }
+    current=answer
+    return current
+  }
+  return {update,get current(){return current},get preparations(){return preparations},
+    get solves(){return previousSolves+model.inverse.solves},get intervals(){return model.grid.intervals}}
+}

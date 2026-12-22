@@ -1,0 +1,38 @@
+* {box-sizing:border-box}
+html body {margin:0;overflow:auto;background:#f8f7f1;color:#182f39;font:15px/1.5 system-ui,sans-serif}
+main {width:min(900px,92%);margin:4vh auto}
+small {color:#08686b;text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:.15em}
+h1,h2,text {font-family:Georgia,serif;font-weight:400}
+h1 {font-size:clamp(35px,5vw,60px);letter-spacing:-.045em;margin:6px 0;line-height:1.15}
+i,a,summary {color:#08686b}
+p {color:#466069;margin:10px 0;max-width:75ch}
+section {border-top:1px solid #c9d4d0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:20px auto 10px;padding-top:14px}
+figure {margin:0;text-align:center}
+figure+figure {border-left:1px solid #c9d4d0}
+h2 {font-size:clamp(17px,2.2vw,25px);margin:0}
+svg,canvas {width:min(100%,44vh);aspect-ratio:1;display:block;margin:auto}
+canvas {cursor:grab}
+canvas:active {cursor:grabbing}
+text {text-anchor:middle;font-size:16px;fill:#546664}
+.controls,nav {display:flex;align-items:center;gap:12px}
+.controls {background:#e7ece6;padding:12px;border-radius:9px}
+input {min-width:0;flex:1;accent-color:#006a71;cursor:pointer}
+button {font:600 14px system-ui;border:1px solid #b6c7c4;border-radius:6px;background:transparent;color:#182f39;padding:8px 12px}
+button,summary {cursor:pointer}
+button:hover {border-color:#006a71}
+#play,button[aria-pressed=true] {color:white;background:#006a71;border-color:#006a71}
+#play {width:78px}
+nav {margin-top:16px;gap:7px}
+nav span {margin-right:6px}
+output,#reading {font:14px/1.5 ui-monospace,monospace;color:#182f39}
+output {width:12ch;text-align:right}
+details {margin-top:18px}
+@media(max-width:550px){
+ main {margin:18px auto}
+ .controls {padding:8px;gap:6px}
+ #play {width:64px}
+ output,#reading {font-size:12px}
+ nav {gap:4px;font-size:13px}
+ button {padding:7px 10px}
+ text {font-size:22px}
+}

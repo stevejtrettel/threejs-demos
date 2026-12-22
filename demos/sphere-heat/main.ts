@@ -1,3 +1,4 @@
+import { encodeMeshFields } from 'kit/mesh-fields'
 import './style.css'
 import { piecewiseLinear, reconstruct } from 'kit/math/discrete'
 import { compare, evolve, unitSphere, error } from './model.ts'
@@ -40,6 +41,7 @@ root.innerHTML = `
 <dl><dt>Patch quality</dt><dd id="quality"></dd>
 <dt>Transfer drift</dt><dd id="mass"></dd>
 <dt>Vertex change · RMS</dt><dd id="change"></dd></dl>
+<button id="save">Save fields ↓</button> · <a href="../sphere-heat-replay/">Open replay</a>
 </div></aside></div>
 <details><summary>Measuring the errors</summary>
 <p>The smooth solution is e<sup>−2t</sup>x. Backward Euler on the smooth sphere gives (1 + 2Δt)<sup>−n</sup>x.
@@ -94,6 +96,14 @@ function display() {
   const field = policy==='original' ? run.field : edit.transfer(run.field,policy)
   const A = field.surface
   const {difference,spaceError,timeError,totalError} = original ? run : compare(field,run.time,steps)
+  get('save').onclick = ()=>{
+    const file = new Blob([encodeMeshFields({temperature:field,difference})])
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(file)
+    link.download = 'sphere-'+level+'-'+steps+'-'+policy+'.ktmf'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  }
   const max = difference.coefficients().reduce((m,x)=>Math.max(m,Math.abs(x)),0)
   const edge = original ? edit.oldEdge : edit.newEdge
   show('min','−'+format(max))

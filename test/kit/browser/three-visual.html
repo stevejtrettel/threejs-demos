@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three.js · Fixed camera comparisons</title>
+<style>
+body {margin:2rem auto;width:min(94%,980px);background:#f9f8f3;color:#203333;font:15px/1.5 system-ui}
+h1,h2 {font:normal 2rem Georgia,serif;margin:0}
+h2 {font-size:1.5rem}
+section {border-top:1px solid #bccbc5;margin-top:1.5rem;padding-top:1rem;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 2%}
+section h2,section p {grid-column:1/-1;margin:0}
+figure {margin:0;font-weight:600}
+canvas {display:block;width:100%;background:#e8eae5;margin-top:6px}
+</style>
+<h1>Three.js fixed views</h1>
+<p>Compare the rendered pixels with the saved field or smooth equations. Red and blue mark differences beyond tolerance.</p>
+<strong role="status">Preparing WebGPU…</strong>
+<script type="module" src="./three-visual.js"></script>
+</html>

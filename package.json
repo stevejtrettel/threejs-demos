@@ -14,6 +14,10 @@
     "check:kit": "tsc -p kit && node scripts/check-kit-imports.mjs && tsc -p kit/three",
     "test:kit": "node --test test/kit/*.test.mjs",
     "dev": "node scripts/run-demo.mjs dev",
+    "replay": "vite --open /demos/sphere-heat-replay/",
+    "kepler": "vite --open /demos/kepler-replay/",
+    "torus": "vite --open /demos/torus-pde/",
+    "cut": "vite --open /demos/saddle-cut/",
     "build": "node scripts/run-demo.mjs build",
     "build:all": "node scripts/build-all.mjs",
     "preview": "node scripts/run-demo.mjs preview"

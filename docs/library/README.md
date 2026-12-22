@@ -1,8 +1,14 @@
 # A mathematics library for making pictures
 
-**Start with the [recommended architecture and build order](design.md).** It gives the [authoring examples](design.md#authoring), technical decisions, tradeoffs and [implementation progress](design.md#build). Explicit computation and author-managed sharing are agreed. The first numerical and geometry checks are in place. The working guide describes what you can use today.
+**[Current project checkpoint](review/current.md)** · [Handoff for the next design conversation](review/next-chat.md)
+
+**Start with the [recommended architecture and build order](design.md).** It gives the [authoring examples](design.md#authoring), technical decisions, tradeoffs and [implementation progress](design.md#build). Explicit computation and author-managed sharing are agreed. The seven planned increments have working examples. The working guide describes what you can use today.
+
+**[Architecture checkpoint after increment 7](review/after-seven.md)** · What held up across the seven increments, the [increment 8 contour fix](review/after-seven.md#increment-8-contour-fix), [linked field transfer](review/after-seven.md#checking-a-second-field-after-a-cut) and [dependency checks](../../kit/README.md#portable-imports).
 
 [Review record](review/README.md) · [Independent objections and counterexamples](review/findings.md) · [Study inventory](studies.md)
+
+**[Drawing and saving mathematics](presentation.md)** records what shipped in increment 7. Run `npm run replay` for saved heat fields, `npm run kepler` for trajectory replay, `npm run cut` for the saddle or `npm run torus` for WebGPU capture. See [verification and remaining work](presentation.md#verification).
 
 **[Two clocks on a saddle](saddle-geodesic.md)** compares a geodesic and a lifted straight line at equal time and equal arc length. Run `npm run dev` and choose **saddle-geodesic** or run `node demos/saddle-geodesic/check.mjs` for the numerical study alone.
 

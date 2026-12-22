@@ -84,3 +84,46 @@ test(demo+' bundles the public mathematics independently of Three.js', async () 
   assert.ok(modules.some(id=>id.endsWith('/kit/math/'+entry+'.ts')))
   assert.ok(!modules.some(id=>/node_modules\/three(-study)?\//.test(id)))
 })
+
+test('saved sphere bundles its reader and Three.js without loading the mathematical library',async()=>{
+  const {output}=await build({logLevel:'error',build:{
+    write:false,minify:false,rollupOptions:{input:'demos/sphere-heat-replay/main.ts'},
+  }})
+  const modules=output.flatMap(item=>item.type==='chunk'?Object.keys(item.modules):[])
+  assert.ok(modules.some(id=>id.endsWith('/kit/mesh-fields/index.ts')))
+  assert.ok(modules.some(id=>id.endsWith('/kit/geometry/index.ts')))
+  assert.ok(modules.some(id=>id.endsWith('/kit/three/field.ts')))
+  assert.ok(!modules.some(id=>id.includes('/kit/math/') || id.endsWith('/sphere-heat/model.ts')))
+  assert.ok(output.some(item=>item.fileName.endsWith('.ktmf')))
+})
+
+test('Kepler replay draws saved paths without any solver imports',async()=>{
+  const {output}=await build({logLevel:'error',build:{
+    write:false,minify:false,rollupOptions:{input:'demos/kepler-replay/main.ts'},
+  }})
+  const modules=output.flatMap(item=>item.type==='chunk'?Object.keys(item.modules):[])
+  assert.ok(modules.some(id=>id.endsWith('/kit/paths/index.ts')))
+  assert.ok(modules.some(id=>id.endsWith('/kit/three/path.ts')))
+  assert.ok(!modules.some(id=>id.includes('/kit/math/')||id.includes('/experiments/math/')))
+})
+
+test('saddle cut bundles chart geometry, tube drawing and solver notice',async()=>{
+  const {output}=await build({logLevel:'error',build:{
+    write:false,minify:false,rollupOptions:{input:'demos/saddle-cut/main.ts'},
+  }})
+  const chunks=output.filter(item=>item.type==='chunk')
+  const modules=chunks.flatMap(item=>Object.keys(item.modules))
+  assert.ok(modules.some(id=>id.endsWith('/kit/geometry/index.ts')))
+  assert.ok(modules.some(id=>id.endsWith('/kit/three/path.ts')))
+  assert.ok(chunks.some(item=>item.code.includes('Copyright (c) 2004, Ernst Hairer')))
+})
+
+test('Vite bundles the layout checks, image comparison and WebGPU benchmark',async()=>{
+  const input=['layout','performance','visual','three-visual'].map(name=>'test/kit/browser/'+name+'.html')
+  const {output}=await build({logLevel:'error',build:{
+    write:false,minify:false,rollupOptions:{input},
+  }})
+  for(const path of input) assert.ok(output.some(item=>item.fileName===path),path)
+  const modules=output.flatMap(item=>item.type==='chunk'?Object.keys(item.modules):[])
+  for(const file of ['sheet','tube']) assert.ok(modules.some(id=>id.endsWith('/kit/three/'+file+'.ts')))
+})

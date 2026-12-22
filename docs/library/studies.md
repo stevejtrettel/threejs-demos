@@ -201,6 +201,20 @@ Suggested build order while the audits run. Keep an analytic test and a challeng
 
 ## Geometry and views
 
+The [presentation guide](presentation.md#what-shipped) gives run commands and expected results for increment 7.
+
+- [x] [sphere-heat-replay](../../demos/sphere-heat-replay/main.ts) links two views of one saved mesh. Select **Temperature ≤ 0.01** and compare the [cut and original readings](../../test/kit/heat-transfer.test.mjs). Rotate the sphere and compare markers. [File and pick tests](../../test/kit/mesh-fields.test.mjs).
+- [x] [kepler-replay](../../demos/kepler-replay/main.ts) distinguishes visits to one position. Select the fifth apocenter. [Path tests](../../test/kit/paths.test.mjs).
+- [x] [associate-geodesic](../../demos/associate-geodesic/main.ts) and [field-sensor](../../demos/field-sensor/main.ts) share results across edits. Move a sensor and watch the solve count. [Update tests](../../test/kit/interactive.test.mjs).
+- [x] [saddle-cut](../../demos/saddle-cut/model.ts) compares a polygonal rim and smooth boundary. Refine the grid at radius 1. [Geometry tests](../../test/kit/geometry.test.mjs).
+- [x] [torus-pde](../../demos/torus-pde/main.ts) shares one WebGPU field. Freeze the chart while waves advance. [Readback tests](../../test/kit/torus-pde.ts).
+- [ ] Test a second mesh application against the experimental file format. Determine which source and chart data it actually needs.
+- [x] [Repeated replay teardown and interrupted PNG export](presentation.md#replay-lifetime-and-png-export) across two independent instances. Run the [browser check](../../test/kit/browser/lifetime.html).
+- [x] Record [desktop frame intervals and 18 layout checks](presentation.md#rendering-performance-and-responsive-layouts).
+- [x] Compare [whole and clipped sphere exports](presentation.md#sphere-image-comparison) with independently interpolated pixels.
+- [x] Compare [six fixed Three.js views](presentation.md#threejs-fixed-views) and check that deliberate rendering errors fail.
+- [ ] Compare the desktop timings with a named phone. See [remaining checks](presentation.md#before-a-wider-release).
+
 - [x] [Saddle and lighting studies](rendering.md), [unwinding](first-study.md), [Hopf fibers](hopf-links.md) and [light cones](light-cone.md).
 - [x] [Geodesic boards and Pinkall tori](boards-and-tori.md) with conformal lattices and Hopf fiber directions.
 - [ ] Rebuild Hopf Wander alongside the original. Keep linked selections across source, fiber and projected views. Check chart poles and seams.

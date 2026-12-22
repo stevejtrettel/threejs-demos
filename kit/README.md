@@ -8,10 +8,14 @@ Start with a mathematical task. Each guide uses public imports. The examples run
 
 | I want to… | Guide | Example |
 | --- | --- | --- |
+| Save and replay a trajectory | [Sampled paths](#sample-a-path-once-for-two-drawings) | [Kepler](../demos/kepler-replay/main.ts) · [Saddle](../demos/saddle-geodesic/main.ts) |
+| Cut a surface and measure its contours | [Cuts and sections](#cut-a-surface-and-trace-contours) | [Cutting a saddle](../demos/saddle-cut/model.ts) |
 | Lift a curve and draw a surface | [Curves and charts](#draw-the-same-path-in-two-spaces) · [Sheets and tubes](#draw-a-sheet-and-a-tube) | [Saddle](../test/kit/saddle.ts) |
 | Measure a path or transport a direction | [Metrics and geodesics](#measure-a-path-transport-a-direction-and-draw-a-geodesic) | [Spherical latitude](../test/kit/types/latitude.ts) |
 | Launch a geodesic by chart velocity and compare clocks | [Affine geodesics](../docs/library/saddle-geodesic.md) | [Two clocks on a saddle](../demos/saddle-geodesic/model.ts) |
 | Share a geodesic across changing immersions | [Bending a geodesic](../docs/library/associate-geodesic.md) | [Model and explicit edits](../demos/associate-geodesic/model.ts) |
+| Freeze one view of a running WebGPU calculation | [Capturing one torus step](../docs/library/presentation.md#capturing-one-torus-step) | [Torus](../demos/torus-pde/main.ts) · `npm run torus` |
+| Combine slider edits and discard late replies | [Interactive updates](#interactive-updates) | [Bending](../demos/associate-geodesic/main.ts) · [Field sensor](../demos/field-sensor/main.ts) · [Worker previews](../demos/falling-triangles/orbit-client.ts) |
 | Push a tangent, pull back a covector or compute a gradient | [Points and local actions](math/functions/README.md#points-tangents-and-covectors) | [Height on a saddle](../test/kit/types/based.ts) |
 | Differentiate a formula or a composition | [Maps, pushforwards, pullbacks and jets](math/functions/README.md) | [Eleven worked examples](../docs/library/authoring-functions.md) |
 | Solve linear systems or fit measurements | [LU and pivoted QR](math/linear/README.md) | [Six distances](../experiments/math/least-squares/examples.ts) |
@@ -19,12 +23,13 @@ Start with a mathematical task. Each guide uses public imports. The examples run
 | Find a root, fit noisy data or return to a level set | [Choosing a nonlinear solver](math/linear/README.md#choose-a-nonlinear-solve) | [Three Jacobian shapes](../experiments/math/nonlinear/examples.ts) |
 | Integrate an ODE, locate an event or replay a trajectory | [Integration](#solve-an-ode-and-find-crossings) · [Recording](#replay-a-solution) | [Oscillator](../test/kit/types/oscillator.ts) |
 | Evolve heat on a closed mesh and transfer a field | [Heat on a sphere](../docs/library/sphere-heat.md) | [Heat flow](../demos/sphere-heat/model.ts) · [One flip](../demos/sphere-heat/edit.ts) |
+| Save vertex fields and draw them without the solver | [Mesh files](#save-and-read-vertex-fields) | [Save](../demos/sphere-heat/save.mjs) · [Replay](../demos/sphere-heat-replay/main.ts) |
 | Differentiate a finite stable norm area | [Marked slopes and support estimates](../docs/library/stable-area.md) | [Fixed-fan comparison](../demos/stable-area/study.ts) |
 | Solve a Poisson equation and move a sensor | [Prepared solves and reconstruction](../docs/library/field-sensor.md) | [Field and sensor](../demos/field-sensor/model.ts) |
 | Differentiate a return map or shoot a periodic orbit | [Flow API](math/functions/README.md#differentiate-an-ode-flow) · [Newton shooting walkthrough](../docs/library/shooting.md) | [Four flows](../experiments/math/flows/examples.ts) |
 | Continue a solution along a path | [Local branches and monodromy](math/continuation/README.md) | [Six-leg platform](../docs/library/monodromy.md) |
 
-The public entry points are [`kit/math`](math/index.ts), [`kit/math/functions`](math/functions/index.ts), [`kit/math/continuation`](math/continuation/index.ts), [`kit/math/problems`](math/problems/index.ts), [`kit/math/discrete`](math/discrete/index.ts) and [`kit/three`](three/index.ts). Keep the equations, solvers and measurements in the math entries. A drawing can consume their output without pulling Three.js into the computation.
+The public entry points are [`kit/math`](math/index.ts), [`kit/math/functions`](math/functions/index.ts), [`kit/math/continuation`](math/continuation/index.ts), [`kit/math/problems`](math/problems/index.ts), [`kit/math/discrete`](math/discrete/index.ts), [`kit/geometry`](geometry/index.ts), [`kit/interactive`](interactive/index.ts), [`kit/paths`](paths/index.ts), [`kit/three/path`](three/path.ts), [`kit/mesh-fields`](mesh-fields/index.ts), [`kit/three`](three/index.ts) and [`kit/three/field`](three/field.ts). Keep the equations, solvers and measurements in the math entries. A drawing can consume their output without pulling Three.js into the computation.
 
 For a numerical comparison run `node experiments/math/flows/run.mjs`. The `least-squares`, `svd` and `nonlinear` folders have the same `run.mjs` entry point. For interactive comparisons run `npm run dev` and choose **moving-apocenter** or **ellipse-projection**.
 
@@ -307,6 +312,129 @@ drawing.dispose()
 
 Each reading identifies its source, revision, face, vertices, barycentric weights, grid cell and chart coordinates. The triangle hit is in world space. The optional reconstruction is in source space. Use the original model separately for an analytic evaluation. Treat snapshot geometry as fixed. Create a new drawing for revised data and take hits from that drawing.
 
+## Cut a surface and trace contours
+
+**Near a vertex.** Use `sections(field, [0])` when you need just the contour. It retains source weights even if distinct positions round together. A strict crossing whose smaller weight underflows raises a `RangeError`. The saved sphere gives one closed zero-temperature loop. Cutting at zero also requires thin triangles whose orientation is lost in Float64, so `cut` raises a `RangeError` naming the source face. At level 0.01 both operations succeed. See the [precision checks](../docs/library/review/after-seven.md#increment-8-contour-fix).
+
+Run `npm run cut` to compare the [3D surface and planar chart](../demos/saddle-cut/main.ts). The [calculation](../demos/saddle-cut/model.ts) also works in Node.
+
+```ts
+import { surface } from 'kit/math'
+import { triangulate, cut, ball, sections } from 'kit/geometry'
+
+const saddle = surface([-1.25, 1.25], [-1.25, 1.25], (u, v) => [u, v, u*v])
+const patch = triangulate(saddle, { samples: [65, 65] })
+const K = patch.sampleField((u, v) => -1 / (1 + u*u + v*v)**2)
+const piece = cut(patch.mesh, ball(1))
+const curvature = piece.restrict(K)
+const contours = sections(curvature, [-0.75, -0.5, -0.3])
+
+for (const rim of piece.rim) console.log(rim.length, rim.path.closed)
+for (const { level, lines } of contours) {
+  for (const line of lines) {
+    const chart = line.inChart(p => patch.coordinates(piece.source(p)))
+    console.log(level, line.length, chart.points.length)
+  }
+}
+```
+
+- Reuse the patch and field when changing the radius. `restrict` interpolates the existing values at new vertices. The rim already refers to the original faces, so use `rim.inChart(patch.coordinates)`. Contours of the restricted field refer to the cut mesh. Use `piece.source` to recover their original face and barycentric weights. Pass `line.path` to `pathTubes` and the chart path to `svgPath`.
+- `cut(mesh, f, level = 0)` keeps the area where the linear interpolation of vertex values is at most the level. Supply a mesh field or a function of x, y, z. `ball(R, center)` samples squared distance from the center minus R². Features entirely between samples can disappear. At R = 1 the smooth outer contour fits just inside the ball. The 17 × 17 grid splits it into four arcs. At 65 × 65 it closes and the maximum radial error at rim vertices falls from 0.01079 to 0.000695.
+- `piece.rim` contains boundary edges on the level. `boundary(piece.mesh)` includes inherited boundaries and holes. Sections follow the same sublevel boundary convention. Flat faces appear in `plateaus` by face index. Shared interior edges cancel, isolated contacts contribute no line and junctions split paths. Use consistently oriented manifold triangles.
+- Samples run fastest in u. Cells touching failed evaluations are omitted and `patch.issues` uses the original grid indices. For `periodic: 'u'`, `'v'` or `'both'`, count distinct samples. The seam shares vertices while each face keeps its own chart coordinates. Chart paths break at jumps across the seam.
+- For existing buffers use `triangleMesh({ x, faces })` from `kit/geometry` and `mesh.field(values)`. The [mesh file](#save-and-read-vertex-fields) preserves triangles and fields only. Keep chart and source mappings separately. See the [geometry tests](../test/kit/geometry.test.mjs).
+
+## Interactive updates
+
+Use [`kit/interactive`](interactive/index.ts) when several controls change one calculation. In the associate geodesic study, the model decides whether the metric changed. Share its answer across the two views.
+
+```ts
+import { frameEdits } from 'kit/interactive'
+
+const frames = frameEdits<Inputs>(window, changes => {
+  const previous = run.current
+  const answer = run.update(changes)
+  if (answer.shot !== previous.shot) chart(answer)
+  art.show(answer, resolution)
+  art.mark(answer.probe(time))
+  renderer.render(scene, view)
+})
+
+frames.edit({angle: Math.PI / 2})
+frames.edit({dv: 0})
+```
+
+The two edits above produce one call on the next frame. Each property keeps its latest value. The copy is shallow, so keep nested inputs stable. Pass `{}` to request a refresh with no changed properties. The callback runs synchronously. Validate the combined inputs in the model before replacing its answer. An exception escapes and consumes that batch. A new edit can retry.
+
+- Read `frames.pending` without doing any work. Call `frames.flush()` before a command that needs the new answer immediately. The field sensor does this before computing sensitivities. Use `cancel()` to drop queued edits or `dispose()` to stop permanently.
+- Advance simulations and continuation in order. Batch only the pictures when the intermediate steps matter. The [square-root test](../test/kit/interactive.test.mjs) takes four steps around zero, draws once and arrives at the opposite root.
+- For asynchronous work, create one `const requests = latestRequest()` per independent stream. Capture `const finish = requests.start()` before starting work. On success or failure, publish only if `finish()` returns true. It succeeds once for the current request. If a new edit precedes the next launch, call `requests.cancel()` immediately. Dispose the stream on teardown. The producer still owns interruption and cleanup. See [loading mesh files](../demos/sphere-heat-replay/replay.ts).
+
+Run `npm run dev` and open [the browser checks](../test/kit/browser/updates.html) at `/test/kit/browser/updates.html`. The checks send edits together before a frame and compare actual solves, geometry uploads and field images.
+
+## Sample a path once for two drawings
+
+Run `npm run kepler`. Choose the first and fifth apocenter. The planet reaches the same position at different times. Click a turn of the rising curve to inspect that part of the recording. [One shot](../demos/kepler-replay/save.mjs) supplies both views. Regenerate the saved example with `node demos/kepler-replay/save.mjs`.
+
+```ts
+import { samplePath, mapPath, svgPath, interpolate, readPath } from 'kit/paths'
+import { pathTubes } from 'kit/three/path'
+
+const orbit = samplePath([0, 10], t => [Math.cos(t), Math.sin(t)], {
+  segments: 128, pins: [Math.PI],
+})
+const d = svgPath(orbit, ([x,y]) => [150 + 120*x, 150 - 120*y])
+const space = mapPath(orbit, ([x,y], t) => [x, t/4, -y])
+const drawing = pathTubes(space, { radius: 0.025 })
+const restored = readPath(JSON.parse(JSON.stringify(orbit)), 2)
+const reading = interpolate(restored, Math.PI)
+```
+
+Use `d` as an SVG path's d attribute. Add the returned Three.js group to a scene and remove it before calling `drawing.dispose()`. A ray intersection on a child mesh gives `drawing.readHit(hit).parameter` by interpolation between the two rings. This identifies the corresponding segment even at a self-intersection. It is an approximate parameter on the drawn tube.
+
+- Supply a finite increasing interval. For a partial trajectory use the actual coverage and retain its stopping reason separately. Supply tuples of one fixed dimension. A pin adds a sample at the exact parameter. Save event definitions and occurrence numbers alongside the path when needed.
+- Return `null` to omit a point. Use `connect: (a,b) => ...` to reject edges between sampled parameters. A projection can add cuts with the third argument of `mapPath`, for example `(p,q) => p[2]*q[2] > 0` for an affine denominator in the third component. Equal signs cannot exclude hidden zeros along a nonlinear curve. Exceptions propagate.
+- `closed: true` repeats the first point at the final time without evaluating the endpoint. Use this only for a known continuous loop. An isolated point can be inspected but supplies no tube. Tubes need distinct adjacent points and defined tangents in each run.
+- Replay interpolates coordinates linearly within each run and returns `undefined` in gaps or outside the saved interval. Keep the original recording for dense evaluation. The [path tests](../test/kit/paths.test.mjs) check missing points, a projection pole, uneven spacing, picking and the Kepler period.
+
+## Save and read vertex fields
+
+In **sphere-heat**, click **Save fields** after choosing the resolution, time steps and edge flip. In **sphere-heat-replay**, open the downloaded file. Rotate the temperature sphere and point at either view to read both fields on the same triangle. The example uses 162 vertices and 16 backward Euler steps to time 0.4.
+
+Use **Save discrepancy PNG** to save the fixed field image with the current triangle overlay setting. See [replay lifetime and PNG export](../docs/library/presentation.md#replay-lifetime-and-png-export) for cleanup and cancellation checks.
+
+Run `npm run replay` and choose **Temperature ≤ 0.01**. Both views use the same cut mesh. The example keeps 222 triangles on 135 vertices with rim length 6.230250. Point near the edge to see how a new triangle maps to the source. The legends and RMS still refer to the whole sphere. The [transfer check](../docs/library/review/after-seven.md#checking-a-second-field-after-a-cut) explains the comparison.
+
+For a Node round trip run `node demos/sphere-heat/save.mjs sphere.ktmf`. The writer uses `encodeMeshFields({temperature:field, difference})` from `kit/mesh-fields`. Both fields must belong to the same surface. Read the file in a separate program from the repository root.
+
+```js
+import { readFile } from 'node:fs/promises'
+import { readMeshFields } from 'kit/mesh-fields'
+
+const data = readMeshFields(await readFile('sphere.ktmf'))
+const u = data.field('temperature')
+const p = data.mesh.point(17, [0.2, 0.3, 0.5])
+console.log(u.evaluate(p)) // approximately -0.06018750740865583
+```
+
+Face indices start at zero. The weights follow the stored face order. Each read creates a distinct mesh. Share one reader across linked drawings. The reader owns its arrays and returns copies from `mesh.geometry()` and `u.coefficients()`.
+
+In a Three.js WebGPU scene, import `fieldSheet` from `kit/three/field`. This entry point has no solver dependencies.
+
+```ts
+const globe = fieldSheet(u, {
+  range: [-0.6, 0.6],
+  palette: [[26,61,108], [247,244,224], [160,46,44]],
+})
+scene.add(globe)
+const hit = ray.intersectObject(globe)[0]
+if (hit) console.log(u.evaluate(globe.readHit(hit)))
+```
+
+The drawing interpolates the Float32 scalar before mapping it to evenly spaced sRGB stops. Values outside the range use the endpoint colors. The numerical reading uses the saved doubles at the picked weights. The drawing centers positions before Float32 conversion and restores the translation on the mesh. Call `globe.recolor({range, palette})` to change the scale, then remove and dispose the drawing when finished.
+
+The experimental KTMF v1 file stores one triangle mesh and named piecewise linear scalar fields. Keep calculation settings and the meaning of each field separately. The replay demo expects the sphere study's geometry and field names. See the [binary layout](mesh-fields/index.ts) and [round-trip checks](../test/kit/mesh-fields.test.mjs).
+
 ## Draw a Hopf fiber
 
 ```ts
@@ -384,7 +512,25 @@ const result = sampleInto(X, plan, positions, mask)
 
 ## Check a change
 
+The [presentation checks](../docs/library/presentation.md#verification) include commands to regenerate both saved examples, browser tests for batched edits and a separate WebGPU comparison. The Node suite does not run those browser pages.
+
 Run `npm run check:kit` for TypeScript and import boundaries, then `npm run test:kit` for the calculations and an in-memory Vite build. To exercise the browser and worker, run `npm run dev` and open `/test/kit/browser/` on that server. The test compares both results against known coordinates. No gallery entry is created.
+
+For [rendering and layout checks](../docs/library/presentation.md#rendering-performance-and-responsive-layouts), open `/test/kit/browser/performance.html` in a foreground WebGPU tab for about 34 seconds. Then open `/test/kit/browser/layout.html` to check six studies at three sizes and inspect individual previews. Open `/test/kit/browser/visual.html` to [compare sphere PNGs against the saved fields](../docs/library/presentation.md#sphere-image-comparison).
+
+Open `/test/kit/browser/three-visual.html` in a WebGPU browser to [check six fixed Three.js views](../docs/library/presentation.md#threejs-fixed-views) of sphere fields, the catenoid and saddle contours.
+
+### Portable imports
+
+Run `node scripts/check-kit-imports.mjs` from the repository root to check source dependencies alone. It runs as part of `npm run check:kit`. The [checker](../scripts/check-kit-imports.mjs) reads TypeScript syntax, including re-exports, type-only dependencies and dynamic imports. Use literal paths. Node file access, browser controls and drawing code belong in the application or a rendering adapter.
+
+| Source | Allowed dependencies |
+| --- | --- |
+| `kit/math` | Relative TypeScript files under math. The four sampling files below depend only on one another. |
+| `kit/mesh-fields`, `kit/paths`, `kit/interactive` | Relative TypeScript files within the same module. Each can be used alone. |
+| `kit/geometry` | Its own relative TypeScript files, the public `kit/paths` and `kit/mesh-fields` entries, and relative imports of `math/domain.ts`, `maps.ts`, `sampling.ts` and `values.ts` under `kit/math`. |
+
+Run `node --test test/kit/imports.test.mjs` to exercise the rules in temporary directories. The [replay build tests](../test/kit/build.test.mjs) separately inspect emitted modules. For example, the saved sphere uses mesh clipping while its bundle excludes the math library. When adding a portable module, update the checker, [TypeScript include list](tsconfig.json), public exports and tests together.
 
 ### Document a new operation
 

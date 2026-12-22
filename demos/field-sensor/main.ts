@@ -1,5 +1,6 @@
 import './style.css'
-import { medium } from './model.ts'
+import { frameEdits } from 'kit/interactive'
+import { study, type Settings } from './model.ts'
 
 document.title = 'A field and a sensor · Steve Trettel'
 const root = document.createElement('main')
@@ -42,7 +43,7 @@ root.innerHTML = `
 <details><summary>What changes when I move the sensor?</summary>
 <p>We solve −div(κ ∇u) = 2π² s sin(πx) sin(πy), with u = 0 on the boundary. At a = 0 the exact continuum center is s. The discrete center converges to it as the mesh is refined. The color scale follows the maximum nodal value.</p>
 <p>Probe motion samples the bilinear reconstruction. Changing s uses the prepared solver again. Changing a or the mesh prepares a new operator. Comparing derivatives runs two more solves at the current settings. A forward solve changes the whole field. An adjoint solve transfers the point reading back to the load.</p>
-<p id="spatial"></p>
+<p id="spatial"></p><p id="batches"></p>
 </details>`
 document.body.append(root)
 
@@ -53,13 +54,8 @@ const canvas = root.querySelector('canvas')!
 const context = canvas.getContext('2d')!
 const mesh = root.querySelector('select')!
 const attr = (id:string,name:string,x:number) => el(id).setAttribute(name,String(x))
-let preparations = 0, previousSolves = 0
-function setup() {
-  preparations++
-  return medium(Number(mesh.value),num('contrast'))
-}
-let model = setup()
-let field = model.field(num('strength'))
+const run = study({intervals:Number(mesh.value),contrast:num('contrast'),strength:num('strength')})
+let field = run.current
 let maximum = 1
 
 function paint() {
@@ -86,11 +82,12 @@ function counts() {
   const {method,residual,iterations} = field.report
   el('method').textContent = (method==='sine' ? 'Sine inverse' : 'Sine CG · '+iterations+' iterations')+
     '   ·   Relative residual '+residual.toExponential(2)
-  el('counts').textContent = 'Preparations '+preparations+'   ·   Solves '+(previousSolves+model.inverse.solves)
+  el('counts').textContent = 'Preparations '+run.preparations+'   ·   Solves '+run.solves
 }
 
+let sectionHeight:number|undefined
 function probe() {
-  const x = num('x'), y = num('y'), n = model.grid.intervals
+  const x = num('x'), y = num('y'), n = run.intervals
   const {value,dx,dy} = field.read.probe([x,y])
   el('height').textContent = 'y = '+y.toFixed(3)
   el('point').textContent = '('+x.toFixed(3)+', '+y.toFixed(3)+')'
@@ -99,10 +96,13 @@ function probe() {
   el('pin').style.left = 100*x+'%'
   const X = (x:number) => 26+428*x
   const Y = (v:number) => 130-116*v/maximum
-  let d = ''
-  for (let i=0;i<=n;i++) d += (i?'L':'M')+X(i/n)+' '+Y(field.read.evaluate([i/n,y]))
-  el('curve').setAttribute('d',d)
-  el('area').setAttribute('d',d+'Z')
+  if (sectionHeight!==y) {
+    sectionHeight=y
+    let d = ''
+    for (let i=0;i<=n;i++) d += (i?'L':'M')+X(i/n)+' '+Y(field.read.evaluate([i/n,y]))
+    el('curve').setAttribute('d',d)
+    el('area').setAttribute('d',d+'Z')
+  }
   attr('dot','cx',X(x)); attr('dot','cy',Y(value))
   attr('drop','x1',X(x)); attr('drop','x2',X(x)); attr('drop','y1',Y(value))
   const partial = (v:number|undefined) => v===undefined ? 'unspecified on grid line' : v.toFixed(6)
@@ -114,28 +114,34 @@ function display() {
   el('a').textContent = 'a = '+num('contrast').toFixed(1)
   el('s').textContent = 's = '+num('strength').toFixed(2)
   paint()
+  sectionHeight=undefined
   probe()
   counts()
 }
 
-function refresh() {
-  previousSolves += model.inverse.solves
-  model = setup()
-  reload()
-}
-function reload() {
-  field = model.field(num('strength'))
-  display()
-}
-mesh.onchange = refresh
-input('contrast').oninput = refresh
-input('strength').oninput = reload
-input('x').oninput = input('y').oninput = probe
+let edits=0, updates=0, paints=1
+const frames=frameEdits<Settings>(window,(changes,count)=>{
+  const next=run.update(changes)
+  if (field!==next) {
+    field=next
+    display()
+    paints++
+  } else probe()
+  edits+=count
+  updates++
+  el('batches').textContent='Edits '+edits+' · Updates '+updates+' · Field images '+paints
+})
+const moveProbe=()=>frames.edit({})
+mesh.onchange = ()=>frames.edit({intervals:Number(mesh.value)})
+input('contrast').oninput = ()=>frames.edit({contrast:num('contrast')})
+input('strength').oninput = ()=>frames.edit({strength:num('strength')})
+input('x').oninput = input('y').oninput = moveProbe
 el('center').onclick = () => {
   input('x').value = input('y').value = '.5'
-  probe()
+  moveProbe()
 }
 el('compare').onclick = () => {
+  frames.flush()
   const {forward,adjoint} = field.sensitivity([num('x'),num('y')])
   el('result').textContent = 'Forward '+forward.toFixed(8)+' · Adjoint '+adjoint.toFixed(8)+
     ' · Gap '+Math.abs(forward-adjoint).toExponential(1)
@@ -145,9 +151,9 @@ function move(event:PointerEvent) {
   const r = canvas.getBoundingClientRect()
   input('x').valueAsNumber = (event.clientX-r.left)/r.width
   input('y').valueAsNumber = 1-(event.clientY-r.top)/r.height
-  probe()
+  moveProbe()
 }
 canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); move(e) }
 canvas.onpointermove = e => { if (canvas.hasPointerCapture(e.pointerId)) move(e) }
 display()
-if (import.meta.hot) import.meta.hot.dispose(()=>root.remove())
+if (import.meta.hot) import.meta.hot.dispose(()=>{frames.dispose();root.remove()})

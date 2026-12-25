@@ -39,14 +39,21 @@ export function drawMesh(mesh: TriangleMesh, values: MeshValues, material: T.Mat
    * as it was. */
   function show(next: TriangleMesh, values: MeshValues = {}) {
     if (next === current) {
-      for (const [name, attribute] of valueAttributes(next, values)) replace(object.geometry, name, attribute)
+      const attributes = valueAttributes(next, values)
+      // A renderer keeps the old buffer if a value changes size in place.
+      if (!fits(object.geometry, attributes)) replaceGeometry(object.geometry.clone())
+      for (const [name, attribute] of attributes) replace(object.geometry, name, attribute)
       return
     }
     const { geometry, center } = meshGeometry(next, values)
-    object.geometry.dispose()
-    object.geometry = geometry
+    replaceGeometry(geometry)
     object.position.copy(center)
     current = next
+  }
+
+  function replaceGeometry(geometry: T.BufferGeometry) {
+    object.geometry.dispose()
+    object.geometry = geometry
   }
 
   /** The point of the mesh under a hit from a Raycaster. Read it before the
@@ -98,6 +105,11 @@ function sizeOf(name: string, data: Float64Array, count: number) {
   const size = data.length / count
   if (!Number.isInteger(size) || size < 1 || size > 4) throw new RangeError('Expected 1 to 4 numbers each in ' + name)
   return size
+}
+
+/** Whether the geometry already has every one of these values, at the same size. */
+function fits(geometry: T.BufferGeometry, attributes: Map<string, T.BufferAttribute>) {
+  return [...attributes].every(([name, { itemSize }]) => geometry.getAttribute(name)?.itemSize === itemSize)
 }
 
 /** Keep the buffer on the GPU when the new values fit it. */

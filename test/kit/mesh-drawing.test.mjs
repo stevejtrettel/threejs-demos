@@ -54,6 +54,19 @@ test('new values reuse the surface, and a new mesh replaces it', () => {
   assert.equal(freed, 2)
 })
 
+test('values of a new size free the old buffer', () => {
+  const drawing = meshDrawing(mesh, { material, vertex: { place: x } })
+  let freed = 0
+  drawing.geometry.addEventListener('dispose', () => freed++)
+  drawing.show(mesh, { vertex: { place: x } })
+  assert.equal(freed, 0)
+  const position = values(drawing, 'position')
+  drawing.show(mesh, { vertex: { place: sample(mesh, x => x) } })
+  assert.equal(drawing.geometry.getAttribute('place').itemSize, 1)
+  assert.equal(freed, 1)
+  assert.deepEqual(values(drawing, 'position'), position)
+})
+
 test('a mistake leaves the drawing as it was', () => {
   const u = sample(mesh, x => x), next = triangleMesh(sphere(1))
   const drawing = meshDrawing(mesh, { material, vertex: { u } })

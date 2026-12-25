@@ -540,3 +540,8 @@ test('light needs a lapse and a direction', () => {
   assert.throws(() => blackHole.light([5, 0, 0], [0, 0, 0]), /nonzero direction/)
   assert.throws(() => staticSpacetime(height, blackHole.space), /squared lapse/)
 })
+
+test('the optical metric exists only outside a horizon', () => {
+  assert.throws(() => blackHole.optical.at([1, 0, 0]), /nonfinite/)
+  assert.throws(() => blackHole.optical.geodesic([1, 0, 0], [0, 0.1, 0], 1), /nonfinite/)
+})

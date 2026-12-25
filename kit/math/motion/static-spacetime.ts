@@ -35,9 +35,10 @@ export function staticSpacetime(lapseSquared: Formula, h: MetricField): StaticSp
   }))
 
   const optical = metricField(components(h.space, x => {
-    const N2 = apply(lapseSquared, ...x)[0]!
+    // The root fails where N² < 0, so no path can start behind a horizon or step over it.
+    const N = apply(lapseSquared, ...x)[0]!.sqrt()
     const spatial = apply(h.components, ...x)
-    return x.map((_, i) => spatial.slice(i*n, (i + 1)*n).map(entry => entry.div(N2)))
+    return x.map((_, i) => spatial.slice(i*n, (i + 1)*n).map(entry => entry.div(N.square())))
   }))
 
   const evaluateLapse = prepare(lapseSquared)

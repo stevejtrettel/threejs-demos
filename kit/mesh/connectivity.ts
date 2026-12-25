@@ -26,8 +26,9 @@ export interface Connectivity {
   opposite(h: number): number | undefined
   /** The side of a triangle from its corner 0, 1 or 2 to the next corner. */
   side(face: number, corner: number): number
-  /** The halfedges leaving a vertex, in clockwise order. */
-  fan(vertex: number): Iterable<number>
+  /** The halfedges leaving a vertex now, in clockwise order. The list stays
+   * the same if you edit while going through it. */
+  fan(vertex: number): number[]
   /** The halfedge from a to b, if they are neighbors. */
   find(a: number, b: number): number | undefined
   onBoundary(vertex: number): boolean
@@ -86,7 +87,7 @@ export function walker(H: Halfedges): Connectivity {
       const first = H.first[within(face, H.triangles, 'triangle')]!
       return [first, H.next[first]!, H.previous[first]!][within(corner, 3, 'corner')]!
     },
-    fan: v => fan(H, vertex(v)),
+    fan: v => [...fan(H, vertex(v))],
     find: (a, b) => find(H, vertex(a), vertex(b)),
     onBoundary: v => onBoundary(H, vertex(v)),
     // Outside halfedges keep the surface on their right.

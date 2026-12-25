@@ -167,6 +167,21 @@ test('many edits carry each field its own way and give the single edits in a row
   assert.deepEqual(work.position(after.vertices).length, 3)
 })
 
+test('walking around a vertex ends even when its edges change', () => {
+  const start = connectivity(triangleMesh(example(1)))
+  const around = [...start.fan(0)]
+  for (const name of ['flip', 'split']) {
+    const work = meshEdits(start)
+    const seen = []
+    for (const h of work.connectivity.fan(0)) {
+      seen.push(h)
+      if (seen.length > around.length) break
+      if (name === 'split' || work.connectivity.flippable(h)) work[name](h)
+    }
+    assert.deepEqual(seen, around)
+  }
+})
+
 test('edits that would break the surface, and fields from elsewhere, are refused', () => {
   const x = Float64Array.from({ length: 12 }, (_, i) => Math.cos(i * i))
   const closed = connectivity(triangleMesh({ x, faces: Uint32Array.of(0, 1, 2, 1, 0, 3, 2, 1, 3, 0, 2, 3) }))

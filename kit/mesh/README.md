@@ -91,7 +91,7 @@ k.dirichlet(x, x)                                         // the least energy wi
 | `C.tail(h)`, `C.head(h)`, `C.twin(h)` | Its two ends, and the same edge backwards |
 | `C.next(h)`, `C.previous(h)` | Around the triangle, or along the boundary |
 | `C.face(h)`, `C.opposite(h)` | The triangle on its left and the vertex across it. Both are `undefined` outside the boundary |
-| `C.fan(v)` | The halfedges leaving a vertex |
+| `C.fan(v)` | A list of the halfedges leaving a vertex |
 | `C.find(a, b)` | The halfedge from a to b, or `undefined` |
 | `C.side(face, corner)` | The halfedge from corner 0, 1 or 2 of a triangle to the next |
 | `C.onBoundary(v)`, `C.loops()` | Boundary vertices, and each boundary loop as a list of vertices |
@@ -102,7 +102,7 @@ For example, the largest number of neighbors of any vertex:
 ```ts
 const C = connectivity(mesh)
 let most = 0
-for (let v = 0; v < C.vertices; v++) most = Math.max(most, [...C.fan(v)].length)
+for (let v = 0; v < C.vertices; v++) most = Math.max(most, C.fan(v).length)
 ```
 
 `connectivity` and `meshMetric` throw if the triangles do not form an oriented surface: three triangles on an edge, neighbors that disagree about which side is up, or two sheets that touch only at a vertex.

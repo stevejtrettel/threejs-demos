@@ -44,8 +44,10 @@ export function implicitSolid(F: Formula, { within, step }: ImplicitOptions): Sh
     }
   }
 
+  const rounding = (p: Triple) => 1e-10 * step + 1e-14 * Math.hypot(...p)
+
   /** Whether p is on the surface, judging its distance by |F|/|∇F|. */
-  function touches(p: Triple, near = 1e-10 * step + 1e-14 * Math.hypot(...p)) {
+  function touches(p: Triple, near: number) {
     const { value, gradient } = evaluate(p)
     return Math.abs(value) <= near * Math.hypot(...gradient)
   }
@@ -53,7 +55,7 @@ export function implicitSolid(F: Formula, { within, step }: ImplicitOptions): Sh
   function startsInside(ray: Ray) {
     if (!within.startsInside(ray)) return false
     const { value, slope } = height(ray, 1)(0)
-    return touches(ray.point) ? slope < 0 : value < 0
+    return touches(ray.point, rounding(ray.point)) ? slope < 0 : value < 0
   }
 
   /** The part of the ray in the region. */
@@ -73,7 +75,8 @@ export function implicitSolid(F: Formula, { within, step }: ImplicitOptions): Sh
     // The sign of F says which side this is, except at the surface. If it denies
     // what the caller says, allow for the rounding of a long flight.
     const negative = height(ray, 1)(range[0]).value < 0
-    const onSurface = range[0] === 0 && touches(ray.point, negative === inside ? undefined : 1e-6 * step)
+    const near = negative === inside ? rounding(ray.point) : 1e-6 * step
+    const onSurface = range[0] === 0 && touches(ray.point, near)
     const starts = onSurface ? inside : negative
     const t = firstZero(height(ray, starts ? -1 : 1), range, step, onSurface)
     if (t === undefined) return undefined

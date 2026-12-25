@@ -32,7 +32,7 @@ export function ratio(w: Scalar, z: Scalar): SpherePoint {
     if (top.re === 0 && top.im === 0) throw new EvaluationError('outside', 'ratio', 0, 0)
     return infinity
   }
-  // |z| can overflow when the parts of z do not. Halving both leaves room for it.
-  if (top.abs() === Infinity || bottom.abs() === Infinity) return ratio(top.mul(0.5), bottom.mul(0.5))
+  // |w| can overflow when the parts of w do not. Halving both leaves room for it.
+  if (top.abs() === Infinity) return ratio(top.mul(0.5), bottom.mul(0.5))
   return Number.isFinite(top.abs() / bottom.abs()) ? top.div(bottom) : infinity
 }

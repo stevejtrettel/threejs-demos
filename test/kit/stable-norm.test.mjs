@@ -346,6 +346,18 @@ test('traces too long to square are refused, not left unreduced', () => {
   assert.ok(kept.every(curve => curve.trace < 4))
 })
 
+test('large integer classes keep their exact determinants', () => {
+  // A very short curve a allows markings with entries near 2^27 and finite
+  // traces. The products in a determinant then pass 2^53.
+  const x = 2 + 2 ** -46, y = 2 * x / Math.sqrt(x * x - 4)
+  const torus = markedTorus([x, y, x * y / 2])
+  const k = 2 ** 27 + 1, m = 2 ** 28 + 3
+  const other = remark(torus, [k, 1], [k + 1, 1])
+  assert.equal(traceOf(other, [1 - (m - k), m - k]), traceOf(torus, [m, 1]))
+  // Determinant −1, but it is 0 when the products are rounded.
+  assert.throws(() => remark(hex, [2 ** 30 + 1, 2 ** 30], [2 ** 30, 2 ** 30 - 1]), /overflows/)
+})
+
 test('bad input is refused', () => {
   assert.throws(() => markedTorus([3, 3, 4]), /x² \+ y² \+ z² = xyz/)
   assert.throws(() => markedTorus([-3, -3, 3]), /positive/)

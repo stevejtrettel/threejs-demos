@@ -1,8 +1,15 @@
 import type { Pair } from '../domain.ts'
 import type { MarkedTorus } from './torus.ts'
 
+/** The determinant of two integer classes, exact while the result is below 2^53. */
 export function det([p, q]: Pair, [r, s]: Pair) {
-  return p * s - q * r + 0 // adding 0 turns -0 into 0
+  const forward = p * s
+  const backward = q * r
+  if (Number.isSafeInteger(forward) && Number.isSafeInteger(backward)) {
+    return forward - backward + 0 // adding 0 turns -0 into 0
+  }
+  // The products round, and a small difference between them would be lost.
+  return Number(BigInt(p) * BigInt(s) - BigInt(q) * BigInt(r))
 }
 
 export function gcd(p: number, q: number): number {

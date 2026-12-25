@@ -62,7 +62,10 @@ function actOnDisk(g: SL2R, w: Complex): Complex {
   const [[a, b], [c, d]] = g
   const alpha: Complex = [(a + d) / 2, (b - c) / 2]
   const beta: Complex = [(a - d) / 2, -(b + c) / 2]
-  return divide(add(mul(alpha, w), beta), add(mul(conjugate(beta), w), conjugate(alpha)))
+  const image = divide(add(mul(alpha, w), beta), add(mul(conjugate(beta), w), conjugate(alpha)))
+  // Rounding can push a boundary point outside.
+  const size = abs(image)
+  return size > 1 ? scale(1 / size, image) : image
 }
 
 function conjugate([x, y]: Complex): Complex {

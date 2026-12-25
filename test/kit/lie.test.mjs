@@ -315,6 +315,17 @@ test('Möbius maps preserve hyperbolic distance in every model', () => {
   near(disk.distance([0, 0], [Math.tanh(0.5), 0]), 1, 1e-15)
 })
 
+test('the disk action never leaves the closed disk', () => {
+  const turn = [[0, 1], [-1, 0]]
+  for (let trial = 0; trial < 2000; trial++) {
+    const stretch = 10 * Math.abs(random())
+    const g = SL2R.mul(SL2R.exp([[stretch, random()], [random(), -stretch]]), SL2R.exp(turn, 3 * random()))
+    // The boundary point that g pushes away from hardest.
+    const w = unit(disk.act(SL2R.inverse(g), [0, 0]))
+    assert.ok(norm(disk.act(g, w)) <= 1 + 1e-15)
+  }
+})
+
 test('SU(2) acts by rotations on the Riemann sphere and the ball', () => {
   for (let trial = 0; trial < 100; trial++) {
     const q = SU2.exp(randomVector(3))

@@ -325,6 +325,13 @@ test('steps stay on their lattice, and rewinding repeats one', () => {
   near(stepper.t, 100.15, 1e-12)
 })
 
+test('a step too small to change the time is reported', () => {
+  for (const method of [verlet, gauss4]) {
+    const { status } = solve(method(kepler, { step: 0.5 }), perihelion, { from: 1e17, to: 1e17 + 1000 })
+    assert.equal(status, 'stepTooSmall')
+  }
+})
+
 test('events work on fixed steps', () => {
   const stepper = gauss4(kepler, { step: 0.01 })
   const crossing = { name: 'axis', g: (_t, y) => y[1], direction: -1 }

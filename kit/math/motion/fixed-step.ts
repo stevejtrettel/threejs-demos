@@ -69,6 +69,8 @@ export function fixedStepper(
     step(limit) {
       if (Number.isNaN(t)) throw new Error('Call reset() before step()')
       if (limit !== undefined && (limit - t)*h <= 0) return 'reachedLimit'
+      // The test of Dop853: steps this small are lost in rounding when added to t.
+      if (0.1*Math.abs(h) <= Math.abs(t)*Number.EPSILON) return 'stepTooSmall'
       // Absorb a remainder of up to 1% of a step, so rounding leaves no sliver.
       const last = limit !== undefined && (t + 1.01*h - limit)*h > 0
       const tNext = last ? limit : origin + (count + 1)*h

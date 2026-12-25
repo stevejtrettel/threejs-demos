@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr minmax(280px, 340px);
+  background: #f3f1ea;
+  color: #1f2a36;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+canvas { width: 100%; height: 100dvh; display: block; min-width: 0; touch-action: none; }
+aside { padding: 32px 28px; border-left: 1px solid #1f2a3622; overflow: auto; }
+h1 { font: normal 30px/1.15 Georgia, serif; margin: 0 0 12px; }
+.controls { display: grid; gap: 12px; margin: 20px 0; }
+.controls div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.controls input { margin: 0 8px 0 0; }
+button {
+  font: inherit; font-size: 14px; color: inherit; background: none;
+  border: 1px solid #1f2a3644; border-radius: 6px; padding: 3px 9px; cursor: pointer;
+}
+button[aria-pressed=true] { background: #1f2a36; color: #f3f1ea; }
+dl { margin: 0; border-top: 1px solid #1f2a3622; padding-top: 12px; }
+dt { font-size: 13px; color: #1f2a36aa; }
+dd { margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) {
+  body { grid-template-columns: 1fr; grid-template-rows: 55dvh auto; height: auto; }
+  canvas { height: 55dvh; }
+  aside { border: 0; padding: 20px; }
+}

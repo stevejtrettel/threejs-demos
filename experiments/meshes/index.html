@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Two mesh designs</title>
+</head>
+<body>
+  <ul>
+    <li>A: <a href="?a/heat">heat</a>, <a href="?a/flip">edge flip</a>, <a href="?a/chart">harmonic chart</a></li>
+    <li>B: <a href="?b/heat">heat</a>, <a href="?b/flip">edge flip</a>, <a href="?b/chart">harmonic chart</a></li>
+  </ul>
+  <script type="module">
+    const demos = import.meta.glob('./*/demos/*.ts')
+    const [design, name] = location.search.slice(1).split('/')
+    demos[`./${design}/demos/${name}.ts`]?.()
+  </script>
+</body>
+</html>

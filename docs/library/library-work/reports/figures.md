@@ -36,7 +36,7 @@ Everything the eleven World scenes need from a graph figure is in those lines: a
 
 I broke the code in eight places, one at a time. The tests caught seven. The eighth, joining contours in a saddle cell, passed, so I added a test that now catches it.
 
-FULLSUITE
+The full suite passes: 550 tests, 519 existing and unchanged and 31 new. `npm run check:kit` and `tsc -p kit/figure` pass.
 
 ## What the fresh reader found
 

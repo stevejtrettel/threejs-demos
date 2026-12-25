@@ -87,6 +87,9 @@ test('small results keep their digits', () => {
   // Rounding |1 + 10⁻⁵i| first would spoil half the digits of its logarithm.
   const real = log(complex(1, 1e-5)).re
   assert.ok(Math.abs(real - Math.log1p(1e-10) / 2) < 1e-25)
+  // Here |z|² − 1 = 2⁻⁹ + 2⁻²⁰ + 2⁻²² exactly.
+  const near = log(complex(1 + 2 ** -10, 2 ** -11)).re
+  assert.ok(Math.abs(near - Math.log1p(2 ** -9 + 2 ** -20 + 2 ** -22) / 2) < 1e-18)
   close(acos(complex(1 - 2 ** -40, 0)), 2 * Math.asin(Math.sqrt(2 ** -41)))
   close(tan(complex(1, 800)), I)
   close(tan(complex(1, -800)), I.neg())

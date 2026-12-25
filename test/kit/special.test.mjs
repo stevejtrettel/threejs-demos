@@ -76,6 +76,15 @@ test('Bessel functions agree with exact series across every change of method', (
   assert.ok(worst < 1e-14, `worst error ${worst}`)
 })
 
+test('Bessel functions where the order is close to the argument', () => {
+  // From the backward recurrence with 40 digits in mpmath.
+  const table = [
+    [1000, 1000, 0.044730672947964040881], [1500, 1300, 1.9239824648378596109e-34],
+    [1500, 1501, 0.042195959511937758972], [5000, 4990, 0.013401266176459079398],
+  ]
+  for (const [n, x, value] of table) close(besselJ(n, x), value, 3e-14, `J_${n}(${x})`)
+})
+
 test('Bessel symmetries, zero, tiny arguments and Neumann sum', () => {
   assert.equal(besselJ(0, 0), 1)
   assert.equal(besselJ(3, 0), 0)

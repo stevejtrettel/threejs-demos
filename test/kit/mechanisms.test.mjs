@@ -466,6 +466,35 @@ test('four rods folded flat are at a crossing, and nothing starts there', () => 
   assert.equal(drag(arm, arm.start, 1, [0, 1]).status, 'singular')
 })
 
+test('the straight line of Peaucellier, up to the poses where his linkage folds flat', () => {
+  // Joints O and Q are fixed, and |OQ| = |QP| = 1 keeps P on a circle through O.
+  // Then |OP||OR| = 3² − 1.5², so R moves on the line x = 3.375.
+  const place = angle => {
+    const P = [1 + cos(angle), sin(angle)]
+    const d = hypot(...P)
+    const [x, y] = [P[0]/d, P[1]/d]
+    const along = (3*3 - 1.5*1.5 + d*d)/(2*d)
+    const across = sqrt(Math.max(0, 9 - along*along))
+    const A = [along*x - across*y, along*y + across*x]
+    const B = [along*x + across*y, along*y - across*x]
+    return [[0, 0], [1, 0], P, A, B, [A[0] + B[0] - P[0], A[1] + B[1] - P[1]]]
+  }
+  const bars = [[1, 2], [0, 3], [0, 4], [2, 3], [2, 4], [3, 5], [4, 5]]
+  const arm = mechanism({ points: place(0.5), pins: [0, 1], bars })
+  const law = dynamics(arm, { step: 0.01 })
+  for (const time of [20, -20]) {
+    const run = law.run(law.launch(arm.start, arm.inspect(arm.start).motions[0], 1), time)
+    for (let k = 0; k <= 100; k++) near(run.at(run.t*k/100).pose[10], 3.375, 1e-7)
+    // |OP| falls to 1.5, where A and B meet.
+    assert.equal(run.status, 'singular')
+    near(hypot(run.y[4], run.y[5]), 1.5, 1e-3)
+  }
+  // There two bars depend on the others, which is more than the test can settle.
+  const flat = mechanism({ points: place(2*Math.acos(0.75)), pins: [0, 1], bars })
+  const { kind, rank, stresses } = flat.inspect(flat.start)
+  assert.deepEqual([kind, rank, stresses.length], ['undecided', 5, 2])
+})
+
 test('turning as a whole does not hide what the shape can do', () => {
   // A rhombus drawn flat, with a pin at one corner, on one side, and nowhere.
   const flat = { points: [[0, 0], [1, 0], [2, 0], [1, 0]], bars: [[0, 1], [1, 2], [2, 3], [3, 0]] }
@@ -519,6 +548,23 @@ test('a drag far from the origin still arrives', () => {
     const moved = drag(arm, arm.start, 2, [far + 0.5, 1])
     assert.equal(moved.status, 'arrived')
     assert.ok(moved.gap <= 1e-12 + 1e-14*far)
+  }
+})
+
+test('no step of a drag takes the joint farther away', () => {
+  const random = randomNumbers(11)
+  const arm = fourRods(3)
+  for (let i = 0; i < 60; i++) {
+    const joint = 1 + i % 3
+    const target = [5*random() - 1, 5*random() - 2.5]
+    let pose = arm.start
+    let gap = hypot(target[0] - pose[2*joint], target[1] - pose[2*joint + 1])
+    for (let step = 0; step < 15; step++) {
+      const moved = drag(arm, pose, joint, target, { maxSteps: 1 })
+      assert.ok(moved.gap <= gap + 1e-14, `${moved.gap} after ${gap}`)
+      pose = moved.pose
+      gap = moved.gap
+    }
   }
 })
 

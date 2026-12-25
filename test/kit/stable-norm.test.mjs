@@ -386,8 +386,40 @@ test('the stable norm refuses classes that are not integers', () => {
   }
 })
 
+test('support lines take the limiting values ℓ(nu + v) − nℓ(u), without the published formula', () => {
+  for (const traces of [[3, 3, 3], [3, 15, 6], [2 * Math.SQRT2, 2 * Math.SQRT2, 4]]) {
+    const torus = markedTorus(traces)
+    const { curves, outer } = normBall(torus, 2)
+    curves.forEach(({ slope: u }, i) => {
+      const v = curves[i + 1]?.slope ?? curves[0].slope.map(c => -c)
+      const corner = outer.points[2 * i], tip = outer.points[2 * i + 1]
+      // The line through corner and tip is λ = 1 with λ(w) = det(w, tip − corner) / det(corner, tip).
+      const line = [tip[0] - corner[0], tip[1] - corner[1]]
+      const support = w => det(w, line) / det(corner, tip)
+      const n = 14
+      const limit = stableNorm(torus, [n * u[0] + v[0], n * u[1] + v[1]]) - n * stableNorm(torus, u)
+      near(support(v), limit, 1e-10)
+    })
+  }
+})
+
+test('beside a tie the shorter curve is kept, and the areas stay continuous', () => {
+  const square = normBall(markedTorus([2 * Math.SQRT2, 2 * Math.SQRT2, 4]), 3)
+  for (const step of [1e-3, 1e-6, 1e-9, -1e-9, -1e-6, -1e-3]) {
+    // γ = 1/2 + step. The third curve is the shorter of a + b and a − b when step < 0.
+    const traces = [...evaluate(tracesFromSimplex, [0.25 - step / 2, 0.25 - step / 2])]
+    const torus = markedTorus(traces)
+    const shorter = Math.min(traces[2], traces[0] * traces[1] - traces[2])
+    relative(torus.shortest[2].trace, shorter, 1e-15)
+    const ball = normBall(torus, 3)
+    relative(ball.inner.area, square.inner.area, 2 * Math.abs(step) + 1e-14)
+    relative(ball.excess, square.excess, 100 * Math.abs(step) + 1e-12)
+  }
+})
+
 test('bad input is refused', () => {
   assert.throws(() => markedTorus([3, 3, 4]), /x² \+ y² \+ z² = xyz/)
+  assert.throws(() => markedTorus([3, 3, 3 + 1e-10]), RangeError)
   assert.throws(() => markedTorus([-3, -3, 3]), /positive/)
   assert.throws(() => markedTorus([3, 3, NaN]), RangeError)
   assert.throws(() => markedTorus([0, 0, 0]), RangeError)

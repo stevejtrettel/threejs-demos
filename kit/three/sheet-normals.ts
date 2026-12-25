@@ -25,11 +25,11 @@ export function writeNormal(normals: Float32Array, k: number,
   normals[3*k + 2] = thin ? 0 : z/area
 }
 
+/** Fill in the normals that X determines, and leave the others alone. */
 export function sampleNormals(X: SmoothSurface, plan: GridPlan, valid: Uint8Array, normals: Float32Array) {
   const { u: U, v: V } = plan.domain
   const du = U.b - U.a
   const dv = V.b - V.a
-  normals.fill(0)
   plan.forEach((u, v, k) => {
     if (!valid[k]) return
     try {
@@ -42,12 +42,14 @@ export function sampleNormals(X: SmoothSurface, plan: GridPlan, valid: Uint8Arra
   })
 }
 
+export function hasNormal(normals: Float32Array, k: number) {
+  return normals[3*k] !== 0 || normals[3*k + 1] !== 0 || normals[3*k + 2] !== 0
+}
+
 /** Give a drawn point without a normal, such as the pole of a sphere, the
  * limit of the normals along a grid line. Extend the nearest two linearly. */
 export function continueNormals([nu, nv]: Pair, valid: Uint8Array, normals: Float32Array) {
-  function known(k: number) {
-    return normals[3*k] !== 0 || normals[3*k + 1] !== 0 || normals[3*k + 2] !== 0
-  }
+  const known = (k: number) => hasNormal(normals, k)
 
   function limit(k: number): Triple | undefined {
     const i = k % nu

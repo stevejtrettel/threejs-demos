@@ -5,7 +5,7 @@ import { grid, sampleInto, openSurfaceSnapshot, type GridPlan, type Pair, type P
 import type { FormulaSurface } from 'kit/math/functions'
 import { sampleFormula } from './formula-grid.ts'
 import { drawing } from './mesh.ts'
-import { continueNormals, sampleNormals, type SmoothSurface } from './sheet-normals.ts'
+import { continueNormals, hasNormal, sampleNormals, type SmoothSurface } from './sheet-normals.ts'
 
 export interface SheetOptions {
   samples?: Pair
@@ -53,7 +53,6 @@ export function sheet(X: Surface, options: SheetOptions = {}) {
 function movable(mesh: ReturnType<typeof draw>, drawn: Uint8Array) {
   const { geometry } = mesh
   const position = geometry.getAttribute('position') as T.BufferAttribute
-  const normal = geometry.getAttribute('normal') as T.BufferAttribute
   let next: ReturnType<typeof spareSamples> | undefined
   let disposed = false
   mesh.addEventListener('dispose', () => { disposed = true })
@@ -65,15 +64,14 @@ function movable(mesh: ReturnType<typeof draw>, drawn: Uint8Array) {
     if (disposed) throw new Error('Cannot update a disposed sheet')
     const plan = X.domain === mesh.plan.domain ? mesh.plan : grid(X.domain, { samples: mesh.plan.samples })
     next ??= spareSamples(drawn.length)
-    const { issues, exact } = resample(X, plan, next)
+    const issues = resample(X, plan, next)
 
     position.copyArray(next.values).needsUpdate = true
     if (next.valid.some((present, k) => present !== drawn[k])) {
       drawn.set(next.valid)
       retriangulate(geometry, plan.samples, drawn)
     }
-    if (exact) normal.copyArray(next.normals).needsUpdate = true
-    else geometry.computeVertexNormals()
+    shade(geometry, drawn, next.normals)
     geometry.computeBoundingSphere()
     // Raycasting consults this optional box if a host has asked for one.
     if (geometry.boundingBox) geometry.computeBoundingBox()
@@ -89,19 +87,34 @@ function spareSamples(n: number) {
   return { values: new Float32Array(3*n), normals: new Float32Array(3*n), valid: new Uint8Array(n) }
 }
 
+/** Sample X and its exact normals. A zero normal means that X gives none. */
 function resample(X: Surface | SmoothSurface, plan: GridPlan, { values, normals, valid }: ReturnType<typeof spareSamples>) {
   if ('formula' in X) {
     const issues = sampleFormula((X as FormulaSurface).formula, plan, values, valid, normals)
     continueNormals(plan.samples, valid, normals)
-    return { issues, exact: true }
+    return issues
   }
   const { issues } = sampleInto(X, plan, values, valid)
-  const exact = 'partials' in X
-  if (exact) {
-    sampleNormals(X as SmoothSurface, plan, valid, normals)
+  normals.fill(0)
+  if ('partials' in X) {
+    sampleNormals(X, plan, valid, normals)
     continueNormals(plan.samples, valid, normals)
   }
-  return { issues, exact }
+  return issues
+}
+
+/** Use the exact normals, and average the triangles at a drawn point that has
+ * none. Every point of a surface without partials is one of these. */
+function shade(geometry: T.BufferGeometry, valid: Uint8Array, exact: Float32Array) {
+  const normal = geometry.getAttribute('normal') as T.BufferAttribute
+  if (valid.every((present, k) => !present || hasNormal(exact, k))) {
+    normal.copyArray(exact).needsUpdate = true
+    return
+  }
+  geometry.computeVertexNormals()
+  for (let k = 0; k < valid.length; k++) {
+    if (hasNormal(exact, k)) normal.setXYZ(k, exact[3*k]!, exact[3*k + 1]!, exact[3*k + 2]!)
+  }
 }
 
 // A sheet drawn with holes has room for the triangles it started with. The

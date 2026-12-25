@@ -175,6 +175,23 @@ test('a point keeps its place where only the derivative fails', () => {
   }
 })
 
+test('every drawn point has a normal, even where the exact one cannot be continued', () => {
+  const D = chart([0, tau], [0, Math.PI])
+  const sphere = surfaceFromFormula(D, formula(uv, xyz, (u, v) => [
+    v.sin().mul(u.cos()), v.sin().mul(u.sin()), v.cos(),
+  ]))
+  const slopeless = { ...ripple(0), partials: () => { throw new EvaluationError('nonfinite', 'slope') } }
+  // Three rows leave each pole one neighbor with a normal, and two are needed.
+  for (const [X, samples] of [[sphere, [9, 3]], [slopeless, [9, 9]]]) {
+    const mesh = sheet(ripple(0), { samples })
+    mesh.update(X)
+    const bare = new Set(drawnTriangles(mesh).flat().filter(k => at(mesh.geometry.attributes.normal, k).length() < 0.99))
+    // One corner of the sphere touches only a triangle that has collapsed at the pole.
+    assert.ok(bare.size <= (X === sphere ? 1 : 0), `${bare.size} points without a normal`)
+    mesh.dispose()
+  }
+})
+
 test('formulas agree with point by point sampling, with the same holes and issues', () => {
   const D = chart([-1, 1], [-2, 2])
   const cases = [

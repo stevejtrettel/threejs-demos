@@ -159,6 +159,21 @@ test('polynomials and rational functions', () => {
   close(rational([1, 0, 0, 2], [5, 0, 1])(1e150), 2e150)
 })
 
+test('a rational function finds its poles and zeros at any size', () => {
+  // 49 · (1/49) is not 1 in floating point, so dividing through by z would miss these.
+  for (let a = -9; a <= 9; a++) {
+    for (let b = -9; b <= 9; b++) {
+      const root = complex(7 * a, 7 * b)
+      const linear = [root.neg(), 1]
+      assert.throws(() => rational([1], linear)(root), EvaluationError)
+      assert.deepEqual(rational(linear, [1000, 1])(root), complex(0))
+      close(rational([1], linear)(root.add(2 ** -20)), 2 ** 20)
+    }
+  }
+  close(rational([0, 0, 0, 0, 1], [1, 0, 0, 0, 2])(complex(1e100, 1e100)), 0.5)
+  close(rational([1], [0, 1])(1e300), 1e-300)
+})
+
 test('the same formula runs numerically and in the continuation module', () => {
   const f = z => z.pow(3).sub(z.mul(3)).add(1)
   const symbolic = complexFormula(space('z', 2), space('w', 2), f)

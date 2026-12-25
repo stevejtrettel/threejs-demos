@@ -13,18 +13,24 @@ export function polynomial(coefficients: readonly Scalar[]) {
 export function rational(numerator: readonly Scalar[], denominator: readonly Scalar[]) {
   const p = readCoefficients(numerator)
   const q = readCoefficients(denominator)
-  const pReversed = [...p].reverse()
-  const qReversed = [...q].reverse()
   const degree = p.length - q.length
 
   return (z: Scalar) => {
     const w = asComplex(z)
-    if (w.abs() <= 1) return horner(p, w).div(horner(q, w))
-    // p(z) = zⁿ (cₙ + cₙ₋₁/z + … + c₀/zⁿ) keeps large powers out of the quotient.
-    const inverse = complex(1).div(w)
-    const quotient = horner(pReversed, inverse).div(horner(qReversed, inverse))
-    return quotient.mul(w.pow(degree))
+    // Write z = sζ with s a power of 2 and 1 ≤ |ζ| < 2 when z is large. Then
+    // p(z) = sⁿ (cₙζⁿ + cₙ₋₁ζⁿ⁻¹/s + … + c₀/sⁿ) keeps large powers out of the
+    // quotient. Scaling by s is exact, so an exact zero of p or q stays one.
+    const exponent = Math.max(0, Math.floor(Math.log2(w.abs())))
+    const zeta = w.mul(2 ** -exponent)
+    const quotient = horner(scaled(p, exponent), zeta).div(horner(scaled(q, exponent), zeta))
+    return quotient.mul(2 ** (exponent * degree))
   }
+}
+
+// The coefficients of p(sζ)/sⁿ, where s = 2^exponent and n is the degree of p.
+function scaled(coefficients: readonly Complex[], exponent: number) {
+  const n = coefficients.length - 1
+  return coefficients.map((c, k) => c.mul(2 ** (exponent * (k - n))))
 }
 
 function readCoefficients(coefficients: readonly Scalar[]) {

@@ -6,7 +6,7 @@ Open `/demos/spectrum/` for a CPU worker. On the uniform square rotate the secon
 
 ## What the solver needs
 
-The [block iteration](../../demos/spectrum/block.ts) takes two actions on vectors, one for the symmetric positive operator and one for the correction, plus an independent starting block. The [grid model](../../demos/spectrum/model.ts) supplies both. The iteration has no grid dimensions, stencil or boundary logic. This is a useful test of how little a solver needs from the eventual linear algebra interface.
+The [block iteration](../../kit/math/discrete/block.ts) takes two actions on vectors, one for the symmetric positive operator and one for the correction, plus an independent starting block. The [grid model](../../demos/spectrum/model.ts) supplies both. The iteration has no grid dimensions, stencil or boundary logic. This is a useful test of how little a solver needs from the eventual linear algebra interface.
 
 We use locally optimal block preconditioned conjugate gradients. Compare the [SciPy LOBPCG description](https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.lobpcg.html). With k requested modes, take b = k + 2 trial vectors to leave some room for clusters. Each Rayleigh–Ritz step uses the current block, corrected residuals and previous search directions. Orthogonalize and discard dependent additions. A small cyclic Jacobi eigensolve on at most 3b coordinates selects the next block. Rotate the large basis only for the retained columns. Stored vectors cost O(Nb) and the dot products and projections cost O(Nb²) work per step, in addition to the operator and correction applications.
 
@@ -36,5 +36,5 @@ The accurate correction on the smaller cut drum used 1,022 inner CG iterations. 
 ## Follow-ups
 
 - Compare block storage and reductions on CPU and GPU before porting the whole iteration. Test a warm start from interpolated coarse modes and measure total work including the coarse solve.
-- Try a cotangent stiffness matrix with a lumped mass and then a consistent mass. The diagonal square-root shortcut will need a replacement. Closed meshes also need explicit removal of the constant null space.
+- [Meshes](../../kit/mesh/README.md#eigenfunctions) now use the same iteration, with a cotangent stiffness, a lumped mass and the constants removed. A consistent mass would need a replacement for the square root.
 - For interior frequencies try a shifted solve. Compare invariant subspaces across refinements and track a cluster through a parameter change.

@@ -389,6 +389,36 @@ test('light follows geodesics of the optical metric, with time as arc length', (
   }
 })
 
+test('light aimed into the hole stops at the horizon with a status', () => {
+  const x = [15, 0, 0]
+  const ray = blackHole.metric.geodesic([0, ...x], blackHole.light(x, [-1, 0, 0]), 20, { maxSteps: 500 })
+  // Radially r = 15 − s in the affine parameter, so the horizon r = 2 is at s = 13.
+  assert.equal(ray.status, 'tooManySteps')
+  assert.ok(ray.t < 13)
+  near(ray.t, 13, 1e-3)
+})
+
+test('light agrees with the equation x″ = −3M |x × x′|² x/r⁵ used in World', () => {
+  const x = [15, 0, 0]
+  const direction = [-3.5, 1.5, 0.5]
+  const impulse = {
+    dimension: 6,
+    rhs(_s, [x, y, z, u, v, w], out) {
+      const L2 = (y*w - z*v)**2 + (z*u - x*w)**2 + (x*v - y*u)**2
+      const pull = -3*L2/Math.hypot(x, y, z)**5
+      out.set([u, v, w, pull*x, pull*y, pull*z])
+    },
+  }
+  const tolerance = 1e-12
+  const ray = blackHole.metric.geodesic([0, ...x], blackHole.light(x, direction), 5, { tolerance })
+  const solver = new Dop853(impulse, { rtol: tolerance, atol: tolerance })
+  const reference = record(solver, [...x, ...direction], { from: 0, to: 5 }).trajectory
+  assert.equal(ray.status, 'ok')
+  for (const s of [1, 2, 3, 4, 5]) {
+    close(ray.at(s).point.slice(1), [...reference.evaluate(s).slice(0, 3)], 1e-7, `s=${s}`)
+  }
+})
+
 test('light needs a lapse and a direction', () => {
   assert.throws(() => blackHole.light([1, 0, 0], [1, 0, 0]), /outside every horizon/)
   assert.throws(() => blackHole.light([5, 0, 0], [0, 0, 0]), /nonzero direction/)

@@ -3,7 +3,9 @@ import { differential, real, scalar, type Expr, type Formula, type Space } from 
 import { lu } from '../linear/lu.ts'
 import type { Matrix } from '../linear/matrix.ts'
 import { components, matrixReader, pullbackComponents, type Rows } from './components.ts'
+import { mechanicalSystem } from './mechanical.ts'
 import { geodesic, type Geodesic, type GeodesicOptions } from './geodesic.ts'
+import type { HamiltonianSystem } from './system.ts'
 
 type Vector = ArrayLike<number>
 
@@ -81,6 +83,9 @@ export function metricField(components: Formula): MetricField {
     }
   }
 
+  // Prepared on first use, then shared by every geodesic of this metric.
+  let flow: HamiltonianSystem | undefined
+
   const g: MetricField = {
     space,
     components,
@@ -94,7 +99,10 @@ export function metricField(components: Formula): MetricField {
         return at(point).raise(covector)
       }
     },
-    geodesic: (point, velocity, to, options) => geodesic(g, point, velocity, to, options),
+    geodesic(point, velocity, to, options) {
+      flow ??= mechanicalSystem(g)
+      return geodesic(g, flow, point, velocity, to, options)
+    },
   }
   return g
 }

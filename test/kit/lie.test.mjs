@@ -385,6 +385,20 @@ test('Möbius maps reach the largest numbers', () => {
   assert.throws(() => finite(infinity), EvaluationError)
 })
 
+test('hyperbolic space reaches very large and very small heights', () => {
+  const invert = SL2R.toSL2C([[0, -1], [1, 0]])
+  const g = SL2R.toSL2C([[2, 1], [1, 1]])
+  for (const t of [1e-300, 1e-200, 1, 1e200, 1e300]) {
+    const [x, y, height] = halfSpace.act(invert, [0, 0, t])
+    near([x, y, height * t], [0, 0, 1], 1e-15)
+    near(halfSpace.act(SL2R.toSL2C([[2, 0], [0, 0.5]]), [0, 0, t])[2] / t, 4, 1e-15)
+    // Up the vertical line over 0, gp goes from 1 to 2 along a half circle.
+    const [u, , h] = halfSpace.act(g, [0, 0, t])
+    near(u, (1 + 2 * t * t) / (1 + t * t) || 2, 1e-15)
+    near(Math.max(h * t, h / t), 1 / Math.min(1 + t * t, 1 + t ** -2), 1e-15)
+  }
+})
+
 test('classification and fixed points', () => {
   const samples = [
     ['elliptic', [[0, 1], [-1, 0]], 1],

@@ -116,9 +116,13 @@ function actOnHalfSpace(g: SL2C, p: Triple): Triple {
   const t = p[2]
   const numerator = a.mul(z).add(b)
   const denominator = c.mul(z).add(d)
-  const size = denominator.abs() ** 2 + (c.abs() * t) ** 2
-  const { re, im } = numerator.mul(denominator.conj()).add(a.mul(c.conj()).mul(t * t))
-  return [re / size, im / size, t / size]
+  // Dividing every factor by the root of |cz + d|² + |c|²t² before multiplying
+  // keeps very large and very small heights in range.
+  const size = Math.hypot(denominator.abs(), c.abs() * t)
+  const s = t / size
+  const horizontal = numerator.div(size).mul(denominator.div(size).conj())
+  const { re, im } = horizontal.add(a.mul(s).mul(c.mul(s).conj()))
+  return [re, im, s / size]
 }
 
 function halfSpaceDistance(p: Triple, q: Triple): number {

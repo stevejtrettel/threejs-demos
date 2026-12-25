@@ -120,3 +120,23 @@ test('the pointer is found when the page draws the figure at another scale', () 
   send('pointermove', [4, 3], { scale: 0.5 })
   near(held.at, [4, 3])
 })
+
+test('a reset undoes what the reader did, also after the author moved the other axis', () => {
+  const { chart, send, drag } = open()
+  drag([3, 2], [1, 2])
+  near(chart.window.x, [2, 8])
+  chart.setView({ y: [0, 9] })
+  send('dblclick', [3, 2])
+  near([...chart.window.x, ...chart.window.y], [0, 6, 0, 9])
+})
+
+test('either of two linked figures returns both to where they began', () => {
+  const top = open({ onView: ({ x }) => bottom.chart.setView({ x }, { home: false }) })
+  const bottom = open({ onView: ({ x }) => top.chart.setView({ x }, { home: false }) })
+  const where = () => [...top.chart.window.x, ...bottom.chart.window.x]
+  top.drag([3, 2], [1, 2])
+  bottom.drag([3, 2], [2, 2])
+  near(where(), [3, 9, 3, 9])
+  bottom.send('dblclick', [3, 2])
+  near(where(), [0, 6, 0, 6])
+})

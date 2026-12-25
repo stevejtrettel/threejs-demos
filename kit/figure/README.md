@@ -121,11 +121,11 @@ figure(host, { x: [0, 1], y: [0, 1], look: { curve: { color: '#a8521f' }, orbit:
 
 The reader drags empty space to move, or anywhere with Shift held. A double click or the 0 key returns. The arrow, + and − keys also work.
 
-`chart.setView({ x?, y? })` shows another part of the plane. Two figures share an axis when each passes its view on. The margins are the same in every figure, so figures of equal width line up:
+`chart.setView({ x?, y? })` shows another part of the plane, and a double click then returns there. Two figures share an axis when each passes its view on. With `home: false`, a double click in either one returns both to where they began. The margins are the same in every figure, so figures of equal width line up:
 
 ```ts
-const top = figure(a, { x, y: [0, 1], onView: view => bottom.setView({ x: view.x }) })
-const bottom = figure(b, { x, y: [0, 9], onView: view => top.setView({ x: view.x }) })
+const top = figure(a, { x, y: [0, 1], onView: view => bottom.setView({ x: view.x }, { home: false }) })
+const bottom = figure(b, { x, y: [0, 9], onView: view => top.setView({ x: view.x }, { home: false }) })
 ```
 
 `chart.dispose()` removes the figure.

@@ -7,8 +7,8 @@ const page = figurePage('Riemann sums',
   'Each bar is as high as the graph at its midpoint. Below, the signed area of the bars so far. Drag the point along either picture.')
 page.figures.classList.add('stacked')
 const view = { x: [-11, 11] as Pair, zoom: 'x' as const }
-const above = figure(page.panel(3), { ...view, y: [-1.8, 1.8], title: 'Bars under a graph', onView: ({ x }) => below.setView({ x }) })
-const below = figure(page.panel(2), { ...view, y: [-2, 2], title: 'The running sum', onView: ({ x }) => above.setView({ x }) })
+const above = figure(page.panel(3), { ...view, y: [-1.8, 1.8], title: 'Bars under a graph', onView: ({ x }) => below.setView({ x }, { home: false }) })
+const below = figure(page.panel(2), { ...view, y: [-2, 2], title: 'The running sum', onView: ({ x }) => above.setView({ x }, { home: false }) })
 
 const formula = page.text('f(x) =', 'cos(x) + x/(1 + x^2)', () => {
   try {

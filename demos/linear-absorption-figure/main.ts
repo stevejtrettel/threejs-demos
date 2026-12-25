@@ -9,7 +9,7 @@ const look = { region: { color: '#a8521f', fill: 0.35 }, curve: { color: '#a8521
 
 const spectrum = figure(page.panel(5), {
   x: [0, 4], y: [0, 1.5], look, title: 'Power absorbed at each frequency',
-  onView: view => total.setView({ y: view.y }),
+  onView: view => total.setView({ y: view.y }, { home: false }),
 })
 const total = figure(page.panel(1), { x: [0, 1], y: [0, 1.5], look, zoom: false, title: 'Total power absorbed' })
 

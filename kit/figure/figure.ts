@@ -25,8 +25,9 @@ export interface Figure {
   readonly problems: readonly string[]
   /** Replace the whole picture. */
   draw(drawing: Drawing): void
-  /** Show another part of the plane, and return here when the reader resets the view. */
-  setView(view: Partial<View>): void
+  /** Show another part of the plane, and return here when the reader resets the view.
+   * With home: false the reader still returns to the earlier place, as when following another figure. */
+  setView(view: Partial<View>, options?: { home?: boolean }): void
   grab<G>(grab: Grab<G>): void
   /** The picture as an SVG document, at the size on the page or another one. */
   render(size?: { width?: number, height?: number }): { svg: string, problems: readonly string[] }
@@ -125,11 +126,12 @@ export function figure(host: Element, options: FigureOptions): Figure {
     get window() { return picture?.window },
     get problems() { return picture?.problems ?? [] },
     draw(next) { paint(view, next) },
-    setView(next) {
+    setView(next, { home: isHome = true } = {}) {
       const wanted = { x: next.x ?? view.x, y: next.y ?? view.y }
       makeWindow(wanted, 1, 1, options)
       paint(wanted)
-      home = wanted
+      // An axis that the author leaves out may have been moved by the reader. That is not its home.
+      if (isHome) home = { x: next.x ?? home.x, y: next.y ?? home.y }
     },
     grab(grab) { grabs.push(grab as Grab<unknown>) },
     render({ width = size.width || 640, height = size.height || 420 } = {}) {

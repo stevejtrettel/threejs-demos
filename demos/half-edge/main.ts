@@ -2,7 +2,8 @@ import '../_shared/equations/study.css'
 import '../ddg/style.css'
 import './style.css'
 import * as T from 'three-study/webgpu'
-import { scene } from '../ddg/scene.ts'
+import { triangleMesh, type MeshPoint } from 'kit/mesh-fields'
+import { meshView } from '../_shared/studies/mesh-view.ts'
 import { Topology, twin, edge } from './topology.ts'
 import { example, edit } from './examples.ts'
 import { adjacency, distances } from './operators.ts'
@@ -39,7 +40,7 @@ let m: Topology,
   h = 0,
   fan = false
 let pattern: ReturnType<typeof adjacency>
-let viewer: Awaited<ReturnType<typeof scene>>
+let viewer: Awaited<ReturnType<typeof meshView>>
 const history: { mesh: Mesh; a: number; b: number }[] = []
 const layer = new T.Group()
 const mint = new T.MeshBasicNodeMaterial({ color: 0x60e9c2 })
@@ -100,7 +101,7 @@ function draw() {
   button('undo').disabled = !history.length
   button('flip').disabled = m.exterior(h) || m.exterior(twin(h))
   el('counts').textContent = m.V + ' vertices   ·   ' + m.E + ' edges   ·   ' + m.F + ' faces'
-  viewer.style(true, false, 0)
+  viewer.style({ edges: true })
 }
 function geometry() {
   const x = input('warp').checked
@@ -119,11 +120,8 @@ function geometry() {
     '   ·   ' +
     (m.bytes / 1024).toFixed(1) +
     ' KiB'
-  viewer.show(
-    shown,
-    metric.mass.map((_, i) => 0.19 + 0.14 * (1 + x[3 * i + 2]!)),
-    -1,
-  )
+  const scalar = metric.mass.map((_, i) => 0.19 + 0.14 * (1 + x[3 * i + 2]!))
+  viewer.show(triangleMesh(shown), { vertex: { scalar } })
   draw()
 }
 function load(mesh: Mesh, a?: number, b?: number) {
@@ -147,10 +145,11 @@ function select(k: number) {
   h = k
   draw()
 }
-function pick(_: number, f: number, p: T.Vector3) {
+function pick(at: MeshPoint) {
+  const p = new T.Vector3(...at.mesh.position(at))
   let dist = Infinity,
     chosen = h
-  for (const k of m.cycle(m.first[f]!)) {
+  for (const k of m.cycle(m.first[at.face]!)) {
     const line = new T.Line3(point(m.tail[k]!), point(m.head(k)))
     const d = line.closestPointToPoint(p, true, new T.Vector3()).distanceToSquared(p)
     if (d < dist) {
@@ -198,7 +197,7 @@ for (const op of ['flip', 'split', 'collapse'])
     }
   }
 el('why').onclick = () => document.querySelector('dialog')!.showModal()
-scene(document.querySelector('canvas')!, pick)
+meshView(document.querySelector('canvas')!, pick)
   .then((v) => {
     viewer = v
     viewer.world.add(layer)

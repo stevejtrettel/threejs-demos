@@ -7,12 +7,9 @@ import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
 import { edgeInk, meshDrawing, type MeshValues } from 'kit/three/mesh-drawing'
 import { triangleMesh, type MeshPoint, type TriangleMesh } from 'kit/mesh-fields'
 
-/** Violet to teal to gold, with ivory contours, for a scalar from 0 to 1. */
-function finish() {
-  const edges = uniform(0)
-  const contours = uniform(0)
-  const displacement = uniform(0)
-  const material = new T.MeshStandardNodeMaterial({ side: T.DoubleSide, roughness: 0.65 })
+/** Violet to teal to gold for the value named `scalar`, from 0 to 1, with
+ * ivory contours of the given strength. */
+export function scalarColor(contours: T.Node<'float'>) {
   const value = attribute<'float'>('scalar', 'float')
   const base = mix(
     mix(color('#413d98'), color('#2cd3ca'), smoothstep(0, 0.55, value)),
@@ -26,7 +23,16 @@ function finish() {
     .mul(smoothstep(0.0001, 0.0005, fwidth(phase)))
     .mul(smoothstep(0, 0.02, value))
     .mul(smoothstep(0.98, 1, value).oneMinus())
-  material.colorNode = mix(mix(base, color('#fff5cf'), isolines), color('#0c1933'), edgeInk(1).mul(edges))
+  return mix(base, color('#fff5cf'), isolines)
+}
+
+function finish() {
+  const edges = uniform(0)
+  const contours = uniform(0)
+  const displacement = uniform(0)
+  const material = new T.MeshStandardNodeMaterial({ side: T.DoubleSide, roughness: 0.65 })
+  material.colorNode = mix(scalarColor(contours), color('#0c1933'), edgeInk(1).mul(edges))
+  const value = attribute<'float'>('scalar', 'float')
   material.positionNode = positionLocal.add(normalLocal.mul(value.mul(2).sub(1)).mul(displacement))
   return { material, edges, contours, displacement }
 }

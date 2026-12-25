@@ -68,9 +68,11 @@ const sphere = triangleMesh({ x, faces })
 The solvers return a run. `requireComplete(run)` gives the field, or throws and says why. `run.report` holds iteration counts and the residual.
 
 - **`backwardEulerHeat({ dt })`** solves ∂u/∂t = Δu. Prepare it once and solve for as many initial fields as you like. No heat crosses a boundary, so ∫ u is constant.
-- **`harmonicExtension(g, u)`** keeps u on the boundary and makes it harmonic inside. The values of u inside do not matter. Every piece of the surface needs a boundary.
+- **`harmonicExtension(g, u)`** keeps u on the boundary and makes it harmonic inside. The values of u inside do not matter. Every piece of the surface needs a boundary. With `{ weights }`, one positive number per edge, each value inside is a weighted average of its neighbors. Equal weights see only the connectivity.
 - **`distance(g, vertex)`** is the distance along the surface from a vertex, by the heat method. It is approximate, even on a flat mesh. On the unit sphere the RMS error is 0.022 with 642 vertices and 0.012 with 2,562.
 - **`eigenfunctions(g, { count })`** finds the lowest positive eigenvalues of −Δ and their functions. More [below](#eigenfunctions).
+- **`meanCurvatureStep(g, dt)`** gives the mesh after flowing by mean curvature for a time dt. Call `meshMetric` on it and repeat. It needs a surface without boundary, never improves the triangles, and throws when one gets too thin.
+- **`harmonicForm(g, z)`** finds the harmonic form with the same periods. More [below](#harmonic-forms).
 - **`curvature(g)`** gives fields `gaussian` and `mean` on a surface without boundary. `mean` is the size of the mean curvature, without a sign.
 
 ```ts
@@ -101,6 +103,26 @@ for (const { eigenvalue, field } of requireComplete(run)) {
 - A small residual shows that each pair is right. It cannot prove that no lower one was missed.
 
 The error in an eigenvalue falls by four when the edges are halved, and grows with the eigenvalue. Fifteen functions take 0.3 s with 642 vertices and about 9 s with 10,242, so use a worker for a fine mesh. If the solver does not finish, `run.kind` is `'failed'`.
+
+## Harmonic forms
+
+A form gives each edge e a number, its integral along halfedge 2e. Take one that is closed, so that the numbers around every triangle add to zero, and `harmonicForm` finds the harmonic one with the same integral around every loop. For example, the turns of an angle around the axis of the torus:
+
+```ts
+import { edgeWeights, harmonicForm } from 'kit/mesh'
+
+const E = connectivity(mesh)
+const xyz = mesh.geometry().x
+const angle = (v: number) => Math.atan2(xyz[3*v + 1], xyz[3*v]) / (2*Math.PI)
+const turns = Float64Array.from({ length: E.edges }, (_, e) => {
+  const d = angle(E.head(2*e)) - angle(E.tail(2*e))
+  return d - Math.round(d)
+})
+const { form, potential } = requireComplete(harmonicForm(g, turns))
+const energy = edgeWeights(g).reduce((sum, w, e) => sum + w*form[e]**2, 0)
+```
+
+`potential` is the function whose differences were added. `edgeWeights(g)` gives half the sum of the two cotangents across from each edge. The energy of a form is Σ w z², and the energy of a function u is the same with z its differences.
 
 ## Walk around
 
@@ -155,7 +177,9 @@ fields.heat     // on the new mesh, with the same integral
 fields.height
 ```
 
-`work.connectivity` always shows the surface as it is now, so you can keep hold of it. `work.position(v)` gives the coordinates of a vertex. `work.split(h)` returns the new vertex. A flipped edge keeps its number. Split edges add new numbers at the end.
+`work.connectivity` always shows the surface as it is now, so you can keep hold of it. `work.position(v)` gives the coordinates of a vertex. `work.split(h)` returns the new vertex, and `work.move(v, [x, y, z])` moves one.
+
+`work.contract(h)` shrinks an edge to a point. Its tail disappears and its head stays where it is. **This renumbers things**: the last vertex moves into the empty number, and edges and triangles likewise. It returns `{ vertex, moved }`, the number of the head now and `{ from, to }` for the vertex that moved. Fields given to `meshEdits` follow by themselves. Ask `work.contractible(h)` first, since an edge cannot shrink if that would pinch the surface. A flipped edge keeps its number. Split edges add new numbers at the end.
 
 Halfedge numbers belong to one connectivity. Those of `C` are also right in `work` until its first edit. After `finish`, call `connectivity(after)` and start again.
 
@@ -173,6 +197,6 @@ At 40,962 vertices, 100 flips took 6 ms this way and about 4 s one mesh at a tim
 - Triangles thinner than about 10⁻¹³ of their length are refused. A cut that passes extremely close to a vertex can make one. Move the cut a little.
 - Heat and harmonic functions are solved to a tolerance relative to the whole mesh. If one piece is a million times smaller than the rest, or its values are, its answer can be wrong with no warning. Solve such pieces separately.
 - Two surfaces that cross each other are not noticed.
-- Not here yet: removing vertices, moving vertices, and lengths given without positions. [`demos/half-edge`](../../demos/half-edge/topology.ts) and [`demos/intrinsic-mesh`](../../demos/intrinsic-mesh/model.ts) have them.
+- Not here: and lengths given without positions. [`demos/half-edge`](../../demos/half-edge/topology.ts) and [`demos/intrinsic-mesh`](../../demos/intrinsic-mesh/model.ts) have them.
 
 Examples: [heat on a sphere](../../demos/sphere-heat/model.ts) and [one flip in it](../../demos/sphere-heat/edit.ts) · [flattening a cap](../../demos/harmonic-cap/model.ts), a surface with boundary. Checks: `node --test test/kit/mesh.test.mjs test/kit/mesh-edits.test.mjs test/kit/mesh-eigenfunctions.test.mjs`.

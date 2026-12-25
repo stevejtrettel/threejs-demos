@@ -25,12 +25,14 @@ threeScene.add(rods(paths.map(path => path.points), { radius: 0.02 }))   // see 
 
 | Field | Meaning |
 | --- | --- |
-| `points` | The start, then every point where the light met a surface or scattered. |
+| `points` | The start, then every point where the light met a surface or scattered, including the one where it was absorbed. |
 | `end` | `'absorbed'` by a surface, `'left'` because nothing more was in the way, or `'bounces'` because it has `bounces` points after the start. |
 | `absorbedBy` | The entry of `scene` that absorbed it. |
 | `direction` | The direction of travel at the end. If the light left, `points` stops at the last thing it met. Draw the rest with `pointAt({ point: points.at(-1)!, direction }, 10)`. |
 
-`bounces` counts every point after the start, including those where light passes through a surface or scatters inside a medium.
+`bounces` counts every point after the start, including those where light passes through a surface or scatters inside a medium. A generous number costs nothing, since a path stops when it is absorbed or leaves.
+
+To draw paths growing from the start, use `show` from [rods](../../three/rods.md), as in [two rays among mirrors](../../../demos/ray-chaos/main.ts).
 
 **Randomness.** `seeded(k)` is a stream of random numbers fixed by the integer k. Give each path its own seed. The picture is then the same every time, and paths move smoothly when you change the scene. If nothing in the scene is random you can leave `random` out. If something is, leaving it out throws.
 
@@ -62,9 +64,12 @@ import { matte, mirror, type SurfaceLaw } from 'kit/math/rays'
 
 const paint: SurfaceLaw = (arrival, random) =>
   (random() < 0.1 ? mirror(0.05) : matte)(arrival, random)
+
+const grey: SurfaceLaw = (arrival, random) =>
+  random() < 0.1 ? undefined : matte(arrival, random)      // absorbs a tenth
 ```
 
-An `arrival` has `point`, `direction`, `normal` and `entering`, which says whether the light comes from outside the body.
+An `arrival` has `point`, `direction`, `normal` and `entering`, which says whether the light comes from outside the body. The law is called once for each arrival, in order, so it may count them. To follow one chosen path through a raindrop, refract on the first arrival, reflect on the second and refract on the third, with the functions [below](#one-ray-at-a-time).
 
 **A cloudy medium** scatters light inside a body:
 
@@ -98,7 +103,7 @@ const ellipsoid = implicitSolid(F, { within: ball([0, 0, 0], 3), step: 0.5 })
 `firstHit(bodies, ray)` finds the first of several and adds `body` and `point`. A lamp at q lights the point p if nothing is met before q:
 
 ```ts
-import { firstHit, type Body } from 'kit/math/rays'
+import { firstHit, ray, type Body } from 'kit/math/rays'
 import type { Triple } from 'kit/math'
 
 function lit(bodies: Body[], p: Triple, q: Triple) {

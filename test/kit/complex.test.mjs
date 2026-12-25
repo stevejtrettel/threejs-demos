@@ -245,6 +245,15 @@ test('infinity is a point of the sphere and not a number', () => {
   }
 })
 
+test('a ratio of the largest numbers is an ordinary number', () => {
+  const large = complex(1.5e308, 1.5e308)
+  close(ratio(large, large), complex(1))
+  close(ratio(large, 2), complex(0.75e308, 0.75e308))
+  close(ratio(1, large), complex(1).div(large))
+  assert.equal(ratio(large, 0.5), infinity)
+  assert.equal(ratio(large, 5e-324), infinity)
+})
+
 test('phase colors: hue from the argument, lightness from the modulus', () => {
   const expected = [
     [complex(1), [1, 0, 0]],

@@ -52,6 +52,7 @@ test('sphere and torus have the right topology and their area converges to secon
 
 test('sphere triangles face outward, their vertices are exact, and the kit mesh accepts them', () => {
   const { x, faces, report } = implicitSurface(sphere).grow([[0, 0, 2]], { spacing: 0.25 }).mesh()
+  assert.ok(report.clean)
   for (let i = 0; i < x.length / 3; i++) close(Math.hypot(...point(x, i)), 1, 1e-14)
   for (let i = 0; i < faces.length; i += 3) {
     const [a, b, c] = [0, 1, 2].map((k) => point(x, faces[i + k]))
@@ -143,6 +144,11 @@ test('the genus-two surface gives the period matrix of the study', () => {
     const thickness = A.mul(0.32).mul(B.div(B.add(0.34))).mul(C.div(C.add(0.34)))
     return z.sub(x.mul(y).mul(bend)).square().sub(thickness)
   })
+  // At this spacing the necks are found only because sharp bends make wide
+  // neighbouring charts smaller.
+  const coarse = implicitSurface(F).grow([[1.35, 0, 0]], { spacing: 0.2 }).mesh().report
+  assert.ok(coarse.clean)
+  assert.equal(coarse.euler, -2)
   const { x, faces, report } = implicitSurface(F).grow([[1.35, 0, 0]], { spacing: 0.06 }).mesh()
   assert.ok(report.clean)
   assert.equal(report.euler, -2)
@@ -233,6 +239,19 @@ test('scanning finds the piece a single seed cannot reach', () => {
   assert.equal(report.euler, 4)
 })
 
+test('an isolated point found by scanning is reported beside the rest of the surface', () => {
+  // x⁴ + y⁴ + z⁴ = x² + y² + z² is a rounded cube and the origin.
+  const tooth = scalar(xyz, (...p) => sum(p.map((x) => x.square().square().sub(x.square()))))
+  const surface = implicitSurface(tooth)
+  const atlas = surface.grow(surface.scan([[-2, 2], [-2, 2], [-2, 2]], 8), { spacing: 0.25 })
+  const { report } = atlas.mesh()
+  assert.equal(report.components, 1)
+  assert.equal(report.euler, 2)
+  assert.equal(report.holes.length, 0)
+  assert.equal(report.clean, false)
+  assert.deepEqual(atlas.stops.map(({ reason, point }) => [reason, ...point]), [['lost', 0, 0, 0]])
+})
+
 test('a sheet closer than the spacing is reported, and resolved by a smaller spacing', () => {
   const shells = scalar(xyz, (...p) => {
     const r2 = sum(p.map((x) => x.square()))
@@ -269,7 +288,8 @@ test('bad input is refused with a reason', () => {
   const surface = implicitSurface(sphere)
   assert.throws(() => surface.grow([], { spacing: 0.1 }), /seed/)
   assert.throws(() => surface.grow([[1, 0]], { spacing: 0.1 }), /3 finite coordinates/)
-  assert.throws(() => surface.grow([[0, 0, 0]], { spacing: 0.1 }), /No surface point/)
+  assert.throws(() => surface.grow([[0, 0, 0]], { spacing: 0.1 }), /No usable seed. lost at \(0, 0, 0\)/)
+  assert.throws(() => surface.project([0, 0, 0]), /No surface point/)
   assert.throws(() => surface.grow([[1, 0, 0]], { spacing: 0 }), /positive spacing/)
   assert.throws(() => surface.grow([[1, 0, 0]], { spacing: 0.1, turn: 2 }), /turning angle/)
   assert.throws(() => surface.grow([[1, 0, 0]], { spacing: 0.1, finest: 0.2 }), /finest/)

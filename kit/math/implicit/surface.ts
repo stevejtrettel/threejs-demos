@@ -66,17 +66,22 @@ export function implicitSurface(F: Formula, { inside }: { inside?: Formula } = {
   const gradient = F.target.size === 1 ? equations(differential(F)) : undefined
   const isInside = (p: Vector) => !local.region || local.region(p)[0]!.value < 0
 
-  function project(p: Point, scale = 1) {
-    const guess = Float64Array.from(p)
-    if (guess.length !== n || !guess.every(Number.isFinite)) throw new RangeError(`Expected ${n} finite coordinates`)
-    const point = correct(guess, scale, rows)
-    if (!point) throw new RangeError(`No surface point found near (${guess.join(', ')})`)
+  function coordinates(p: Point) {
+    if (p.length !== n || !p.every(Number.isFinite)) throw new RangeError(`Expected ${n} finite coordinates`)
+    return Float64Array.from(p)
+  }
+
+  function project(p: Point) {
+    const point = correct(coordinates(p), 1, rows)
+    if (!point) throw new RangeError(`No surface point found near (${p.join(', ')})`)
     return point
   }
 
   /** A chart at a seed, or the reason there cannot be one. */
   function seedChart(p: Point, sizes: Required<Spacing>): Chart | Stop {
-    const point = project(p, sizes.spacing)
+    const seed = coordinates(p)
+    const point = correct(seed, sizes.spacing, rows)
+    if (!point) return { reason: 'lost', point: seed }
     if (!isInside(point)) throw new RangeError(`Seed (${point.join(', ')}) is outside the region`)
     const frame = local.frame(point)
     const spacing = frame && spacingFor(local.curvature(point, frame).largest, sizes)
@@ -84,7 +89,7 @@ export function implicitSurface(F: Formula, { inside }: { inside?: Formula } = {
   }
 
   return {
-    project: (p) => project(p),
+    project,
 
     scan(box, cells) {
       if (F.target.size !== 1) throw new TypeError('Scanning needs a single equation')
@@ -110,7 +115,10 @@ export function implicitSurface(F: Formula, { inside }: { inside?: Formula } = {
         if ('frame' in start) starts.push(start)
         else failed.push(start)
       }
-      if (!starts.length) throw new RangeError('Expected a seed where the surface is smooth at the finest spacing')
+      if (!starts.length) {
+        const reasons = failed.map(({ reason, point }) => `${reason} at (${point.join(', ')})`)
+        throw new RangeError(`No usable seed. ${reasons.join(', ')}`)
+      }
       const growth = growToRims(local, starts, sizes, limit)
       return atlas({ ...growth, stops: [...growth.stops, ...failed] })
     },

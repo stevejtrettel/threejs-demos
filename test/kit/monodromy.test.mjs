@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { compose, composeJets, evaluate, formula, jet, linearize, space } from 'kit/math/functions'
-import { complexFormula, I } from 'kit/math/complex'
+import { complexExpr, complexFormula, I, parts } from 'kit/math/complex'
 import { complexFamily, implicitFamily, monodromy } from 'kit/math/continuation'
 const z = space('z', 2),
   w = space('w', 2)
@@ -108,6 +108,16 @@ test('a parameter in a lower coefficient and a complex constant', () => {
   same(b.jet(3).partial(1, 0), [-0.5, 0.5])
   same(linearize(b.lift, [-1, 1]).push([0, 1]), [-0.5, -0.5])
   assert.throws(() => complexFormula(z, w, (z) => z.pow(0.5)), RangeError)
+})
+test('a residual that uses the parts of z is refused', () => {
+  // The root of z + z̄² = w is not holomorphic in w, so its jet would be wrong.
+  function conjugate(z) {
+    const [x, y] = parts(z)
+    return complexExpr(x, y.mul(-1))
+  }
+  assert.throws(() => complexFamily(z, w, (z, w) => z.add(conjugate(z).pow(2)).sub(w)), /holomorphic/)
+  assert.throws(() => complexFamily(z, w, (z, w) => conjugate(z.mul(w).neg())), /holomorphic/)
+  same(evaluate(complexFormula(z, w, conjugate), [1, 2]), [1, -2])
 })
 test('coupled equations x²=y and y²=w give a four-cycle and inverse on the reversed path', () => {
   const xy = space('x and y', 4)

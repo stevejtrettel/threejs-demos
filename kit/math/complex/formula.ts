@@ -11,10 +11,13 @@ export interface ComplexExpr extends Arithmetic<ComplexExpr> {}
 class PairOfExpressions implements ComplexExpr {
   readonly re: Expr
   readonly im: Expr
+  /** Whether `parts` may take this apart. Results inherit it. */
+  readonly separable: boolean
 
-  constructor(re: Expr, im: Expr) {
+  constructor(re: Expr, im: Expr, separable: boolean) {
     this.re = re
     this.im = im
+    this.separable = separable
   }
 
   [Symbol.toPrimitive](): never {
@@ -23,17 +26,17 @@ class PairOfExpressions implements ComplexExpr {
 
   add(w: Arg) {
     const { re, im } = this.lift(w)
-    return new PairOfExpressions(this.re.add(re), this.im.add(im))
+    return this.pair(this.re.add(re), this.im.add(im))
   }
 
   sub(w: Arg) {
     const { re, im } = this.lift(w)
-    return new PairOfExpressions(this.re.sub(re), this.im.sub(im))
+    return this.pair(this.re.sub(re), this.im.sub(im))
   }
 
   mul(w: Arg) {
     const { re, im } = this.lift(w)
-    return new PairOfExpressions(
+    return this.pair(
       this.re.mul(re).sub(this.im.mul(im)),
       this.re.mul(im).add(this.im.mul(re)),
     )
@@ -43,7 +46,7 @@ class PairOfExpressions implements ComplexExpr {
   div(w: Arg) {
     const { re, im } = this.lift(w)
     const size = re.square().add(im.square())
-    return new PairOfExpressions(
+    return this.pair(
       this.re.mul(re).add(this.im.mul(im)).div(size),
       this.im.mul(re).sub(this.re.mul(im)).div(size),
     )
@@ -60,7 +63,7 @@ class PairOfExpressions implements ComplexExpr {
   }
 
   neg() {
-    return new PairOfExpressions(this.re.mul(-1), this.im.mul(-1))
+    return this.pair(this.re.mul(-1), this.im.mul(-1))
   }
 
   /** The argument as an expression in the same formula. */
@@ -68,17 +71,35 @@ class PairOfExpressions implements ComplexExpr {
     if (w instanceof PairOfExpressions) return w
     if (typeof w === 'number') return this.lift(new Complex(w, 0))
     if (!(w instanceof Complex)) throw new TypeError('Expected a complex expression, a Complex or a number')
-    return new PairOfExpressions(this.re.constant(w.re), this.re.constant(w.im))
+    return this.pair(this.re.constant(w.re), this.re.constant(w.im))
+  }
+
+  private pair(re: Expr, im: Expr) {
+    return new PairOfExpressions(re, im, this.separable)
   }
 }
 
 /** The expression x + iy, from two real expressions. */
 export function complexExpr(x: Expr, y: Expr): ComplexExpr {
-  return new PairOfExpressions(x, y)
+  return new PairOfExpressions(x, y, true)
+}
+
+/** The same, for a function that must be holomorphic. With `parts` one could build
+ * z̄ and |z|, so `parts` refuses this variable and everything made from it. */
+export function holomorphicVariable(x: Expr, y: Expr): ComplexExpr {
+  return new PairOfExpressions(x, y, false)
 }
 
 /** The real and imaginary parts, to use in an ordinary formula. */
 export function parts(w: ComplexExpr): readonly [re: Expr, im: Expr] {
+  if (w instanceof PairOfExpressions && !w.separable) {
+    throw new TypeError('This function must be holomorphic, so it cannot use real and imaginary parts')
+  }
+  return components(w)
+}
+
+/** The two formulas behind any complex expression. */
+export function components(w: ComplexExpr): readonly [re: Expr, im: Expr] {
   if (!(w instanceof PairOfExpressions)) throw new TypeError('Expected a complex expression')
   return [w.re, w.im]
 }

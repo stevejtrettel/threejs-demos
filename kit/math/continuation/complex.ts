@@ -1,4 +1,4 @@
-import { complexExpr, parts, type ComplexExpr } from '../complex/formula.ts'
+import { components, holomorphicVariable, type ComplexExpr } from '../complex/formula.ts'
 import { formula, space, type Space, type Jet } from '../functions/index.ts'
 import { family, type Branch, type BranchOptions, type Coordinates } from './family.ts'
 import type { Vector } from './rows.ts'
@@ -16,7 +16,7 @@ export function complexFamily(
 ) {
   const coords = space('root and parameter', 4)
   const equations = formula(coords, space('complex residual', 2), (x, y, u, v) =>
-    parts(build(complexExpr(x, y), complexExpr(u, v))),
+    components(build(holomorphicVariable(x, y), holomorphicVariable(u, v))),
   )
   const compiled = family(rootSpace, parameterSpace, equations, (local) => {
     const jet = (k: number) => complexJet(parameterSpace, rootSpace, local.base, local.series([1, 0], k))

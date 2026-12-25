@@ -26,7 +26,7 @@ if (trip.complete) {
 }
 ```
 
-A point z is given by its coordinates [real, imaginary]. Inside the function, z and w have the notation of [`Complex`](../complex/README.md): addition, subtraction, multiplication, division and integer powers. Use a number or a `Complex` for a constant. `complexFormula(Z, W, z => z.pow(2))` from `kit/math/complex` produces an ordinary formula for composition. `complexFamily` defines a residual F(z,w), with zero as the requested value. The parameter may enter any coefficient. These operations are holomorphic, so the residual is too, away from its poles. For general smooth real systems use `implicitFamily`.
+A point z is given by its coordinates [real, imaginary]. Inside the function, z and w have the notation of [`Complex`](../complex/README.md): addition, subtraction, multiplication, division and integer powers. Use a number or a `Complex` for a constant. `complexFormula(Z, W, z => z.pow(2))` from `kit/math/complex` produces an ordinary formula for composition. `complexFamily` defines a residual F(z,w), with zero as the requested value. The parameter may enter any coefficient. These operations are holomorphic, so the residual is too, away from its poles. For the same reason `parts(z)` throws here: z̄ or |z|² would make the jets wrong. For general smooth real systems use `implicitFamily`.
 
 ## Choose the operation
 

@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true
+  },
+  "include": ["*.ts", "../../demos/linear-absorption-figure/*.ts", "../../demos/riemann-sum-figure/*.ts"]
+}

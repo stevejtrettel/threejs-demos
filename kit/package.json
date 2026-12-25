@@ -21,6 +21,7 @@
     "./three/path": "./three/path.ts",
     "./mesh-fields": "./mesh-fields/index.ts",
     "./three/field": "./three/field.ts",
+    "./figure": "./figure/index.ts",
     "./three": "./three/index.ts"
   }
 }

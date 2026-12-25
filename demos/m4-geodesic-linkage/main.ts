@@ -97,7 +97,6 @@ function metric4(phi: number, t: number, L: number): number[][] {
   const ct = Math.cos(t);
   const st = Math.sin(t);
   const theta_in = alpha_in * st;
-  const ctin = Math.cos(theta_in);
 
   const dthetainT = alpha_in * ct;
   const dalphainP = -((d * d + 3) / (2 * d * d * sin_ai)) * ddP;
@@ -109,22 +108,32 @@ function metric4(phi: number, t: number, L: number): number[][] {
   const p2 = [(L - ctheta) - u3[0], -stheta - u3[1]];
   const p2_abs = Math.hypot(p2[0], p2[1]);
 
-  const num = 2 * d * (ctin - (d * d - 3) / (2 * d));
-  const nu_in = Math.abs(ct) < 1e-6
-              ? Math.sign(ct || 1) * Math.sqrt(d * alpha_in * sin_ai * 2 * d)
-              : ct * Math.sqrt(num / (ct * ct));
+  // ν = c·ρ and ∂|p₂| both vanish at c = cos t = 0, where Ω needs their ratio.
+  // Cancel the common c by hand, so there is no 0/0 and no branch at t = ±π/2.
+  // From ν² = 4d sin A sin B in psi4Position, with AB = α²c²/4,
+  //   ρ = α √(d sinc A sinc B).
+  const sinc = (x: number): number => (x === 0 ? 1 : Math.sin(x) / x);
+  const rho = alpha_in * Math.sqrt(d * sinc((alpha_in + theta_in) / 2) * sinc((alpha_in - theta_in) / 2));
+
+  // ∂|p₂|/ν, from |p₂|² = d² + 1 − 2d cos θ with θ = α sin t:
+  //   ∂_t:  d α sin θ / (|p₂| ρ)
+  //   ∂_φ:  c ∂_φd [(d² + 3) q / (2d sin α) − ρ²/(2d)] / (|p₂| ρ)
+  // where q = (sin α − sin t sin θ)/c². For s = |sin t| the numerator is
+  // (sin α − sin αs) + (1 − s) sin αs, and 1 − s = c²/(1 + s) cancels the c².
+  const s = Math.abs(st);
+  const q = (alpha_in * Math.cos(alpha_in * (1 + s) / 2) * sinc(alpha_in * (1 - s) / 2)
+             + Math.sin(alpha_in * s)) / (1 + s);
+  const radial_t = d * alpha_in * Math.sin(theta_in) / (p2_abs * rho);
+  const radial_phi = ct * ddP * ((d * d + 3) * q / sin_ai - rho * rho) / (2 * d * p2_abs * rho);
 
   const dt_p2: [number, number] = [u3[1] * dthetainT, -u3[0] * dthetainT];
   const c1 = dthetaP, c2 = dRP + dthetainP;
   const dphi_p2: [number, number] = [u4[1] * c1 + u3[1] * c2, -(u4[0] * c1 + u3[0] * c2)];
 
-  const Omega = (v: [number, number]): number => {
-    const im = (p2[0] * v[1] - p2[1] * v[0]) / (p2_abs * p2_abs);
-    const re = (p2[0] * v[0] + p2[1] * v[1]) / (p2_abs * nu_in);
-    return im - re;
-  };
-  const Omega_t = Omega(dt_p2);
-  const Omega_phi = Omega(dphi_p2);
+  const angular = (v: [number, number]): number =>
+    (p2[0] * v[1] - p2[1] * v[0]) / (p2_abs * p2_abs);
+  const Omega_t = angular(dt_p2) - radial_t;
+  const Omega_phi = angular(dphi_p2) - radial_phi;
 
   const u34_dot = u3[0] * u4[0] + u3[1] * u4[1];
 

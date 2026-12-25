@@ -117,9 +117,11 @@ test('endless oscillation and noise stop at the budget', () => {
 test('the domain is found to rounding error, NaN is reported and an infinite value is not', () => {
   const root = graph(Math.sqrt)(square)
   assert.ok(root.strokes[0][0][0] < 1e-12)
-  assert.match(root.note, /no value at x = -5/)
+  assert.match(root.note, /cannot be drawn at x = -5/)
   assert.equal(graph(Math.sqrt, { from: 0 })(square).note, undefined)
   assert.equal(graph(x => 1/x)(square).note, undefined)
+  const log = makeWindow({ x: [-1, 1], y: [0.01, 1] }, 800, 600, { log: 'y' })
+  assert.match(graph(x => Math.abs(x - 0.3), { pins: [0.3] })(log).note, /at x = 0.3/)
   assert.equal(graph(x => x, { from: 6, to: 7 })(square).strokes.length, 0)
 })
 
@@ -138,7 +140,7 @@ test('areas agree with calculus, against a level or another graph', () => {
   close(total(area(x => x, { from: -1, to: 2 })), 1.5, 1e-9)
   close(total(area(x => x + 2, { base: x => x*x, from: -1, to: 2 })), 4.5, 1e-4)
   assert.equal(area(x => 1/x, { from: -1, to: 1 })(square).loops.length, 2)
-  assert.match(area(Math.sqrt)(square).note, /no value/)
+  assert.match(area(Math.sqrt)(square).note, /cannot be drawn/)
   // Where either graph has a hole there is no area between them.
   const both = area(x => x < 1 ? 1 : 3, { base: x => x < 2 ? 0 : -1, from: 0, to: 3 })(square)
   assert.equal(both.loops.length, 3)
@@ -175,6 +177,16 @@ test('a contour is not drawn along a pole or a jump, but a steep one is', () => 
   assert.equal(count(x => Math.atan(1e6*(x - 0.3)), 0.5), 1)
   // y = tan x: five branches, with no poles between them.
   assert.equal(count((x, y) => y - Math.tan(x), 0), 5)
+})
+
+test('strands that meet in one cell of the grid join on the right side', () => {
+  // The saddle point is in the middle of a cell, and both strands of each level pass through that cell.
+  const [a, b] = square.fromPixel([402, 302])
+  for (const c of [1e-6, -1e-6]) {
+    const { strokes } = contours((x, y) => (x - a)*(y - b), [c])(square)
+    assert.equal(strokes.length, 2)
+    for (const stroke of strokes) assert.equal(new Set(stroke.map(([x]) => x > a)).size, 1)
+  }
 })
 
 test('contours cross at a saddle without loose ends, and report where f has no value', () => {

@@ -12,7 +12,8 @@ export interface GraphOptions {
 }
 
 /** The graph of f, sampled until it is smooth at this magnification.
- * The pen lifts at a pole, at a jump and where f is not finite. NaN is reported as well. */
+ * The pen lifts at a pole, at a jump and where f is not finite. A value that is NaN, or has no
+ * place on a logarithmic axis, is reported as well. */
 export function graph(f: RealFunction, options: GraphOptions & CurveStyle = {}) {
   const { from, to, pins, ...style } = options
   return (window: Window): Curve => {
@@ -34,7 +35,7 @@ export function area(f: RealFunction, options: GraphOptions & RegionStyle & { ba
 }
 
 function noteAbout(subject: string, missing: number | undefined) {
-  return missing === undefined ? {} : { note: `${subject} has no value at x = ${+missing.toPrecision(4)}` }
+  return missing === undefined ? {} : { note: `${subject} cannot be drawn at x = ${+missing.toPrecision(4)}` }
 }
 
 /** One loop over the interval where both strokes exist, or none. */
@@ -85,7 +86,8 @@ export function sampleGraph(f: RealFunction, window: Window, options: GraphOptio
   function sample(x: number): Sample {
     const y = f(x)
     const [u, v] = window.toPixel([x, y])
-    if (Number.isNaN(y) || Number.isNaN(v)) missing ??= x
+    // An infinite value is a pole. A finite one without a pixel is ≤ 0 on a logarithmic axis.
+    if (Number.isNaN(y) || (Number.isFinite(y) && !Number.isFinite(v))) missing ??= x
     const far = 40*window.height
     return { point: [x, y], finite: Number.isFinite(y) && Number.isFinite(v), u, v: Math.max(-far, Math.min(far, v)) }
   }

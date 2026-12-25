@@ -27,7 +27,7 @@ chart.grab({
 })
 ```
 
-The first mark is at the back. To change a picture, call `draw` again with the whole new list. The page is updated in place, so this is cheap enough to do while a slider moves. The figure fills its host element, so give the host a height. It redraws itself when the host changes size and when the reader zooms.
+The first mark is at the back. Lists may be nested, and `[]` draws nothing. To change a picture, call `draw` again with the whole new list. The page is updated in place, so this is cheap enough to do while a slider moves. The figure fills its host element, so give the host a height. It redraws itself when the host changes size and when the reader zooms.
 
 ## The marks
 
@@ -39,7 +39,9 @@ The first mark is at the back. To change a picture, call `draw` again with the w
 | `field(color, { every? })` | `color(x, y)` returns `[r, g, b]` or `[r, g, b, a]`, each from 0 to 255, or `null` for clear. One sample every 2 pixels |
 | `label(text, at, { side?, role? })` | Words beside a point |
 
-Label text can contain `x_1`, `x_{12}`, `e^{-t}` and Greek letters. A label looks for a side of its point that is clear of curves and other labels. Set `side` to `'n'`, `'ne'` and so on, or `'over'`, to choose it yourself.
+`style` and every other options object below can also hold the settings in [Color](#color), such as `role`. A point is `readonly [number, number]`, exported as the type `Pair`.
+
+Label text can contain `x_1`, `x_{12}`, `e^{-t}` and Greek letters. A label looks for a side of its point that is clear of curves and other labels, and gets a thin leader line if it has to sit farther off. Set `side` to `'n'`, `'ne'` and so on, or `'over'`, to choose it yourself.
 
 ## What depends on the window
 
@@ -47,12 +49,12 @@ Label text can contain `x_1`, `x_{12}`, `e^{-t}` and Greek letters. A label look
 | --- | --- |
 | `graph(f, options?)` | y = f(x), sampled until it is smooth on the screen |
 | `area(f, { base?, … })` | The area between f and `base`, which is 0, another height or another function |
-| `vertical(c)`, `horizontal(c)` | The lines x = c and y = c |
-| `line(point, direction)` | The whole line. The tangent to a graph is `line([x, f(x)], [1, slope])` |
+| `vertical(c, style?)`, `horizontal(c, style?)` | The lines x = c and y = c |
+| `line(point, direction, style?)` | The whole line. The tangent to a graph is `line([x, f(x)], [1, slope])` |
 | `contours(f, values, { every? })` | The curves f(x, y) = c for each c in the list |
 | `axes({ x?, y?, place?, grid?, xTicks?, yTicks? })` | Axes with names and round numbers. `place: 'edge'` keeps them at the sides. `grid` is `'x'`, `'y'` or `'xy'` |
 
-`graph` and `area` accept `from`, `to` and `pins`. Pins are values of x to sample exactly, for a feature too narrow to be found. Ticks can be a list such as `[[0, '0'], [2, 'a']]`, an empty list for none, or `multiplesOfPi(2)` for multiples of π/2.
+`graph` and `area` accept `from`, `to` and `pins`. Pins are values of x to sample exactly, for a feature too narrow to be found. Ticks can be a list such as `[[0, '0'], [2, 'a']]`, an empty list for none, or `multiplesOfPi(d)` for multiples of π/d.
 
 Write your own in the same way. This marks the middle of whatever is visible:
 
@@ -64,7 +66,7 @@ const middle = (w: Window) => points([w.fromPixel([w.width/2, w.height/2])])
 
 **Poles and gaps.** The pen lifts at a pole or a jump. It decides by halving the interval down to rounding error, so a steep stroke in the picture means that the values in between were found.
 
-**Nothing is dropped silently.** `null` is a gap you chose. A NaN, an infinite coordinate, a point ≤ 0 on a logarithmic axis or a label without room is left out, and the figure says so in its corner and in `chart.problems`. `graph(Math.sqrt)` reports that there is no value for negative x. `graph(Math.sqrt, { from: 0 })` has nothing to report. If a drawing throws, the last picture stays.
+**Nothing is dropped silently.** In a `curve` or `field`, `null` is a gap you chose. In a `graph`, choose the interval with `from` and `to`. A NaN, an infinite coordinate, a point ≤ 0 on a logarithmic axis or a label without room is left out, and the figure says so in its corner and in `chart.problems`. `graph(Math.sqrt)` reports that it cannot be drawn for negative x. `graph(Math.sqrt, { from: 0 })` has nothing to report. Two things leave without a word: a label whose point is out of view, and a number on an axis that would touch another label. If a drawing throws, the last picture stays.
 
 ## Color
 
@@ -77,7 +79,18 @@ Every mark has a role, and the look gives each role its color and widths.
 | `muted` | What should stay in the background |
 | `axis`, `grid`, `number`, `background` | Used by the figure itself |
 
-A mark can override its role with `color`, `opacity`, `width` and `dash` for curves and outlines, `size` for points, and `fill` and `outline` for regions. Lengths are in pixels, and `fill` is an opacity. To change a role everywhere, or to add one, pass a look:
+A mark can override its role. Lengths are in pixels.
+
+| Setting | For | Default |
+| --- | --- | --- |
+| `color`, `opacity` | Every mark but a field | From the role, 1 |
+| `width` | Curves and outlines | 2 |
+| `dash: [6, 4]` | Curves and outlines: drawn and skipped lengths | Solid |
+| `size` | Diameter of points | 7 |
+| `fill` | Opacity of the inside of a region | 0.2 |
+| `outline: true` | Draw the boundary of a region | `false` |
+
+To change a role everywhere, or to add one, pass a look:
 
 ```ts
 figure(host, { x: [0, 1], y: [0, 1], look: { curve: { color: '#a8521f' }, orbit: { color: '#467300', size: 2 } } })
@@ -103,12 +116,12 @@ figure(host, { x: [0, 1], y: [0, 1], look: { curve: { color: '#a8521f' }, orbit:
 | `log: 'x'`, `'y'` or `'xy'` | Logarithmic axes |
 | `zoom: 'x'`, `'y'`, `'xy'` or `false` | The axes the reader can move. Both by default |
 | `wheelNeedsKey: false` | Zoom with the wheel alone. By default it needs Ctrl or ⌘, so a page can scroll past the figure |
-| `onView(view)` | Called with `{ x, y }` when the reader moves the window |
+| `onView(view)` | Called with `{ x, y }` when the reader moves the window. `setView` does not call it |
 | `title`, `look` | Words for a screen reader, and colors |
 
 The reader drags empty space to move, or anywhere with Shift held. A double click or the 0 key returns. The arrow, + and − keys also work.
 
-`chart.setView({ x?, y? })` shows another part of the plane. Two figures share an axis when each passes its view on:
+`chart.setView({ x?, y? })` shows another part of the plane. Two figures share an axis when each passes its view on. The margins are the same in every figure, so figures of equal width line up:
 
 ```ts
 const top = figure(a, { x, y: [0, 1], onView: view => bottom.setView({ x: view.x }) })
@@ -129,6 +142,8 @@ const { svg, problems } = render([axes(), graph(Math.tan)], { x: [-5, 5], y: [-4
 if (problems.length) throw new Error(problems.join('\n'))
 writeFileSync('tan.svg', svg)
 ```
+
+`width` and `height` are the size of the whole picture. It keeps 54 pixels of the width and 36 of the height for numbers. `equal`, `log` and `look` work as they do for a figure. A drawing kept in its own file can be used by both a script and a page.
 
 On a page, `chart.render()` returns the same for what is visible now. `chart.render({ width: 480, height: 360 })` chooses another size. The page and the file are written from the same list of shapes. For white paper, pass `look: { background: { color: 'white' } }`.
 

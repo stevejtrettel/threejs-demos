@@ -370,6 +370,7 @@ test('infinity is an ordinary point of the sphere', () => {
   assert.equal(halfPlane.act([[0, -1], [1, 0]], complex(0)), infinity)
   near(halfPlane.toDisk(infinity), complex(1), 0)
   assert.equal(disk.toHalfPlane(complex(1)), infinity)
+  assert.equal(disk.toHalfPlane(complex(1, 1e-310)), infinity)
   near(disk.toHalfPlane(I), complex(-1), 1e-15)
 })
 

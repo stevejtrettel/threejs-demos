@@ -89,8 +89,11 @@ function toHalfPlane(w: Complex): SpherePoint {
   checkDisk(w)
   const size = complex(1).sub(w).abs()
   if (size === 0) return infinity
+  const x = (-2 * w.im) / size / size
+  // This overflows for boundary points within about 10⁻³⁰⁸ of 1.
+  if (!Number.isFinite(x)) return infinity
   const height = Math.max(0, (1 - w.abs()) * (1 + w.abs()))
-  return complex((-2 * w.im) / size / size, height / size / size)
+  return complex(x, height / size / size)
 }
 
 /** The hyperbolic plane as |w| < 1. */

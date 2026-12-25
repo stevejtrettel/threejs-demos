@@ -165,6 +165,11 @@ test('the ends of a graph or an area may come in either order, and NaN is refuse
   assert.throws(() => loop({ from: 0, to: NaN }), /ends/)
 })
 
+test('a value too large for a pixel is off the picture, not missing', () => {
+  const wide = makeWindow({ x: [-30, 30], y: [-1, 4] }, 800, 600)
+  assert.equal(graph(x => Math.exp(x*x), { pins: [26.63] })(wide).note, undefined)
+})
+
 // Lines and contours
 
 test('whole lines reach the edges of the window', () => {

@@ -92,8 +92,8 @@ export function sampleGraph(f: RealFunction, window: Window, options: GraphOptio
   function sample(x: number): Sample {
     const y = f(x)
     const [u, v] = window.toPixel([x, y])
-    // An infinite value is a pole. A finite one without a pixel is ≤ 0 on a logarithmic axis.
-    if (Number.isNaN(y) || (Number.isFinite(y) && !Number.isFinite(v))) missing ??= x
+    // An infinite value is a pole, and one too large to have a pixel is as good as a pole.
+    if (Number.isNaN(y) || (window.log.y && y <= 0)) missing ??= x
     const far = 40*window.height
     return { point: [x, y], finite: Number.isFinite(y) && Number.isFinite(v), u, v: Math.max(-far, Math.min(far, v)) }
   }

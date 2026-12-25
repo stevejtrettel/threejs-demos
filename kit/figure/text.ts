@@ -11,7 +11,9 @@ const RISE = { line: 0, up: -0.38, down: 0.22 }     // in units of the full size
 /** Read x_1, x_{12} and e^{-t}. Single letters are italic. Words and numbers are upright. */
 function runs(source: string): Run[] {
   const result: Run[] = []
-  function add(text: string, level: Run['level']) {
+  function add(source: string, level: Run['level']) {
+    // A hyphen in front of a term is a minus sign. One inside a word is not.
+    const text = source.replace(/(^|[\s(=,])-/g, '$1−')
     for (const piece of text.match(/\p{L}+|[^\p{L}]+/gu) ?? []) {
       result.push({ text: piece, level, italic: /^[a-zA-Zα-ω]$/.test(piece) })
     }

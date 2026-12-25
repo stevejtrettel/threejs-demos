@@ -284,8 +284,10 @@ test('long numbers move inside instead of being cut off by the margin', () => {
 
 test('subscripts, superscripts and Greek become spans', () => {
   assert.equal(textMarkup('x_1'), '<tspan font-style="italic">x</tspan><tspan dy="0.314em" font-size="70%">1</tspan>')
-  assert.match(textMarkup('e^{-γt} < 1'), /-<\/tspan>.*γt.*dy="0.38em".* &lt; 1/)
+  assert.match(textMarkup('e^{-γt} < 1'), /−<\/tspan>.*γt.*dy="0.38em".* &lt; 1/)
   assert.match(textMarkup('γ'), /italic/)
+  assert.match(textMarkup('x = -2'), /= −2/)
+  assert.match(textMarkup('half-plane'), /half.*-.*plane/)
   assert.doesNotMatch(textMarkup('sin'), /italic/)
 })
 

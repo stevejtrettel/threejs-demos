@@ -57,7 +57,7 @@ export function figure(host: Element, options: FigureOptions): Figure {
   let drawing: Drawing = []
   let home: View = { x: options.x, y: options.y }
   let view = home
-  let size = { width: 0, height: 0 }
+  let size: { readonly width: number, readonly height: number } = { width: 0, height: 0 }
   let picture: Picture | undefined
   notify([])
 
@@ -97,12 +97,13 @@ export function figure(host: Element, options: FigureOptions): Figure {
     notice.textContent = problems.join(' · ')
   }
 
-  const observer = new ResizeObserver(() => {
-    size = { width: element.clientWidth, height: element.clientHeight }
+  // Sizes keep their fractions. A rounded one would stretch the picture by part of a pixel.
+  const observer = new ResizeObserver(([entry]) => {
+    size = entry!.contentRect
     paint()
   })
   observer.observe(element)
-  size = { width: element.clientWidth, height: element.clientHeight }
+  size = element.getBoundingClientRect()
 
   const axes = zoom || ''
   const grabs = followPointer(svg, {

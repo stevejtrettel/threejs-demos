@@ -30,6 +30,7 @@ export interface WindowControl {
 export function followPointer(svg: SVGSVGElement, control: WindowControl, options: { movable: boolean, wheelNeedsKey: boolean }) {
   const grabs: Grab<unknown>[] = []
   let drag: ((event: PointerEvent) => void) | undefined
+  let startOfPan: Window | undefined
 
   function pixelOf(event: MouseEvent | Touch): Pair {
     const box = svg.getBoundingClientRect()
@@ -72,6 +73,7 @@ export function followPointer(svg: SVGSVGElement, control: WindowControl, option
       drag(event)
     } else if (options.movable) {
       const [u, v] = pixelOf(event)
+      startOfPan = window
       drag = next => {
         const pixel = pixelOf(next)
         control.moveTo(panned(window, [pixel[0] - u, pixel[1] - v]))
@@ -85,8 +87,13 @@ export function followPointer(svg: SVGSVGElement, control: WindowControl, option
     if (drag) drag(event)
     else if (window && !event.buttons) svg.style.cursor = take(pointerAt(event, window, false)) ? 'grab' : ''
   })
+  // The browser has taken over a finger's movement to scroll the page. Undo the little it moved the picture.
+  svg.addEventListener('pointercancel', () => {
+    if (startOfPan) control.moveTo(startOfPan)
+  })
   svg.addEventListener('lostpointercapture', () => {
     drag = undefined
+    startOfPan = undefined
     svg.style.cursor = ''
   })
   // One finger scrolls the article, except when it lands on something that can be dragged.

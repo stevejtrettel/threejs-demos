@@ -132,7 +132,7 @@ function loopData(loop: readonly Pair[], window: Window): string {
 }
 
 /** A dot is a line of no length with round ends, so one element holds any number of them. Positions
- * are whole sixteenths of a pixel. For 100,000 dots that is several times faster to write than decimals. */
+ * are whole sixteenths of a pixel. For 100,000 dots that takes half the time of writing decimals. */
 function dots(points: readonly Pair[], { toPixel, width, height }: Window, { color, size, opacity }: Ink): Shape {
   const unit = 1/16
   let data = ''

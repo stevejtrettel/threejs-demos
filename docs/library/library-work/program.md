@@ -20,9 +20,9 @@ Kept by the coordinating chat. Started 25 December 2026.
 | 1 · Build | Motion, meshes (two designs), implicit surfaces, special functions, Lie groups, World worklist, stable norms, repairs | Done |
 | 2 · Break | [A fresh chat](breaking.md) for motion, special functions, Lie groups, implicit surfaces and stable norms | Done, all five merged |
 | 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Done, all three merged |
-| 4 · Build and use | [The demo page](demo-page.md), [light paths](light-paths.md), and [World scenes](world-scenes.md), batch one: `choreography`, `boysSurface`, `curvature-torsion`, `torusMCG`, `cExp` | World batch one and light paths merged. The demo page waits for Steve to try it |
-| 5 · Break and use | Review what round 4 built. More World scenes, now with a moving sheet and figures | Waiting |
-| Later | Lattices and elliptic functions, projective curves | Ready to plan. There is now one complex number |
+| 4 · Build and use | [The demo page](demo-page.md), [light paths](light-paths.md), [World scenes](world-scenes.md), batch one | World batch one and light paths merged. The page goes on in round 5 |
+| 5 · Rebuild and extend | The demo page with the five World scenes on it. Older mesh demos on `kit/mesh`, with eigenfunctions. Bars, slices and arrows. Lattices and elliptic functions. A reading survey of the linkage, black hole and oscillator demos | Running |
+| Later | Projective curves, more World scenes on the page, families of demos that Steve chooses after the survey | Waiting for round 5 |
 
 The worklist changed the order. World is held back mostly by drawing: a sheet that cannot move, graphs, and bars and slices.
 

@@ -26,8 +26,9 @@ export interface Connectivity {
   opposite(h: number): number | undefined
   /** The side of a triangle from its corner 0, 1 or 2 to the next corner. */
   side(face: number, corner: number): number
-  /** The halfedges leaving a vertex now, in clockwise order. The list stays
-   * the same if you edit while going through it. */
+  /** The halfedges leaving a vertex now, in clockwise order. At the boundary
+   * the first one runs along the outside. The list stays the same if you edit
+   * while going through it. */
   fan(vertex: number): number[]
   /** The halfedge from a to b, if they are neighbors. */
   find(a: number, b: number): number | undefined

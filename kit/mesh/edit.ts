@@ -2,7 +2,7 @@ import { triangleMesh, type MeshField, type MeshPoint, type TriangleMesh } from 
 import { flipEdge, splitEdge } from './change.ts'
 import { halfedgesOf, type MeshConnectivity } from './connectivity.ts'
 import { copy, faceList } from './halfedges.ts'
-import { keepIntegral, withMidpoint } from './transfer.ts'
+import { flipPatch, keepIntegral, withMidpoint } from './transfer.ts'
 
 /** Replace the edge h by the other diagonal of its two triangles. The old mesh
  * and its fields stay as they were. For many edits in a row use `meshEdits`. */
@@ -17,7 +17,7 @@ export function flip(C: MeshConnectivity, h: number) {
   /** Keep the integral, by adding one number at the four corners. */
   function conserve(u: MeshField) {
     const values = valuesBefore(before, u)
-    keepIntegral(halfedgesOf(C), x, corners)(values)
+    keepIntegral(halfedgesOf(C), x, flipPatch(corners))(values)
     return after.field(values)
   }
   /** Carry a point to the new mesh, unless its triangle is gone. */

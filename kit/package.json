@@ -13,6 +13,7 @@
     "./math/motion": "./math/motion/index.ts",
     "./math/problems": "./math/problems/index.ts",
     "./math/special": "./math/special/index.ts",
+    "./math/stable-norm": "./math/stable-norm/index.ts",
     "./geometry": "./geometry/index.ts",
     "./interactive": "./interactive/index.ts",
     "./paths": "./paths/index.ts",

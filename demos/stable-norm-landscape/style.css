@@ -1,0 +1,10 @@
+html body { margin: 0; overflow: hidden; background: #f7f5f0; color: #2c2c2c; font: 14px/1.5 system-ui, sans-serif }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none }
+header { position: fixed; left: 26px; top: 20px; max-width: 330px; pointer-events: none }
+h1 { margin: 0 0 4px; font-size: 18px; font-weight: 600 }
+p { margin: 0 0 6px }
+.note { color: #66625a; font-size: 13px }
+ul { margin: 6px 0; padding: 0; list-style: none; display: flex; gap: 18px; font-size: 13px }
+li::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--ink) }
+.hexagonal { --ink: #2c2c2c }
+.square { --ink: #3e938f }

@@ -1,7 +1,9 @@
 import type { Surface } from './mesh.ts'
-import { dot } from '../laplacian/solve.ts'
+import { dot, relative } from '../laplacian/solve.ts'
 import type { Vector, Apply } from '../laplacian/grid.ts'
-import { kernels } from 'kit/math/discrete'
+import { eigenfunctions, meshMetric } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
+import { requireComplete } from 'kit/math/problems'
 
 // Diagonal preconditioning. Check convergence against a fresh matrix product.
 export function cg(A: Apply, diag: Vector, b: Vector, tol = 1e-11, limit = 1000, resolveTail = false) {
@@ -104,46 +106,13 @@ export function distance(s: Surface, source: number, scale = 2) {
 }
 
 export function harmonics(s: Surface, count = 8) {
-  const d = s.mass.map(Math.sqrt),
-    tmp = new Float64Array(s.n)
-  function project(x: Vector) {
-    const mean = dot(x, d) / s.area
-    for (let i = 0; i < s.n; i++) x[i] = x[i]! - mean * d[i]!
-  }
-  const A: Apply = (x, y) => {
-    for (let i = 0; i < s.n; i++) tmp[i] = x[i]! / d[i]!
-    s.stiffness(tmp, y)
-    for (let i = 0; i < s.n; i++) y[i] = y[i]! / d[i]!
-    project(y)
-  }
-  const shift: Apply = (x, y) => {
-    s.stiffness(x, y)
-    for (let i = 0; i < s.n; i++) y[i] = y[i]! + s.mass[i]! * x[i]!
-  }
-  const diag = s.diagonal.map((v, i) => v + s.mass[i]!)
-  const B: Apply = (x, y) => {
-    for (let i = 0; i < s.n; i++) tmp[i] = x[i]! * d[i]!
-    const z = cg(shift, diag, tmp, 0.01).x
-    for (let i = 0; i < s.n; i++) y[i] = z[i]! * d[i]!
-    project(y)
-  }
-  let seed = 173
-  const init = Array.from({ length: count + 3 }, () => {
-    const x = Float64Array.from(
-      d,
-      () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296 - 0.5,
-    )
-    project(x)
-    return x
-  })
-  const result = kernels.lowest(A, B, init, { count, tolerance: 1e-7, limit: 60 })
-  return result.vectors.map((v) => {
-    const u = v.map((x, i) => x / d[i]!)
-    s.stiffness(u, tmp)
-    const lambda = dot(u, tmp)
-    const b = u.map((x, i) => lambda * x * s.mass[i]!)
-    const r = tmp.map((v, i) => v - b[i]!)
-    return { u, lambda, error: Math.sqrt(dot(r, r) / dot(b, b)) }
+  const g = meshMetric(triangleMesh(s.mesh))
+  return requireComplete(eigenfunctions(g, { count })).map(({ eigenvalue: lambda, field }) => {
+    const u = field.coefficients()
+    // Check each mode in this study's own assembly.
+    const Ku = new Float64Array(s.n)
+    s.stiffness(u, Ku)
+    return { u, lambda, error: relative(Ku, u.map((x, i) => lambda * x * s.mass[i]!)) }
   })
 }
 

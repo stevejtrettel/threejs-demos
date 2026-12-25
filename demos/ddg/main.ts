@@ -3,7 +3,8 @@ import './style.css'
 import { assemble, sphere, torus, curvature, type Surface } from './mesh.ts'
 import { reconstruct } from './fields.ts'
 import type { Data } from './worker.ts'
-import { scene } from './scene.ts'
+import { triangleMesh, type TriangleMesh } from 'kit/mesh-fields'
+import { dot as ball, meshView, nearestVertex } from '../_shared/studies/mesh-view.ts'
 const views = [
   'Distance',
   'Heat',
@@ -47,12 +48,14 @@ const index = (id: string) => (el(id) as HTMLSelectElement).selectedIndex
 const result = el('result'),
   amount = input('amount')
 let s: Surface,
+  still: TriangleMesh,
   source = 0,
   data: Data = {},
   worker: Worker | undefined,
   ready = false
-let viewer: Awaited<ReturnType<typeof scene>>
+let viewer: Awaited<ReturnType<typeof meshView>>
 const num = (x: number) => Number(x.toPrecision(4)).toString()
+const marker = ball(0.035, 0xffffee)
 let request = 0
 let timer = 0
 const levelSelect = el('level') as HTMLSelectElement
@@ -71,6 +74,7 @@ function selectView() {
 function rebuild() {
   const level = index('level') + 2
   s = assemble(index('shape') ? torus(2 ** (level + 1)) : sphere(level))
+  still = triangleMesh(s.mesh)
   const x = s.mesh.x
   let best = -Infinity
   for (let i = 0; i < s.n; i++) {
@@ -240,20 +244,20 @@ function draw() {
   }
   el('range').textContent = num(low) + '   →   ' + num(high)
   result.textContent = label
-  viewer.show(
-    { x, faces: s.mesh.faces },
-    u.map((a) => (high - low < 1e-10 ? 0.5 : (a - low) / (high - low))),
-    k < 2 ? source : -1,
-  )
+  viewer.show(x === s.mesh.x ? still : triangleMesh({ x, faces: s.mesh.faces }), {
+    vertex: { scalar: u.map((a) => (high - low < 1e-10 ? 0.5 : (a - low) / (high - low))) },
+  })
+  marker.visible = k < 2
+  marker.position.fromArray(x, 3 * source)
   style()
 }
 function style() {
   if (ready)
-    viewer.style(
-      input('edges').checked,
-      input('lines').checked,
-      index('view') === 4 ? +input('amplitude').value : 0,
-    )
+    viewer.style({
+      edges: input('edges').checked,
+      contours: input('lines').checked,
+      displacement: index('view') === 4 ? +input('amplitude').value : 0,
+    })
 }
 el('why').onclick = () => document.querySelector('dialog')!.showModal()
 el('shape').onchange = rebuild
@@ -266,14 +270,15 @@ for (const id of ['edges', 'lines', 'amplitude']) el(id).oninput = style
 for (const id of ['mixed', 'chord']) el(id).oninput = draw
 el('full').oninput = () => compute()
 amount.oninput = () => index('view') < 2 ? compute(65) : draw()
-scene(document.querySelector('canvas')!, (i) => {
+meshView(document.querySelector('canvas')!, (p) => {
   if (ready && index('view') < 2) {
-    source = i
+    source = nearestVertex(p)
     compute()
   }
 })
   .then((fn) => {
     viewer = fn
+    viewer.world.add(marker)
     rebuild()
   })
   .catch((e) => (result.textContent = String(e)))

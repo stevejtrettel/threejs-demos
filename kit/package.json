@@ -9,6 +9,7 @@
     "./math/discrete": "./math/discrete/index.ts",
     "./math/functions": "./math/functions/index.ts",
     "./math/problems": "./math/problems/index.ts",
+    "./math/stable-norm": "./math/stable-norm/index.ts",
     "./geometry": "./geometry/index.ts",
     "./interactive": "./interactive/index.ts",
     "./paths": "./paths/index.ts",

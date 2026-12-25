@@ -59,20 +59,35 @@ function sinh([x, y]: Complex): Complex {
   return [Math.sinh(x) * Math.cos(y), Math.cosh(x) * Math.sin(y)]
 }
 
+/** sinh(λ)² for g with eigenvalues e^λ and e^-λ, and a bound for its rounding
+ * error. It is zero when g is parabolic or ±1. Since det g = 1 it is both
+ * ((a - d)/2)² + bc, which keeps its digits near ±1, and (tr/2 - 1)(tr/2 + 1),
+ * which keeps them when the entries are much larger than the trace. */
+export function sinhSquared([[a, b], [c, d]]: SL2C) {
+  const half = scale(0.5, sub(a, d))
+  const cosine = scale(0.5, add(a, d))
+  const diagonal = Math.max(abs(a), abs(d))
+  const entries = Math.max(diagonal, abs(b), abs(c))
+  const fromEntries = 1e-13 * entries * (abs(half) + abs(b) + abs(c))
+  const fromTrace = 1e-13 * (1 + diagonal * abs(cosine))
+  return fromEntries <= fromTrace
+    ? { value: add(times(half, half), times(b, c)), rounding: fromEntries }
+    : { value: times(sub(cosine, one), add(cosine, one)), rounding: fromTrace }
+}
+
 /** The logarithm with eigenvalues ±λ, where |Im λ| ≤ π. It jumps where the trace
- * is real and less than -2. At trace -2 there is no logarithm, except for -1,
+ * is real and less than -2. At trace -2, up to rounding, there is no logarithm, except for -1,
  * which has many. If g is only wanted as a Möbius map, use -g instead. */
 function log(g: SL2C): ComplexMatrix2 {
   checkSL2C(g)
   const [[a, b], [c, d]] = g
   const cosine = scale(0.5, add(a, d))
   const half = scale(0.5, sub(a, d))
-  // sinh(λ)². This form keeps its digits near the identity, unlike cosine² - 1.
-  const square = add(times(half, half), times(b, c))
-  const sine = sqrt(square)
-  if (abs(sine) === 0 && cosine[0] < 0) {
+  const { value: square, rounding } = sinhSquared(g)
+  if (cosine[0] < 0 && abs(square) <= rounding) {
     throw new RangeError('A matrix of trace -2 has no preferred logarithm in SL(2,C)')
   }
+  const sine = sqrt(square)
   // λ = log(cosine + sine) = log(1 + u), with cosine - 1 = sine² / (cosine + 1).
   const above = cosine[0] > 0 ? divide(square, add(cosine, one)) : sub(cosine, one)
   const [x, y] = add(sine, above)

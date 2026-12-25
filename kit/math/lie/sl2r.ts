@@ -1,4 +1,4 @@
-import type { SL2C } from './sl2c.ts'
+import { sinhSquared, type SL2C } from './sl2c.ts'
 import { sinc } from './triple.ts'
 
 /** The rows of a real 2×2 matrix. */
@@ -58,15 +58,14 @@ function sinhc(x: number): number {
 }
 
 /** The logarithm with eigenvalues ±λ, where λ is real or of size less than π.
- * A matrix of trace at most -2 has none, except -1, which has many. If g is only
+ * A matrix of trace at most -2, up to rounding, has none except -1, which has many. If g is only
  * wanted as an isometry of the hyperbolic plane, use -g instead. */
 function log(g: SL2R): Matrix2 {
   checkSL2R(g)
   const [[a, b], [c, d]] = g
   const cosine = (a + d) / 2
-  // sinh(λ)². This form keeps its digits near the identity, unlike cosine² - 1.
-  const square = ((a - d) * (a - d)) / 4 + b * c
-  if (cosine < 0 && square >= 0) {
+  const { value: [square], rounding } = sinhSquared(toSL2C(g))
+  if (cosine < 0 && square >= -rounding) {
     throw new RangeError(`A matrix of trace ${a + d} has no preferred logarithm in SL(2,R)`)
   }
   const sine = Math.sqrt(Math.abs(square))

@@ -381,6 +381,41 @@ test('classification and fixed points', () => {
   }
 })
 
+test('the type, fixed points and logarithm of maps with large entries', () => {
+  // Conjugates by z ↦ z + n, which are exact.
+  const samples = [
+    ['elliptic', [[0, -1], [1, 0]], [[0, 1]]],
+    ['hyperbolic', [[2, 1], [1, 1]], [[(1 + Math.sqrt(5)) / 2, 0], [(1 - Math.sqrt(5)) / 2, 0]]],
+    ['parabolic', [[2, -1], [1, 0]], [[1, 0]]],
+  ]
+  for (const n of [1e2, 1e4, 1e5, 1e6, 1e7]) {
+    const shift = [[1, n], [0, 1]]
+    for (const [type, core, fixed] of samples) {
+      const g = SL2R.mul(SL2R.mul(shift, core), SL2R.inverse(shift))
+      for (const sign of [g, negate(g)]) {
+        assert.equal(classify(sign), type)
+        const points = halfPlane.fixedPoints(sign).map(([x, y]) => [x - n, y]).sort((p, q) => q[0] - p[0])
+        near(points, fixed, 1e-15 * n)
+      }
+      // The lower left entry does not change under the shift.
+      const expected = SL2R.log(core)[1][0]
+      near(SL2R.log(g)[1][0], expected, 1e-14)
+      near(SL2C.log(SL2R.toSL2C(g))[1][0], [expected, 0], 1e-14)
+    }
+  }
+})
+
+test('rounding does not invent a logarithm at trace -2', () => {
+  for (let trial = 0; trial < 500; trial++) {
+    const h = SL2R.exp(randomReal())
+    const g = SL2R.mul(SL2R.mul(h, [[-1, 1], [0, -1]]), SL2R.inverse(h))
+    assert.throws(() => SL2R.log(g), /logarithm/)
+    assert.throws(() => SL2C.log(SL2R.toSL2C(g)), /logarithm/)
+  }
+  const turn = SL2R.exp([[0, 1], [-1, 0]], Math.PI)
+  assert.throws(() => SL2R.log(turn), /logarithm/)
+})
+
 test('bad input and missing logarithms are errors', () => {
   assert.throws(() => SO3.exp([0, NaN, 0]), /finite/)
   assert.throws(() => SO3.log([[1, 0, 0], [0, 1, 0], [0, 0, -1]]), /rotation/)

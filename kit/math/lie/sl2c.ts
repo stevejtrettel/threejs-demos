@@ -76,8 +76,9 @@ export function sinhSquared([[a, b], [c, d]]: SL2C) {
 }
 
 /** The logarithm with eigenvalues ±λ, where |Im λ| ≤ π. It jumps where the trace
- * is real and less than -2. At trace -2, up to rounding, there is no logarithm, except for -1,
- * which has many. If g is only wanted as a Möbius map, use -g instead. */
+ * is real and less than -2. At trace -2, up to rounding, there is no logarithm,
+ * except for -1, which has many. If g is only wanted as a Möbius map, use -g
+ * instead. */
 function log(g: SL2C): ComplexMatrix2 {
   checkSL2C(g)
   const [[a, b], [c, d]] = g

@@ -58,8 +58,9 @@ function sinhc(x: number): number {
 }
 
 /** The logarithm with eigenvalues ±λ, where λ is real or of size less than π.
- * A matrix of trace at most -2, up to rounding, has none except -1, which has many. If g is only
- * wanted as an isometry of the hyperbolic plane, use -g instead. */
+ * A matrix of trace at most -2, up to rounding, has none, except -1, which has
+ * many. If g is only wanted as an isometry of the hyperbolic plane, use -g
+ * instead. */
 function log(g: SL2R): Matrix2 {
   checkSL2R(g)
   const [[a, b], [c, d]] = g

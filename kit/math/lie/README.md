@@ -1,6 +1,6 @@
 # Lie groups and their actions
 
-Rotations, rigid motions and Möbius maps, with the exponential, the logarithm and the spaces they act on. Everything is a plain array or object, so it can be saved, copied and sent to a worker.
+Rotations, rigid motions and Möbius maps, with the exponential, the logarithm and the spaces they act on. Everything is a plain array or object, so it can be saved, copied and sent to a worker. It runs in Node and in the browser.
 
 ```ts
 import { SO3, interpolate, matrix4 } from 'kit/math/lie'
@@ -32,7 +32,7 @@ Each has `identity`, `mul(g, h)`, `inverse(g)`, `exp(X, t = 1)`, `log(g)` and `A
 
 Each name is both a value and a type, so `R: SO3` means R ∈ SO(3). For `Matrix` methods, use `matrix(R)` from `kit/math`.
 
-To step an orientation with angular velocity ω, write `SO3.mul(SO3.exp(omega, dt), R)` if ω is in space axes and `SO3.mul(R, SO3.exp(omega, dt))` if it is in body axes. Either way R stays a rotation.
+To step an orientation with angular velocity ω, write `SO3.mul(SO3.exp(omega, dt), R)` if ω is in space axes and `SO3.mul(R, SO3.exp(omega, dt))` if it is in body axes. Either way R stays a rotation, and the step is exact while ω is constant.
 
 **Changing groups.** `SU2.toSO3(q)` is the double cover, and `SO3.toSU2(R)` is the lift with w ≥ 0. `SU2.toSL2C(q)` and `SL2R.toSL2C(g)` are the inclusions.
 
@@ -43,15 +43,17 @@ To step an orientation with angular velocity ω, write `SO3.mul(SO3.exp(omega, d
 | R³ | `[x, y, z]` | `SO3.act(R, p)`, `SU2.act(q, p)`, `SE3.act(g, p)` |
 | S³ | a unit quaternion | `SU2.mul(q, p)` |
 | Upper half-plane | `[x, y]` with y ≥ 0, or infinity | `halfPlane.act(g, z)`, g in `SL2R` |
-| Unit disk | `[x, y]` | `disk.act(g, w)`, the same g in `SL2R` |
+| Unit disk | `[x, y]` with x² + y² ≤ 1 | `disk.act(g, w)`, the same g in `SL2R` |
 | Riemann sphere | `[x, y]`, or infinity | `riemannSphere.act(g, z)`, g in `SL2C` |
 | Hyperbolic space | `[x, y, t]` with t > 0 | `halfSpace.act(g, p)`, g in `SL2C` |
 
-`halfPlane`, `disk` and `halfSpace` have a `distance`, with curvature -1. To change model use `halfPlane.toDisk`, `disk.toHalfPlane`, `halfSpace.toBall` and `halfSpace.fromBall`. The half-plane point i is the center of the disk, and (0, 0, 1) is the center of the ball.
+`halfPlane`, `disk` and `halfSpace` have a `distance`, with curvature -1. To change model use `halfPlane.toDisk`, `disk.toHalfPlane`, `halfSpace.toBall` and `halfSpace.fromBall`. The disk coordinate is w = (z - i)/(z + i), so i goes to the center, 0 to -1 and infinity to 1. The point (0, 0, 1) is the center of the ball.
 
-Infinity is the point `riemannSphere.infinity`, which is `[Infinity, 0]`. `riemannSphere.toSphere(z)` puts it at the north pole, and `fromSphere` goes back.
+Infinity is `[Infinity, 0]` in the half-plane and on the sphere, also available as `riemannSphere.infinity`. `riemannSphere.toSphere(z)` puts it at the north pole, and `fromSphere` goes back.
 
-`classify(g)` gives `'identity'`, `'elliptic'`, `'parabolic'`, `'hyperbolic'` or `'loxodromic'` for an element of `SL2R` or `SL2C`. `halfPlane.fixedPoints(g)` and `riemannSphere.fixedPoints(g)` list the fixed points. The list is empty for ±1.
+`classify(g)` gives `'identity'`, `'elliptic'`, `'parabolic'`, `'hyperbolic'` or `'loxodromic'` for an element of `SL2R` or `SL2C`. It describes the Möbius map, so g and -g give the same answer and -1 is the identity.
+
+`riemannSphere.fixedPoints(g)` lists the fixed points in no particular order: two, one if g is parabolic, or none for ±1. `halfPlane.fixedPoints(g)` keeps those in the closed half-plane. That is one interior point if g is elliptic, and otherwise points `[x, 0]` or infinity on the boundary.
 
 A hyperbolic geodesic is an orbit of a one-parameter subgroup:
 
@@ -66,9 +68,11 @@ halfPlane.distance(geodesic(0), geodesic(3))         // 3
 halfPlane.toDisk(geodesic(3))                        // the same point in the disk
 ```
 
+The rotations about i are `SL2R.exp([[0, -1], [1, 0]], t)`. This turns the plane **clockwise by 2t**, so t = π gives -1, which moves nothing.
+
 ## The Hopf map
 
-`hopf(q)` is the point of S² where the rotation q takes the north pole. `hopfLift(p)` is one point of the fiber over p. Multiply on the right to go around the fiber.
+`hopf(q)` is the point of S² where the rotation q takes the north pole. `hopfLift(p)` is one point of the fiber over p. It is continuous except at the south pole, where some jump is unavoidable. Multiply on the right to go around the fiber.
 
 ```ts
 import { SU2, hopf, hopfLift, stereographic } from 'kit/math/lie'
@@ -76,29 +80,44 @@ import { SU2, hopf, hopfLift, stereographic } from 'kit/math/lie'
 const q = hopfLift([1, 0, 0])
 const fiber = (t: number) => SU2.mul(q, SU2.exp([0, 0, 1], t))   // 0 ≤ t < 4π
 hopf(fiber(2))              // [1, 0, 0]
-stereographic(fiber(2))     // a point of R³ to draw, projecting from -1
+stereographic(fiber(2))     // a point of R³ to draw
 ```
+
+`stereographic([w, x, y, z])` is (x, y, z)/(1 + w). It throws at -1, which lies on the fiber over the north pole.
 
 ## A rigid body
 
 ```ts
-import { rigidBody, SO3 } from 'kit/math/lie'
+import { rigidBody, SO3, type RigidBodyState } from 'kit/math/lie'
 
 const body = rigidBody([1, 2, 2.5])                     // principal moments of inertia
-let state = { R: SO3.identity, L: [0.02, 1, 0] as const }
+let state: RigidBodyState = { R: SO3.identity, L: [0.02, 1, 0] }
 for (let i = 0; i < 1000; i++) state = body.step(state, 0.02)
 ```
 
-R takes body axes to space axes, and L is the angular momentum **in body axes**. The momentum in space is `SO3.act(R, L)`, and the angular velocity in body axes is `body.angularVelocity(L)`. A second argument `rigidBody(inertia, R => torque)` adds a torque about the pivot, also in body axes. It may depend only on R. For a top of weight `mgl` with its center of mass on the body's third axis and gravity along -z, the torque is `[mgl * y, -mgl * x, 0]` where `[x, y] = R[2]`. For a pivoted body, use moments about the pivot.
+R takes body axes to space axes, and L is the angular momentum **in body axes**. The momentum in space is `SO3.act(R, L)`. `body.angularVelocity(L)` is Ω in body axes, and `body.kineticEnergy(L)` is the energy of rotation.
 
-A step is a product of exact rotations. Without torque the momentum in space is constant up to rounding, and a body with two equal moments moves exactly. Otherwise the error is second order in the step. Over a million steps of 0.02 with the moments above, the energy stayed within 3.3 × 10⁻⁷ of its starting value and the momentum within 3 × 10⁻¹³.
+A second argument adds a torque about the pivot, also in body axes. It may depend only on R. Here is a top with its center of mass on the third axis and gravity along -z. The row `R[2]` is the vertical direction seen in body axes, so `R[2][2]` is the cosine of the tilt. Use moments about the pivot.
+
+```ts
+const mgl = 1
+const top = rigidBody([1, 1, 0.3], ([, , [x, y]]) => [mgl * y, -mgl * x, 0])
+let spinning: RigidBodyState = { R: SO3.exp([0.5, 0, 0]), L: [0, 0, 3] }
+spinning = top.step(spinning, 0.01)
+const energy = top.kineticEnergy(spinning.L) + mgl * spinning.R[2][2]
+const tilt = Math.acos(spinning.R[2][2])
+```
+
+A step is a product of exact rotations. The error is second order in the step, so halve the step and compare to choose one. Without torque there is more. The momentum in space is constant up to rounding, and a body with two equal moments moves exactly. Over a million steps of 0.02 with moments 1, 2, 2.5, the energy stayed within 3.3 × 10⁻⁷ of its starting value and the momentum within 3 × 10⁻¹³.
 
 ## Where the logarithm jumps or fails
 
+These rules are about `log`, and so also `interpolate`. Every other function accepts the whole group.
+
 - **SO(3) and SE(3).** At a half turn, πn and -πn are both logarithms. You get one of them, and nearby rotations can give the other.
 - **SU(2).** Vectors go up to length 2π, so `interpolate(SU2, …)` may take the long way around in space. Use `SO3` for the shortest rotation. `log(-1)` throws, because every direction works.
-- **SL(2,R).** An element of trace at most -2 throws. All but -1 have no logarithm. For an isometry of the plane, -g is the same map and has one.
-- **SL(2,C).** Trace -2 throws. The logarithm jumps where the trace is real and less than -2.
+- **SL(2,R).** `SL2R.log` throws for trace at most -2. Only -1 has logarithms there, and it has many. For an isometry of the plane, take the logarithm of -g instead, which is the same map: `SL2R.mul([[-1, 0], [0, -1]], g)`.
+- **SL(2,C).** `SL2C.log` throws for trace -2. It jumps where the trace is real and less than -2.
 
 Bad input throws too: a vector that is not finite, a determinant or trace that is off, a quaternion that is not a unit, or a point outside its space. `SO3.act` and `SO3.mul` do not check that a matrix is a rotation, but `SO3.log` does.
 

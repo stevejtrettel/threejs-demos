@@ -23,9 +23,10 @@ function toSphere(z: Complex): Triple {
   const size = abs(z)
   // Outside the unit disk, use 1/z̄ to avoid overflow in |z|².
   if (size > 1) {
-    const [x, y] = isInfinite(z) ? [0, 0] : [z[0] / size / size, z[1] / size / size]
-    const s = 1 + 1 / size / size
-    return [(2 * x) / s, (2 * y) / s, (1 - 1 / size / size) / s]
+    const r = 1 / size
+    const [x, y] = isInfinite(z) ? zero : scale(r, scale(r, z))
+    const s = 1 + r * r
+    return [(2 * x) / s, (2 * y) / s, (1 - r * r) / s]
   }
   const s = 1 + size * size
   return [(2 * z[0]) / s, (2 * z[1]) / s, (size * size - 1) / s]

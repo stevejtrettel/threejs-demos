@@ -22,7 +22,8 @@ const axes: readonly [Triple, Triple, Triple] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]
  * Write m for the middle moment. The kinetic energy is |L|²/2m plus terms
  * (1/Iᵢ - 1/m) Lᵢ²/2 for the other two axes. Each piece alone gives a rotation
  * about a fixed axis, so a step is a product of rotations. The pieces are arranged
- * symmetrically, which makes the method second order, reversible and symplectic.
+ * symmetrically, which makes the method second order and reversible. It is also
+ * symplectic if the torque comes from a potential.
  * Without torque, R L is constant up to rounding and the energy error stays
  * bounded. A body with two equal moments then moves exactly, for any step size.
  *

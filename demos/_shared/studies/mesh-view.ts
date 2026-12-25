@@ -89,7 +89,7 @@ export async function meshView(canvas: HTMLCanvasElement, pick?: (p: MeshPoint) 
   }
 
   return {
-    world, camera, mesh, render,
+    world, camera, mesh, material, render,
     /** Color by the value named `scalar`, or give `mesh` your own material. */
     show(surface: TriangleMesh, values: MeshValues) {
       mesh.show(surface, values)

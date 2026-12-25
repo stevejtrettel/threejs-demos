@@ -2,7 +2,8 @@ import { trace, type Pair, type V as Point } from '../intersection/trace.ts'
 import { growFrom, shift, dist2, type Sizing, type Chart, type V, type System } from '../atlas/solve.ts'
 import { triangulate } from '../atlas/mesh.ts'
 import { orthogonal } from '../_shared/equations/rows.ts'
-import { Topology } from '../half-edge/topology.ts'
+import { connectivity } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
 import { cross } from './grid.ts'
 import type { Raw } from './cubic.ts'
 
@@ -54,18 +55,16 @@ export function boundaryFirst(pair: Pair, seed: Point, h: number, sizing?: Sizin
   )
   if (limited) throw Error('Chart budget exhausted')
   const { faces } = triangulate(system, charts, h, sizing ? spacing : undefined)
-  const mesh = new Topology(charts.length, new Uint32Array(faces.flat()))
-  const boundary = mesh.boundary[0]
-  if (
-    mesh.boundary.length !== 1 ||
-    boundary === undefined ||
-    Array.from(mesh.cycle(boundary)).length !== loop.length
-  )
-    throw Error('Unexpected loop')
+  const C = connectivity(triangleMesh({
+    x: Float64Array.from(charts.flatMap((c) => c.p)),
+    faces: new Uint32Array(faces.flat()),
+  }))
+  const rims = C.loops()
+  if (rims.length !== 1 || rims[0]!.length !== loop.length) throw Error('Unexpected loop')
   // The exterior halfedges run opposite to the traced direction.
   for (let i = 0; i < loop.length; i++) {
-    const k = mesh.find((i + 1) % loop.length, i)
-    if (k < 0 || !mesh.exterior(k)) throw Error('Lost rim edge')
+    const k = C.find((i + 1) % loop.length, i)
+    if (k === undefined || C.face(k) !== undefined) throw Error('Lost rim edge')
   }
   return { points: charts.map((c) => c.p), faces }
 }

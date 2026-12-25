@@ -3,9 +3,10 @@ import '../ddg/style.css'
 import '../adaptive-mesh/style.css'
 import './style.css'
 import * as T from 'three-study/webgpu'
-import { positionLocal, uniform, smoothstep, color, mix } from 'three-study/tsl'
+import { positionWorld, uniform, smoothstep, color, mix } from 'three-study/tsl'
 import { gyroid, origin } from './gyroid.ts'
-import { scene } from '../ddg/scene.ts'
+import { triangleMesh, type TriangleMesh } from 'kit/mesh-fields'
+import { dot, meshView } from '../_shared/studies/mesh-view.ts'
 import { gradient, seed } from './cubic.ts'
 import type { Frame } from './worker.ts'
 
@@ -56,14 +57,14 @@ const methodId = () => Number(input('method').value)
 const slider = input('amount'),
   play = el('play') as HTMLButtonElement
 el('why').onclick = () => document.querySelector('dialog')!.showModal()
-const viewer = await scene(document.querySelector('canvas')!, () => {})
+const viewer = await meshView(document.querySelector('canvas')!)
 if (closed) {
   viewer.camera.position.set(3, -5, 3.8)
   input('wire').checked = false
   input('color').value = 'Height'
   const cut = uniform(1.35)
-  const depth = cut.sub(positionLocal.z)
-  const material = viewer.mesh.material
+  const depth = cut.sub(positionWorld.z)
+  const { material } = viewer
   material.maskNode = depth.greaterThanEqual(0)
   material.colorNode = mix(
     material.colorNode as T.Node<'vec3'>,
@@ -77,11 +78,12 @@ if (closed) {
 } else viewer.camera.position.set(-4, 5, -1.4)
 viewer.camera.lookAt(0, 0, 0)
 const gold = new T.MeshBasicNodeMaterial({ color: 0xffcb70 })
-const marker = new T.Mesh(new T.SphereGeometry(0.022, 20, 12), gold)
+const marker = dot(0.022, 0xffcb70)
 marker.position.fromArray(closed ? origin : seed)
 const boundary = new T.Group()
 viewer.world.add(boundary, marker)
 let current: Frame | undefined,
+  surface: TriangleMesh | undefined,
   animation = 0
 function draw() {
   if (!current) return
@@ -90,7 +92,7 @@ function draw() {
   boundary.visible = (t === 1 || methodId() >= 3) && input('rim').checked
   marker.visible = (closed || methodId() === 0) && t < 1
   document.querySelector('output')!.textContent = Math.round(100 * t) + '%'
-  viewer.style(input('wire').checked, false, 0)
+  viewer.style({ edges: input('wire').checked })
 }
 function stop() {
   cancelAnimationFrame(animation)
@@ -116,8 +118,8 @@ slider.oninput = () => {
 }
 input('wire').onchange = input('rim').onchange = draw
 function recolor() {
-  if (!current) return
-  const attr = viewer.mesh.geometry.getAttribute('scalar')
+  if (!current || !surface) return
+  const { x, faces, curvature, errors, scores } = current
   const mode = index('color')
   el('range').textContent = [
     'Height  −1.2 to 1.2',
@@ -125,28 +127,25 @@ function recolor() {
     'Distance estimate  ·  10⁻⁵ to 10⁻²',
     'Shape score  ·  0 to 1',
   ][mode]!
-  for (let i = 0; i < current.faces.length; i++) {
-    const v = current.faces[i]!,
-      f = Math.floor(i / 3)
-    const t =
-      mode === 0
-        ? 0.5 + current.x[3 * v + 2]! / 2.4
-        : mode === 1
-          ? Math.log(10 * current.curvature[v]!) / Math.log(200)
-          : mode === 2
-            ? (Math.log10(current.errors[f]!) + 5) / 3
-            : current.scores[f]!
-    attr.setX(i, Math.max(0, Math.min(1, t)))
-  }
-  attr.needsUpdate = true
+  const value = (v: number, f: number) =>
+    mode === 0
+      ? 0.5 + x[3 * v + 2]! / 2.4
+      : mode === 1
+        ? Math.log(10 * curvature[v]!) / Math.log(200)
+        : mode === 2
+          ? (Math.log10(errors[f]!) + 5) / 3
+          : scores[f]!
+  const scalar = Float64Array.from(faces, (v, i) => Math.max(0, Math.min(1, value(v, Math.floor(i / 3)))))
+  viewer.show(surface, { corner: { scalar } })
   draw()
 }
 el('color').onchange = recolor
 function show(frame: Frame) {
   current = frame
   const { x, faces, loops, chi, components, rms, poor, ms, flipped, rimError } = frame
-  const scalar = Float64Array.from({ length: x.length / 3 }, (_, i) => 0.46 + 0.32 * x[3 * i + 2]!)
-  viewer.show(frame, scalar, -1)
+  surface = triangleMesh({ x, faces })
+  viewer.show(surface, { corner: { scalar: new Float64Array(faces.length) } })
+  // The equation gives exact normals.
   const normal = viewer.mesh.geometry.getAttribute('normal')
   const vec = new T.Vector3()
   for (let i = 0; i < faces.length; i++) {

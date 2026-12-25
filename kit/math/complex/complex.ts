@@ -111,7 +111,11 @@ export function complex(re: number, im = 0) {
 }
 
 export function asComplex(z: Scalar) {
-  return typeof z === 'number' ? new Complex(z, 0) : z
+  if (z instanceof Complex) return z
+  // Any other argument is a mistake in the program. Reading its missing parts would
+  // give an EvaluationError, which a sampled surface shows as a hole.
+  if (typeof z !== 'number') throw new TypeError('Expected a Complex or a number')
+  return new Complex(z, 0)
 }
 
 /** The imaginary unit. */

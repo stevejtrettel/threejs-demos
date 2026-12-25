@@ -178,6 +178,16 @@ test('a rational function finds its poles and zeros at any size', () => {
   close(rational([1], [0, 1])(1e300), 1e-300)
 })
 
+test('an argument that is not a number is a mistake and not a hole', () => {
+  for (const wrong of [[1, 2], { re: 1, im: 2 }, infinity, '1', undefined]) {
+    assert.throws(() => I.mul(wrong), TypeError)
+    assert.throws(() => exp(wrong), TypeError)
+    assert.throws(() => ratio(wrong, 1), TypeError)
+  }
+  const graph = surface([0, 1], [0, 1], (x, y) => [x, y, I.mul([x, y]).re])
+  assert.throws(() => sample(graph, grid(graph.domain, { samples: [2, 2] })), TypeError)
+})
+
 test('one function runs on numbers and in a formula', () => {
   const functions = [
     z => z.pow(3).sub(z.mul(3)).add(1),

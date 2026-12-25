@@ -207,6 +207,16 @@ test('elliptic logarithms near trace -2', () => {
   }
 })
 
+test('complex logarithms of maps with a large negative trace', () => {
+  for (const length of [2, 10, 15, 20, 100]) {
+    for (const angle of [Math.PI - 1e-3, 2, -2]) {
+      const [grow, x, y] = [Math.exp(length), Math.cos(angle), Math.sin(angle)]
+      const g = [[[grow * x, grow * y], [0, 0]], [[0, 0], [x / grow, -y / grow]]]
+      near(SL2C.log(g), [[[length, angle], [0, 0]], [[0, 0], [-length, -angle]]], 1e-13)
+    }
+  }
+})
+
 test('SU(2) covers SO(3) twice', () => {
   for (let trial = 0; trial < 100; trial++) {
     const p = SU2.exp(randomVector(4))

@@ -87,7 +87,9 @@ function log(g: SL2C): ComplexMatrix2 {
   if (cosine[0] < 0 && abs(square) <= rounding) {
     throw new RangeError('A matrix of trace -2 has no preferred logarithm in SL(2,C)')
   }
-  const sine = sqrt(square)
+  // Either root gives the same logarithm. This one does not cancel the cosine.
+  const root = sqrt(square)
+  const sine = root[0] * cosine[0] + root[1] * cosine[1] < 0 ? neg(root) : root
   // λ = log(cosine + sine) = log(1 + u), with cosine - 1 = sine² / (cosine + 1).
   const above = cosine[0] > 0 ? divide(square, add(cosine, one)) : sub(cosine, one)
   const [x, y] = add(sine, above)

@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { SU2 } from 'kit/math/lie'
-import { defined, volume, wall, type Region } from '../../../volume-by-slices/model.ts'
-import { rollAround, rollTo, setOut, turned, unit, type Point3 } from '../../../rolling-home/model.ts'
+import { defined, volume, wall, type Region } from '../../demos/volume-by-slices/model.ts'
+import { rollAround, rollTo, setOut, turned, unit, type Point3 } from '../../demos/rolling-home/model.ts'
 
 test('Both orders give the exact volume', () => {
   const region: Region = { x: [1, 2.5], y: [0, 4] }

@@ -12,7 +12,7 @@
   },
   "scripts": {
     "check:kit": "tsc -p kit && node scripts/check-kit-imports.mjs && tsc -p kit/three && tsc -p kit/figure && tsc -p demos/_shared/page",
-    "test:page": "node --test demos/_shared/page/tests/*.test.ts",
+    "test:page": "node --test test/page/*.test.ts",
     "test:kit": "node --test test/kit/*.test.mjs",
     "dev": "node scripts/run-demo.mjs dev",
     "replay": "vite --open /demos/sphere-heat-replay/",

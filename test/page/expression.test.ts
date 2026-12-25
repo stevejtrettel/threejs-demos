@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formula } from '../core/expression.ts'
-import { extend, lift, type Trail } from '../core/trail.ts'
+import { formula } from '../../demos/_shared/page/core/expression.ts'
+import { extend, lift, type Trail } from '../../demos/_shared/page/core/trail.ts'
 
 test('Formulas agree with the same formulas in code', () => {
   const cases: [string, (x: number, y: number) => number][] = [

@@ -64,7 +64,7 @@ const lattice = p.chart({
 const growth = p.chart({
   x: [-0.4, STEPS + 0.4], y: [0.7, 5000], log: 'y', zoom: false, caption: 'Length of the two loops after n steps',
 })
-const stage = await p.space({ up: 'y', radius: 2.9, from: [0, 7.4, 7.2], floor: -1.6, caption: 'The pattern carried by Aⁿ' })
+const stage = await p.space({ up: 'y', radius: 2.6, from: [0, 7.4, 7.2], floor: -1.6, caption: 'The pattern carried by Aⁿ' })
 
 // The torus
 

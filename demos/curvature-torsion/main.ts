@@ -45,8 +45,8 @@ const view = { x: [-REACH, REACH] as Pair, y: [-3, 3] as Pair, zoom: false } as 
 const bend = p.chart({ ...view, caption: 'Curvature κ(s)' })
 const wring = p.chart({ ...view, caption: 'Torsion τ(s)' })
 const space = await p.space({
-  up: 'y', radius: 2.7, from: [4.6, 3.2, 8.6], floor: -2.9,
-  caption: 'White: tangent T. Green: normal N. Purple: binormal B',
+  up: 'y', radius: 2.5, from: [4.6, 3.2, 8.6], floor: -2.9,
+  caption: 'Dark: tangent T. Green: normal N. Purple: binormal B',
 })
 
 // The curve is drawn at one size, with its thickness and its arrows unchanged.
@@ -86,7 +86,7 @@ space.draw('frame', [solution, scale, s], ({ frame }, scale, s) => {
   const { X, T, N, B } = frame(s)
   const from = scaled(X, scale)
   const arrow = (v: Point3, color: string) => arrows([[from, [from[0] + v[0], from[1] + v[1], from[2] + v[2]]]], 0.022, color)
-  return [balls([from], 0.095, 'white'), arrow(T, '#f4f1ea'), arrow(N, '#4fb36a'), arrow(B, '#a874d8')]
+  return [balls([from], 0.095, 'white'), arrow(T, '#2a3238'), arrow(N, '#4fb36a'), arrow(B, '#a874d8')]
 })
 
 // The graphs

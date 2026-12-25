@@ -2,8 +2,8 @@
 // claude/overnight-critic-b16fd2. Each was something the prototype got wrong without a word.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { makeModel } from '../core/model.ts'
-import { balls, boxes, mesh, rods } from '../web/marks.ts'
+import { makeModel } from '../../demos/_shared/page/core/model.ts'
+import { balls, boxes, mesh, rods } from '../../demos/_shared/page/web/marks.ts'
 
 const page = () => makeModel(() => {})
 

@@ -67,8 +67,9 @@ export function page({ title, about = '', notes }: PageOptions) {
     last = model.running ? now : 0
     controls.refresh()
     refreshProblem()
-    undo!.disabled = !model.canUndo
-    redo!.disabled = !model.canRedo
+    // Not `disabled`: this runs a frame after a change, and a quick press would be lost.
+    undo!.ariaDisabled = String(!model.canUndo)
+    redo!.ariaDisabled = String(!model.canRedo)
     for (const view of views) view.render?.()
     if (model.running) invalidate()
   }

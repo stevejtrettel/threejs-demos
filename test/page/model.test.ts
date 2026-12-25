@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { makeModel } from '../core/model.ts'
+import { makeModel } from '../../demos/_shared/page/core/model.ts'
 import { randomNumbers } from './random.ts'
 
 const page = () => makeModel(() => {})

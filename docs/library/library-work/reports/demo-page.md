@@ -1,6 +1,8 @@
-# The demo page: report
+# The demo page: first report
 
-**`experiments/page/` is a second, clean version of the page that holds a demo together.** It is an experiment and not part of the kit. [Every call, on one page](../../../../experiments/page/README.md) · [tests](../../../../experiments/page/tests)
+**The page has since moved to `demos/_shared/page/`. Read [the newer report](page.md) first.** This one says how the page answers the critic of the prototype. Its links to `experiments/page/` and `?demo=` no longer work, and the option `undoSliders` is gone.
+
+**`experiments/page/` is a second, clean version of the page that holds a demo together.** It is an experiment and not part of the kit. [Every call, on one page](../../../../experiments/page/README.md) · [tests](../../../../test/page)
 
 ```sh
 npx vite --config experiments/page/vite.config.ts     # http://localhost:5226

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three-study/webgpu'
 import { surface } from 'kit/math'
-import { balls, sheet, type Mark } from '../web/marks.ts'
-import { makePointer } from '../web/pointer.ts'
+import { balls, sheet, type Mark } from '../../demos/_shared/page/web/marks.ts'
+import { makePointer } from '../../demos/_shared/page/web/pointer.ts'
 
 const camera = new T.PerspectiveCamera(40, 1, 0.1, 100)
 camera.position.set(2, -5, 3)

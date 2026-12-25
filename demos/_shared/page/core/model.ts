@@ -91,6 +91,7 @@ export function makeModel(wake: () => void) {
     },
     /** What has been asked for, for a control to show. */
     asked: <T>(value: Changeable<T>) => sourceOf(value).wanted?.value as T | undefined,
+    isControl: (value: Changeable<any>) => sourceOf(value).kind === 'control',
     /** Whether the page shows what has been asked for. */
     met(value: Changeable<any>) {
       const { wanted, shown } = sourceOf(value)

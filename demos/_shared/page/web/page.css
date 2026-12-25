@@ -41,7 +41,7 @@
 .demo-page output { min-width: 4ch; }
 .demo-page button { font: inherit; padding: 3px 12px; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; cursor: pointer; white-space: nowrap; }
 .demo-page button:hover { background: #0000000a; }
-.demo-page button:disabled { opacity: 0.35; cursor: default; }
+.demo-page button[aria-disabled=true] { opacity: 0.35; cursor: default; }
 .demo-page .choice { display: flex; border: 1px solid var(--line); border-radius: 7px; padding: 2px; }
 .demo-page .choice button { border: none; padding: 1px 10px; border-radius: 5px; }
 .demo-page .choice button[aria-pressed=true] { background: var(--ink); color: var(--paper); }

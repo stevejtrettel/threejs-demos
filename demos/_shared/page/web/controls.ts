@@ -45,6 +45,11 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
       if (width > widest && width < 260) element.style.minWidth = `${widest = width}px`
     })
   }
+  /** Mark a control that asks for something the page cannot show. A control for part of a state is
+   * left alone, because it may be a drag in a picture that asks. */
+  function markUnmet(row: HTMLElement, value: Changeable<any>) {
+    if (model.isControl(value)) refreshers.push(() => { row.classList.toggle('unmet', !model.met(value)) })
+  }
   function labeled(label: string, ...parts: HTMLElement[]) {
     // A label around buttons would press the first of them.
     const row = document.createElement(parts[0] instanceof HTMLInputElement ? 'label' : 'div')
@@ -81,6 +86,7 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
     const output = document.createElement('output')
     const row = labeled(label, input, output)
     steady(output)
+    markUnmet(row, value)
     following(input, value, () => {
       const x = input.valueAsNumber
       return present => write(present, x)
@@ -91,7 +97,6 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
       const x = read(asked)
       input.valueAsNumber = x
       output.value = format(x)
-      row.classList.toggle('unmet', !model.met(value))
     })
   }
   function checkRange(label: string, { min, max }: SliderRange) {
@@ -151,11 +156,11 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
     })
     group.append(...buttons)
     const row = labeled(label, group)
+    markUnmet(row, of)
     refreshers.push(() => {
       const asked = model.asked(of)
       const chosen = asked === undefined ? null : read(asked)
       buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(options[i] === chosen)))
-      row.classList.toggle('unmet', !model.met(of))
     })
   }
 

@@ -65,14 +65,14 @@ Every value has `.value`, what the page shows now. A control or a state also has
 
 | Call | What it does |
 | --- | --- |
-| `p.motion(label, state, inputs, (state, dt, ...values) => next, { running? })` | Moves a state by itself, with a button “Run: label” that starts and stops it. `dt` is in seconds, at most 0.05. Running from the beginning unless `running: false`. Returns `{ running, start(), stop(), advance(dt) }`. `advance` moves it once, running or not |
+| `p.motion(label, state, inputs, (state, dt, ...values) => next, { running? })` | Moves a state or a slider by itself, with a button “Run: label” that starts and stops it. `dt` is in seconds, at most 0.05. Running from the beginning unless `running: false`. Returns `{ running, start(), stop(), advance(dt) }`. `advance` moves it once, running or not |
 | `p.button(label, () => …)` | Whatever it changes is one edit |
 | `chart.grab(value, { press, move })`, `space.grab(value, { press, move })` | Lets the reader drag a value |
 | `p.undo()`, `p.redo()`, `p.reset()` | There are always buttons for these, and ⌘Z. “Start again” puts every value and view back, and can be undone |
 
 **Grabbing.** `press(pointer, present)` says what is under the pointer. It returns anything you like, called the grip, or `null` for nothing. It is also asked while the pointer hovers, so it should only look. `move(pointer, present, grip)` returns the next value, at the press and at every movement, or `present` to change nothing. A click is a press that never moved. **Taking hold of a value stops its motion**, also with a slider. A press that takes nothing turns the camera or moves the chart.
 
-To take something without a jump, let the grip be the offset from the pointer to its center. To go on choosing between several things, return an index.
+To take something without a jump, let the grip be the offset from the pointer to its center. To choose between several things, return an index, or `{ index, offset }` for both. An index of 0 is a grip. `move` keeps a slider's own value within its limits. A number inside a state is yours to limit.
 
 **One undo** is a whole drag, a whole slider movement, one button, or one run. It covers sliders. Undo stops the motion of what it brings back, and passes over settings that were refused. What merely follows a change goes back with it and keeps moving.
 
@@ -95,7 +95,7 @@ Charts stand in a column beside a space, or in a row without one. `share` is the
 
 ### Marks in space
 
-A point is `[x, y, z]`, with the type `Point3`. `color` is a CSS color or a material. Make a material once, outside the drawing. To color a sheet or tube by its coordinates, set the `colorNode` of a `paint(…)`, as in [the kit's guide](../../../kit/three/README.md#color-and-picking). See-through materials cast no shadow.
+A point is `[x, y, z]`, with the type `Point3`. `color` is a CSS color or a material. Make a material once, outside the drawing. To color a sheet or tube by its coordinates, set the `colorNode` of a `paint(…)`, as in [the kit's guide](../../../kit/three/README.md#color-and-picking). See-through materials cast no shadow. A surface with exact [`partials`](../../../kit/three/README.md#choose-how-to-write-the-surface) gets exact normals.
 
 | Mark | What it draws |
 | --- | --- |
@@ -140,12 +140,14 @@ space.grab(spot, {
 
 Throw `new RangeError('the curve is singular')` in a step to say that these settings have no answer. The page writes “curve: the curve is singular.”
 
-- **A control keeps what was asked for** and turns red. Every picture and number stays with the last settings that worked, and motion waits. Until then buttons and drags can change nothing, unless they put it right.
-- **A state goes back** to what the page shows, when the drag or the button ends. A motion that runs into a failure stops there.
+- **A control keeps what was asked for** and turns red. A slider or choice for part of a state does not. Every picture and number stays with the last settings that worked, and motion waits. Until then buttons and drags can change nothing, unless they put it right.
+- **A state goes back** to what the page shows, when the drag or the button ends. After a drag that is the last place that worked. A motion that runs into a failure stops there.
 - **NaN is always a failure**, in a step, a mark or a readout. Infinity is allowed in a step and nowhere else. If something is absent on purpose, return `null`. Inside `graph(f)` and the other marks that depend on the window, the kit's figure leaves such points out and says so in its corner.
 - Any error other than a RangeError also goes to the console, where it can be traced.
 
-In the console, `demo.find('a').value` reads a value and `demo.find('a').set(2)` changes it.
+The label of a step stands in front of its message, so give it a name the reader knows. A chart keeps the pointer inside its window, so leave room for what should be refused.
+
+In the console, `demo.find('a').value` reads a control, state or step by its label, and `demo.find('a').set(2)` changes it.
 
 ## A path that is kept
 
@@ -160,4 +162,4 @@ Begin with `[point]`. The type is `Trail<Point3>`, a list of points and `null`. 
 
 ## Demos to read
 
-[Projective plane](../../projective-plane/main.ts) has a space, a chart and two things to drag. [Curvature and torsion](../../curvature-torsion/main.ts) has two charts and pulls on their graphs. [Choreographies](../../choreographies/main.ts) uses a panel and a material that changes in time. [Rolling home](../../rolling-home/main.ts) has a path that matters. [Two roads to eᶻ](../../complex-exponential/main.ts) has only charts.
+[Projective plane](../../projective-plane/main.ts) has a space, a chart and two things to drag. [A surface of revolution](../../surface-of-revolution/main.ts) was written from this page alone, and moves a number up and down. [Curvature and torsion](../../curvature-torsion/main.ts) has two charts and pulls on their graphs. [Choreographies](../../choreographies/main.ts) uses a panel and a material that changes in time. [Rolling home](../../rolling-home/main.ts) has a path that matters. [Two roads to eᶻ](../../complex-exponential/main.ts) has only charts.

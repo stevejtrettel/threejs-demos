@@ -1,9 +1,19 @@
 import { same } from './values.ts'
 import type { Result, Source } from './nodes.ts'
 
-/** One thing the reader did: what each touched source was before it.
- * Going back is a matter of putting these results back. Nothing is ever undone by calculation. */
-export type Edit = Map<Source, Result>
+type Results = Map<Source, Result>
+
+/** One thing the reader did, as the results that it replaced.
+ * Going back is a matter of putting these back. Nothing is ever undone by calculation. */
+export interface Edit {
+  /** What the reader changed. */
+  readonly touched: Results
+  /** States that changed as a consequence. These may move on by themselves without its being
+   * something to undo, and they keep moving when they are put back. */
+  readonly followed: Results
+}
+
+export const newEdit = (): Edit => ({ touched: new Map(), followed: new Map() })
 
 /** Undo and redo for a whole page. `stop` is told about each state that is put back, because a
  * state that ran on at once would hide what undo did. */
@@ -23,22 +33,22 @@ export function makeHistory(stop: (source: Source) => void) {
   }
   /** Make edits of what these sources did by themselves, so that undo does not jump over it. */
   function recordRuns(sources: Iterable<Source>) {
-    const run: Edit = new Map()
+    const run = newEdit()
     for (const source of sources) {
       const from = ranFrom.get(source)
-      if (from) run.set(source, from)
+      if (from) run.touched.set(source, from)
       ranFrom.delete(source)
       inRecordedRun.delete(source)
     }
-    if (run.size) push(run)
+    if (run.touched.size) push(run)
   }
   /** Call before changing a source as part of an edit. */
   function touch(edit: Edit, source: Source) {
-    if (edit.has(source)) return
+    if (edit.touched.has(source)) return
     cause.delete(source)
     cause.set(source, edit)
     recordRuns([source])
-    edit.set(source, source.wanted!)
+    edit.touched.set(source, source.wanted!)
   }
   /** Keep an edit that changed something. */
   function finish(edit: Edit) {
@@ -47,7 +57,7 @@ export function makeHistory(stop: (source: Source) => void) {
   /** The reader starts a source running. The run is one edit, up to the next touch. */
   function startRun(source: Source) {
     recordRuns([source])
-    push(new Map([[source, source.wanted!]]))
+    push({ touched: new Map([[source, source.wanted!]]), followed: new Map() })
     inRecordedRun.add(source)
   }
   /** A source moved by itself. */
@@ -62,18 +72,24 @@ export function makeHistory(stop: (source: Source) => void) {
     const later = recent.slice(recent.indexOf(state) + 1)
     const culprit = later.filter(source => changed.includes(source)).at(-1)
     const edit = culprit && cause.get(culprit)
-    if (edit && !edit.has(state)) edit.set(state, before)
+    if (edit) follow(edit, state, before)
+  }
+  function follow(edit: Edit, state: Source, before: Result) {
+    if (!edit.touched.has(state) && !edit.followed.has(state)) edit.followed.set(state, before)
   }
   /** Exchange an edit's results with the present ones. */
   function swap(edit: Edit): Edit {
-    const present: Edit = new Map()
-    for (const [source, result] of edit) {
+    for (const source of edit.touched.keys()) stop(source)
+    return { touched: exchange(edit.touched), followed: exchange(edit.followed) }
+  }
+  function exchange(results: Results): Results {
+    const present: Results = new Map()
+    for (const [source, result] of results) {
       present.set(source, source.wanted!)
       source.wanted = result
       cause.delete(source)
       ranFrom.delete(source)
       inRecordedRun.delete(source)
-      stop(source)
     }
     return present
   }
@@ -86,12 +102,12 @@ export function makeHistory(stop: (source: Source) => void) {
   }
 
   return {
-    touch, finish, startRun, moved, followed,
+    touch, follow, finish, startRun, moved, followed,
     /** The reader stops a source. What it did becomes an edit. */
     stopRun: (source: Source) => recordRuns([source]),
     undo() {
       // If what was last touched has run on since, that run is what goes first.
-      recordRuns(past.at(-1)?.keys() ?? [])
+      recordRuns(past.at(-1)?.touched.keys() ?? [])
       return travel(past, future)
     },
     redo: () => travel(future, past),
@@ -101,5 +117,5 @@ export function makeHistory(stop: (source: Source) => void) {
 }
 
 function changes(edit: Edit) {
-  return [...edit].some(([source, before]) => !same(source.wanted!.value, before.value))
+  return [...edit.touched, ...edit.followed].some(([source, before]) => !same(source.wanted!.value, before.value))
 }

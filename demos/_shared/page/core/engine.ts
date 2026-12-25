@@ -1,4 +1,4 @@
-import { makeHistory, type Edit } from './history.ts'
+import { makeHistory, newEdit, type Edit } from './history.ts'
 import { isSource, valuesOf, type Node, type Result, type Source } from './nodes.ts'
 import { problem, workOut, type Problem } from './settle.ts'
 import { refuseNaN, same } from './values.ts'
@@ -114,7 +114,7 @@ export function makeEngine(wake: () => void) {
    * page to show that with, so it goes back to what the page shows. */
   function close(edit: Edit) {
     settle()
-    const states = [...edit.keys()].filter(source => source.kind === 'state')
+    const states = [...edit.touched.keys()].filter(source => source.kind === 'state')
     if (failure && states.length) {
       const why = failure
       for (const state of states) state.wanted = state.shown
@@ -122,7 +122,7 @@ export function makeEngine(wake: () => void) {
       settle()
       if (!failure) refusal = why
       // Otherwise a control is to blame, and the edit has done nothing.
-      else for (const state of states) state.wanted = edit.get(state)
+      else for (const state of states) state.wanted = edit.touched.get(state)
     }
     history.finish(edit)
     wake()
@@ -130,12 +130,12 @@ export function makeEngine(wake: () => void) {
   /** Changes that belong together: one undo for all of them. */
   function edit(label: string, run: () => void) {
     if (open) return run()
-    const edit: Edit = new Map()
+    const edit = newEdit()
     refusal = undefined
     try {
       within(edit, run)
     } catch (error) {
-      for (const [source, before] of edit) source.wanted = before
+      for (const [source, before] of edit.touched) source.wanted = before
       refusal = problem(label, error)
       changed()
       throw error
@@ -153,7 +153,7 @@ export function makeEngine(wake: () => void) {
   function hold(source: Source): Hold<any> {
     if (held.has(source)) throw new Error(`“${source.label}” is already held`)
     ready(source)
-    const edit: Edit = new Map()
+    const edit = newEdit()
     held.add(source)
     refusal = undefined
     history.touch(edit, source)
@@ -229,12 +229,13 @@ export function makeEngine(wake: () => void) {
   /** Put every control and state back as they were when the page opened, as one edit. */
   function reset() {
     if (held.size) return
-    const edit: Edit = new Map()
+    const edit = newEdit()
     refusal = undefined
     for (const motion of motions) stop(motion)
     for (const source of nodes.filter(isSource)) {
       if (!source.wanted) continue
-      history.touch(edit, source)
+      if (source.kind === 'control') history.touch(edit, source)
+      else history.follow(edit, source, source.wanted)
       source.restart()
     }
     changed()

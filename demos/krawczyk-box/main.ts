@@ -24,21 +24,20 @@ function toPoint(q: ArrayLike<number>): Point3 {
   return [q[0]!, q[1]!, q[2]!]
 }
 
-// The center can be dragged. The radius goes up and down by itself, and waits after it is moved.
+// The center can be dragged. The radius goes up and down by itself until it is taken.
 
 const LEAST = -16
 const MOST = -0.8
 const center = p.state('center', [], (): Point3 => [root[0] + 0.012, root[1] - 0.009, root[2] + 0.006])
-const sweep = p.state('sweep', [], () => ({ log: -1.5, direction: 1, wait: 0 }))
-p.motion('Sweep the radius', sweep, [], ({ log, direction, wait }, dt) => {
-  if (wait > 0) return { log, direction, wait: wait - dt }
+const sweep = p.state('sweep', [], () => ({ log: -1.5, direction: 1 }))
+p.motion('Sweep the radius', sweep, [], ({ log, direction }, dt) => {
   const next = log + 0.22*direction*dt
-  if (next > MOST) return { log: MOST, direction: -1, wait }
+  if (next > MOST) return { log: MOST, direction: -1 }
   // From a tiny radius set by hand it climbs back. By itself it does not go below 10^{-2}.
-  if (next < -2) return { log: next, direction: 1, wait }
-  return { log: next, direction, wait }
+  if (next < -2) return { log: next, direction: 1 }
+  return { log: next, direction }
 })
-const moved = (log: number) => ({ log, direction: 1, wait: 3 })
+const moved = (log: number) => ({ log, direction: 1 })
 p.slider('Radius', {
   of: sweep, read: ({ log }) => log, write: (_sweep, log) => moved(log),
   min: LEAST, max: MOST, step: 0.01, format: log => (10**log).toExponential(1),
@@ -123,6 +122,6 @@ strip.draw('strip', [stripes, sweep], (stripes, { log }) => [
   points([[log, 0.5]], { color: '#222', size: 13 }),
 ])
 strip.grab(sweep, {
-  press: () => true,
+  press: (pointer, { log }) => pointer.near([[log, pointer.at[1]]], 20),
   move: pointer => moved(Math.min(MOST, pointer.at[0])),
 })

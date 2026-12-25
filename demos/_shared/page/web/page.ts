@@ -124,6 +124,8 @@ export function page({ title, about = '', notes }: PageOptions) {
     words.textContent = caption
     panel.append(place, words)
     parent.append(panel)
+    // The column beside a picture in space is as wide as its widest panel asks.
+    if (parent === flat) flat.style.flexGrow = String(Math.max(share, Number(flat.style.flexGrow) || 0))
     return { panel, place }
   }
 

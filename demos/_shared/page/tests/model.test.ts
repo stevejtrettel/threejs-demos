@@ -173,6 +173,18 @@ test('Taking hold of a value stops what moved it', () => {
   assert.equal(cut.value, 0)
 })
 
+test('Undo of a choice does not stop what plays by itself', () => {
+  const p = page()
+  const orbit = p.state('orbit', [], () => 0)
+  const time = p.state('time', [orbit], () => 0)
+  const play = p.motion('Play', time, [], (time, dt) => time + dt)
+  p.tick(1)
+  orbit.set(34)
+  for (let i = 0; i < 3; i++) p.tick(1)
+  p.undo()
+  assert.deepEqual([orbit.value, time.value, play.running], [0, 1, true])
+})
+
 test('Starting again is one edit that puts everything back', () => {
   const p = page()
   const a = p.control('a', 1)

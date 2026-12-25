@@ -37,12 +37,12 @@ export type Controls = ReturnType<typeof makeControls>
 export function makeControls(model: Model, bar: HTMLElement, report: (error: unknown) => void) {
   const refreshers: (() => void)[] = []
 
-  /** Keep words from pushing the page about: their place may grow and never shrinks. */
+  /** Keep numbers from pushing the page about: their place may grow and never shrinks. Sentences may. */
   function steady(element: HTMLElement) {
     let widest = 0
     refreshers.push(() => {
       const width = element.offsetWidth
-      if (width > widest) element.style.minWidth = `${widest = width}px`
+      if (width > widest && width < 260) element.style.minWidth = `${widest = width}px`
     })
   }
   function labeled(label: string, ...parts: HTMLElement[]) {

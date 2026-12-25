@@ -2,7 +2,7 @@
 import * as T from 'three-study/webgpu'
 import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
 import { HDRLoader } from 'three-study/addons/loaders/HDRLoader.js'
-import studio from '../../../assets/hdri/studio.hdr?url'
+import studio from '../../../../assets/hdri/studio.hdr?url'
 import type { Point3 } from './marks.ts'
 
 export interface StageOptions {

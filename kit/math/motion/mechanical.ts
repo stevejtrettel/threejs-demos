@@ -2,8 +2,8 @@ import { EvaluationError } from '../domain.ts'
 import { prepare, type Kernel } from '../functions/execute.ts'
 import { apply, differential, hessianAction, scalar, space, type Formula, type Space } from '../functions/formula.ts'
 import type { NumericalMap } from '../functions/maps.ts'
-import { lu } from '../linear/lu.ts'
 import { bilinear, matrixReader } from './components.ts'
+import { factorMetric } from './inverse.ts'
 import type { MetricField } from './metric.ts'
 import { inputsOf, odeSystem, type HamiltonianSystem } from './system.ts'
 
@@ -38,8 +38,7 @@ export function mechanicalSystem(g: MetricField, V?: Formula): MechanicalSystem 
   function legendre(state: Float64Array) {
     if (!state.every(Number.isFinite)) throw new EvaluationError('nonfinite', 'state', ...state)
     const q = state.slice(0, n)
-    const factors = lu(matrix(q))
-    if (factors.zeroPivot !== undefined) throw new EvaluationError('nonfinite', 'inverse metric', ...q)
+    const factors = factorMetric(matrix(q), q)
     const x = state.slice()
     factors.solveInto(x.subarray(n), state.subarray(n))
     return { x, factors }
@@ -72,7 +71,7 @@ export function mechanicalSystem(g: MetricField, V?: Formula): MechanicalSystem 
   }
 }
 
-type Legendre = (state: Float64Array) => { x: Float64Array, factors: ReturnType<typeof lu> }
+type Legendre = (state: Float64Array) => { x: Float64Array, factors: ReturnType<typeof factorMetric> }
 
 /** The derivative of (q, p) ↦ (v, ∂L/∂q), from the second derivatives of L.
  * Varying p = ∂L/∂v gives δp = L_vq δq + g δv, which determines δv. */

@@ -171,6 +171,17 @@ test('a geodesic that leaves its coordinates stops with a status', () => {
   near(ray.at(0.5).point[1], 0.25, 1e-9)
 })
 
+test('a velocity too large for a number ends a run with a status', () => {
+  // At r = 1e-155 the angular velocity p/r² overflows.
+  const polar = metricOn(space('r, phi', 2), r => diagonal(1, r.square()))
+  const system = mechanicalSystem(polar)
+  for (const stepper of [gauss4(system, { step: 0.1 }), new Dop853(system, { rtol: 1e-8, atol: 1e-8 })]) {
+    const { status, t } = record(stepper, [1e-155, 0, 1, 0.1], { from: 0, to: 1 })
+    assert.notEqual(status, 'ok')
+    assert.equal(t, 0)
+  }
+})
+
 // --- Hamiltonian systems -----------------------------------------------------
 
 const angles = space('angles from vertical', 2)

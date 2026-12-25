@@ -46,15 +46,15 @@ Measured against exact series in long arithmetic, published tables, quadrature a
 
 | Function | Tested range | Error |
 | --- | --- | --- |
-| `besselJ` | n ≤ 1500, x ≤ 3000, and x = 10¹⁰ for n = 0, 1 | below 10⁻¹⁴ of the amplitude √(2/πx) for x > n, and of the value itself for x < n |
+| `besselJ` | n ≤ 1500, x ≤ 3000, and x = 10¹⁰ for n = 0, 1 | below 3 × 10⁻¹⁴ of the amplitude √(2/πx) for x > n, and of the value itself for x < n |
 | `besselZero` | n ≤ 500, k ≤ 100 | relative 2 × 10⁻¹⁵ |
-| `legendre` | l ≤ 4000 on [−1, 1] | relative 2 × 10⁻¹³ at the published points |
-| `associatedLegendre` | l ≤ 150 | relative 2 × 10⁻¹³ at the published points |
-| spherical harmonics | l ≤ 1900 | the addition theorem holds to 10⁻¹² |
-| `laguerre` | n ≤ 1000 | relative 10⁻¹² at the published points |
+| `legendre` | l ≤ 4000 on [−1, 1] | relative 2 × 10⁻¹³ for \|x\| ≤ 0.999, growing to 4 × 10⁻¹⁰ beside ±1 at l = 4000 |
+| `associatedLegendre` | \|m\| ≤ l ≤ 150 | relative 2 × 10⁻¹³ |
+| spherical harmonics | l ≤ 1900 | the addition theorem holds to 10⁻¹² at mid-latitudes. Near a pole the relative error grows to 5 × 10⁻¹¹ at l = 1900 |
+| `laguerre` | n ≤ 1000 | relative 10⁻¹² for n ≤ 300. At n = 1000 it grows to 3 × 10⁻¹¹ as x → 0 |
 | hydrogen | n ≤ 100 | norm and mean radius to 10⁻¹¹ |
 
-Near a zero of a function its absolute error stays small, but its relative error cannot.
+Near a zero of a function its absolute error stays small, but its relative error cannot. `besselJ` loses digits slowly beyond the tested orders, with an error of 10⁻¹³ at n = x = 10⁵. A value below 10⁻³⁰⁸ comes out as 0 or with few digits.
 
 `besselJ` takes about n + x steps, or n steps when n ≤ x. `besselZero` searches by counting zeros and takes about 25 passes of length j, so compute zeros once, outside a drawing loop.
 

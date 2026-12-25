@@ -79,7 +79,9 @@ function valueOrNothing(f, z) {
 
 ## Accuracy
 
-Compared with Python's `cmath` at 7000 points per function, with |z| from 10⁻¹² to about 160 and clustered near ±1 and ±i, the error |computed − exact| / |exact| stayed below 10⁻¹⁵. For `log`, `sqrt` and the inverse functions the points also went up to 10³⁰⁷. The bound is on the whole number: a real or imaginary part much smaller than the other may have fewer correct digits. `z.pow(n)` loses about one unit of rounding for each multiplication that repeated products would take.
+Compared with Python's `cmath` at 7000 points per function, with |z| from 10⁻¹² to about 160 and clustered near ±1 and ±i, the error |computed − exact| / |exact| stayed below 10⁻¹⁵. For `log`, `sqrt` and the inverse functions the points also went up to 10³⁰⁷. `pow(z, w)` with w not an integer is less accurate: its error grows like |w log z| times 10⁻¹⁶, and reached 10⁻¹³ at |z| = 10¹⁰⁰. The bound is on the whole number: a real or imaginary part much smaller than the other may have fewer correct digits. `z.pow(n)` loses about one unit of rounding for each multiplication that repeated products would take.
+
+Parts smaller than about 10⁻³⁰⁷ are stored with fewer digits, and results made from them can be wrong in the first digit. If the parts of z are so large that |z| passes 1.8 × 10³⁰⁸, `z.abs()` is `Infinity`, and `log`, `sqrt`, `asin` and `acos` throw.
 
 ## With the continuation module
 

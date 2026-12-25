@@ -17,6 +17,9 @@ export function line(point: Pair, direction: Pair, style: CurveStyle = {}) {
   if (direction[0] === 0 && direction[1] === 0) throw new RangeError('A line needs a nonzero direction')
   return (window: Window): Curve => {
     if (window.log.x || window.log.y) throw new RangeError('On logarithmic axes a line is not straight. Use graph.')
+    if (![...point, ...direction].every(Number.isFinite)) {
+      return { ...style, mark: 'curve', strokes: [], note: `A line cannot be drawn through (${point.join(', ')}) in the direction (${direction.join(', ')})` }
+    }
     // Keep the t for which point + t·direction lies in the window, one coordinate at a time.
     let from = -Infinity
     let to = Infinity

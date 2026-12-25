@@ -215,6 +215,14 @@ test('contours cross at a saddle without loose ends, and report where f has no v
   assert.equal(partial.strokes.length, 1)
 })
 
+test('a line without a direction or a point is reported', () => {
+  for (const [p, d] of [[[0, NaN], [1, 1]], [[0, 0], [1, NaN]], [[0, 0], [1, Infinity]]]) {
+    const { problems } = render(line(p, d), { x: [-1, 1], y: [-1, 1] })
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /line/)
+  }
+})
+
 // Marks
 
 test('null and path breaks lift the pen', () => {

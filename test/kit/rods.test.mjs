@@ -80,6 +80,14 @@ test('repeated points, no paths and a color for each path', () => {
   assert.throws(() => rods(paths, { radius: 0 }), RangeError)
 })
 
+test('the box around a drawing follows its update', () => {
+  const drawing = rods([[[0, 0, 0], [1, 0, 0]]], { radius: 0.1 })
+  const right = () => new T.Box3().setFromObject(drawing).max.x
+  assert.ok(Math.abs(right() - 1.1) < 1e-6)
+  drawing.update([[[100, 0, 0], [101, 0, 0]]])
+  assert.ok(Math.abs(right() - 101.1) < 1e-6)
+})
+
 test('picking finds a rod far from where it was first drawn, and disposal is final', () => {
   const drawing = rods([[[0, 0, 0], [1, 0, 0]]])
   drawing.update([[[100, 0, 0], [101, 0, 0]]])

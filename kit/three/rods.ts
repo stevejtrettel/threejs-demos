@@ -119,6 +119,7 @@ export function rods(paths: Paths, options: RodsOptions = {}) {
       mesh.instanceMatrix.needsUpdate = true
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
       mesh.boundingSphere = boundsOf(next, Math.max(radius, joint))
+      mesh.boundingBox = null  // Three.js computes it when asked
     }
     const n = shown
     shown = Infinity

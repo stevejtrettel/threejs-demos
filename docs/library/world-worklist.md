@@ -15,7 +15,7 @@ World has **146 scenes**. All were read. Forty-three are copies, variants of ano
 
 ## The missing pieces, ranked
 
-"Finishes" counts scenes where this is the only thing missing. "Also needed by" counts scenes that need something else too. "Would help" counts scenes that work without it.
+"Finishes" counts scenes where this is the only thing missing. "Also needed by" counts scenes that need something else too. "Would help" counts scenes it would improve but does not block.
 
 ### Drawing
 

@@ -24,12 +24,20 @@ export interface MeshDrawingOptions extends MeshValues {
  * memory of shared vertices. Positions are measured from the middle of the
  * mesh before rounding to 32 bits, and the drawing is placed there. */
 export function meshDrawing(mesh: TriangleMesh, { material, ...values }: MeshDrawingOptions) {
-  return drawMesh(mesh, values, material, false)
+  const { object, show, readHit } = drawMesh(mesh, values, { material, ownsMaterial: false, normals: true })
+  return Object.assign(object, { show, readHit })
 }
 
-/** As `meshDrawing`, for a drawing that may own its material. */
-export function drawMesh(mesh: TriangleMesh, values: MeshValues, material: T.Material, ownsMaterial: boolean) {
-  const { geometry, center } = meshGeometry(mesh, values)
+interface Surface {
+  material: T.Material
+  ownsMaterial: boolean
+  /** Off for an unlit material, which would never read them. */
+  normals: boolean
+}
+
+/** The parts of a mesh drawing, for a drawing with its own material. */
+export function drawMesh(mesh: TriangleMesh, values: MeshValues, { material, ownsMaterial, normals }: Surface) {
+  const { geometry, center } = meshGeometry(mesh, values, normals)
   const object = drawing(geometry, material, ownsMaterial)
   object.position.copy(center)
   let current = mesh
@@ -45,7 +53,7 @@ export function drawMesh(mesh: TriangleMesh, values: MeshValues, material: T.Mat
       for (const [name, attribute] of attributes) replace(object.geometry, name, attribute)
       return
     }
-    const { geometry, center } = meshGeometry(next, values)
+    const { geometry, center } = meshGeometry(next, values, normals)
     replaceGeometry(geometry)
     object.position.copy(center)
     current = next
@@ -65,17 +73,17 @@ export function drawMesh(mesh: TriangleMesh, values: MeshValues, material: T.Mat
     const sum = a + b + c
     return current.point(hit.faceIndex, [a / sum, b / sum, c / sum])
   }
-  return Object.assign(object, { show, readHit })
+  return { object, show, readHit }
 }
 
-function meshGeometry(mesh: TriangleMesh, values: MeshValues) {
+function meshGeometry(mesh: TriangleMesh, values: MeshValues, normals: boolean) {
   const { x, faces } = mesh.geometry()
   const center = new T.Box3().setFromArray(x).getCenter(new T.Vector3())
   const origin = center.toArray()
   const positions = float32(x.map((v, i) => v - origin[i % 3]!))
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', atCorners(positions, faces, 3))
-  geometry.setAttribute('normal', atCorners(vertexNormals(positions, faces), faces, 3))
+  if (normals) geometry.setAttribute('normal', atCorners(vertexNormals(positions, faces), faces, 3))
   for (const [name, attribute] of valueAttributes(mesh, values)) geometry.setAttribute(name, attribute)
   geometry.computeBoundingSphere()
   return { geometry, center }

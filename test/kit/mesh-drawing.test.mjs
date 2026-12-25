@@ -97,6 +97,13 @@ test('field colors and edges go into any node material, and a field sheet owns i
   assert.ok(fieldColor('u', colors).isNode && edgeInk(2).isNode)
   assert.throws(() => fieldColor('u', { ...colors, range: [1, 1] }), /Invalid field colors/)
   const sheet = fieldSheet(sample(mesh, x => x), colors)
+  // An unlit surface needs no normals.
+  assert.deepEqual(Object.keys(sheet.geometry.attributes).sort(), ['fieldValue', 'position'])
+  sheet.show(sample(mesh, () => 0.5))
+  assert.ok(values(sheet, 'fieldValue').every(v => v === 0.5))
+  const small = triangleMesh(sphere(1))
+  sheet.show(sample(small, () => 0.25))
+  assert.deepEqual(values(sheet, 'fieldValue'), Array(3 * small.triangles).fill(0.25))
   let freed = false
   sheet.material.addEventListener('dispose', () => { freed = true })
   sheet.dispose()

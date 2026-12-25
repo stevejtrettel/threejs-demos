@@ -27,10 +27,15 @@ export function fieldColor(name:string,{range:[lo,hi],palette}:FieldColors) {
 export function fieldSheet(field:MeshField,colors:FieldColors) {
   const material=new T.MeshBasicNodeMaterial({side:T.DoubleSide,toneMapped:false})
   material.colorNode=fieldColor('fieldValue',colors)
-  const mesh=drawMesh(field.mesh,{vertex:{fieldValue:field}},material,true)
+  const values=(u:MeshField)=>({vertex:{fieldValue:u}})
+  const {object,show,readHit}=drawMesh(field.mesh,values(field),{material,ownsMaterial:true,normals:false})
   function recolor(next:FieldColors) {
     material.colorNode=fieldColor('fieldValue',next)
     material.needsUpdate=true
   }
-  return Object.assign(mesh,{recolor})
+  return Object.assign(object,{
+    recolor, readHit,
+    /** Draw another field, on the same mesh or on another. */
+    show:(next:MeshField)=>show(next.mesh,values(next)),
+  })
 }

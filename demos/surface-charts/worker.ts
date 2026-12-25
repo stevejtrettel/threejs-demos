@@ -1,5 +1,6 @@
 import { solve } from '../clebsch/model.ts'
-import { Topology } from '../half-edge/topology.ts'
+import { connectivity, type MeshConnectivity } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
 import { point, type Mesh } from '../ddg/mesh.ts'
 import { surfaces, distance } from '../surface-paths/geometry.ts'
 import { distortion, harmonic } from '../harmonic-map/model.ts'
@@ -8,26 +9,25 @@ import { neighborhood } from './patch.ts'
 
 export type Request = { center: number; radius: number; method: number }
 export type Base = { mesh: Mesh; center: number }
-let mesh: Mesh, top: Topology, id: number
+let C: MeshConnectivity, id: number
 function load(index: number): Base {
   id = index
   const { x, faces } = id === 3 ? solve(4, 0.04) : solve(5, 0.05)
-  mesh = { x, faces }
-  top = new Topology(x.length / 3, faces)
+  C = connectivity(triangleMesh({ x, faces }))
   const target = id === 3 ? [0.25, -0.38, 0.38] : [0.41, -0.63, 0.64]
   let center = 0,
     best = Infinity
-  for (let i = 0; i < top.V; i++) {
+  for (let i = 0; i < C.vertices; i++) {
     const d = distance(point(x, i), target)
     if (d < best) {
       best = d
       center = i
     }
   }
-  return { mesh, center }
+  return { mesh: { x, faces }, center }
 }
 function calculate({ center, radius, method }: Request) {
-  const { patch, vertices, skipped } = neighborhood(mesh, top, center, radius)
+  const { patch, vertices, skipped } = neighborhood(C, center, radius)
   const s = surfaces[id]!
   const raw =
     method === 0

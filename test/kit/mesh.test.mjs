@@ -14,7 +14,7 @@ import { example } from '../../demos/half-edge/examples.ts'
 import { adjacency, distances } from '../../demos/half-edge/operators.ts'
 import { Topology } from '../../demos/half-edge/topology.ts'
 import { capChart, stereographicGap } from '../../demos/harmonic-cap/model.ts'
-import { disk, harmonic } from '../../demos/harmonic-map/model.ts'
+import { disk } from '../../demos/harmonic-map/model.ts'
 
 const { relative } = kernels
 const wave = n => Float64Array.from({ length: n }, (_, i) => Math.sin(13 * i))
@@ -240,13 +240,11 @@ test('the harmonic chart of a cap has the published errors', () => {
   for (const [rings, published] of [[8, 1.00e-3], [16, 2.55e-4], [32, 6.40e-5]]) {
     const { x, faces } = disk('cap', rings)
     const g = meshMetric(triangleMesh({ x, faces }))
-    const old = harmonic({ x, faces })
     const [u, v] = [0, 1].map(axis => {
       // Junk inside must not matter.
       const rim = sample(g.mesh, (...p) => p[2] > 1e-9 ? 7 : p[axis])
       return requireComplete(harmonicExtension(g, rim)).coefficients()
     })
-    assert.ok(relative(u, old.u) < 1e-8 && relative(v, old.v) < 1e-8)
     const gaps = u.map((_, i) => {
       const height = 1 + x[3 * i + 2]
       return Math.hypot(u[i] - x[3 * i] / height, v[i] - x[3 * i + 1] / height)

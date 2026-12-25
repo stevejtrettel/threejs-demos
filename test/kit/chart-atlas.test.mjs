@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { split, locate, derivative, position, bary } from '../../demos/chart-atlas/transition.ts'
 import { chart } from '../../demos/chart-atlas/model.ts'
 import { sphere } from '../../demos/ddg/mesh.ts'
-import { Topology } from '../../demos/half-edge/topology.ts'
+import { connectivity } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
 const near = (a, b) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9)
 const square = new Map([
   [
@@ -60,10 +61,9 @@ test('A gap in the source chart never creates a stroke across empty space', () =
   near(position(s.get(7), b.a), [2, 0.25])
 })
 test('Overlapping surface charts preserve barycentric points and invert tangent vectors', () => {
-  const m = sphere(2),
-    top = new Topology(m.x.length / 3, m.faces)
-  const a = chart(m, top, 0, 1.1, false).sheet,
-    b = chart(m, top, top.head(top.outgoing[0]), 1.1, true).sheet
+  const top = connectivity(triangleMesh(sphere(2)))
+  const a = chart(top, 0, 1.1, false).sheet,
+    b = chart(top, top.head(top.fan(0)[0]), 1.1, true).sheet
   let count = 0
   for (const [f, t] of a) {
     const q = b.get(f)

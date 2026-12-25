@@ -104,7 +104,9 @@ function nextScattering(inside: Iterable<Body>, random: Random) {
   let next: { distance: number, medium: Medium } | undefined
   for (const { medium } of inside) {
     if (!medium) continue
-    if (!(medium.meanFreePath > 0)) throw new RangeError('The mean free path must be positive')
+    if (!(medium.meanFreePath > 0 && Number.isFinite(medium.meanFreePath))) {
+      throw new RangeError('The mean free path must be positive and finite. Leave out the medium for empty space')
+    }
     const distance = -medium.meanFreePath * Math.log(1 - random())
     if (!next || distance < next.distance) next = { distance, medium }
   }

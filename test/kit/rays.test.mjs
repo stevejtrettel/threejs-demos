@@ -480,4 +480,8 @@ test('bad input throws', () => {
   assert.throws(() => seeded(0.5), RangeError)
   assert.throws(() => implicitSolid(formula(xyz, xyz, (x, y, z) => [x, y, z]), { within: everywhere, step: 1 }), TypeError)
   assert.throws(() => trace([], ray([0, 0, 0], up), { bounces: -1 }), RangeError)
+  for (const meanFreePath of [0, Infinity, NaN]) {
+    const sea = { shape: wall([0, 0, 0], up), surface: clear, medium: { meanFreePath, forward: 0 } }
+    assert.throws(() => trace([sea], ray([0, 0, 1], [0, 0, -1]), { bounces: 3, random: seeded(1) }), /mean free path/)
+  }
 })

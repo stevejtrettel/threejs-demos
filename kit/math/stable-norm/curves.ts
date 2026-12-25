@@ -57,6 +57,9 @@ export function traceOf(torus: MarkedTorus, slope: Pair) {
 /** The stable norm of an integer class. On a primitive class it is the length
  * of the simple closed curve, and on k times that class it is k times as long. */
 export function stableNorm(torus: MarkedTorus, [p, q]: Pair) {
+  if (!Number.isSafeInteger(p) || !Number.isSafeInteger(q)) {
+    throw new RangeError(`Expected an integer class, received (${p},${q})`)
+  }
   const k = gcd(p, q)
   return k === 0 ? 0 : k * lengthFromTrace(traceOf(torus, [p / k, q / k]))
 }

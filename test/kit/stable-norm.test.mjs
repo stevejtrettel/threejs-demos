@@ -381,6 +381,12 @@ test('the inner area as a formula keeps its digits near the cusp', () => {
   }
 })
 
+test('the stable norm refuses classes that are not integers', () => {
+  for (const slope of [[NaN, 1], [Infinity, 1], [0.5, 0], [0.1, 0.3], [2 ** 53, 1]]) {
+    assert.throws(() => stableNorm(hex, slope), /integer class/)
+  }
+})
+
 test('bad input is refused', () => {
   assert.throws(() => markedTorus([3, 3, 4]), /x² \+ y² \+ z² = xyz/)
   assert.throws(() => markedTorus([-3, -3, 3]), /positive/)

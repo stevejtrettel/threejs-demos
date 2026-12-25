@@ -14,7 +14,8 @@
 .figure-page header p { max-width: 80ch; }
 .figure-page .figures { flex: 1; min-height: 0; display: flex; gap: 12px; }
 .figure-page .figures.stacked { flex-direction: column; }
-.figure-page .figures > div { min-width: 0; min-height: 0; }
+/* A narrower figure would have no room beside its numbers, and would stay empty. */
+.figure-page .figures > div { min-width: 110px; min-height: 0; }
 .figure-page footer { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
 .figure-page label { display: flex; gap: 8px; align-items: center; }
 .figure-page output { font-variant-numeric: tabular-nums; min-width: 3em; }

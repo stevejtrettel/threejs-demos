@@ -4,10 +4,12 @@ import type { Pair, Window } from './window.ts'
 export type PlaneFunction = (x: number, y: number) => number
 
 /** The curves f = c for each given value, traced on a grid of `every` pixels.
- * The curve stops at the grid cell where f stops being finite. A loop smaller than a cell can be missed. */
+ * The curve stops at the grid cell where f stops being finite. A loop smaller than a cell can be missed.
+ * So is a place where f touches c without passing it, such as x² = 0. */
 export function contours(f: PlaneFunction, values: readonly number[], options: CurveStyle & { every?: number } = {}) {
   const { every = 4, ...style } = options
   if (!(every > 0)) throw new RangeError('Expected a positive grid spacing')
+  if (!values.every(Number.isFinite)) throw new RangeError(`Every contour needs a finite value, received ${values.join(', ')}`)
   return (window: Window): Curve => {
     const grid = sampleGrid(f, window, every)
     const strokes = values.flatMap(value => trace(f, value, grid))

@@ -235,6 +235,10 @@ test('a line without a direction or a point is reported', () => {
   }
 })
 
+test('contours refuse a value that is not a number', () => {
+  assert.throws(() => contours(x => x, [0, NaN]), /value/)
+})
+
 // Marks
 
 test('null and path breaks lift the pen', () => {

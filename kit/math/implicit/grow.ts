@@ -102,17 +102,9 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
     return spacing
   }
 
-  /** A quick test that saves most corrections. */
-  function alreadyCovered(guess: Vector, frame: Frame) {
-    return nearby.near(guess).some((index) => {
-      const chart = charts[index]!
-      return distance(chart.point, guess) < 0.4 * chart.spacing && agreement(chart.frame, frame) > 0
-    })
-  }
-
   function step(parent: Chart, direction: Vector, length: number): StopReason | undefined {
     const guess = along(parent.point, direction, length)
-    if (alreadyCovered(guess, parent.frame)) return undefined
+    if (nearby.near(guess).some((i) => distance(charts[i]!.point, guess) < 0.4 * charts[i]!.spacing)) return undefined
     const { e, f } = parent.frame
     const point = correct(guess, length, local.F, plane(guess, e), plane(guess, f))
     if (!point || distance(point, guess) > 0.4 * length) return 'lost'

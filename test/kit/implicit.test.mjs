@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { formula, scalar, space } from 'kit/math/functions'
 import { triangleMesh } from 'kit/geometry'
 import { implicitSurface } from 'kit/math/implicit'
+import { equations } from '../../kit/math/implicit/equations.ts'
+import { reportOn } from '../../kit/math/implicit/report.ts'
+import { tangentFrame } from '../../kit/math/implicit/tangent.ts'
 import { compute } from '../../demos/genus-two/model.ts'
 import { field as clebschField, gradient as clebschGradient } from '../../demos/clebsch/cubic.ts'
 
@@ -272,6 +275,14 @@ test('scanning finds the piece a single seed cannot reach', () => {
   assert.equal(report.euler, 4)
 })
 
+test('a scan does not mistake a pole for the surface', () => {
+  // 1/(x − 0.1) + 1 changes sign twice: at the plane x = −0.9 and across its pole.
+  const F = scalar(xyz, (x) => x.sub(0.1).reciprocal().add(1))
+  const points = implicitSurface(F).scan([[-2, 2], [0, 1], [0, 1]], 7)
+  assert.equal(points.length, 64)
+  for (const [x] of points) close(x, -0.9, 1e-9)
+})
+
 test('an isolated point found by scanning is reported beside the rest of the surface', () => {
   // x⁴ + y⁴ + z⁴ = x² + y² + z² is a rounded cube and the origin.
   const tooth = scalar(xyz, (...p) => sum(p.map((x) => x.square().square().sub(x.square()))))
@@ -315,6 +326,12 @@ test('a seed on a second sheet close by is reported, not taken for covered', () 
   assert.equal(atlas.mesh().report.clean, false)
 })
 
+test('a chart covers 1.2 of its spacings and no more', () => {
+  const one = implicitSurface(sphere).grow([[1, 0, 0]], { spacing: 0.2, limit: 1 })
+  const at = (length) => Float64Array.of(Math.cos(length), Math.sin(length), 0)
+  assert.deepEqual(one.missed([at(0.23), at(0.25)]), [at(0.25)])
+})
+
 test('a scan shows that a sheet much closer than the spacing was missed', () => {
   const surface = implicitSurface(shellsWithGap(0.1))
   const points = surface.scan([[-1.5, 1.5], [-1.5, 1.5], [-1.5, 1.5]], 9)
@@ -323,6 +340,38 @@ test('a scan shows that a sheet much closer than the spacing was missed', () => 
   assert.ok(inner.mesh().report.clean)
   assert.ok(outer.length > 0)
   assert.equal(inner.missed(points).length, outer.length)
+})
+
+test('each defect of a hand-made mesh is reported and makes it not clean', () => {
+  const F = equations(sphere)
+  const axes = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
+  const charts = axes.map((p) => ({ point: Float64Array.from(p), frame: tangentFrame(F(p)), spacing: 1.4, rim: false }))
+  const sides = [0, 1, 2, 3].map((i) => [i, (i + 1) % 4])
+  const octahedron = [...sides.map(([a, b]) => [a, b, 4]), ...sides.map(([a, b]) => [b, a, 5])]
+  const check = (faces, change = {}) => reportOn(F, undefined, { charts, stops: [], exits: [], limited: false, ...change }, faces)
+
+  assert.ok(check(octahedron).clean)
+  assert.equal(check(octahedron, { limited: true }).clean, false)
+  assert.equal(check(octahedron, { stops: [{ reason: 'lost', point: charts[0].point }] }).clean, false)
+
+  const open = check(octahedron.slice(1))
+  assert.deepEqual([open.clean, open.holes.length, open.pinched.length], [false, 1, 0])
+
+  // Two opposite missing faces of the upper half leave two fans at the top.
+  const fans = check(octahedron.filter((_, i) => i !== 0 && i !== 2))
+  assert.deepEqual([fans.clean, fans.pinched], [false, [4]])
+
+  const flipped = check(octahedron.with(0, [1, 0, 4]))
+  assert.deepEqual([flipped.clean, flipped.reversed], [false, [0]])
+  assert.equal(flipped.badEdges.length, 3)
+
+  const extra = check([...octahedron, [0, 1, 2]])
+  assert.equal(extra.clean, false)
+  assert.ok(extra.badEdges.some((edge) => edge.join() === '0,1'))
+
+  // The edge of the region was traced through one chart, but no loop shows it.
+  const filled = check(octahedron, { charts: charts.map((chart, i) => ({ ...chart, rim: i === 0 })) })
+  assert.deepEqual([filled.clean, filled.rims.length, filled.holes.length], [false, 0, 0])
 })
 
 test('unbounded surfaces, edges of the domain and tangent regions are reported', () => {

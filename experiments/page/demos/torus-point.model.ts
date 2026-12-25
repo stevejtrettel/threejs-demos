@@ -1,7 +1,7 @@
 // The torus of revolution with ring radius 1 and tube radius r. The angle u goes
 // around the axis and v around the tube, with v = 0 on the outermost circle.
 
-import { extend, lift } from '../core/trail.ts'
+import { extend, lift, type Trail } from '../core/trail.ts'
 import type { Point3 } from '../web/marks.ts'
 
 export type Angles = readonly [u: number, v: number]
@@ -9,7 +9,7 @@ export type Angles = readonly [u: number, v: number]
 /** Where the point is and where it has been, all in the square [0, 2π]². */
 export type Path = {
   readonly at: Angles
-  readonly trail: readonly (Angles | null)[]
+  readonly trail: Trail<Angles>
 }
 
 const turn = 2*Math.PI
@@ -28,36 +28,7 @@ export function torus(r: number) {
     return Math.cos(v)/(r*(1 + r*Math.cos(v)))
   }
 
-  /** The angles of the point of the torus nearest to a point of space. */
-  function nearest([x, y, z]: Point3): Angles {
-    return wrap([Math.atan2(y, x), Math.atan2(z, Math.hypot(x, y) - 1)])
-  }
-
-  /** Negative inside the tube. */
-  function distance([x, y, z]: Point3): number {
-    return Math.hypot(Math.hypot(x, y) - 1, z) - r
-  }
-
-  /** Where a ray first meets the torus, or the place it passes closest to. */
-  function under(origin: Point3, direction: Point3): Angles {
-    let best = origin
-    let t = 0
-    for (let i = 0; i < 200; i++) {
-      const here: Point3 = [
-        origin[0] + t*direction[0],
-        origin[1] + t*direction[1],
-        origin[2] + t*direction[2],
-      ]
-      const step = distance(here)
-      if (step < distance(best)) best = here
-      if (step < 1e-6) break
-      // The torus is at least this far away, so the ray cannot step over it.
-      t += step
-    }
-    return nearest(best)
-  }
-
-  return { point, curvature, under }
+  return { point, curvature }
 }
 
 export function wrap([u, v]: Angles): Angles {
@@ -71,9 +42,7 @@ export function start(at: Angles): Path {
 /** Puts the point somewhere else, without drawing the way there. */
 export function jump(path: Path, to: Angles): Path {
   const at = wrap(to)
-  const leavesALine = path.trail.at(-2) != null
-  const trail = leavesALine ? path.trail : path.trail.slice(0, -2)
-  return { at, trail: lift(trail, at) }
+  return { at, trail: lift(path.trail, at) }
 }
 
 /** Moves the point along a straight line, which leaves the square on one side and returns on the other. */

@@ -9,7 +9,7 @@ npx vite --config experiments/page/vite.config.ts     # http://localhost:5226
 1. `?demo=undo` shows the same small demo twice. On the left undo covers sliders, on the right it does not.
 2. `?demo=iterated` was the prototype's worst moment. Drag the lower left corner to x < 0 and type `log(x) + y`.
 3. `?demo=rolling` and `?demo=krawczyk` are the critic's other two demos, rewritten.
-4. `?demo=tangent` is the example in the README, and `?demo=torus-point` was written by a fresh subagent from the README alone.
+4. `?demo=tangent` is the example in the README, and `?demo=torus-point` was [written by a fresh subagent](#the-fresh-author) from the README alone.
 
 ## How it works
 
@@ -19,7 +19,7 @@ Three things follow from it.
 
 - **A control shows what you asked for. A picture shows what the page has.** A slider in a bad place stays there in red. A dragged point has nothing to show a bad place with, so it goes back at the release.
 - **Undo puts old values back.** It never calculates. Undoing a slider also returns, exactly, any state that the slider restarted.
-- **Time waits** while the page cannot follow a control.
+- **Everything else waits** while the page cannot follow a control. Motion stops, and buttons and drags change nothing unless they put it right. Undo passes over settings that were refused.
 
 **Why the prototype was built differently.** As far as I can tell from its code, each step kept its own last good answer so that a slow background task would not hold up the rest of the page. The same machinery then handled failure. This page has no background tasks, so nothing needs it.
 
@@ -68,6 +68,33 @@ Three things follow from it.
 
 - The ten numbered traps are ten [tests](../../../../experiments/page/tests/traps.test.ts), and all pass.
 - 400 random pages with steps that refuse some values, each given 40 random slider moves, state changes and undos, always show what a plain function of the last working values gives. 600 random sessions of drags, sliders and runs are undone to the start and redone exactly.
-- **The random tests found two mistakes in my undo**, both about states changed while the page was failing. I also broke the core in eleven ways. The tests caught nine, and I added tests for the other two.
+- **The random tests found two mistakes in my undo**, both about states changed while the page was failing. I also broke the core in eleven ways. The tests caught nine, and I added tests that catch the other two.
 - The volume agrees with the exact 8.799592. Rolling around a latitude is the limit of short great circles, to second order.
-- I used every demo in the built-in browser, with real drags of points, sliders and corners in the charts and in space.
+- I used every demo in the built-in browser, with real mouse drags of points and sliders, in charts and in space.
+- Time for one change, with everything it redraws but not the GPU: 0.1 ms for the box in `krawczyk`, 6 ms for its center with 400 interval tests, 2.5 ms for the slice in `iterated`, 9 ms for its region, 0.3 ms for the rolling ball. The critic measured 0.2, 8 to 11, 2 to 3 and 16 to 28 for the first four. The machine was shared, so read these as sizes only.
+
+**Not checked:** touch, a long run in a visible window, Safari and Firefox. The browser pane was often throttled, so I cannot say that motion is smooth.
+
+## The fresh author
+
+A subagent wrote a [linked torus and chart](../../../../experiments/page/demos/torus-point.ts) with only the README. The first version passed the types and ran. It found these, all now fixed:
+
+- **A ball dragged along a surface hides the surface**, so `pointer.hit` was useless in `move`. It wrote 25 lines of ray marching to get around that. I added `pointer.on('torus')`, and then took those lines out of its demo.
+- Undo could land on a refused setting.
+- Many jumps piled up in a trail. `lift` now keeps only the last. I removed its workaround for this too.
+- Two sentences of a message ran together, and the README left about ten small questions open.
+
+It is the same kind of model as I am, so this says little about how a person would fare.
+
+## Changes I want in the kit
+
+- `figure.grab` should say when the reader lets go. I listen for the browser's own event on its element.
+- `kit/three` could offer the chart point of a hit on a `sheet`. Its README gives the formula, and I copied it.
+- If the marks in space are liked, `web/marks.ts` belongs beside `sheet`.
+
+**An error in an existing demo.** The critic found that `demos/certify-krawczyk` tells the reader “the box is too small to contain the root” in cases where the root is inside. The rewritten demo says “K(X) slips out”. I left the original alone.
+
+## For Steve to decide
+
+1. **Should undo cover sliders?** Open `?demo=undo`. I would keep it on. A slider often restarts something, and then undo is the only way back to the lost work. It is `undoSliders` in `page({ … })`.
+2. **May part of a page run ahead of a slow calculation?** Background tasks wait on this.

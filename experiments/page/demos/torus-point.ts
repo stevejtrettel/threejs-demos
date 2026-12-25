@@ -42,10 +42,9 @@ space.draw('point', [shape, path], ({ point }, { at }) => ball(point(...at), 0.0
 
 space.grab(path, {
   press: pointer => pointer.hit?.name === 'point' ? true : null,
-  // The point is in front of the torus while it is held, so the hit cannot say what is under it.
-  move: (pointer, path) => {
-    const { origin, direction } = pointer.ray
-    return jump(path, shape.value.under(origin.toArray(), direction.toArray()))
+  move(pointer, path) {
+    const under = pointer.on('torus')
+    return under?.chart ? jump(path, under.chart) : path
   },
 })
 

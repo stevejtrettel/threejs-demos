@@ -15,6 +15,7 @@ Start with a mathematical task. Each guide uses public imports. The examples run
 | Launch a geodesic by chart velocity and compare clocks | [Affine geodesics](../docs/library/saddle-geodesic.md) | [Two clocks on a saddle](../demos/saddle-geodesic/model.ts) |
 | Share a geodesic across changing immersions | [Bending a geodesic](../docs/library/associate-geodesic.md) | [Model and explicit edits](../demos/associate-geodesic/model.ts) |
 | Freeze one view of a running WebGPU calculation | [Capturing one torus step](../docs/library/presentation.md#capturing-one-torus-step) | [Torus](../demos/torus-pde/main.ts) · `npm run torus` |
+| Draw a graph, a plane figure or a point to drag | [Flat figures](figure/README.md) | [Linear absorption](../demos/linear-absorption-figure/main.ts) · [Riemann sums](../demos/riemann-sum-figure/main.ts) |
 | Combine slider edits and discard late replies | [Interactive updates](#interactive-updates) | [Bending](../demos/associate-geodesic/main.ts) · [Field sensor](../demos/field-sensor/main.ts) · [Worker previews](../demos/falling-triangles/orbit-client.ts) |
 | Push a tangent, pull back a covector or compute a gradient | [Points and local actions](math/functions/README.md#points-tangents-and-covectors) | [Height on a saddle](../test/kit/types/based.ts) |
 | Differentiate a formula or a composition | [Maps, pushforwards, pullbacks and jets](math/functions/README.md) | [Eleven worked examples](../docs/library/authoring-functions.md) |

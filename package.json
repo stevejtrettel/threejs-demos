@@ -11,7 +11,7 @@
     "./types": "./src/types.ts"
   },
   "scripts": {
-    "check:kit": "tsc -p kit && node scripts/check-kit-imports.mjs && tsc -p kit/three",
+    "check:kit": "tsc -p kit && node scripts/check-kit-imports.mjs && tsc -p kit/three && tsc -p kit/figure",
     "test:kit": "node --test test/kit/*.test.mjs",
     "dev": "node scripts/run-demo.mjs dev",
     "replay": "vite --open /demos/sphere-heat-replay/",

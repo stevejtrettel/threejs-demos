@@ -25,6 +25,7 @@ function fixture(t) {
   write('interactive/index.ts', 'export {}')
   write('geometry/grid.ts', "import '../math/sampling.ts'")
   write('geometry/index.ts', "export * from './grid.ts'; import 'kit/mesh-fields'; import('kit/paths')")
+  write('figure/index.ts', "import type {} from 'kit/paths'")
   return { kit, write, check:() => checkKitImports(kit) }
 }
 
@@ -44,6 +45,9 @@ test('source checks reject forbidden dependencies even in nested, type-only or u
     ['math/other.ts', "import 'kit/paths'"],
     ['paths/loader.ts', "type Data = import('node:fs').Stats"],
     ['paths/hidden.ts', 'const load = name => import(name)'],
+    ['figure/solver.ts', "import 'kit/math'"],
+    ['figure/lit.ts', "import 'three'"],
+    ['figure/mesh.ts', "import 'kit/mesh-fields'"],
     ['interactive/clock.ts', "import('node:timers')"],
     ['interactive/helper.ts', "import fs = require('node:fs')"],
     ['interactive/require.ts', "require('three')"],

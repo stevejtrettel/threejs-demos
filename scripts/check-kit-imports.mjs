@@ -4,11 +4,15 @@ import { dirname, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
-const roots = ['math', 'mesh-fields', 'paths', 'interactive', 'geometry']
+const roots = ['math', 'mesh-fields', 'paths', 'interactive', 'geometry', 'figure']
 // Keep the dependency closure of chart sampling small. Otherwise an import
 // from sampling.ts could bring a solver into geometry through a second hop.
 const sampling = new Set(['math/domain.ts', 'math/maps.ts', 'math/sampling.ts', 'math/values.ts'])
-const readers = new Set(['kit/paths', 'kit/mesh-fields'])
+// What a folder may import from the rest of the kit by its public name.
+const readers = {
+  geometry: new Set(['kit/paths', 'kit/mesh-fields']),
+  figure: new Set(['kit/paths']),
+}
 
 export function checkKitImports(directory) {
   const kit = realpathSync(directory)
@@ -25,7 +29,7 @@ export function checkKitImports(directory) {
       const source = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest)
 
       function allowed(name) {
-        if (root === 'geometry' && readers.has(name)) {
+        if (readers[root]?.has(name)) {
           const subpath = name.slice('kit/'.length)
           const target = exports['./' + subpath]
           return typeof target === 'string' && local(resolve(kit, target)) === subpath + '/index.ts'

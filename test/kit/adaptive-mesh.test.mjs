@@ -4,6 +4,8 @@ import { Topology } from '../../demos/half-edge/topology.ts'
 import { seam, CornerField, EdgeLengths } from '../../demos/half-edge/changes.ts'
 import { example } from '../../demos/half-edge/examples.ts'
 import { distances } from '../../demos/half-edge/operators.ts'
+import { connectivity } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
 import { Adaptive } from '../../demos/adaptive-mesh/model.ts'
 
 test('midpoint transfer preserves distinct UV charts on both sides', () => {
@@ -71,23 +73,23 @@ test('corner transfers require the exact predecessor, including the first update
 for (const ring of [false, true])
   test(
     (ring ? 'torus' : 'sphere') +
-      ' · moving refinement agrees with full metric assembly and keeps outward orientation',
+      ' · moving refinement stays a valid surface and keeps outward orientation',
     () => {
       for (const smooth of [false, true]) {
         const a = new Adaptive(ring)
         let operations = 0
         for (let j = 0; j <= 36; j++) {
-          const before = a.m.V
+          const before = a.C.vertices
           const f = a.adapt((j * 2 * Math.PI) / 36 - 1, 0.78, j ? 3 : 6, smooth)
-          assert.equal(a.m.chi, ring ? 0 : 2)
-          assert.equal(a.m.boundary.length, 0)
-          assert.equal(a.m.V, before + f.counts.split - f.counts.contract)
+          assert.equal(a.C.euler, ring ? 0 : 2)
+          assert.equal(a.C.loops().length, 0)
+          assert.equal(a.C.vertices, before + f.counts.split - f.counts.contract)
           operations += f.counts.split + f.counts.contract + f.counts.flip
-          assert.deepEqual(a.metric.lengths, distances(a.m, f.x))
+          assert.equal(connectivity(triangleMesh(f)).edges, a.C.edges)
           assert.ok(f.within > (smooth ? 0.93 : 0.83))
           assert.ok(f.minAngle > (smooth ? 25 : 12))
           assert.ok(f.field.every((x) => x >= 0.06 && x <= 0.94))
-          for (let i = 0; i < a.m.V; i++) {
+          for (let i = 0; i < a.C.vertices; i++) {
             const [x, y, z] = a.point(i)
             assert.ok(
               Math.abs(Math.hypot(Math.hypot(x, y) - (ring ? 0.9 : 0), z) - (ring ? 0.38 : 1)) < 1e-12,

@@ -42,13 +42,19 @@ export function makeWindow(view: View, width: number, height: number, options: W
   })
 }
 
+/** Whether neighboring pixels of an interval have different coordinates, on a screen of any
+ * usual size. Beyond this the numbers on an axis would repeat. */
+export function resolvable([a, b]: Pair, log = false): boolean {
+  return Number.isFinite(b - a) && (!log || a > 0) && b - a > 1e-11*Math.max(Math.abs(a), Math.abs(b))
+}
+
 /** An increasing map from an interval to [0, length]. */
 function scale([a, b]: Pair, length: number, log: boolean) {
+  if (!resolvable([a, b], log)) {
+    throw new RangeError(`Expected an increasing ${log ? 'positive ' : ''}interval, wider than rounding error, received [${a}, ${b}]`)
+  }
   const start = log ? Math.log10(a) : a
   const span = (log ? Math.log10(b) : b) - start
-  if (!(span > 0 && Number.isFinite(start) && Number.isFinite(span))) {
-    throw new RangeError(`Expected an increasing ${log ? 'positive ' : ''}interval, received [${a}, ${b}]`)
-  }
   return {
     toPixel: (t: number) => ((log ? Math.log10(t) : t) - start)/span*length,
     fromPixel(s: number) {

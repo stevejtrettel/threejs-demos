@@ -71,6 +71,13 @@ test('impossible windows are refused', () => {
   assert.throws(() => makeWindow({ x: [1, 2], y: [1, 2] }, 9, 9, { log: 'x', equal: true }), /linear/)
 })
 
+test('a window narrower than its numbers can resolve is refused', () => {
+  const wide = [0, 1]
+  assert.throws(() => makeWindow({ x: [1, 1 + 1e-15], y: wide }, 600, 400), /rounding/)
+  assert.throws(() => makeWindow({ x: wide, y: [1e16, 1e16 + 4] }, 600, 400), /rounding/)
+  makeWindow({ x: [1, 1 + 1e-10], y: [1e-300, 2e-300] }, 600, 400)
+})
+
 // Graphs
 
 test('the pen lifts at each pole and jump, and nowhere else', () => {

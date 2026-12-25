@@ -3,7 +3,7 @@ import type { Drawing } from './marks.ts'
 import { compose, layers, outerSize, toSVG, windowIn, type Picture } from './picture.ts'
 import { followPointer, type Grab } from './pointer.ts'
 import type { Shape } from './shapes.ts'
-import { MARGIN, makeWindow, type AxisNames, type Pair, type View, type Window, type WindowOptions } from './window.ts'
+import { MARGIN, makeWindow, resolvable, type AxisNames, type View, type Window, type WindowOptions } from './window.ts'
 
 export interface FigureOptions extends View, WindowOptions {
   /** Read aloud by a screen reader in place of the picture. */
@@ -35,7 +35,7 @@ export interface Figure {
 
 /** A picture that fills its host element and is redrawn when the host changes size. */
 export function figure(host: Element, options: FigureOptions): Figure {
-  const { zoom = 'xy', wheelNeedsKey = true, onView } = options
+  const { zoom = 'xy', wheelNeedsKey = true, log = '', onView } = options
   const look = lookWith(options.look)
   makeWindow(options, 1, 1, options)     // report a bad interval here, not at the first resize
 
@@ -110,7 +110,7 @@ export function figure(host: Element, options: FigureOptions): Figure {
     current: () => picture?.window,
     moveTo(next) {
       const moved = { x: axes.includes('x') ? next.x : view.x, y: axes.includes('y') ? next.y : view.y }
-      if (!resolvable(moved.x) || !resolvable(moved.y)) return
+      if (!resolvable(moved.x, log.includes('x')) || !resolvable(moved.y, log.includes('y'))) return
       paint(moved)
       onView?.(moved)
     },
@@ -150,11 +150,6 @@ function fits({ width, height }: { width: number, height: number }) {
 function sameWindow(a: Window, b: Window) {
   return a.width === b.width && a.height === b.height &&
     a.x[0] === b.x[0] && a.x[1] === b.x[1] && a.y[0] === b.y[0] && a.y[1] === b.y[1]
-}
-
-/** Zooming stops while neighboring pixels still have different coordinates. */
-function resolvable([a, b]: Pair) {
-  return Number.isFinite(b - a) && b - a > 1e-11*Math.max(Math.abs(a), Math.abs(b))
 }
 
 const shapeOn = new WeakMap<Element, Shape>()

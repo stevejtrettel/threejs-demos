@@ -76,3 +76,11 @@ test('a point follows the pointer, stops at the edge of the window and is let go
   send('pointermove', [3, 3])
   near(held.at, [6, 0])
 })
+
+test('zooming out on a logarithmic axis stops at the ends of the number line', () => {
+  const { chart, send } = open({ x: [1e-3, 1e3], log: 'x' })
+  for (let i = 0; i < 60; i++) send('keydown', [0, 0], { key: '-' })
+  const [a, b] = chart.window.x
+  assert.ok(a > 0 && a < 1e-100 && b > 1e100 && Number.isFinite(b))
+  assert.deepEqual(chart.problems, [])
+})

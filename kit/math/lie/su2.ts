@@ -1,4 +1,5 @@
 import type { Triple } from '../domain.ts'
+import { complex } from '../complex/complex.ts'
 import type { SL2C } from './sl2c.ts'
 import type { SO3 } from './so3.ts'
 import { add, cross, polar, scale } from './triple.ts'
@@ -73,8 +74,8 @@ function toSL2C(q: SU2): SL2C {
   checkUnit(q)
   const [w, x, y, z] = q
   return [
-    [[w, z], [-y, x]],
-    [[y, x], [w, -z]],
+    [complex(w, z), complex(-y, x)],
+    [complex(y, x), complex(w, -z)],
   ]
 }
 

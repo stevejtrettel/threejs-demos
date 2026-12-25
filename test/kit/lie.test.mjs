@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Dop853, hopfCircle, matrix, solve, Vec3 } from 'kit/math'
+import { Dop853, EvaluationError, hopfCircle, matrix, solve, Vec3 } from 'kit/math'
+import { complex, finite, I, infinity } from 'kit/math/complex'
 import {
   classify, disk, halfPlane, halfSpace, hopf, hopfLift, interpolate, matrix4, riemannSphere,
   rigidBody, SE3, SL2C, SL2R, SO3, stereographic, SU2,
@@ -18,7 +19,7 @@ function randomVector(size = 1) {
 }
 
 function randomComplex() {
-  return [random(), random()]
+  return complex(random(), random())
 }
 
 function randomReal() {
@@ -28,7 +29,12 @@ function randomReal() {
 
 function randomTraceless() {
   const a = randomComplex()
-  return [[a, randomComplex()], [randomComplex(), [-a[0], -a[1]]]]
+  return [[a, randomComplex()], [randomComplex(), a.neg()]]
+}
+
+/** Coordinates of a number of the plane. */
+function coordinates(z) {
+  return [z.re, z.im]
 }
 
 function numbers(x) {
@@ -56,7 +62,8 @@ function unit(v) {
 }
 
 function negate(g) {
-  return typeof g === 'number' ? -g : g.map(negate)
+  if (typeof g === 'number') return -g
+  return Array.isArray(g) ? g.map(negate) : g.neg()
 }
 
 const groups = {
@@ -89,8 +96,8 @@ function hat([x, y, z]) {
 /** Each complex entry as a real 2×2 block. */
 function blocks(X) {
   return X.flatMap(row => [
-    row.flatMap(([x, y]) => [x, -y]),
-    row.flatMap(([x, y]) => [y, x]),
+    row.flatMap(z => [z.re, -z.im]),
+    row.flatMap(z => [z.im, z.re]),
   ])
 }
 
@@ -153,11 +160,11 @@ test('conjugates of a traceless matrix still have an exponential', () => {
 test('long translations stay in the group', () => {
   for (const length of [5, 9, 15, 20, 100]) {
     const X = [[length, 0], [0, -length]]
-    const Z = [[[length, 1], [0, 0]], [[0, 0], [-length, -1]]]
+    const Z = [[complex(length, 1), complex(0)], [complex(0), complex(-length, -1)]]
     near(SL2R.exp(X)[1][1] * Math.exp(length), 1, 1e-14)
-    near(SL2C.exp(Z)[1][1].map(x => x * Math.exp(length)), [Math.cos(1), -Math.sin(1)], 1e-14)
+    near(SL2C.exp(Z)[1][1].mul(Math.exp(length)), complex(Math.cos(1), -Math.sin(1)), 1e-14)
     // The geodesic up the imaginary axis, at distance 2 length from i.
-    const [x, y] = halfPlane.act(SL2R.exp(X), [0, 1])
+    const { re: x, im: y } = halfPlane.act(SL2R.exp(X), I)
     near([x, y * Math.exp(-2 * length)], [0, 1], 1e-13)
   }
 })
@@ -175,7 +182,7 @@ test('logarithms keep relative accuracy near the identity', () => {
   for (const size of [1e-3, 1e-7]) {
     const X = randomReal().map(row => row.map(x => size * x))
     near(SL2R.log(SL2R.exp(X)), X, 1e-15)
-    const Z = randomTraceless().map(row => row.map(z => z.map(x => size * x)))
+    const Z = randomTraceless().map(row => row.map(z => z.mul(size)))
     near(SL2C.log(SL2C.exp(Z)), Z, 1e-15)
   }
 })
@@ -211,8 +218,8 @@ test('complex logarithms of maps with a large negative trace', () => {
   for (const length of [2, 10, 15, 20, 100]) {
     for (const angle of [Math.PI - 1e-3, 2, -2]) {
       const [grow, x, y] = [Math.exp(length), Math.cos(angle), Math.sin(angle)]
-      const g = [[[grow * x, grow * y], [0, 0]], [[0, 0], [x / grow, -y / grow]]]
-      near(SL2C.log(g), [[[length, angle], [0, 0]], [[0, 0], [-length, -angle]]], 1e-13)
+      const g = [[complex(grow * x, grow * y), complex(0)], [complex(0), complex(x / grow, -y / grow)]]
+      near(SL2C.log(g), [[complex(length, angle), complex(0)], [complex(0), complex(-length, -angle)]], 1e-13)
     }
   }
 })
@@ -286,8 +293,8 @@ test('Möbius maps preserve hyperbolic distance in every model', () => {
   for (let trial = 0; trial < 200; trial++) {
     const g = SL2R.exp(randomReal(), 2)
     const h = SL2R.exp(randomReal(), 2)
-    const z = [3 * random(), Math.exp(3 * random())]
-    const w = [3 * random(), Math.exp(3 * random())]
+    const z = complex(3 * random(), Math.exp(3 * random()))
+    const w = complex(3 * random(), Math.exp(3 * random()))
     const d = halfPlane.distance(z, w)
     near(halfPlane.distance(halfPlane.act(g, z), halfPlane.act(g, w)), d, 1e-11)
     near(halfPlane.act(g, halfPlane.act(h, z)), halfPlane.act(SL2R.mul(g, h), z), 1e-10)
@@ -295,11 +302,11 @@ test('Möbius maps preserve hyperbolic distance in every model', () => {
     const [p, q] = [z, w].map(halfPlane.toDisk)
     near(disk.distance(p, q), d, 1e-11)
     near(disk.act(g, p), halfPlane.toDisk(halfPlane.act(g, z)), 1e-13)
-    near(disk.toHalfPlane(p), z, 1e-12 * (1 + norm(z) ** 2))
+    near(disk.toHalfPlane(p), z, 1e-12 * (1 + z.abs() ** 2))
 
     const k = SL2C.exp(randomTraceless(), 1.5)
-    const a = [...randomComplex(), Math.exp(2 * random())]
-    const b = [...randomComplex(), Math.exp(2 * random())]
+    const a = [random(), random(), Math.exp(2 * random())]
+    const b = [random(), random(), Math.exp(2 * random())]
     const e = halfSpace.distance(a, b)
     near(halfSpace.distance(halfSpace.act(k, a), halfSpace.act(k, b)), e, 1e-10)
     near(halfSpace.fromBall(halfSpace.toBall(a)), a, 1e-12)
@@ -308,11 +315,11 @@ test('Möbius maps preserve hyperbolic distance in every model', () => {
     const cosh = 1 + (2 * distance(x, y) ** 2) / ((1 - norm(x) ** 2) * (1 - norm(y) ** 2))
     near(Math.acosh(cosh), e, 1e-9)
     // The plane over the real axis is a copy of the hyperbolic plane.
-    const [u, , t] = halfSpace.act(SL2R.toSL2C(g), [z[0], 0, z[1]])
-    near([u, t], halfPlane.act(g, z), 1e-10 * (1 + t))
+    const [u, , t] = halfSpace.act(SL2R.toSL2C(g), [z.re, 0, z.im])
+    near(complex(u, t), halfPlane.act(g, z), 1e-10 * (1 + t))
   }
-  near(halfPlane.distance([0, 1], [0, Math.E]), 1, 1e-15)
-  near(disk.distance([0, 0], [Math.tanh(0.5), 0]), 1, 1e-15)
+  near(halfPlane.distance(I, complex(0, Math.E)), 1, 1e-15)
+  near(disk.distance(complex(0), complex(Math.tanh(0.5))), 1, 1e-15)
 })
 
 test('the disk action never leaves the closed disk', () => {
@@ -321,16 +328,16 @@ test('the disk action never leaves the closed disk', () => {
     const stretch = 10 * Math.abs(random())
     const g = SL2R.mul(SL2R.exp([[stretch, random()], [random(), -stretch]]), SL2R.exp(turn, 3 * random()))
     // The boundary point that g pushes away from hardest.
-    const w = unit(disk.act(SL2R.inverse(g), [0, 0]))
-    assert.ok(norm(disk.act(g, w)) <= 1 + 1e-15)
+    const w = complex(...unit(coordinates(disk.act(SL2R.inverse(g), complex(0)))))
+    assert.ok(disk.act(g, w).abs() <= 1 + 1e-15)
   }
 })
 
 test('the half-plane action keeps the boundary and the interior apart', () => {
   for (let trial = 0; trial < 200; trial++) {
     const g = SL2R.exp(randomReal(), 25)
-    assert.equal(halfPlane.act(g, [3 * random(), 0])[1], 0)
-    assert.ok(halfPlane.act(g, [3 * random(), 1e-20])[1] > 0)
+    assert.equal(halfPlane.act(g, complex(3 * random())).im, 0)
+    assert.ok(halfPlane.act(g, complex(3 * random(), 1e-20)).im > 0)
   }
 })
 
@@ -338,31 +345,43 @@ test('SU(2) acts by rotations on the Riemann sphere and the ball', () => {
   for (let trial = 0; trial < 100; trial++) {
     const q = SU2.exp(randomVector(3))
     const g = SU2.toSL2C(q)
-    const z = [3 * random(), 3 * random()]
+    const z = complex(3 * random(), 3 * random())
     near(riemannSphere.toSphere(riemannSphere.act(g, z)), SU2.act(q, riemannSphere.toSphere(z)), 1e-14)
-    const p = [...randomComplex(), 1.1 + random()]
+    const p = [random(), random(), 1.1 + random()]
     near(halfSpace.toBall(halfSpace.act(g, p)), SU2.act(q, halfSpace.toBall(p)), 1e-14)
     // Hopf: q takes the north pole, infinity, to z₁/z₂.
-    near(hopf(q), riemannSphere.toSphere(riemannSphere.act(g, riemannSphere.infinity)), 1e-14)
+    near(hopf(q), riemannSphere.toSphere(riemannSphere.act(g, infinity)), 1e-14)
   }
 })
 
 test('infinity is an ordinary point of the sphere', () => {
-  const { act, toSphere, fromSphere, infinity } = riemannSphere
-  const S = [[[0, 0], [-1, 0]], [[1, 0], [0, 0]]]
-  assert.deepEqual(act(S, [0, 0]), infinity)
-  near(act(S, infinity), [0, 0], 0)
+  const { act, toSphere, fromSphere } = riemannSphere
+  const S = SL2R.toSL2C([[0, -1], [1, 0]])
+  assert.equal(act(S, complex(0)), infinity)
+  near(act(S, infinity), complex(0), 0)
   near(toSphere(infinity), [0, 0, 1], 0)
-  assert.equal(fromSphere([0, 0, 1])[0], Infinity)
+  assert.equal(fromSphere([0, 0, 1]), infinity)
   for (const size of [1e-200, 1e-9, 1, 1e9, 1e200]) {
-    const z = [0.6 * size, -0.8 * size]
+    const z = complex(0.6 * size, -0.8 * size)
     near(toSphere(z), toSphere(act(S, act(S, z))), 1e-15)
-    if (size < 1e10) near(fromSphere(toSphere(z)).map(x => x / size), [0.6, -0.8], 1e-14)
-    near(act(S, act(S, z)).map(x => x / size), [0.6, -0.8], 1e-15)
+    if (size < 1e10) near(fromSphere(toSphere(z)).div(size), complex(0.6, -0.8), 1e-14)
+    near(act(S, act(S, z)).div(size), complex(0.6, -0.8), 1e-15)
   }
-  assert.equal(halfPlane.act([[0, -1], [1, 0]], [0, 0])[0], Infinity)
-  near(halfPlane.toDisk(halfPlane.act([[0, -1], [1, 0]], [0, 0])), [1, 0], 0)
-  near(disk.toHalfPlane([0, 1]), [-1, 0], 1e-15)
+  assert.equal(halfPlane.act([[0, -1], [1, 0]], complex(0)), infinity)
+  near(halfPlane.toDisk(infinity), complex(1), 0)
+  assert.equal(disk.toHalfPlane(complex(1)), infinity)
+  near(disk.toHalfPlane(I), complex(-1), 1e-15)
+})
+
+test('Möbius maps reach the largest numbers', () => {
+  const large = complex(1.2e308, -1.2e308)
+  const g = SL2R.toSL2C([[2, 1], [1, 1]])
+  near(riemannSphere.act(g, large), complex(2), 1e-15)
+  near(riemannSphere.act(SL2R.toSL2C([[1, 5], [0, 1]]), large).div(1.2e308), complex(1, -1), 1e-15)
+  assert.equal(riemannSphere.act(SL2R.toSL2C([[2, 0], [0, 0.5]]), large), infinity)
+  near(halfPlane.act([[2, 1], [1, 1]], complex(1e300, 1)), complex(2), 1e-15)
+  near(halfPlane.act([[1, 0], [1, 1]], infinity), complex(1), 0)
+  assert.throws(() => finite(infinity), EvaluationError)
 })
 
 test('classification and fixed points', () => {
@@ -392,23 +411,23 @@ test('classification and fixed points', () => {
   assert.equal(classify(SL2R.identity), 'identity')
   assert.equal(classify(negate(SL2R.identity)), 'identity')
   assert.deepEqual(halfPlane.fixedPoints(SL2R.identity), [])
-  near(halfPlane.fixedPoints(SL2R.exp([[0, 1], [-1, 0]], 0.4))[0], [0, 1], 1e-15)
-  assert.deepEqual(halfPlane.fixedPoints([[1, 1], [0, 1]]), [[Infinity, 0]])
+  near(halfPlane.fixedPoints(SL2R.exp([[0, 1], [-1, 0]], 0.4))[0], I, 1e-15)
+  assert.deepEqual(halfPlane.fixedPoints([[1, 1], [0, 1]]), [infinity])
 
   // One fixed point is close to infinity, on either side of the subtraction.
   const c = 1e-12
   for (const g of [[[0.5, 1], [c, 2 + 2 * c]], [[2 + 2 * c, 1], [c, 0.5]]]) {
-    const [far, close] = halfPlane.fixedPoints(g).map(([x]) => x)
+    const [far, close] = halfPlane.fixedPoints(g).map(z => z.re)
     const difference = g[0][0] - g[1][1]
     near(far * c, difference, 1e-11)
     near(close, -1 / difference, 1e-11)
   }
 
   // The trace i has square -1, which is less than 0 but not less than -4.
-  assert.equal(classify([[[0, 1], [-1, 0]], [[1, 0], [0, 0]]]), 'loxodromic')
+  assert.equal(classify([[I, complex(-1)], [complex(1), complex(0)]]), 'loxodromic')
 
-  const twisting = [[[1, 1], [0, 0]], [[0, 0], [-1, -1]]]
-  const turning = [[[0, 1], [0, 0]], [[0, 0], [0, -1]]]
+  const twisting = [[complex(1, 1), complex(0)], [complex(0), complex(-1, -1)]]
+  const turning = [[I, complex(0)], [complex(0), I.neg()]]
   for (let trial = 0; trial < 100; trial++) {
     const h = SL2C.exp(randomTraceless())
     const g = SL2C.exp(SL2C.Ad(h, twisting), 0.5)
@@ -416,7 +435,7 @@ test('classification and fixed points', () => {
     assert.equal(classify(SL2C.exp(SL2C.Ad(h, turning), 0.5)), 'elliptic')
     assert.equal(classify(SL2C.exp(SL2C.Ad(h, turning), Math.PI / 2)), 'elliptic')
     // The fixed points are the images of 0 and infinity.
-    const expected = [[0, 0], riemannSphere.infinity].map(z => riemannSphere.toSphere(riemannSphere.act(h, z)))
+    const expected = [complex(0), infinity].map(z => riemannSphere.toSphere(riemannSphere.act(h, z)))
     for (const z of riemannSphere.fixedPoints(g)) {
       const p = riemannSphere.toSphere(z)
       assert.ok(Math.min(...expected.map(q => distance(p, q))) < 1e-13)
@@ -427,9 +446,9 @@ test('classification and fixed points', () => {
 test('the type, fixed points and logarithm of maps with large entries', () => {
   // Conjugates by z ↦ z + n, which are exact.
   const samples = [
-    ['elliptic', [[0, -1], [1, 0]], [[0, 1]]],
-    ['hyperbolic', [[2, 1], [1, 1]], [[(1 + Math.sqrt(5)) / 2, 0], [(1 - Math.sqrt(5)) / 2, 0]]],
-    ['parabolic', [[2, -1], [1, 0]], [[1, 0]]],
+    ['elliptic', [[0, -1], [1, 0]], [I]],
+    ['hyperbolic', [[2, 1], [1, 1]], [complex((1 + Math.sqrt(5)) / 2), complex((1 - Math.sqrt(5)) / 2)]],
+    ['parabolic', [[2, -1], [1, 0]], [complex(1)]],
   ]
   for (const n of [1e2, 1e4, 1e5, 1e6, 1e7]) {
     const shift = [[1, n], [0, 1]]
@@ -437,13 +456,13 @@ test('the type, fixed points and logarithm of maps with large entries', () => {
       const g = SL2R.mul(SL2R.mul(shift, core), SL2R.inverse(shift))
       for (const sign of [g, negate(g)]) {
         assert.equal(classify(sign), type)
-        const points = halfPlane.fixedPoints(sign).map(([x, y]) => [x - n, y]).sort((p, q) => q[0] - p[0])
+        const points = halfPlane.fixedPoints(sign).map(z => z.sub(n)).sort((p, q) => q.re - p.re)
         near(points, fixed, 1e-15 * n)
       }
       // The lower left entry does not change under the shift.
       const expected = SL2R.log(core)[1][0]
       near(SL2R.log(g)[1][0], expected, 1e-14)
-      near(SL2C.log(SL2R.toSL2C(g))[1][0], [expected, 0], 1e-14)
+      near(SL2C.log(SL2R.toSL2C(g))[1][0], complex(expected), 1e-14)
     }
   }
 })
@@ -471,17 +490,15 @@ test('bad input and missing logarithms are errors', () => {
   assert.throws(() => SL2R.log([[2, 0], [0, 1]]), /determinant/)
   assert.throws(() => SL2R.log([[-2, 0], [0, -0.5]]), /logarithm/)
   assert.throws(() => SL2R.log([[-1, 1], [0, -1]]), /logarithm/)
-  assert.throws(() => SL2C.log([[[-1, 0], [1, 0]], [[0, 0], [-1, 0]]]), /logarithm/)
-  assert.throws(() => halfPlane.act(SL2R.identity, [0, -1]), /y ≥ 0/)
-  assert.throws(() => halfPlane.act(SL2R.identity, [NaN, 1]), /y ≥ 0/)
-  assert.throws(() => halfPlane.distance([0, 0], [0, 1]), /y > 0/)
-  assert.throws(() => halfPlane.distance([NaN, 1], [0, 1]), /y > 0/)
-  assert.throws(() => halfPlane.distance([0, 1], [0, Infinity]), /y > 0/)
-  assert.throws(() => disk.act(SL2R.identity, [1, 1]), /≤ 1/)
+  assert.throws(() => SL2C.log(SL2R.toSL2C([[-1, 1], [0, -1]])), /logarithm/)
+  assert.throws(() => halfPlane.act(SL2R.identity, complex(0, -1)), /y ≥ 0/)
+  assert.throws(() => halfPlane.distance(complex(0), I), /y > 0/)
+  assert.throws(() => halfPlane.distance(I, infinity), /y > 0/)
+  assert.throws(() => disk.act(SL2R.identity, complex(1, 1)), /≤ 1/)
   assert.throws(() => halfSpace.act(SL2C.identity, [0, 0, 0]), /t > 0/)
   assert.throws(() => rigidBody([1, 0, 1]), /positive/)
   // The diagonal matrix of trace -5/2 has logarithms in SL(2,C).
-  const g = [[[-2, 0], [0, 0]], [[0, 0], [-0.5, 0]]]
+  const g = SL2R.toSL2C([[-2, 0], [0, -0.5]])
   near(SL2C.exp(SL2C.log(g)), g, 1e-15)
 })
 

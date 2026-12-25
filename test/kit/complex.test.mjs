@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  acos, asin, atan, complex, cos, cosh, exp, I, log, phaseColor, polynomial, pow, rational, sin, sinh, sqrt, tan, tanh,
+  acos, asin, atan, complex, complexExpr, complexFormula, cos, cosh, exp, finite, homogeneous, I, infinity, log,
+  parts, phaseColor, polynomial, pow, ratio, rational, sin, sinh, sqrt, tan, tanh,
 } from '../../kit/math/complex/index.ts'
-import { complexFormula } from '../../kit/math/continuation/index.ts'
-import { evaluate, space } from '../../kit/math/functions/index.ts'
+import { evaluate, formula, linearize, space } from '../../kit/math/functions/index.ts'
 import { EvaluationError, sample, grid, surface } from '../../kit/math/index.ts'
 
 const eps = Number.EPSILON
@@ -178,12 +178,61 @@ test('a rational function finds its poles and zeros at any size', () => {
   close(rational([1], [0, 1])(1e300), 1e-300)
 })
 
-test('the same formula runs numerically and in the continuation module', () => {
-  const f = z => z.pow(3).sub(z.mul(3)).add(1)
-  const symbolic = complexFormula(space('z', 2), space('w', 2), f)
-  const w = f(complex(0.3, -1.2))
-  const [re, im] = evaluate(symbolic, [0.3, -1.2])
-  close(w, complex(re, im))
+test('one function runs on numbers and in a formula', () => {
+  const functions = [
+    z => z.pow(3).sub(z.mul(3)).add(1),
+    z => z.mul(I).add(complex(2, -1)).div(z.pow(2).sub(I)),
+    z => z.pow(-3).neg().sub(z),
+    z => z.pow(0),
+  ]
+  for (const f of functions) {
+    const symbolic = complexFormula(space('z', 2), space('w', 2), f)
+    for (const z of [complex(0.3, -1.2), complex(-2, 0.1), complex(5, 4)]) {
+      const [re, im] = evaluate(symbolic, [z.re, z.im])
+      close(complex(re, im), f(z))
+    }
+  }
+})
+
+test('a formula with a pole fails there', () => {
+  const inverse = complexFormula(space('z', 2), space('w', 2), z => z.pow(-1))
+  assert.throws(() => evaluate(inverse, [0, 0]), EvaluationError)
+  assert.throws(() => complexFormula(space('z', 2), space('w', 2), z => z.pow(1.5)), /integer power/)
+  assert.throws(() => complexFormula(space('z', 2), space('w', 2), z => z.add([0, 1])), /Complex/)
+})
+
+test('the derivative of a quotient is complex linear', () => {
+  // d/dz (z² + i)/(z - 2) = (2z(z - 2) - z² - i)/(z - 2)²
+  const f = complexFormula(space('z', 2), space('w', 2), z => z.pow(2).add(I).div(z.sub(2)))
+  const z = complex(0.7, -0.4)
+  const slope = z.mul(2).mul(z.sub(2)).sub(z.pow(2)).sub(I).div(z.sub(2).pow(2))
+  const { push } = linearize(f, [z.re, z.im])
+  close(complex(...push([1, 0])), slope)
+  close(complex(...push([0, 1])), slope.mul(I))
+})
+
+test('parts take a complex expression into space', () => {
+  // The unit sphere, from 2z/(1 + |z|²).
+  const sphere = formula(space('z', 2), space('xyz', 3), (x, y) => {
+    const [a, b] = parts(complexExpr(x, y).mul(2))
+    const size = x.square().add(y.square())
+    return [a.div(size.add(1)), b.div(size.add(1)), size.sub(1).div(size.add(1))]
+  })
+  const p = evaluate(sphere, [0.3, -2])
+  assert.ok(Math.abs(Math.hypot(...p) - 1) < 1e-15)
+})
+
+test('infinity is a point of the sphere and not a number', () => {
+  assert.equal(ratio(1, 0), infinity)
+  assert.equal(ratio(1e300, 1e-300), infinity)
+  assert.throws(() => ratio(0, 0), EvaluationError)
+  assert.throws(() => finite(infinity), EvaluationError)
+  assert.equal(finite(I), I)
+  for (const z of [infinity, complex(0), I, complex(3, -7), complex(1, 1e300), complex(1.2e308, -1.2e308)]) {
+    const [w, one] = homogeneous(z)
+    assert.ok(w.abs() < 4 && one.abs() <= 1)
+    assert.deepEqual(ratio(w, one), z)
+  }
 })
 
 test('phase colors: hue from the argument, lightness from the modulus', () => {

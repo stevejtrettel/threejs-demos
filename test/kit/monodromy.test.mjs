@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { compose, composeJets, evaluate, formula, jet, linearize, space } from 'kit/math/functions'
-import { complexFormula, complexFamily, implicitFamily, monodromy } from 'kit/math/continuation'
+import { complexFormula, I } from 'kit/math/complex'
+import { complexFamily, implicitFamily, monodromy } from 'kit/math/continuation'
 const z = space('z', 2),
   w = space('w', 2)
 const square = complexFormula(z, w, (x) => x.pow(2))
@@ -102,11 +103,11 @@ test('a singular projection returns a prefix, never an invented permutation', ()
 })
 test('a parameter in a lower coefficient and a complex constant', () => {
   // z² + wz − i = 0 at z=1 and w=i−1
-  const f = complexFamily(z, w, (z, w) => z.pow(2).add(w.mul(z)).sub([0, 1]))
+  const f = complexFamily(z, w, (z, w) => z.pow(2).add(w.mul(z)).sub(I))
   const b = f.branch([1, 0], [-1, 1])
   same(b.jet(3).partial(1, 0), [-0.5, 0.5])
   same(linearize(b.lift, [-1, 1]).push([0, 1]), [-0.5, -0.5])
-  assert.throws(() => complexFormula(z, w, (z) => z.pow(-1)), RangeError)
+  assert.throws(() => complexFormula(z, w, (z) => z.pow(0.5)), RangeError)
 })
 test('coupled equations x²=y and y²=w give a four-cycle and inverse on the reversed path', () => {
   const xy = space('x and y', 4)

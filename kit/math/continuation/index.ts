@@ -1,6 +1,6 @@
 export { levelSet } from './implicit.ts'
 export { liftPath, type LiftSample } from './transport.ts'
-export { complexFamily, complexFormula, type ComplexExpr, type ComplexBranch } from './complex.ts'
+export { complexFamily, type ComplexBranch } from './complex.ts'
 export { monodromy } from './orbit.ts'
 export {
   implicitFamily,

@@ -1,6 +1,6 @@
 # Lie groups and their actions
 
-Rotations, rigid motions and Möbius maps, with the exponential, the logarithm and the spaces they act on. Everything is a plain array or object, so it can be saved, copied and sent to a worker. It runs in Node and in the browser.
+Rotations, rigid motions and Möbius maps, with the exponential, the logarithm and the spaces they act on. Rotations and rigid motions are plain arrays and objects, so they can be saved, copied and sent to a worker. Complex entries and points are the kit's [`Complex`](../complex/README.md). It runs in Node and in the browser.
 
 ```ts
 import { SO3, interpolate, matrix4 } from 'kit/math/lie'
@@ -26,7 +26,7 @@ mesh.matrix.fromArray(matrix4(path(0.5), [0, 0, 2]))   // rotation, position
 | `SU2` | a unit quaternion `[w, x, y, z]` | the same vectors as `SO3` |
 | `SE3` | `{ rotation, translation }` | `{ omega, v }`, the velocity field p ↦ ω × p + v |
 | `SL2R` | `[[a, b], [c, d]]` of determinant 1 | real matrices of trace 0 |
-| `SL2C` | the same with each entry `[re, im]` | complex matrices of trace 0 |
+| `SL2C` | the same with `Complex` entries | complex matrices of trace 0 |
 
 Each has `identity`, `mul(g, h)`, `inverse(g)`, `exp(X, t = 1)`, `log(g)` and `Ad(g, X)`, the conjugate gXg⁻¹. In a product the right factor acts first. `exp(X, t)` means exp(tX), so a loop over `t` traces a one-parameter subgroup. `interpolate(group, g, h)` returns the path g exp(t log(g⁻¹h)).
 
@@ -42,27 +42,28 @@ To step an orientation with angular velocity ω, write `SO3.mul(SO3.exp(omega, d
 | --- | --- | --- |
 | R³ | `[x, y, z]` | `SO3.act(R, p)`, `SU2.act(q, p)`, `SE3.act(g, p)` |
 | S³ | a unit quaternion | `SU2.mul(q, p)` |
-| Upper half-plane | `[x, y]` with y ≥ 0, or infinity | `halfPlane.act(g, z)`, g in `SL2R` |
-| Unit disk | `[x, y]` with x² + y² ≤ 1 | `disk.act(g, w)`, the same g in `SL2R` |
-| Riemann sphere | `[x, y]`, or infinity | `riemannSphere.act(g, z)`, g in `SL2C` |
+| Upper half-plane | a `Complex` with im ≥ 0, or `infinity` | `halfPlane.act(g, z)`, g in `SL2R` |
+| Unit disk | a `Complex` with \|w\| ≤ 1 | `disk.act(g, w)`, the same g in `SL2R` |
+| Riemann sphere | a `Complex`, or `infinity` | `riemannSphere.act(g, z)`, g in `SL2C` |
 | Hyperbolic space | `[x, y, t]` with t > 0 | `halfSpace.act(g, p)`, g in `SL2C` |
 
 `halfPlane`, `disk` and `halfSpace` have a `distance`, with curvature -1. To change model use `halfPlane.toDisk`, `disk.toHalfPlane`, `halfSpace.toBall` and `halfSpace.fromBall`. The disk coordinate is w = (z - i)/(z + i), so i goes to the center, 0 to -1 and infinity to 1. The point (0, 0, 1) is the center of the ball.
 
-Infinity is `[Infinity, 0]` in the half-plane and on the sphere, also available as `riemannSphere.infinity`. `riemannSphere.toSphere(z)` puts it at the north pole, and `fromSphere` goes back.
+`infinity` comes from `kit/math/complex`, and is not a number. The actions on the half-plane and the sphere can return it, so check `p === infinity` before reading `p.re`, or write `finite(p)` where you know better. For example, no matrix takes an interior point of the half-plane to ∞. `distance`, `toDisk` and the actions accept the result as it is. `riemannSphere.toSphere(p)` puts ∞ at the north pole, and `fromSphere` goes back.
 
 `classify(g)` gives `'identity'`, `'elliptic'`, `'parabolic'`, `'hyperbolic'` or `'loxodromic'` for an element of `SL2R` or `SL2C`. It describes the Möbius map, so g and -g give the same answer and -1 is the identity.
 
-`riemannSphere.fixedPoints(g)` lists the fixed points in no particular order: two, one if g is parabolic, or none for ±1. `halfPlane.fixedPoints(g)` keeps those in the closed half-plane. That is one interior point if g is elliptic, and otherwise points `[x, 0]` or infinity on the boundary.
+`riemannSphere.fixedPoints(g)` lists the fixed points in no particular order: two, one if g is parabolic, or none for ±1. `halfPlane.fixedPoints(g)` keeps those in the closed half-plane. That is one interior point if g is elliptic, and otherwise real numbers or `infinity`, on the boundary.
 
 A hyperbolic geodesic is an orbit of a one-parameter subgroup:
 
 ```ts
+import { I } from 'kit/math/complex'
 import { SL2R, halfPlane } from 'kit/math/lie'
 
 const stretch = [[1 / 2, 0], [0, -1 / 2]] as const   // unit speed along the imaginary axis
 const g: SL2R = [[2, 1], [1, 1]]                     // any g moves it to another geodesic
-const geodesic = (s: number) => halfPlane.act(SL2R.mul(g, SL2R.exp(stretch, s)), [0, 1])
+const geodesic = (s: number) => halfPlane.act(SL2R.mul(g, SL2R.exp(stretch, s)), I)
 
 halfPlane.distance(geodesic(0), geodesic(3))         // 3
 halfPlane.toDisk(geodesic(3))                        // the same point in the disk

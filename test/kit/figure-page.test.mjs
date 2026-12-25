@@ -112,3 +112,11 @@ test('a second finger does not take over a drag or end it', () => {
   send('pointermove', [2, 2])
   near(held.at, [2, 2])
 })
+
+test('the pointer is found when the page draws the figure at another scale', () => {
+  const { chart, send, held } = withPoint()
+  chart.element.scale = 0.5
+  send('pointerdown', [1, 1], { scale: 0.5 })
+  send('pointermove', [4, 3], { scale: 0.5 })
+  near(held.at, [4, 3])
+})

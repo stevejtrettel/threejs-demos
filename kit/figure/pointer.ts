@@ -1,3 +1,4 @@
+import { outerSize } from './picture.ts'
 import { isFinitePair } from './shapes.ts'
 import { MARGIN, panned, zoomed, type Pair, type View, type Window } from './window.ts'
 
@@ -33,12 +34,14 @@ export function followPointer(svg: SVGSVGElement, control: WindowControl, option
   let dragger: number | undefined     // the pointer that drags. A second finger has another id
   let startOfPan: Window | undefined
 
-  function pixelOf(event: MouseEvent | Touch): Pair {
+  function pixelOf(event: MouseEvent | Touch, window: Window): Pair {
     const box = svg.getBoundingClientRect()
-    return [event.clientX - box.left - MARGIN.left, event.clientY - box.top - MARGIN.top]
+    // A page may show the figure larger or smaller, as slides do with a CSS transform.
+    const scale = outerSize(window).width/box.width
+    return [scale*(event.clientX - box.left) - MARGIN.left, scale*(event.clientY - box.top) - MARGIN.top]
   }
   function pointerAt(event: MouseEvent | Touch, window: Window, touch: boolean): Pointer {
-    const [u, v] = pixelOf(event)
+    const [u, v] = pixelOf(event, window)
     const inside: Pair = [Math.max(0, Math.min(window.width, u)), Math.max(0, Math.min(window.height, v))]
     function near(points: readonly Pair[], pixels = 14) {
       let nearest: number | null = null
@@ -72,10 +75,10 @@ export function followPointer(svg: SVGSVGElement, control: WindowControl, option
     if (move) {
       drag = next => move(pointerAt(next, control.current()!, touch))
     } else if (options.movable) {
-      const [u, v] = pixelOf(event)
+      const [u, v] = pixelOf(event, window)
       startOfPan = window
       drag = next => {
-        const pixel = pixelOf(next)
+        const pixel = pixelOf(next, window)
         control.moveTo(panned(window, [pixel[0] - u, pixel[1] - v]))
       }
     } else return
@@ -115,7 +118,7 @@ export function followPointer(svg: SVGSVGElement, control: WindowControl, option
     event.preventDefault()
     const lines = event.deltaMode === WheelEvent.DOM_DELTA_LINE
     const distance = Math.max(-60, Math.min(60, event.deltaY*(lines ? 20 : 1)))
-    control.moveTo(zoomed(window, pixelOf(event), Math.exp(-0.004*distance)))
+    control.moveTo(zoomed(window, pixelOf(event, window), Math.exp(-0.004*distance)))
   }, { passive: false })
   svg.addEventListener('dblclick', event => {
     const window = control.current()

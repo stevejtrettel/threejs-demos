@@ -16,7 +16,10 @@ export async function scene(canvas: HTMLCanvasElement) {
   const world = new T.Scene()
   const camera = new T.PerspectiveCamera(38, 1, 0.1, 200)
   camera.position.set(-12, 12, 30)
-  const controls = new OrbitControls(camera, canvas)
+  const controls = new OrbitControls(
+    camera as unknown as ConstructorParameters<typeof OrbitControls>[0],
+    canvas,
+  )
   controls.target.set(-4, 0, 0)
 
   const light = new T.DirectionalLight(0xffffff, 3)

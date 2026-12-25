@@ -28,6 +28,11 @@ Start with a mathematical task. Each guide uses public imports. The examples run
 | Solve a Poisson equation and move a sensor | [Prepared solves and reconstruction](../docs/library/field-sensor.md) | [Field and sensor](../demos/field-sensor/model.ts) |
 | Differentiate a return map or shoot a periodic orbit | [Flow API](math/functions/README.md#differentiate-an-ode-flow) · [Newton shooting walkthrough](../docs/library/shooting.md) | [Four flows](../experiments/math/flows/examples.ts) |
 | Continue a solution along a path | [Local branches and monodromy](math/continuation/README.md) | [Six-leg platform](../docs/library/monodromy.md) |
+| Follow geodesics or a mechanical system in any dimension | [Motion](math/motion/README.md) | [Rays past a black hole](../demos/black-hole-rays/model.ts) · [Double pendulum](../demos/double-pendulum-methods/model.ts) |
+| Rotate, move rigidly or act on the hyperbolic plane | [Lie groups](math/lie/README.md) | [Tumbling body](../demos/tumbling-body/model.ts) · [Möbius maps](../demos/mobius-plane/model.ts) |
+| Compute with complex numbers or color a complex function | [Complex numbers](math/complex/README.md) | [Modulus plot](../demos/modulus-plot/main.ts) |
+| Use Bessel functions, spherical harmonics or hydrogen orbitals | [Special functions](math/special/README.md) | [Drum](../demos/disk-modes/main.ts) · [Harmonics](../demos/sphere-harmonics/main.ts) |
+| Bracket the stable norm ball of a punctured torus | [Stable norms](math/stable-norm/README.md) | [Two polygons](../demos/norm-ball-bracket/main.ts) · [Area over moduli space](../demos/stable-norm-landscape/model.ts) |
 
 The public entry points are [`kit/math`](math/index.ts), [`kit/math/functions`](math/functions/index.ts), [`kit/math/continuation`](math/continuation/index.ts), [`kit/math/problems`](math/problems/index.ts), [`kit/math/discrete`](math/discrete/index.ts), [`kit/geometry`](geometry/index.ts), [`kit/interactive`](interactive/index.ts), [`kit/paths`](paths/index.ts), [`kit/three/path`](three/path.ts), [`kit/mesh-fields`](mesh-fields/index.ts), [`kit/three`](three/index.ts) and [`kit/three/field`](three/field.ts). Keep the equations, solvers and measurements in the math entries. A drawing can consume their output without pulling Three.js into the computation.
 

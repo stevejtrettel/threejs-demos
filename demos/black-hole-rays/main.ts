@@ -1,3 +1,4 @@
+import type { EventDispatcher } from 'three-study/webgpu'
 import { lab, slider } from '../_shared/studies/lab.ts'
 import { duration } from './model.ts'
 import { scene } from './scene.ts'
@@ -35,7 +36,8 @@ try {
     time.value = '0'
     page.toggle(true)
   }
-  view.controls.addEventListener('change', page.invalidate)
+  const controls = view.controls as unknown as EventDispatcher<{ change: {} }>
+  controls.addEventListener('change', page.invalidate)
   aim()
   page.toggle(false)
   page.start(seconds => {

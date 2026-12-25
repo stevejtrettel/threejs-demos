@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { assemble } from '../../demos/ddg/mesh.ts'
+import { connectivity, meshMetric } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
 import { dot } from '../../demos/laplacian/solve.ts'
 import {
   seed,
@@ -20,9 +21,9 @@ for (const ring of [false, true]) {
     for (let i = 0; i < 6; i++) t = normalizedStep(t, ring ? 0.00125 : 0.009)
     assert.ok(Math.abs(t.area - s.area) < 1e-10)
     const g = gradient(s),
-      x = s.mesh.x
+      { x, faces } = s.mesh.geometry()
     assert.ok(Math.abs(dot(g, x)) < 1e-10)
-    const energy = (y) => bending(assemble({ faces: s.mesh.faces, x: y })).energy
+    const energy = (y) => bending(meshMetric(triangleMesh({ faces, x: y }))).energy
     assert.ok(Math.abs(energy(x.map((a, i) => 2 * a + (i % 3))) - bending(s).energy) < 1e-10)
     const v = x.map((_, i) => Math.sin(i))
     const F = (h) => energy(x.map((a, i) => a + h * v[i]))
@@ -37,7 +38,7 @@ for (const ring of [false, true]) {
     for (let i = 0; i < 14; i++) {
       const t = willmoreStep(s, 0.005).surface
       assert.ok(bending(t).energy < bending(s).energy)
-      assert.equal(s.chi, t.chi)
+      assert.equal(connectivity(s.mesh).euler, connectivity(t.mesh).euler)
       s = t
     }
     assert.ok(bending(s).energy < 0.85 * initial)

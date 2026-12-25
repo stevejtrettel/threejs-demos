@@ -2,7 +2,8 @@ import '../_shared/equations/study.css'
 import '../ddg/style.css'
 import './style.css'
 import * as T from 'three-study/webgpu'
-import { scene } from '../ddg/scene.ts'
+import { triangleMesh } from 'kit/mesh-fields'
+import { meshView } from '../_shared/studies/mesh-view.ts'
 import { torus } from '../ddg/mesh.ts'
 import { shorten, geodesicLength, R, r, type Winding } from './loop.ts'
 import type { Result } from './worker.ts'
@@ -46,7 +47,7 @@ const slider = input('amount'),
 const mode = () => input('view').value
 const chart = el('chart') as HTMLCanvasElement
 const canvas = el('world') as HTMLCanvasElement
-let viewer: Awaited<ReturnType<typeof scene>>
+let viewer: Awaited<ReturnType<typeof meshView>>
 const gold = 0xffc15c
 function tube(color: number, opacity: number) {
   return new T.Mesh(
@@ -108,15 +109,12 @@ function reset() {
   el('result').textContent = 'Solving…'
   canvas.style.opacity = '.4'
   if (loop) {
-    const surface = torus(96)
-    viewer.show(
-      surface,
-      Float64Array.from(
-        { length: surface.x.length / 3 },
-        (_, i) => 0.2 + 0.13 * Math.cos((2 * Math.PI * Math.floor(i / 192)) / 96),
-      ),
-      -1,
+    const surface = triangleMesh(torus(96))
+    const scalar = Float64Array.from(
+      { length: surface.vertices },
+      (_, i) => 0.2 + 0.13 * Math.cos((2 * Math.PI * Math.floor(i / 192)) / 96),
     )
+    viewer.show(surface, { vertex: { scalar } })
     el('reference').textContent =
       'Reference geodesic · ' + geodesicLength(winds[index('wind')]!, index('metric') === 1).toFixed(5)
     curves = shorten(winds[index('wind')]!, index('metric') === 1, input('wave').checked ? 0.68 : 0)
@@ -212,17 +210,15 @@ function draw() {
     el('hint').textContent = index('metric')
       ? 'A straight line in these angles can look curved in space.'
       : 'Gold follows geodesic curvature. The winding counts turns around the hole and around the tube.'
-    viewer.style(false, false, 0)
+    viewer.style({})
   } else if (result) {
     const f = result.frames[j]!,
       first = result.frames[0]!
     time = f.time
-    viewer.show(
-      { x: f.x, faces: result.faces },
-      f.mean.map((v) => Math.min(1, v / 3)),
-      -1,
-    )
-    viewer.style(input('mesh').checked, true, 0)
+    viewer.show(triangleMesh({ x: f.x, faces: result.faces }), {
+      vertex: { scalar: f.mean.map((v) => Math.min(1, v / 3)) },
+    })
+    viewer.style({ edges: input('mesh').checked, contours: true })
     el('result').textContent = 'Area ' + first.area.toFixed(4) + ' → ' + f.area.toFixed(4)
     el('caption').textContent =
       'Discrete bending · ' + first.energy.toFixed(3) + ' → ' + f.energy.toFixed(3)
@@ -264,7 +260,7 @@ el('why').onclick = () => {
 }
 new ResizeObserver(() => plot(+slider.value)).observe(chart)
 play.disabled = slider.disabled = true
-scene(canvas, () => {})
+meshView(canvas)
   .then((v) => {
     viewer = v
     v.world.add(current, ghost)

@@ -74,8 +74,9 @@ function checkSymmetric({ rows: n, data }: Matrix) {
   const size = data.reduce((max, x) => Math.max(max, Math.abs(x)), 0)
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < i; j++) {
-      // Allow for rounding, when the two entries were summed in different orders.
-      if (Math.abs(data[i*n + j]! - data[j*n + i]!) > 1e-10*size) {
+      // Allow only for rounding, when the two entries were summed in different orders.
+      // A forgotten entry can be much smaller than the largest one.
+      if (Math.abs(data[i*n + j]! - data[j*n + i]!) > 1e-13*size) {
         throw new TypeError(`Metric is not symmetric: entries (${i}, ${j}) and (${j}, ${i}) differ`)
       }
     }

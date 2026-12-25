@@ -11,7 +11,7 @@ export function exp(z: Scalar) {
   return complex(size * Math.cos(im), size * Math.sin(im))
 }
 
-/** log|z| + i arg z, cut along (−∞, 0]. On the cut the imaginary part is +π. */
+/** log|z| + i arg z, cut along (−∞, 0). On the cut the imaginary part is +π. Throws at 0. */
 export function log(z: Scalar) {
   const w = asComplex(z)
   const size = w.abs()
@@ -41,7 +41,7 @@ export function sqrt(z: Scalar) {
 
 /**
  * z^w. An integer power is a product, with no cut and z^0 = 1. Any other
- * power is exp(w log z), cut along (−∞, 0].
+ * power is exp(w log z), cut along (−∞, 0), and 0^w is 0 when Re w > 0.
  */
 export function pow(z: Scalar, w: Scalar) {
   const base = asComplex(z)

@@ -45,7 +45,7 @@ export class Complex {
   // part of w avoids squaring it, so |w|² can neither overflow nor vanish.
   div(w: Scalar) {
     const { re, im } = asComplex(w)
-    if (re === 0 && im === 0) throw new EvaluationError('outside', 'division by zero', this.re, this.im)
+    if (re === 0 && im === 0) throw new EvaluationError('outside', 'division', re, im)
     if (Math.abs(re) >= Math.abs(im)) {
       const ratio = im / re
       const scale = re + im * ratio

@@ -9,9 +9,9 @@ import { besselJ, besselZero, hydrogenOrbital, sphericalHarmonic } from 'kit/mat
 const j = besselZero(2, 2)                              // 8.417244140399864
 const mode = (r, θ) => besselJ(2, j * r) * Math.cos(2 * θ)
 mode(1, 0)                                              // 0 on the rim, up to rounding
-// Its frequency is j times the wave speed.
+// Its angular frequency is j times the wave speed. For radius a, use j r/a and j c/a.
 
-sphericalHarmonic(4, 2, 0.3, 1.1)                       // a Complex number { re, im }
+sphericalHarmonic(4, 2, 0.3, 1.1)                       // a Complex number, with .re, .im and .abs()
 hydrogenOrbital(3, 2, 1, 5, 0.3, 1.1)                   // ψ₃₂₁ at r = 5 Bohr radii, also Complex
 ```
 
@@ -35,7 +35,9 @@ A bad order throws a `RangeError`. A bad argument or an overflow throws an `Eval
 ## Useful formulas
 
 - Derivative: J_n′(x) = (J_{n−1}(x) − J_{n+1}(x))/2.
-- Norm of a drum mode: ∫₀¹ J_n(jr)² r dr = J_{n+1}(j)²/2 at a zero j of J_n.
+- Norm of a drum mode: ∫₀¹ J_n(jr)² r dr = J_{n+1}(j)²/2 at a zero j of J_n. Over the disk, multiply by 2π for n = 0 and by π for a mode with cos nθ or sin nθ, n > 0.
+- Expanding a radial shape f(r) = Σ c_k J₀(j_k r) on the unit disk: c_k = 2/J₁(j_k)² ∫₀¹ f(r) J₀(j_k r) r dr.
+- Electron density: `hydrogenOrbital(n, l, m, r, θ, φ).abs() ** 2`, per cubic Bohr radius. The axis θ = 0 and the nucleus r = 0 are ordinary points.
 - The function r^l Y_l^m is harmonic in space, and Y_l^m has eigenvalue −l(l+1) for the Laplacian on the sphere.
 
 ## Accuracy

@@ -1,14 +1,14 @@
 import { dot, type Vector } from '../continuation/rows.ts'
 import { along, correct, distance, plane, whereDefined, type Equations } from './equations.ts'
 import { growCharts, type Chart, type Growth } from './grow.ts'
-import { spacingFor, type Local, type Spacing } from './spacing.ts'
+import { spacingAt, type Local, type Spacing } from './spacing.ts'
 import type { Frame } from './tangent.ts'
 
 interface Station {
   readonly point: Vector
   readonly tangent: Vector
   readonly frame: Frame
-  /** Spacing wanted here, counting only the curvature of the surface. */
+  /** Spacing wanted here, not counting the bending of the curve. */
   readonly spacing: number
 }
 
@@ -25,7 +25,7 @@ function traceRim(local: Local, G: Equations, start: Vector, sizes: Required<Spa
     const slope = Math.hypot(a, b)
     // The surface is tangent to G = 0, so the curve has no direction.
     if (slope < 1e-6 * Math.sqrt(dot(gradient, gradient))) return undefined
-    const spacing = spacingFor(local.curvature(point, frame).largest, sizes)
+    const spacing = spacingAt(local, point, frame, sizes)
     if (!spacing) return undefined
     const tangent = along(frame.e.map((x) => (-b / slope) * x), frame.f, a / slope)
     return { point, tangent, frame, spacing }

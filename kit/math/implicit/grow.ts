@@ -1,7 +1,7 @@
 import { dot, type Vector } from '../continuation/rows.ts'
 import { along, correct, distance, plane, whereDefined } from './equations.ts'
 import { neighbors } from './neighbors.ts'
-import { spacingFor, type Local, type Spacing } from './spacing.ts'
+import { spacingAt, type Local, type Spacing } from './spacing.ts'
 import { agreement, type Frame } from './tangent.ts'
 
 /** A point of the surface with a tangent frame, standing for the disk around it. */
@@ -122,7 +122,7 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
       exits.push(point)
       return undefined
     }
-    const wanted = spacingFor(local.curvature(point, frame).largest, sizes)
+    const wanted = spacingAt(local, point, frame, sizes)
     if (!wanted) return 'sharp'
     const spacing = grade(point, wanted)
     const state = occupied(point, frame, spacing)

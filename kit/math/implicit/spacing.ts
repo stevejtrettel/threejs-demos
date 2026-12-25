@@ -1,5 +1,6 @@
 import type { Vector } from '../continuation/rows.ts'
-import type { Equations } from './equations.ts'
+import { distance, type Equations } from './equations.ts'
+import { singularNear } from './singular.ts'
 import type { Curvature, Frame } from './tangent.ts'
 
 /** How far apart to place charts. */
@@ -21,6 +22,8 @@ export interface Local {
   readonly region: Equations | undefined
   frame(p: Vector): Frame | undefined
   curvature(p: Vector, frame: Frame): Curvature
+  /** ∇F as equations of its own, for a single F. */
+  readonly gradient: Equations | undefined
 }
 
 export function checkSpacing({ spacing, turn = 0.5, finest = spacing / 10 }: Spacing): Required<Spacing> {
@@ -30,9 +33,13 @@ export function checkSpacing({ spacing, turn = 0.5, finest = spacing / 10 }: Spa
   return { spacing, turn, finest }
 }
 
-/** The spacing wanted at a point with this curvature, or undefined when it
- * would have to be smaller than `finest`. */
-export function spacingFor(curvature: number, { spacing, turn, finest }: Required<Spacing>) {
-  const wanted = Math.min(spacing, turn / curvature)
+/** The spacing wanted at a surface point, or undefined when it would have to be
+ * smaller than `finest`. A shallow cone bends too little to give away its apex,
+ * so the distance to a double point is a second limit. */
+export function spacingAt(local: Local, p: Vector, frame: Frame, { spacing, turn, finest }: Required<Spacing>) {
+  const curved = Math.min(spacing, turn / local.curvature(p, frame).largest)
+  if (!(curved >= finest)) return undefined
+  const apex = local.gradient && singularNear(p, curved, curved, local.F, local.gradient)
+  const wanted = apex ? Math.min(curved, distance(p, apex)) : curved
   return wanted >= finest ? wanted : undefined
 }

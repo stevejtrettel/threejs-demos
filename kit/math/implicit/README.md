@@ -77,7 +77,7 @@ report.holes.length          // 2
 report.holes[0].singular     // [0, 0, 0] to about ten digits
 ```
 
-A smaller `finest` makes the holes smaller. The point is located by solving ∇F = 0 inside the hole, which works for isolated nondegenerate double points of a single equation. For anything worse, such as the double line of x² = y²z, `singular` is undefined, the mesh is ragged along the line, and `reasons` includes `turned`.
+A smaller `finest` makes the holes smaller. Around a very flat cone the finest triangles can close over the apex. `clean` is still false, and `atlas.stops` gives the place. The point is located by solving ∇F = 0 inside the hole, which works for isolated nondegenerate double points of a single equation. For anything worse, such as the double line of x² = y²z, `singular` is undefined, the mesh is ragged along the line, and `reasons` includes `turned`.
 
 | Reason | Growth stopped because |
 | --- | --- |

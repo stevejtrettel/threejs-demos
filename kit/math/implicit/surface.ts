@@ -7,7 +7,7 @@ import { joinCharts } from './join.ts'
 import { reportOn, type Report } from './report.ts'
 import { growToRims } from './rim.ts'
 import { signChanges } from './scan.ts'
-import { checkSpacing, spacingFor, type Local, type Spacing } from './spacing.ts'
+import { checkSpacing, spacingAt, type Local, type Spacing } from './spacing.ts'
 import { curvatureOf, tangentFrame, type Curvature } from './tangent.ts'
 
 export type Point = readonly number[] | Vector
@@ -62,8 +62,8 @@ export function implicitSurface(F: Formula, { inside }: { inside?: Formula } = {
     region: inside && equations(inside),
     frame: (p) => tangentFrame(rows(p)),
     curvature: (p, frame) => bend(p, rows(p), frame),
+    gradient: F.target.size === 1 ? equations(differential(F)) : undefined,
   }
-  const gradient = F.target.size === 1 ? equations(differential(F)) : undefined
   const isInside = (p: Vector) => !local.region || local.region(p)[0]!.value < 0
 
   function coordinates(p: Point) {
@@ -84,7 +84,7 @@ export function implicitSurface(F: Formula, { inside }: { inside?: Formula } = {
     if (!point) return { reason: 'lost', point: seed }
     if (!isInside(point)) throw new RangeError(`Seed (${point.join(', ')}) is outside the region`)
     const frame = local.frame(point)
-    const spacing = frame && spacingFor(local.curvature(point, frame).largest, sizes)
+    const spacing = frame && spacingAt(local, point, frame, sizes)
     return spacing ? { point, frame, spacing, rim: false } : { reason: 'sharp', point }
   }
 
@@ -139,7 +139,7 @@ export function implicitSurface(F: Formula, { inside }: { inside?: Formula } = {
         const faces = joinCharts(rows, charts)
         const x = new Float64Array(n * charts.length)
         charts.forEach(({ point }, i) => x.set(point, n * i))
-        return { x, faces: Uint32Array.from(faces.flat()), report: reportOn(rows, gradient, growth, faces) }
+        return { x, faces: Uint32Array.from(faces.flat()), report: reportOn(rows, local.gradient, growth, faces) }
       },
     }
   }

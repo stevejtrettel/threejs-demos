@@ -194,6 +194,21 @@ test('a cone point is reported from both sides and left open', () => {
   }
 })
 
+test('the apex of a shallow cone is found although the normal hardly turns there', () => {
+  // The normal turns by less than 6 degrees from side to side. With this apex a
+  // chart fan around it once fitted exactly and the mesh was called clean.
+  const apex = [0.07380581697160649, 0.05436584179027276]
+  const slope = 0.05
+  const cone = scalar(xyz, (x, y, z) =>
+    x.sub(apex[0]).square().add(y.sub(apex[1]).square()).mul(slope ** 2).sub(z.square()))
+  const seed = [0.7, 0, slope * Math.hypot(0.7 - apex[0], apex[1])]
+  const atlas = implicitSurface(cone, { inside: ball(1) }).grow([seed], { spacing: 0.2 })
+  const fromApex = ({ point }) => Math.hypot(point[0] - apex[0], point[1] - apex[1], point[2])
+  assert.ok(atlas.stops.length > 0)
+  assert.ok(atlas.stops.every((stop) => stop.reason === 'sharp' && fromApex(stop) < 0.06))
+  assert.equal(atlas.mesh().report.clean, false)
+})
+
 test('the Cayley cubic comes apart at its four nodes', () => {
   // x² + y² + z² − 2xyz = 1: a pillow with a cone attached at each corner.
   const cayley = scalar(xyz, (x, y, z) =>

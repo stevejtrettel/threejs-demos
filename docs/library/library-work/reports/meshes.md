@@ -112,7 +112,7 @@ Both designs reproduce the published numbers:
 | Heat lost in one flip, 1.13 × 10⁻⁴ if values are kept | Same, and below 10⁻¹⁵ when conserved |
 | 300 random flips and splits on four surfaces | Same triangles as `Topology` |
 
-@@CHECKS@@
+The experiment has 21 tests. Reversing the sign of the conserving correction makes two of them fail. All 490 kit tests and `npm run check:kit` pass, and no existing file changed. I looked at all six demos in the browser. A and B gave the same readings at the same clicks.
 
 Measured on a sphere with 40,962 vertices and 81,920 triangles:
 

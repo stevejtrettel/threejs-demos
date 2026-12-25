@@ -91,11 +91,7 @@ function firstZero(h: Height, [from, to]: [number, number], step: number, starts
   for (let i = 1; i <= count; i++) {
     const b = from + (to - from) * (i / count)
     const after = h(b)
-    if (after.value < 0) {
-      if (!startsAtZero || i > 1) return zeroBetween(h, a, b)
-      const [low, high] = bracketAfter(h, a, b)
-      return zeroBetween(h, low, high)
-    }
+    if (after.value < 0) return zeroBetween(h, a, b)
     // Falling, then rising: h may have dipped below zero and come back.
     if (before.slope < 0 && after.slope > 0) {
       const below = dip(h, a, b)
@@ -105,17 +101,6 @@ function firstZero(h: Height, [from, to]: [number, number], step: number, starts
     before = after
   }
   return undefined
-}
-
-/** h leaves zero at a, rising, and is negative at b. Halve the interval until
- * its near end is positive. */
-function bracketAfter(h: Height, a: number, b: number): [number, number] {
-  let high = b
-  for (;;) {
-    const middle = a + (high - a) / 2
-    if (middle === a || middle === high || h(middle).value > 0) return [middle, high]
-    high = middle
-  }
 }
 
 /** A point of [a, b] where h < 0, if there is one, given that h falls at a,
@@ -131,8 +116,9 @@ function dip(h: Height, a: number, b: number) {
   }
 }
 
-/** The zero between h(a) ≥ 0 and h(b) < 0, by Newton's method. A step that
- * leaves the bracket, or shrinks too slowly, becomes a bisection. */
+/** Where h goes from positive to negative, given h(b) < 0 and h positive just
+ * after a. Newton's method, except that a step that leaves the bracket, or
+ * shrinks too slowly, becomes a bisection. */
 function zeroBetween(h: Height, a: number, b: number) {
   const rounding = 4 * Number.EPSILON * b
   let t = a + (b - a) / 2

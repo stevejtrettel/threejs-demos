@@ -140,6 +140,24 @@ test('a ray that starts on a surface does not meet it again at once', () => {
   assert.equal(room.meet(ray([0, 0.5, 0.5], [-1, 0, 0])), undefined)
 })
 
+test('a caller who knows the side is believed at the surface, whatever the rounding', () => {
+  const n = [0.6, 0, 0.8]
+  const implicit = implicitSolid(sphereFormula(1), { within: everywhere, step: 0.5 })
+  for (const s of [1 - 2e-16, 1, 1 + 4e-16]) {
+    const p = n.map(x => s*x)
+    for (const shape of [ball([0, 0, 0], 1), implicit, wall(n, n)]) {
+      const inward = ray(p, n.map(x => -x))
+      const { distance } = shape.meet(inward, false)
+      assert.ok(distance >= 0 && distance < 1e-15, `distance ${distance}`)
+      assert.equal(shape.meet(ray(p, n), false), undefined)
+    }
+    near(ball([0, 0, 0], 1).meet(ray(p, n), true).distance, 0, 1e-15)
+    // Along a face, from a point that may be just beyond it.
+    const slide = box([-1, -1, -1], [1, 1, 1]).meet(ray([s, 0, 0], [0, 1, 0]), true)
+    near(slide.distance, 1)
+  }
+})
+
 test('reflection keeps speed and tangential direction, and undoes itself', () => {
   const random = seeded(1)
   for (let k = 0; k < 200; k++) {
@@ -274,6 +292,12 @@ test('the measured mean free path is the stated one', () => {
   near(mean(50000, (_, i) => length(minus(points[i + 1], points[i])))/0.05, 1, 0.02)
 })
 
+test('overlapping media add their rates', () => {
+  const layer = (meanFreePath, forward) => ({ shape: ball([0, 0, 0], 1e6), surface: absorb, medium: { meanFreePath, forward } })
+  const { points } = trace([layer(1, 0), layer(1/3, 0)], ray([0, 0, 0], up), { bounces: 40000, random: seeded(16) })
+  near(mean(40000, (_, i) => length(minus(points[i + 1], points[i]))), 1/4, 0.006)
+})
+
 test('light spends 4V/S inside a cloudy ball, whatever the cloud', () => {
   // S. Blanco and R. Fournier, Europhysics Letters 61 (2003): for diffuse light
   // coming in evenly, the mean length of the walk does not depend on the medium.
@@ -381,7 +405,9 @@ test('marching takes safe steps to the same place', () => {
     near(t, firstHit([{ shape: b }, { shape: w }], r).distance, 1e-9)
     for (let i = 1; i < steps.length; i++) near(length(minus(steps[i].point, steps[i - 1].point)), steps[i - 1].radius)
   }
-  assert.equal(march(distance, ray([0, 0, 0], [0, 0, -1]), { reach: 50 }).end, 'left')
+  const away = march(distance, ray([0, 0, 0], [0, 0, -1]), { reach: 50 })
+  assert.equal(away.end, 'left')
+  assert.ok(away.steps.every(({ point }) => point[2] >= -50))
   assert.equal(march(w.distance, ray([0, 0, 9.999], [1, 0, 0]), { reach: 50, maxSteps: 100 }).end, 'tooManySteps')
   assert.throws(() => march(distance, ray([0, 0, 11], up), { reach: 5 }), /outside/)
 })

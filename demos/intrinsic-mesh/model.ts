@@ -1,6 +1,6 @@
+import { kernels } from 'kit/math/discrete'
 import { length, sphere, torus, type Mesh } from '../ddg/mesh.ts'
 import type { Vector } from '../laplacian/grid.ts'
-import { cg } from '../ddg/fields.ts'
 
 type Triple = [number, number, number]
 type Point = [number, number]
@@ -270,8 +270,8 @@ export function transfer(mesh: Intrinsic, values: Vector) {
       for (const i of ids) y[i] = y[i]! + (area / 12) * (s + x[i]!)
     }
   }
-  const solve = cg(mass, diag, rhs, 1e-12)
-  if (!(solve.error < 1e-10)) throw Error('Projection failed')
+  const { x: projected, status } = kernels.jacobi(mass, diag).solve(rhs, 1e-12)
+  if (status !== 'converged') throw Error('Projection failed')
   function compare(target: Vector) {
     let squared = 0,
       drift = 0
@@ -282,5 +282,5 @@ export function transfer(mesh: Intrinsic, values: Vector) {
     }
     return { error: Math.sqrt(squared), drift }
   }
-  return { projected: solve.x, compare, parts }
+  return { projected, compare, parts }
 }

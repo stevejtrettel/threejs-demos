@@ -26,6 +26,12 @@ class Element extends EventTarget {
     const { scale } = this.parent ?? this
     return { left: 0, top: 0, width: scale*WIDTH, height: scale*HEIGHT }
   }
+  /** A browser reports what a listener throws and carries on. */
+  addEventListener(type, listen) {
+    super.addEventListener(type, event => {
+      try { listen(event) } catch (error) { this.thrown = error }
+    })
+  }
   /** The browser ends a capture when that pointer goes up. */
   setPointerCapture(id) { this.captured = id }
 }
@@ -83,4 +89,26 @@ test('zooming out on a logarithmic axis stops at the ends of the number line', (
   const [a, b] = chart.window.x
   assert.ok(a > 0 && a < 1e-100 && b > 1e100 && Number.isFinite(b))
   assert.deepEqual(chart.problems, [])
+})
+
+test('a drag is let go even if its first movement threw', () => {
+  const { svg, send, held } = withPoint()
+  held.then = () => { throw new Error('mistake in a demo') }
+  send('pointerdown', [1, 1])
+  assert.match(svg.thrown.message, /mistake/)
+  held.then = undefined
+  send('pointerup', [1, 1])
+  send('pointermove', [3, 3])
+  assert.equal(held.moves, 1)
+})
+
+test('a second finger does not take over a drag or end it', () => {
+  const { send, held } = withPoint()
+  send('pointerdown', [1, 1])
+  send('pointerdown', [5, 3], { id: 2 })
+  send('pointermove', [5, 2], { id: 2 })
+  near(held.at, [1, 1])
+  send('lostpointercapture', [5, 2], { id: 2 })
+  send('pointermove', [2, 2])
+  near(held.at, [2, 2])
 })

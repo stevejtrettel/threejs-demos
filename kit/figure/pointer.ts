@@ -30,6 +30,7 @@ export interface WindowControl {
 export function followPointer(svg: SVGSVGElement, control: WindowControl, options: { movable: boolean, wheelNeedsKey: boolean }) {
   const grabs: Grab<unknown>[] = []
   let drag: ((event: PointerEvent) => void) | undefined
+  let dragger: number | undefined     // the pointer that drags. A second finger has another id
   let startOfPan: Window | undefined
 
   function pixelOf(event: MouseEvent | Touch): Pair {
@@ -70,7 +71,6 @@ export function followPointer(svg: SVGSVGElement, control: WindowControl, option
     const move = event.shiftKey ? undefined : take(pointerAt(event, window, touch))
     if (move) {
       drag = next => move(pointerAt(next, control.current()!, touch))
-      drag(event)
     } else if (options.movable) {
       const [u, v] = pixelOf(event)
       startOfPan = window
@@ -79,19 +79,24 @@ export function followPointer(svg: SVGSVGElement, control: WindowControl, option
         control.moveTo(panned(window, [pixel[0] - u, pixel[1] - v]))
       }
     } else return
-    svg.setPointerCapture(event.pointerId)
+    dragger = event.pointerId
+    svg.setPointerCapture(dragger)
     svg.style.cursor = 'grabbing'
+    // Last, because the author's code may throw. The release is then still heard.
+    if (move) drag(event)
   })
   svg.addEventListener('pointermove', event => {
     const window = control.current()
-    if (drag) drag(event)
-    else if (window && !event.buttons) svg.style.cursor = take(pointerAt(event, window, false)) ? 'grab' : ''
+    if (drag) {
+      if (event.pointerId === dragger) drag(event)
+    } else if (window && !event.buttons) svg.style.cursor = take(pointerAt(event, window, false)) ? 'grab' : ''
   })
   // The browser has taken over a finger's movement to scroll the page. Undo the little it moved the picture.
-  svg.addEventListener('pointercancel', () => {
-    if (startOfPan) control.moveTo(startOfPan)
+  svg.addEventListener('pointercancel', event => {
+    if (startOfPan && event.pointerId === dragger) control.moveTo(startOfPan)
   })
-  svg.addEventListener('lostpointercapture', () => {
+  svg.addEventListener('lostpointercapture', event => {
+    if (event.pointerId !== dragger) return
     drag = undefined
     startOfPan = undefined
     svg.style.cursor = ''

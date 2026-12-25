@@ -183,7 +183,10 @@ test('logarithms keep relative accuracy near the identity', () => {
     const X = randomReal().map(row => row.map(x => size * x))
     near(SL2R.log(SL2R.exp(X)), X, 1e-15)
     const Z = randomTraceless().map(row => row.map(z => z.mul(size)))
-    near(SL2C.log(SL2C.exp(Z)), Z, 1e-15)
+    const back = SL2C.log(SL2C.exp(Z))
+    near(back, Z, 1e-15)
+    // The diagonal of exp(Z) loses digits next to 1, but the other entries do not.
+    near([back[0][1], back[1][0]], [Z[0][1], Z[1][0]], 1e-15 * size)
   }
 })
 

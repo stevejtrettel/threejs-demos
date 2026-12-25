@@ -393,6 +393,18 @@ test('light that skims the inside of a mirrored ball stays inside', () => {
   }
 })
 
+test('light from far away bounces off an implicit mirror, not into it', () => {
+  // After a flight of 10⁸ the point of the bounce is known to about 10⁻⁸.
+  const mirrored = { shape: implicitSolid(sphereFormula(1), { within: ball([0, 0, 0], 1.5), step: 0.5 }), surface: mirror() }
+  const random = seeded(18)
+  for (const far of [1e2, 1e6, 1e8]) for (let k = 0; k < 100; k++) {
+    const aim = ray([-far, 1.2*random() - 0.6, 1.2*random() - 0.6], [1, 0, 0])
+    const { points, end } = trace([mirrored], aim, { bounces: 5 })
+    assert.equal(end, 'left')
+    assert.equal(points.length, 2)
+  }
+})
+
 test('a path says how it ended', () => {
   const lamp = { shape: ball([0, 0, 5], 1), surface: absorb }
   const pane = { shape: ball([0, 0, 0], 1), surface: clear }

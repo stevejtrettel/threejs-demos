@@ -44,10 +44,9 @@ export function implicitSolid(F: Formula, { within, step }: ImplicitOptions): Sh
     }
   }
 
-  /** Whether p is on the surface, up to rounding, judging distance by |F|/|∇F|. */
-  function touches(p: Triple) {
+  /** Whether p is on the surface, judging its distance by |F|/|∇F|. */
+  function touches(p: Triple, near = 1e-10 * step + 1e-14 * Math.hypot(...p)) {
     const { value, gradient } = evaluate(p)
-    const near = 1e-10 * step + 1e-14 * Math.hypot(...p)
     return Math.abs(value) <= near * Math.hypot(...gradient)
   }
 
@@ -71,9 +70,11 @@ export function implicitSolid(F: Formula, { within, step }: ImplicitOptions): Sh
     const range = span(ray)
     if (!range) return undefined
     if (range[1] === Infinity) throw new RangeError('The region must be bounded')
-    const onSurface = range[0] === 0 && touches(ray.point)
-    // Away from the surface the sign of F says which side this is.
-    const starts = onSurface ? inside : height(ray, 1)(range[0]).value < 0
+    // The sign of F says which side this is, except at the surface. If it denies
+    // what the caller says, allow for the rounding of a long flight.
+    const negative = height(ray, 1)(range[0]).value < 0
+    const onSurface = range[0] === 0 && touches(ray.point, negative === inside ? undefined : 1e-6 * step)
+    const starts = onSurface ? inside : negative
     const t = firstZero(height(ray, starts ? -1 : 1), range, step, onSurface)
     if (t === undefined) return undefined
     return { distance: t, normal: unit(evaluate(pointAt(ray, t)).gradient), entering: !starts }

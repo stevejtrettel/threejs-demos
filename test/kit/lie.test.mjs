@@ -238,6 +238,17 @@ test('SU(2) covers SO(3) twice', () => {
   near(SU2.log(SU2.exp(axis, 4)), axis.map(x => x * 4), 1e-14)
 })
 
+test('there is no interpolation in SU(2) from q to -q', () => {
+  for (let trial = 0; trial < 500; trial++) {
+    const q = SU2.exp(randomVector(4))
+    assert.throws(() => interpolate(SU2, q, negate(q)), /logarithm/)
+    // The lift through SO(3) may be q or -q. It never becomes a full turn about a random axis.
+    const lift = SO3.toSU2(SU2.toSO3(q))
+    if (q[0] < 0) assert.throws(() => interpolate(SU2, q, lift), /logarithm/)
+    else near(interpolate(SU2, q, lift)(0.5), q, 1e-14)
+  }
+})
+
 test('Hopf fibers project to the circles found by hopfCircle', () => {
   for (let trial = 0; trial < 50; trial++) {
     const base = unit(randomVector())

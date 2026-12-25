@@ -115,7 +115,7 @@ A step is a product of exact rotations. The error is second order in the step, s
 These rules are about `log`, and so also `interpolate`. Every other function accepts the whole group.
 
 - **SO(3) and SE(3).** At a half turn, πn and -πn are both logarithms. You get one of them, and nearby rotations can give the other.
-- **SU(2).** Vectors go up to length 2π, so `interpolate(SU2, …)` may take the long way around in space. Use `SO3` for the shortest rotation. `log(-1)` throws, because every direction works.
+- **SU(2).** Vectors go up to length 2π, so `interpolate(SU2, …)` may take the long way around in space. Use `SO3` for the shortest rotation. `log(-1)` throws, because every direction works, and so does `interpolate(SU2, q, h)` when h is -q up to rounding. Replace h by -h if you only want the rotation.
 - **SL(2,R).** `SL2R.log` throws for trace at most -2. Only -1 has logarithms there, and it has many. For an isometry of the plane, take the logarithm of -g instead, which is the same map: `SL2R.mul([[-1, 0], [0, -1]], g)`.
 - **SL(2,C).** `SL2C.log` throws for trace -2. It jumps where the trace is real and less than -2.
 

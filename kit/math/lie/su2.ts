@@ -35,13 +35,14 @@ function exp(xi: Triple, t = 1): SU2 {
   return [Math.cos(angle / 2), ...scale(Math.sin(angle / 2), direction)]
 }
 
-/** The shortest logarithm, of length at most 2π. Every vector of length 2π
+/** The shortest logarithm, of length less than 2π. Every vector of length 2π
  * exponentiates to -1, so there is no logarithm to prefer there. */
 function log(q: SU2): Triple {
   checkUnit(q)
   const [w, x, y, z] = q
   const { length: sine, direction } = polar([x, y, z])
-  if (sine === 0 && w < 0) throw new RangeError('-1 in SU(2) has a whole sphere of shortest logarithms')
+  // This close to -1 the direction is only rounding error.
+  if (sine < 1e-14 && w < 0) throw new RangeError('-1 in SU(2) has a whole sphere of shortest logarithms')
   return scale(2 * Math.atan2(sine, w), direction)
 }
 

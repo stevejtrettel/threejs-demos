@@ -122,7 +122,7 @@ Beside a zero of a function, read these as fractions of its usual size. Where it
 
 - **Nearly parallel periods.** Errors grow like 1/sin of the angle between ω₁ and ω₂. With ω₁ = 1 and τ = 0.7 + 0.02i they reach 5 × 10⁻¹³. Below 10⁻¹² radians `lattice` throws.
 - **Far from 0.** The digits of z that say where it lies in its cell are fewer when |z| is large.
-- **Up the cusp.** For large Im τ two branch points come together and x and y barely depend on z in the middle of the cylinder. `parameter` then returns a z whose point agrees with the given one to 14 digits, but z itself is off by 10⁻¹² at Im τ = 6, 10⁻⁵ at 10, and is meaningless beyond 12. The information is not in x and y.
+- **Up the cusp.** For large Im τ two branch points come together and x and y barely depend on z in the middle of the cylinder. `parameter` then returns a z whose point agrees with the given one to 14 digits, but z itself is off by up to 10⁻¹¹ at Im τ = 6, 10⁻⁵ at 10, and is meaningless beyond 12. The information is not in x and y.
 - **Overflow.** `kleinJ` throws when |j| passes 10³⁰⁷, at a reduced Im τ of about 113. The discriminant comes out as 0 near there. The other functions work for Im τ = 1000. σ and θ grow like the exponential of a square, and throw when they overflow.
 
 ## Sources

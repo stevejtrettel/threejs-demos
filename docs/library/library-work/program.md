@@ -34,7 +34,7 @@ The app runs at most five chats at once. At eleven the Mac reached a load of 141
 
 Steve approved these on 25 December: fix the stable norm bound. Stop at a crossing of motions. Require a key to zoom a figure in an article. Simple text labels for now, TeX later. Add arctangent to the formula language with its branch cut stated. When part of a page fails, the whole page stays at its last good inputs.
 
-**Open:** whether undo covers sliders. The demo page builds it as one setting.
+Undo covers sliders. The demo page already does this by default, and one line in its `history.ts` decides it. The kit will have one complex number system. Its design is still open.
 
 ## Merged
 

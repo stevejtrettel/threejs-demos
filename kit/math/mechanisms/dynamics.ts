@@ -162,13 +162,19 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
     const allowed = arm.at(pose).project(velocity)
     const state = new Float64Array(2*n)
     state.set(pose)
+    state.set(speed === undefined ? allowed : rescale(allowed, velocity, speed), n)
+    return state
+  }
+
+  /** Give the allowed part of a velocity this speed. */
+  function rescale(allowed: Vector, velocity: ArrayLike<number>, speed: number) {
+    if (!Number.isFinite(speed)) throw new RangeError('Expected a finite speed')
+    const asked = Float64Array.from(velocity)
     const size = Math.sqrt(arm.inner(allowed, allowed))
-    const asked = Math.sqrt(velocity.length)*Math.max(...Array.from(velocity, Math.abs))
-    if (speed !== undefined && size <= 1e-12*asked) {
+    if (size <= 1e-12*Math.sqrt(arm.inner(asked, asked))) {
       throw new RangeError('The bars allow no motion in that direction')
     }
-    state.set(speed === undefined ? allowed : allowed.map(x => x*speed/size), n)
-    return state
+    return allowed.map(x => x*speed/size)
   }
 
   return {

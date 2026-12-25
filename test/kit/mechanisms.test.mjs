@@ -132,6 +132,18 @@ test('the kinetic metric ignores what a velocity says about pins', () => {
   near(arm.inner(v, v), arm.inner(still, still), 1e-14)
 })
 
+test('a speed can be asked for whatever the unit of mass', () => {
+  for (const mass of [1e-30, 1, 1e30]) {
+    const arm = pendulum([1], [0.3], { jointMass: mass })
+    const law = dynamics(arm, { step: 0.01 })
+    const speed = sqrt(mass)
+    near(hypot(...law.launch(arm.start, [0, 0, 1, 0], speed).slice(4)), 1, 1e-14)
+    const along = [0, 0, sin(0.3), -cos(0.3)]
+    assert.throws(() => law.launch(arm.start, along, speed), /no motion in that direction/)
+    assert.throws(() => law.launch(arm.start, [0, 0, 1, 0], NaN), /finite speed/)
+  }
+})
+
 test('sparse Cholesky agrees with a dense solve and a dense inverse', () => {
   // Nodes of a braced ring, so that elimination fills in some entries.
   const n = 14

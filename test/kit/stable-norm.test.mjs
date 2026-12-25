@@ -372,6 +372,15 @@ test('points too far out for Float64 have no traces invented for them', () => {
   }
 })
 
+test('the inner area as a formula keeps its digits near the cusp', () => {
+  for (const gap of [1e-3, 1e-6, 1e-9, 1e-12]) {
+    const traces = [...evaluate(tracesFromSimplex, [0.5 - gap / 2, 0.5 - gap / 2])]
+    const area = normBall(markedTorus(traces), 4).inner.area
+    // The logarithm of a number near 1 still costs a few digits.
+    relative(evaluate(innerArea(4), traces)[0], area, 1e-15 / Math.sqrt(gap))
+  }
+})
+
 test('bad input is refused', () => {
   assert.throws(() => markedTorus([3, 3, 4]), /x² \+ y² \+ z² = xyz/)
   assert.throws(() => markedTorus([-3, -3, 3]), /positive/)

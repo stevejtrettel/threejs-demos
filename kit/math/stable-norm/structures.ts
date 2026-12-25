@@ -46,7 +46,7 @@ export function innerArea(cutoff: number) {
     for (const { left, right, opposite } of insertions) {
       traces.push(traces[left]!.mul(traces[right]!).sub(traces[opposite]!))
     }
-    const lengths = traces.map(t => t.add(t.square().sub(4).sqrt()).div(2).log().mul(2))
+    const lengths = traces.map(t => t.add(t.sub(2).mul(t.add(2)).sqrt()).div(2).log().mul(2))
     return gaps
       .map(({ left, right }) => lengths[left]!.mul(lengths[right]!).reciprocal())
       .reduce((sum, term) => sum.add(term))

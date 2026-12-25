@@ -516,6 +516,20 @@ test('turning as a whole does not hide what the shape can do', () => {
   assert.equal(law.run(law.launch(inLine.start), 1).status, 'locked')
 })
 
+test('the kind of a pose does not depend on the unit of length or the origin', () => {
+  const flat = [[0, 0], [1, 0], [4, 0], [3, 0]]
+  const bars = [[0, 1], [1, 2], [2, 3]]
+  for (const unit of [1e-12, 1e-6, 1, 1e6, 1e12]) {
+    for (const far of [0, 1e4]) {
+      const points = flat.map(([x, y]) => [unit*(x + far), y])
+      const pinned = mechanism({ points, pins: [0, 3], bars })
+      const swinging = mechanism({ points, pins: [0], bars: [...bars, [3, 0]] })
+      assert.equal(pinned.inspect(pinned.start).kind, 'crossing', `unit ${unit}, ${far} away`)
+      assert.equal(swinging.inspect(swinging.start).kind, 'crossing', `unit ${unit}, ${far} away`)
+    }
+  }
+})
+
 test('eight coupled octahedra: 72 free coordinates, 78 bars of which 70 are independent', () => {
   const arm = mechanism(coupled(8))
   const { kind, rank, motions: starts } = arm.inspect(arm.start)

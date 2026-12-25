@@ -25,7 +25,7 @@ test(demo+' ships the solver notice and uses no Three.js runtime', async () => {
   const chunks = output.filter(item => item.type === 'chunk')
   assert.ok(chunks.some(item => item.code.includes('Copyright (c) 2004, Ernst Hairer')))
   const modules = chunks.flatMap(chunk => Object.keys(chunk.modules))
-  assert.ok(modules.some(id => id.endsWith('/kit/'+entry+'.ts')))
+  assert.ok(modules.some(id => id.endsWith('/kit/math/'+entry+'.ts')))
   assert.ok(!modules.some(id => /node_modules\/three(-study)?\//.test(id)))
 })
 

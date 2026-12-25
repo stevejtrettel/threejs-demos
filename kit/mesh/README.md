@@ -30,11 +30,32 @@ meshMetric(edit.after).integral(v) - g.integral(u) // 0, up to rounding
 
 A mesh never changes. An edit makes a new one and leaves the old one and its fields as they were. A field belongs to one mesh, and using it on another throws.
 
-To make a mesh, use `triangulate` for a chart, `cut` for part of a mesh (both from `kit/geometry`), [`implicitSurface`](../math/implicit/README.md) for an equation, `readMeshFields` for a file, or `triangleMesh({ x, faces })` for your own arrays.
+## Make a mesh
+
+| From | Use |
+| --- | --- |
+| A function of two variables | `triangulate(surface, { samples, periodic })` from `kit/geometry`, with `periodic` one of `'u'`, `'v'`, `'both'` or left out |
+| Part of another mesh | `cut(mesh, f).mesh` from `kit/geometry`, which keeps f ≤ 0 for a function f(x, y, z). `(x, y, z) => 0.2 - z` keeps z ≥ 0.2, and `ball(radius, center)` is ready made. New vertices lie on the old edges |
+| An equation, such as a sphere | [`implicitSurface`](../math/implicit/README.md) |
+| Your own arrays | `triangleMesh({ x, faces })` from `kit/mesh-fields`. `x` is a `Float64Array` of coordinates x₀, y₀, z₀, x₁, … and `faces` a `Uint32Array` of three vertex numbers per triangle, counterclockwise from outside |
+| A saved file | `readMeshFields(bytes)` from `kit/mesh-fields` |
+
+`mesh.geometry()` returns copies of those two arrays, and `mesh.vertices` and `mesh.triangles` count them. Do not use longitude and latitude for a sphere: `triangulate` would flatten the triangles at the poles, and `meshMetric` refuses them. A sphere from its equation:
+
+```ts
+import { scalar, space } from 'kit/math/functions'
+import { implicitSurface } from 'kit/math/implicit'
+import { triangleMesh } from 'kit/mesh-fields'
+
+const xyz = space('position', 3)
+const equation = scalar(xyz, (x, y, z) => x.square().add(y.square()).add(z.square()).sub(1))
+const { x, faces } = implicitSurface(equation).grow([[0, 0, 1]], { spacing: 0.15 }).mesh()
+const sphere = triangleMesh({ x, faces })
+```
 
 ## Measure and solve
 
-`meshMetric(mesh)` works out areas and angles once. Every field and solver on the mesh can share it.
+`meshMetric(mesh)` does the geometry once. Every field and solver on the mesh can share it.
 
 | | |
 | --- | --- |
@@ -114,9 +135,11 @@ fields.heat     // on the new mesh, with the same integral
 fields.height
 ```
 
-`work.connectivity` walks the surface as it is now, and `work.position(v)` gives a vertex. `work.split(h)` returns the new vertex. A flipped edge keeps its number. Split edges add new numbers at the end.
+`work.connectivity` always shows the surface as it is now, so you can keep hold of it. `work.position(v)` gives the coordinates of a vertex. `work.split(h)` returns the new vertex. A flipped edge keeps its number. Split edges add new numbers at the end.
 
-Halfedge numbers belong to one connectivity. Use those of `C` to choose edits in `work` before its first edit, and then those of `work.connectivity`. After `finish`, call `connectivity(after)` and start again.
+Halfedge numbers belong to one connectivity. Those of `C` are also right in `work` until its first edit. After `finish`, call `connectivity(after)` and start again.
+
+For better shaped triangles, flip every edge whose two opposite angles add to more than π, and repeat until there are none. Work out the angles from `work.position`.
 
 At 40,962 vertices, 100 flips took 6 ms this way and about 4 s one mesh at a time.
 
@@ -126,7 +149,7 @@ At 40,962 vertices, 100 flips took 6 ms this way and about 4 s one mesh at a tim
 
 ## Limits
 
-- Heat, distance and harmonic functions use linear elements. Halving the edges divides the error by about four for smooth heat and harmonic functions, and by a little under two for distance.
+- Heat, distance and harmonic functions use linear elements. Halving the edges divides the error by three to four for smooth heat and harmonic functions, and by a little under two for distance.
 - Triangles thinner than about 10⁻¹³ of their length are refused. A cut that passes extremely close to a vertex can make one. Move the cut a little.
 - Two surfaces that cross each other are not noticed.
 - Not here yet: removing vertices, eigenfunctions, moving vertices, and lengths given without positions. [`demos/half-edge`](../../demos/half-edge/topology.ts), [`demos/spectrum`](../../demos/spectrum/main.ts) and [`demos/intrinsic-mesh`](../../demos/intrinsic-mesh/model.ts) have them.

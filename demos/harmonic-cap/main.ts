@@ -7,7 +7,7 @@ import { capChart, flatten, stereographicGap, type CapChart } from './model.ts'
 
 const page = lab({
   title: 'Flattening a <em>cap</em>',
-  description: 'Fix the rim of a spherical cap on a circle and let the rest settle. The two coordinates u and v are then harmonic, and their level curves cross at right angles.',
+  description: 'Fix the rim of a spherical cap on a circle and let the rest settle. The two coordinates u and v are then harmonic. Unless you warp the rim, their level curves cross at right angles.',
   sidebar: tabs('level', 'Triangles', ['Coarse', 'Medium', 'Fine']) + tabs('edges', 'Edges', ['Off', 'On']),
   controls: slider('height', 'Cut height', -0.8, 0.8, -0.3, 0.02) + slider('flat', 'Flatten', 0, 1, 0, 0.01)
     + slider('warp', 'Warp the rim', 0, 0.45, 0, 0.05),

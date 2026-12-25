@@ -15,11 +15,11 @@ scene.add(drawing)
 
 `mesh` is a `TriangleMesh` and `u` a field on it. `scene` is an ordinary lit scene from `three-study/webgpu`.
 
-- **`vertex`** names values at the vertices: a field, or a `Float64Array` with 1 to 4 numbers per vertex. **`corner`** names arrays with 1 to 4 numbers for each corner of each triangle, in the order of the face list. Use corners for values that jump across an edge, such as a chart with a seam or one color per triangle.
+- **`vertex`** names values at the vertices: a field, or a `Float64Array` with 1 to 4 numbers per vertex. **`corner`** names arrays with 1 to 4 numbers for each corner of each triangle, in the order of the face list. Use corners for values that jump across an edge, such as a chart with a seam. For one number per triangle, repeat it three times: `Float64Array.from({ length: 3*mesh.triangles }, (_, k) => perTriangle[Math.floor(k/3)])`.
 - **In the material**, read a value with `attribute('temperature', 'float')` from `three-study/tsl`, or `'vec2'` and so on. `fieldColor` colors one number on a scale. `edgeInk(width)` is 1 on the edges and 0 elsewhere, for lines of that width in pixels.
 - **`drawing.show(next, { vertex, corner })`** draws another mesh. A new mesh starts with no values, so name them all. On the same mesh it changes only the values you name, and is several times faster.
 - **`drawing.readHit(hit)`** turns a hit from a Three.js `Raycaster` into a point of the mesh, so `u.evaluate(drawing.readHit(hit))` reads the field there. Read it before the next `show`.
-- **`drawing.dispose()`** frees its buffers. The material is yours.
+- **`drawing.dispose()`** frees its buffers. Call `material.dispose()` yourself when no drawing uses it.
 
 Import from `kit/three/mesh-drawing` for a page that must not load the mathematics.
 

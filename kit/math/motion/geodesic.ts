@@ -1,6 +1,8 @@
+import { EvaluationError } from '../domain.ts'
 import { Dop853 } from '../integrate/dop853.ts'
 import type { OdeEvent } from '../integrate/events.ts'
 import { record } from '../integrate/solve.ts'
+import type { StepStatus } from '../integrate/types.ts'
 import type { MechanicalSystem } from './mechanical.ts'
 import type { MetricField } from './metric.ts'
 
@@ -14,6 +16,23 @@ export interface GeodesicOptions {
   maxSteps?: number
   /** Events see the state [q¹ … qⁿ, p₁ … pₙ], where p = g(v, ·). */
   events?: readonly OdeEvent[]
+}
+
+/** Interpolating a step evaluates the metric at places that the step itself did
+ * not. Where that fails, undo the step, so that the path before it is kept. */
+class RecordableDop853 extends Dop853 {
+  override step(limit?: number): StepStatus {
+    const status = super.step(limit)
+    if (status !== 'ok') return status
+    try {
+      this.captureStep()
+      return 'ok'
+    } catch (error) {
+      if (!(error instanceof EvaluationError)) throw error
+      this.rewind()
+      return 'nonFinite'
+    }
+  }
 }
 
 /** The geodesic with a given starting point and velocity, for affine parameter
@@ -32,7 +51,7 @@ export function geodesic(
   if (to === 0 || !Number.isFinite(to)) throw new RangeError('Expected a finite nonzero parameter')
   const n = g.space.size
   const start = flow.state(point, velocity)
-  const solver = new Dop853(flow, { rtol: tolerance, atol: tolerance, hmax: maxStep })
+  const solver = new RecordableDop853(flow, { rtol: tolerance, atol: tolerance, hmax: maxStep })
   const run = record(solver, start, { from: 0, to, events, maxSteps })
   const { trajectory } = run
   if (!trajectory) throw new Error('Geodesic could not start: ' + run.status)

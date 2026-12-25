@@ -427,6 +427,21 @@ test('light aimed into the hole stops at the horizon with a status', () => {
   near(ray.t, 13, 1e-3)
 })
 
+test('a ray keeps its path when the coordinates end inside its last step', () => {
+  // Here the solver's interpolant evaluates the metric exactly on the horizon.
+  const equator = space('r, phi', 2)
+  const lapse = scalar(equator, r => r.reciprocal().mul(-2).add(1))
+  const hole = staticSpacetime(lapse, metricOn(equator, r => diagonal(r.div(r.sub(2)), r.square())))
+  for (const r of [3, 4, 6, 10.3]) {
+    const [rate] = hole.light([r, 0], [-1, 0])
+    for (const tolerance of [1e-3, 1e-6, 1e-8]) {
+      const ray = hole.optical.geodesic([r, 0], [-1/rate, 0], 100, { tolerance })
+      assert.notEqual(ray.status, 'ok')
+      near(ray.at(ray.t).point[0], 2, 1e-9)
+    }
+  }
+})
+
 test('light agrees with the equation x″ = −3M |x × x′|² x/r⁵ used in World', () => {
   const x = [15, 0, 0]
   const direction = [-3.5, 1.5, 0.5]

@@ -345,6 +345,18 @@ test('no number on an axis is cut off by the edge of the picture', () => {
   }
 })
 
+test('multiples of π thin out when many are in view', () => {
+  for (const d of [1, 2, 4, 6]) for (const reach of [10, 100, 1e4, 1e9]) {
+    const ticks = multiplesOfPi(d)([-reach, reach])
+    assert.ok(ticks.length >= 3 && ticks.length <= 25, `${ticks.length} ticks to ±${reach}`)
+    assert.ok(ticks.some(([t]) => t === 0))
+    for (const [t, text] of ticks) {
+      const [, sign, over, under] = text.match(/^(−?)(\d*)π(?:\/(\d+))?$/) ?? [0, '', '0', '1']
+      close((sign ? -1 : 1)*(over || 1)/(under || 1)*Math.PI, t, 1e-12*reach)
+    }
+  }
+})
+
 // Labels
 
 test('a label sits clear of the curves when there is room', () => {

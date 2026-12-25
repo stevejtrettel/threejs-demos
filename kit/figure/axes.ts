@@ -22,6 +22,7 @@ export interface AxesOptions {
 const X_SPACING = 90   // pixels between ticks, roughly
 const Y_SPACING = 60
 const TICK = 5         // length of a tick in pixels
+const MOST_PI = 24     // multiples of π/d in view before they are thinned out
 
 export function axes(options: AxesOptions = {}) {
   return (window: Window): Drawing => {
@@ -120,13 +121,16 @@ function signed(number: string | number) {
   return String(number).replace('-', '−')
 }
 
-/** Ticks at the multiples of π/d, written as such. Pass multiplesOfPi(2) as xTicks. */
+/** Ticks at the multiples of π/d, written as such. Pass multiplesOfPi(2) as xTicks.
+ * A reader who zooms out sees whole multiples of π, and then every second, fifth or tenth one. */
 export function multiplesOfPi(d = 1) {
   return ([a, b]: Pair): Tick[] => {
-    const first = Math.ceil(a*d/Math.PI - 1e-9)
-    const last = Math.floor(b*d/Math.PI + 1e-9)
+    const wide = (b - a)/Math.PI
+    const step = wide*d <= MOST_PI ? 1 : d*Math.max(1, roundStep(wide/12))
+    const first = Math.ceil(a*d/Math.PI/step - 1e-9)
+    const last = Math.floor(b*d/Math.PI/step + 1e-9)
     return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => {
-      const k = first + i
+      const k = (first + i)*step
       return [k*Math.PI/d, piText(k, d)]
     })
   }

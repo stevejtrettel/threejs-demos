@@ -54,7 +54,7 @@ Label text can contain `x_1`, `x_{12}`, `e^{-t}` and Greek letters. A label look
 | `contours(f, values, { every? })` | The curves f(x, y) = c for each c in the list |
 | `axes({ x?, y?, place?, grid?, xTicks?, yTicks? })` | Axes with names and round numbers. `place: 'edge'` keeps them at the sides. `grid` is `'x'`, `'y'` or `'xy'` |
 
-`graph` and `area` accept `from`, `to` and `pins`. The two ends may come in either order. Pins are values of x to sample exactly, for a feature too narrow to be found. Ticks can be a list such as `[[0, '0'], [2, 'a']]`, an empty list for none, or `multiplesOfPi(d)` for multiples of π/d.
+`graph` and `area` accept `from`, `to` and `pins`. The two ends may come in either order. Pins are values of x to sample exactly, for a feature too narrow to be found. Ticks can be a list such as `[[0, '0'], [2, 'a']]`, an empty list for none, or `multiplesOfPi(d)` for multiples of π/d, which thin out when more than 24 are in view.
 
 Write your own in the same way. This marks the middle of whatever is visible:
 

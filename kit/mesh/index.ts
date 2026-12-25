@@ -1,0 +1,8 @@
+export { meshMetric, sample, type MeshMetric } from './metric.ts'
+export { backwardEulerHeat } from './heat.ts'
+export { distance } from './distance.ts'
+export { harmonicExtension } from './harmonic.ts'
+export { curvature } from './curvature.ts'
+export { connectivity, type Connectivity, type MeshConnectivity } from './connectivity.ts'
+export { flip, split } from './edit.ts'
+export { meshEdits } from './edits.ts'

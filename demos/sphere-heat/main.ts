@@ -1,6 +1,5 @@
 import { encodeMeshFields } from 'kit/mesh-fields'
 import './style.css'
-import { piecewiseLinear, reconstruct } from 'kit/math/discrete'
 import { compare, evolve, unitSphere, error } from './model.ts'
 import { flip, patch } from './edit.ts'
 import { draw } from './draw.ts'
@@ -94,8 +93,8 @@ let redraw:()=>void
 function display() {
   const original = policy==='original'
   const field = policy==='original' ? run.field : edit.transfer(run.field,policy)
-  const A = field.surface
-  const {difference,spaceError,timeError,totalError} = original ? run : compare(field,run.time,steps)
+  const A = original ? S : edit.after
+  const {difference,spaceError,timeError,totalError} = original ? run : compare(A,field,run.time,steps)
   get('save').onclick = ()=>{
     const file = new Blob([encodeMeshFields({temperature:field,difference})])
     const link = document.createElement('a')
@@ -113,11 +112,11 @@ function display() {
   show('time',format(timeError))
   show('total',format(totalError))
   show('drift',format(A.integral(field)-S.integral(run.initial)))
-  show('triangles',A.triangles+' faces')
+  show('triangles',A.mesh.triangles+' faces')
   show('dt','Δt = '+run.report.dt)
   show('quality',edit.oldQuality.toFixed(3)+(original?'':' → '+edit.newQuality.toFixed(3)))
   show('mass',original?'—':format(A.integral(field)-S.integral(run.field)))
-  show('change',original?'—':format(error(field,edit.transfer(run.field,'interpolate'))))
+  show('change',original?'—':format(error(A,field,edit.transfer(run.field,'interpolate'))))
   show('explain',{
     original:'The dark edge belongs to two triangles. Flip their diagonal to compare two ways of transferring the temperature.',
     interpolate:'Keep every vertex reading. The triangles now carry different areas, so the total heat changes.',
@@ -125,8 +124,6 @@ function display() {
   }[policy])
   show('work',run.report.iterations+' CG iterations in '+steps+' steps. Maximum relative residual '+
     format(run.report.maxResidual)+'. Solver workspace '+run.workspaceBytes.toLocaleString()+' bytes.')
-  const at = reconstruct(field,piecewiseLinear())
-  const diff = reconstruct(difference,piecewiseLinear())
   const hint = ()=>show('reading','Point at either sphere to read the field')
   redraw = ()=>{
     hint()
@@ -137,7 +134,7 @@ function display() {
       canvas.onpointermove = event=>{
         const p = pick(event)
         if (!p) return hint()
-        show('reading','Face '+p.face+' · u = '+at.evaluate(p).toFixed(5)+' · δ = '+format(diff.evaluate(p)))
+        show('reading','Face '+p.face+' · u = '+field.evaluate(p).toFixed(5)+' · δ = '+format(difference.evaluate(p)))
       }
     }
   }

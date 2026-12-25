@@ -1,4 +1,6 @@
-# Complex functions
+# Complex numbers
+
+Everything in the kit that needs a complex number uses this one.
 
 ```ts
 import { complex, exp, I, log, polynomial, sqrt } from 'kit/math/complex'
@@ -26,8 +28,25 @@ Arithmetic is a method and a function is a function: `z.mul(w)`, `sin(z)`. Real 
 | Make a function | `polynomial([c0, c1, …])` and `rational([p0, …], [q0, …])`, each called as `f(z)` |
 | Differentiate a polynomial | write its coefficients: `[c1, 2 * c2, 3 * c3, …]` |
 | Color | `phaseColor(z)`, described below |
+| Points of the sphere | `infinity`, `ratio(w, z)`, `homogeneous(p)`, `finite(p)`, described below |
+| Inside a formula | `complexFormula`, `complexExpr`, `parts`, described below |
 
 For types, a function's argument is a `Scalar`, meaning `Complex | number`, and its result is a `Complex`.
+
+A number becomes a point to draw with `[z.re, z.im]`. Saved as JSON or sent to a worker, it arrives as a plain `{ re, im }` without methods. Make it a number again with `complex(saved.re, saved.im)`.
+
+## Infinity
+
+∞ is a point of the Riemann sphere and not a number, so it is a separate value. A `SpherePoint` is `Complex | typeof infinity`. TypeScript will not let you do arithmetic on one until you have dealt with ∞.
+
+```ts
+import { complex, infinity, ratio, type SpherePoint } from 'kit/math/complex'
+
+const invert = (z: SpherePoint) => z === infinity ? complex(0) : ratio(1, z)
+invert(complex(0))   // infinity
+```
+
+`ratio(w, z)` is the point w/z. Unlike `w.div(z)`, it gives `infinity` when z = 0. It throws when both are 0. `homogeneous(p)` goes the other way, to `[w, z]` with p = w/z. Use it to apply a matrix to a point, as `riemannSphere.act` does in [Lie groups](../lie/README.md). When you know that a point is not ∞, `finite(p)` returns it as a number, and throws if you were wrong.
 
 ## Branch cuts
 
@@ -83,14 +102,36 @@ Compared with Python's `cmath` at 7000 points per function, with |z| from 10⁻�
 
 Parts smaller than about 10⁻³⁰⁷ are stored with fewer digits, and results made from them can be wrong in the first digit. If the parts of z are so large that |z| passes 1.8 × 10³⁰⁸, `z.abs()` is `Infinity`, and `log`, `sqrt`, `asin` and `acos` throw.
 
-## With the continuation module
+## Inside a formula
 
-`kit/math/continuation` writes formulas with the same `add`, `sub`, `mul` and `pow`, so one function can serve both:
+A [formula](../functions/README.md) has exact derivatives. `ComplexExpr` is a complex number inside one, with the same `add`, `sub`, `mul`, `div`, `pow` and `neg`. So one function can serve both:
 
 ```ts
-const cubic = z => z.pow(3).sub(z.mul(3))
-cubic(complex(0, 1))                                       // −4i
-complexFormula(space('z', 2), space('w', 2), cubic)        // the same map, with derivatives
+import { complex, complexFormula, type Arithmetic } from 'kit/math/complex'
+import { linearize, space } from 'kit/math/functions'
+
+function cubic<Z extends Arithmetic<Z>>(z: Z) {
+  return z.pow(3).sub(z.mul(3))
+}
+cubic(complex(0, 1))                                             // −4i
+const f = complexFormula(space('z', 2), space('w', 2), cubic)    // the same map as a formula
+linearize(f, [0, 1]).push([1, 0])                                // f′(i) = −6, as [−6, 0]
 ```
+
+These operations are holomorphic, so every map built from them has a complex derivative. For a map into space, or one that uses z̄ or |z|, take the real and imaginary parts and go on with real expressions:
+
+```ts
+import { complexExpr, parts } from 'kit/math/complex'
+import { formula, space } from 'kit/math/functions'
+
+// The graph of Re 1/(z² + 1).
+const graph = formula(space('z', 2), space('xyz', 3), (x, y) => {
+  const z = complexExpr(x, y)
+  const [height] = parts(z.pow(2).add(1).pow(-1))
+  return [x, y, height]
+})
+```
+
+Division in a formula squares the size of the denominator, so it overflows for sizes above about 10¹⁵⁴ and loses digits below 10⁻¹⁵⁴. A `Complex` does not. To solve f(z) = w along a path, see [continuation](../continuation/README.md).
 
 The inverse hyperbolic functions and gamma, elliptic and theta functions are not here. The method behind each function is cited in [elementary.ts](elementary.ts).

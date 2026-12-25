@@ -1,5 +1,6 @@
 import { space } from 'kit/math/functions'
-import { complexFamily, complexFormula, type ComplexExpr } from 'kit/math/continuation'
+import { complexFormula, type ComplexExpr } from 'kit/math/complex'
+import { complexFamily } from 'kit/math/continuation'
 
 export type Degree = 3 | 5
 

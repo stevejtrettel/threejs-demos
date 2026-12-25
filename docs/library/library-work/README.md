@@ -20,7 +20,7 @@ A small finished module he can use tomorrow beats a large one he has to repair. 
 
 ## The code
 
-Read `kit/math/metric.ts`, `kit/math/integrate/solve.ts` and `kit/math/discrete/surface.ts` first. Match them. **Do not copy the style of `experiments/studio/`.** It was written fast to test ideas.
+Read `kit/math/metric.ts`, `kit/math/integrate/solve.ts` and `kit/mesh/heat.ts` first. Match them. **Do not copy the style of `experiments/studio/`.** It was written fast to test ideas.
 
 - Names a mathematician would say aloud. Short names only for short formulas, matching the notation in the comment above them.
 - One statement per line, and space around the parts of a formula. No clever compression.

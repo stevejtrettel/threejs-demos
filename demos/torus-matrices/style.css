@@ -1,0 +1,35 @@
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: min(33vw, 520px);
+}
+.graph {
+  height: min(16vw, 30vh);
+  touch-action: none;
+}
+/* The page strokes every svg, for its icons. These figures have no keys to focus. */
+.graph svg {
+  stroke: none;
+  outline: none;
+}
+.lab .settings {
+  gap: 1.4vh;
+  margin-top: 1.8vh;
+}
+@media (max-width: 930px), (max-aspect-ratio: 112/100) {
+  .pair {
+    width: 90vw;
+  }
+  .lab .settings {
+    top: calc(100dvh - 402px);
+  }
+  .lab .settings section > .graph {
+    display: block;
+    height: 160px;
+  }
+  .lab .stage {
+    top: calc(50% - 135px);
+    width: min(90vw, 100dvh - 510px);
+  }
+}

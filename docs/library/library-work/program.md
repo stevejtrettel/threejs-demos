@@ -19,14 +19,14 @@ Kept by the coordinating chat. Started 25 December 2026.
 | --- | --- | --- |
 | 1 · Build | Motion, meshes (two designs), implicit surfaces, special functions, Lie groups, World worklist, stable norms, repairs | Done |
 | 2 · Break | [A fresh chat](breaking.md) for motion, special functions, Lie groups, implicit surfaces and stable norms | Done, all five merged |
-| 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Moving sheet and figures merged. Mechanisms is being reviewed |
-| 4 · Build and use | [The demo page](demo-page.md), [light paths](light-paths.md), and [World scenes](world-scenes.md), batch one: `choreography`, `boysSurface`, `curvature-torsion`, `torusMCG`, `cExp` | Handoffs written. Waiting for Steve to start them |
-| 5 · Break and use | Review what round 4 built. More World scenes, now with a moving sheet and figures | Waiting |
-| Later | Lattices and elliptic functions, projective curves | After Steve settles the two kinds of complex number |
+| 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Done, all three merged |
+| 4 · Build and use | [The demo page](demo-page.md), [light paths](light-paths.md), [World scenes](world-scenes.md), batch one | World batch one and light paths merged. The page goes on in round 5 |
+| 5 · Rebuild and extend | The demo page with the five World scenes on it. Older mesh demos on `kit/mesh`, with eigenfunctions. Bars, slices and arrows. Lattices and elliptic functions. A reading survey of the linkage, black hole and oscillator demos | Running |
+| Later | Projective curves, more World scenes on the page, families of demos that Steve chooses after the survey | Waiting for round 5 |
 
 The worklist changed the order. World is held back mostly by drawing: a sheet that cannot move, graphs, and bars and slices.
 
-**Meshes are not merged.** Steve chooses between the two designs.
+**Meshes.** Steve chose the combination: one mesh that never changes for solving, saving and drawing, and edits in place on a private copy when there are many.
 
 The app runs at most five chats at once. At eleven the Mac reached a load of 141 on ten cores, mostly from parallel test suites.
 
@@ -34,7 +34,7 @@ The app runs at most five chats at once. At eleven the Mac reached a load of 141
 
 Steve approved these on 25 December: fix the stable norm bound. Stop at a crossing of motions. Require a key to zoom a figure in an article. Simple text labels for now, TeX later. Add arctangent to the formula language with its branch cut stated. When part of a page fails, the whole page stays at its last good inputs.
 
-**Open:** whether undo covers sliders. The demo page builds it as one setting.
+A page changes as a whole: no part runs ahead of a slow calculation. Choosing among the eight looks waits for later. Undo covers sliders. The demo page already does this by default, and one line in its `history.ts` decides it. The kit has one complex number, always finite. ∞ is a separate point of the sphere.
 
 ## Merged
 
@@ -49,11 +49,17 @@ Steve approved these on 25 December: fix the stable norm bound. Stop at a crossi
 - **Implicit surfaces.** Reviewed and read in full. Volumes of a quartic and a torus converge to the exact values at second order. A thin genus-two surface has total curvature −4π to 0.4%, comes out clean with χ = −2 when the finest spacing allows it, and reports 21 holes when it does not. The Barth sextic demo finds all 50 finite double points.
 - **The moving sheet.** `sheet` gained `update`, with exact normals for surfaces that have derivatives, from the first drawing on. Reviewed and read in full. Rechecked against the gradient of 40 random ellipsoids, and against a direct count of cells for holes that open and close.
 - **Figures.** `kit/figure`. Reviewed and read in full. Rechecked against exact areas, against functions with known poles and jumps, where no line crosses a break, and for zooming that keeps the point under the pointer. With both merged, all 743 kit tests pass and the six new demos load, move and drag.
+- **Mechanisms.** `kit/math/mechanisms`. Reviewed and read in full. A double pendulum of two bars was compared with the same one in angle coordinates from `kit/math/motion`: positions agree at second and fourth order, and Gaussian curvature agrees with the formula by hand to 1e-15 at 377 poses. All 200 random drags ended at the nearest reachable point. With it merged, all 787 kit tests pass.
+- **World scenes, batch one.** `choreographies`, `projective-plane`, `curvature-torsion`, `torus-matrices`, `complex-exponential`. Read, run and used by the coordinating chat, which did not write them. The orbits were also checked where their pieces join: velocities agree to about 5e-6 for every orbit but 251, where they differ by 6e-4. Their [report](reports/world-one.md) ranks what the kit lacks. Its first three items are one problem, a page that holds a stage and some figures.
+- **Light paths.** `kit/math/rays`, and `rods` in `kit/three`. Reviewed and read in full. For light entering a cloudy body evenly from all sides, the mean path inside must be 4V/S whatever the cloud: ten averages, in a ball and a box, for free paths from 0.1 to 100, agree within sampling error. A glass ball and the same ball as an equation send 4,000 rays the same way to 1e-14. With it merged, all 831 kit tests pass.
+- **One complex number.** `kit/math/complex` now serves numbers, formulas, Möbius maps and SL(2,ℂ). [Review](reports/one-complex-review.md). The new Lie code agrees with the old to about 15 digits on 20,000 random cases, and jets of z² + i/z = w agree with Cauchy's integral.
+- **Triangle meshes.** `kit/mesh`, and `meshDrawing` in `kit/three`. `ClosedSurface` is gone. [Report](reports/mesh-kit.md) · [Review](reports/mesh-kit-review.md). Rechecked on a flat disk: the decay of a Bessel mode and a harmonic function from its edge values converge at second order, and thousands of random edits keep the integral to rounding. With both merged, all 872 kit tests pass.
 
 ## Open questions about merged code
 
-
-
-- **Two kinds of complex number.** `kit/math/complex` has a finite number with methods. `kit/math/lie` has a pair [x, y] that may be ∞, which Möbius maps need. Both export the name `Complex`. Settle this before projective curves, which need both.
+- **Small pieces of a mesh.** Heat and harmonic functions are solved to a tolerance relative to the whole mesh, so a piece a million times smaller than the rest can be wrong with no warning.
+- **Twelve demos** still borrow the older mesh code in `demos/ddg` and `demos/half-edge`.
 - **Real spherical harmonics** leave out the Condon–Shortley sign, so degree 1 is x, y, z. The complex ones keep it.
 - **The stable norm cutoff** counts from the shortest curves, so areas do not depend on the marking, but the polygon's vertices jump when the shortest curves change.
+- **A solid cut off by its search region** has no far side in `implicitSolid`, so glass and clouds must lie wholly inside the region. Closing it there would fix them and also close open mirrors.
+- **Rough surfaces** are not reversible and are too bright at grazing angles. Fine for drawing paths, not for measuring brightness.

@@ -4,6 +4,19 @@ import { EvaluationError } from '../domain.ts'
 export type Scalar = Complex | number
 
 /**
+ * The operations shared by numbers, `Complex`, and by formulas, `ComplexExpr`.
+ * A function written for any `Z extends Arithmetic<Z>` works on both.
+ */
+export interface Arithmetic<Z> {
+  add(w: Z | Scalar): Z
+  sub(w: Z | Scalar): Z
+  mul(w: Z | Scalar): Z
+  div(w: Z | Scalar): Z
+  pow(n: number): Z
+  neg(): Z
+}
+
+/**
  * A finite complex number re + i im. Values are immutable.
  *
  * Zero has no sign here. IEEE arithmetic distinguishes −1 + 0i from −1 − 0i,
@@ -13,7 +26,7 @@ export type Scalar = Complex | number
  * Division by zero and overflow throw an EvaluationError, which the kit's
  * sampled surfaces turn into a hole.
  */
-export class Complex {
+export class Complex implements Arithmetic<Complex> {
   readonly re: number
   readonly im: number
 
@@ -98,7 +111,11 @@ export function complex(re: number, im = 0) {
 }
 
 export function asComplex(z: Scalar) {
-  return typeof z === 'number' ? new Complex(z, 0) : z
+  if (z instanceof Complex) return z
+  // Any other argument is a mistake in the program. Reading its missing parts would
+  // give an EvaluationError, which a sampled surface shows as a hole.
+  if (typeof z !== 'number') throw new TypeError('Expected a Complex or a number')
+  return new Complex(z, 0)
 }
 
 /** The imaginary unit. */

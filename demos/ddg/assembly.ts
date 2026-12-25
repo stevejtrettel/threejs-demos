@@ -1,4 +1,4 @@
-import type { Vector, Apply } from './grid.ts'
+import type { Apply, Vector } from 'kit/math/discrete'
 export type Mesh = { x: Vector; faces: Uint32Array }
 type V = [number, number, number]
 const cross = (a: V, b: V): V => [

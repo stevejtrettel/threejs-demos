@@ -139,12 +139,16 @@ export function box(low: Triple, high: Triple): Solid {
   function meet(ray: Ray, inside = startsInside(ray)): Meeting | undefined {
     checkUnit(ray)
     if (inside) return wayOut(ray)
+    const { point, direction } = ray
+    const alongFace = direction.some((speed, i) => speed === 0 && (point[i] === low[i] || point[i] === high[i]))
     const found = crossings(ray)
-    if (!found) return undefined
+    if (!found || alongFace) return undefined
     const { enter, leave } = found
-    // An entry just behind an outside point is rounding. One far behind means
-    // that the box itself is behind.
-    if (leave.distance <= enter.distance || -enter.distance >= leave.distance) return undefined
+    if (leave.distance <= Math.max(0, enter.distance)) return undefined
+    // Rounding can put an outside point just within the box. It belongs to the
+    // nearer face, so if that is the way out, the box is behind.
+    const depth = ({ distance, normal }: Meeting) => Math.abs(distance * dot(normal, direction))
+    if (enter.distance < 0 && depth(enter) >= depth(leave)) return undefined
     return { ...enter, distance: Math.max(0, enter.distance) }
   }
   return { distance, startsInside, meet }

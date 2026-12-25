@@ -50,6 +50,16 @@ test('rays meet balls, walls and boxes where geometry says', () => {
   near(room.distance([0.4, 1, 1]), -0.4)
 })
 
+test('a ray that skims a box does not cross it', () => {
+  const block = box([-1, -1, -1], [1, 1, 1])
+  assert.equal(block.meet(ray([-5, 1, 0], [1, 0, 0])), undefined, 'along a face')
+  assert.equal(block.meet(ray([-5, 1, 1], [1, 0, 0])), undefined, 'along an edge')
+  near(block.meet(ray([-5, 1 - 1e-9, 0], [1, 0, 0])).distance, 4)
+  // Leaving the face x = 1 from just below it, close to the edge y = -1.
+  const leaving = { point: [1 - 1e-15, -1 + 1e-7, 0], direction: [1e-10, 1, 0] }
+  assert.equal(block.meet(leaving, false), undefined)
+})
+
 test('a box agrees with its six walls, and an implicit sphere with a ball', () => {
   const random = seeded(3)
   const corner = [1, 2, 1.5]

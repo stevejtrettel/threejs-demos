@@ -1,0 +1,7 @@
+.lab .settings label span {
+  display: flex;
+  justify-content: space-between;
+}
+.lab .settings label {
+  font-size: 14px;
+}

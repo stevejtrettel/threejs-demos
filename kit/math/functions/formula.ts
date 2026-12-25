@@ -16,7 +16,7 @@ type Tuple<N extends number, T, A extends T[] = []> = A['length'] extends 32
     : A['length'] extends N
       ? A
       : Tuple<N, T, [...A, T]>
-type Op = 'input' | 'constant' | 'add' | 'sub' | 'mul' | 'div' | 'sqrt' | 'sin' | 'cos' | 'exp' | 'log'
+type Op = 'input' | 'constant' | 'add' | 'sub' | 'mul' | 'div' | 'sqrt' | 'sin' | 'cos' | 'exp' | 'log' | 'atan2'
 type Arg = Expr | number
 export class Expr {
   readonly graph: Graph
@@ -63,6 +63,13 @@ export class Expr {
   }
   exp() {
     return this.graph.node('exp', this.id)
+  }
+  /** The angle of the point (x, this), in the order of Math.atan2. */
+  atan2(x: Arg) {
+    return this.graph.node('atan2', this.id, this.graph.expr(x).id)
+  }
+  atan() {
+    return this.atan2(1)
   }
 }
 
@@ -230,6 +237,14 @@ function edges(f: Formula, v: Expr[], i: number): [number, Expr][] {
       return [[a, x.reciprocal()]]
     case 'exp':
       return [[a, v[i]!]]
+    case 'atan2': {
+      // Here x is the height and y the abscissa: d angle = (y dx - x dy) / (x² + y²).
+      const r2 = x.square().add(y.square())
+      return [
+        [a, y.div(r2)],
+        [b, x.mul(-1).div(r2)],
+      ]
+    }
   }
 }
 

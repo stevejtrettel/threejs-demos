@@ -1,0 +1,30 @@
+html body { margin: 0; overflow: auto; background: #f7f5f0; color: #2c2c2c; font: 14px/1.5 system-ui, sans-serif }
+main { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh }
+section { box-sizing: border-box; padding: 20px 26px; min-width: 0; display: flex; flex-direction: column; gap: 4px }
+section + section { border-left: 1px solid #dcd8ce }
+h1 { margin: 0; font-size: 18px; font-weight: 600 }
+p { margin: 0; color: #66625a }
+ul { margin: 6px 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 13px }
+li::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--ink) }
+svg { flex: 1; min-height: 0; max-height: 68vh; width: 100% }
+pre { margin: 0; min-height: 4.6em; font: 13px/1.5 ui-monospace, monospace }
+label { display: flex; align-items: center; gap: 10px }
+output { width: 2ch; font-variant-numeric: tabular-nums }
+input { flex: 1; max-width: 300px; accent-color: #3e938f }
+.hexagonal { --ink: #cb4f4a }
+.square { --ink: #4c72b0 }
+.domain { --ink: #e5c885 }
+.inner { --ink: #3e938f }
+.outer { --ink: #d9772b }
+#plane { cursor: crosshair; touch-action: none }
+#plane .disk { fill: #fff }
+#plane path, #copies circle { fill: var(--ink) }
+#chosen { fill: none; stroke: #2c2c2c; stroke-width: .025 }
+#ball path { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; fill: var(--ink) }
+#ball .outer { fill-opacity: .25 }
+#ball .inner { fill-opacity: .6 }
+#ball .axes { --ink: #ddd8cd }
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr }
+  section + section { border: 0; border-top: 1px solid #dcd8ce }
+}

@@ -74,7 +74,10 @@ function isomKey(I: Isom): string {
   else if (Math.abs(a) < 1e-9 && b < -1e-9) flip = true;
   else if (Math.abs(a) < 1e-9 && Math.abs(b) < 1e-9 && c < -1e-9) flip = true;
   if (flip) { a = -a; b = -b; c = -c; d = -d; }
-  return `${a.toFixed(KEY_DECIMALS)},${b.toFixed(KEY_DECIMALS)},${c.toFixed(KEY_DECIMALS)},${d.toFixed(KEY_DECIMALS)}|${I.parity}`;
+  // A zero entry carries rounding error of either sign, and toFixed prints the
+  // two as "0.00000" and "-0.00000". Adding 0 turns −0 into 0.
+  const digits = (x: number) => (Number(x.toFixed(KEY_DECIMALS)) + 0).toFixed(KEY_DECIMALS);
+  return `${digits(a)},${digits(b)},${digits(c)},${digits(d)}|${I.parity}`;
 }
 
 // ── Triangle setup for general (p, q, r) ───────────────────────────

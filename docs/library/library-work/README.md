@@ -1,8 +1,10 @@
 # Library work: read this first
 
-Six chats, one handoff each. Every chat reads this page, then [what to pull into the kit next](../next-extractions.md), then its own handoff.
+One handoff for each chat. Every chat reads this page, then [what to pull into the kit next](../next-extractions.md), then its own handoff.
 
 [Motion](motion.md) · [Triangle meshes](meshes.md) · [Implicit surfaces](implicit-surfaces.md) · [Complex and special functions](special-functions.md) · [Lie groups](lie-groups.md) · [World worklist](world-worklist.md)
+
+Second group, started from the branch `library-next`: [Mechanisms](mechanisms.md) · [Figures](figures.md) · [Stable norms](stable-norm.md) · [Repairs](repairs.md) · [The demo page](demo-page.md)
 
 ## The job
 
@@ -44,6 +46,8 @@ Read `kit/math/metric.ts`, `kit/math/integrate/solve.ts` and `kit/math/discrete/
 - Give your README and nothing else to a fresh subagent and ask it to solve a small new problem. Fix what confuses it.
 
 ## Practical
+
+**Share the machine.** Many chats run at once on a ten-core Mac, and Steve's other projects use it too. While working, run only your own test files. Run the full kit suite once near the end, with `node --test --test-concurrency=2 test/kit/*.test.mjs`. Close servers and headless browsers when you finish with them. Do not trust a timing taken while others are running: compare two methods side by side instead.
 
 Run `npm ci` in a new worktree. Dev server ports: motion 5211, meshes 5212, implicit surfaces 5213, special functions 5214, Lie groups 5215. Keep each test under about a minute. Do not wait for Steve. Make the sensible choice and write it down.
 

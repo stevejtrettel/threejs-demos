@@ -5,16 +5,25 @@
   "type": "module",
   "exports": {
     "./math": "./math/index.ts",
+    "./math/complex": "./math/complex/index.ts",
     "./math/continuation": "./math/continuation/index.ts",
     "./math/discrete": "./math/discrete/index.ts",
     "./math/functions": "./math/functions/index.ts",
+    "./math/lie": "./math/lie/index.ts",
+    "./math/mechanisms": "./math/mechanisms/index.ts",
+    "./math/motion": "./math/motion/index.ts",
+    "./math/implicit": "./math/implicit/index.ts",
+    "./math/rays": "./math/rays/index.ts",
     "./math/problems": "./math/problems/index.ts",
+    "./math/special": "./math/special/index.ts",
+    "./math/stable-norm": "./math/stable-norm/index.ts",
     "./geometry": "./geometry/index.ts",
     "./interactive": "./interactive/index.ts",
     "./paths": "./paths/index.ts",
     "./three/path": "./three/path.ts",
     "./mesh-fields": "./mesh-fields/index.ts",
     "./three/field": "./three/field.ts",
+    "./figure": "./figure/index.ts",
     "./three": "./three/index.ts"
   }
 }

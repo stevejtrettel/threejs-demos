@@ -7,17 +7,25 @@
 // traces (Doan–Li–Nguyen, "McShane–Rivin Norm Balls…", Prop 3.1 / eq. (3.13)):
 //
 //   for Farey neighbours u, v (det = ±1) with gap mediant m = u + v,
-//     x_m = (x_u x_v + √((x_u x_v)² − 4(x_u² + x_v²))) / 2      (larger Fricke root)
+//     x_m = x_u x_v − t(u − v)                                  (the actual trace of u + v)
 //     A   = (x_m − x_v·e^{−ℓ_u/2}) / √(x_u²−4),   ℓ_u = ‖u‖ = 2·arccosh(x_u/2)
 //   then the one-sided functional λ_{u|v} at p_u (selected toward v) satisfies
 //     λ_{u|v}(u) = ℓ_u,   λ_{u|v}(v) = 2·ln A,
 //   and symmetrically λ_{v|u}(v) = ℓ_v, λ_{v|u}(u) = 2·ln B with the v-version of A.
 //
+// x_m must be the marked trace, carried along by the Vieta recurrence. x_u and x_v alone
+// only narrow it to the two roots of x² − x_u x_v x + (x_u² + x_v²) = 0, which are the traces
+// of u + v and u − v. The larger root is the wrong one when u + v is the shorter class, as
+// happens near the generators of a marking that is not reduced, and the polygon then cuts
+// into the ball. (Regression case: traces (3, 6, 3). See docs/library/function-cases.md.)
+//
 // Each line {λ = 1} supports B_X, so B_X lies in their intersection. Over one
 // gap the boundary arc sits inside the triangle (p_u, p_v, q_{uv}) where q_{uv}
 // is where the two support lines meet. Gluing those caps onto the inner hull
 // gives a circumscribed polygon whose area is ≥ V — for ANY cutoff R, with no
-// contraction/tail argument. The more directions, the tighter.
+// contraction/tail argument. The more directions, the tighter. In floating point, a cap
+// flatter than rounding error is replaced by its chord, so at large R this holds only to
+// about 1e-13.
 
 import { traceToLength, generateCurves, type TraceTriple } from './markoff';
 import { polygonArea, type Vec2 } from '@/math/geometry';
@@ -27,6 +35,7 @@ export interface Dir {
   q: number;
   trace: number;
   P: Vec2; // boundary sample (p, q)/ℓ
+  mediant: number; // trace of (this direction) + (the next one around the circle)
 }
 
 /**
@@ -37,15 +46,25 @@ export interface Dir {
  */
 export function boundaryDirections(triple: TraceTriple, radius: number): Dir[] {
   const dirs: Dir[] = [];
+  // Neighbours u, v with |u|, |v| ≤ R have |u + v| ≤ 2R, so this holds every mediant.
+  const traces = new Map<string, number>();
+  for (const c of generateCurves(triple, 2 * radius)) {
+    traces.set(`${c.slope.p},${c.slope.q}`, c.trace);
+    traces.set(`${-c.slope.p},${-c.slope.q}`, c.trace);
+  }
   for (const c of generateCurves(triple, radius)) {
     const l = c.length;
     if (!Number.isFinite(l) || l <= 0) continue;
     const { p, q } = c.slope;
     const P: Vec2 = [p / l, q / l];
-    dirs.push({ p, q, trace: c.trace, P });
-    dirs.push({ p: -p, q: -q, trace: c.trace, P: [-P[0], -P[1]] });
+    dirs.push({ p, q, trace: c.trace, P, mediant: NaN });
+    dirs.push({ p: -p, q: -q, trace: c.trace, P: [-P[0], -P[1]], mediant: NaN });
   }
   dirs.sort((a, b) => Math.atan2(a.q, a.p) - Math.atan2(b.q, b.p));
+  dirs.forEach((u, i) => {
+    const v = dirs[(i + 1) % dirs.length]!;
+    u.mediant = traces.get(`${u.p + v.p},${u.q + v.q}`) ?? NaN;
+  });
   return dirs;
 }
 
@@ -72,10 +91,8 @@ export function gapSupports(u: Dir, v: Dir): { atU: Vec2; atV: Vec2 } | null {
   const sv = Math.sqrt(xv * xv - 4);
   if (!(su > 0) || !(sv > 0)) return null;
 
-  // Larger Fricke root from x_u, x_v alone.
-  const disc = (xu * xv) ** 2 - 4 * (xu * xu + xv * xv);
-  if (disc < 0) return null;
-  const xm = (xu * xv + Math.sqrt(disc)) / 2;
+  const xm = Math.abs(u.mediant); // actual trace of u + v; after orienting, v follows u
+  if (!Number.isFinite(xm)) return null;
 
   const A = (xm - xv * (xu - su) / 2) / su; // (x_m − x_v·e^{−ℓ_u/2})/√(x_u²−4)
   const B = (xm - xu * (xv - sv) / 2) / sv;
@@ -91,9 +108,13 @@ export function gapSupports(u: Dir, v: Dir): { atU: Vec2; atV: Vec2 } | null {
 
 /**
  * Apex q_{uv} where the two one-sided support lines of the gap (u, v) meet, or
- * null if the gap is too flat to give a well-conditioned outward apex (then the
- * chord already approximates the boundary to negligible error). u, v must be
- * cyclically-consecutive boundary directions with the mediant in their gap.
+ * null if the gap is too flat to resolve (then the chord already approximates the
+ * boundary to rounding error). u, v must be cyclically-consecutive boundary
+ * directions with the mediant in their gap.
+ *
+ * Solving the 2×2 system for the point loses digits in both coordinates when the
+ * lines are nearly parallel, and puts it visibly off both of them. Walking from P_u
+ * along its own support line keeps the rounding along that line, where it is harmless.
  */
 function gapApex(u: Dir, v: Dir): Vec2 | null {
   if (u.p * v.q - u.q * v.p < 0) [u, v] = [v, u];
@@ -101,19 +122,16 @@ function gapApex(u: Dir, v: Dir): Vec2 | null {
   if (!g) return null;
   const { atU: lam, atV: mu } = g;
 
-  // Intersect {lam·X = 1} and {mu·X = 1}.
   const D2 = lam[0] * mu[1] - lam[1] * mu[0];
-  if (Math.abs(D2) < 1e-12) return null;
-  const apex: Vec2 = [(mu[1] - lam[1]) / D2, (lam[0] - mu[0]) / D2];
-  if (!Number.isFinite(apex[0]) || !Number.isFinite(apex[1])) return null;
+  const short = (l: Vec2, P: Vec2) => 1 - l[0] * P[0] - l[1] * P[1]; // > 0 strictly inside the line
+  const s = short(mu, u.P) / D2;
+  if (!(D2 > 0) || !(s > 0) || !(short(lam, v.P) > 0)) return null;
+  const apex: Vec2 = [u.P[0] - lam[1] * s, u.P[1] + lam[0] * s];
 
-  // Keep the apex only if it lies strictly outside the chord (farther from the
-  // origin than the line through P_u, P_v). Otherwise drop to the chord.
-  const ex = v.P[1] - u.P[1];
-  const ey = -(v.P[0] - u.P[0]); // outward normal to chord (origin side is < 0)
-  const base = ex * u.P[0] + ey * u.P[1];
-  if (Math.sign(base) * (ex * apex[0] + ey * apex[1]) <= Math.sign(base) * base) return null;
-  return apex;
+  // With lines parallel to rounding the walk can run past v. Keep it between the corners.
+  const between =
+    u.P[0] * apex[1] - u.P[1] * apex[0] > 0 && apex[0] * v.P[1] - apex[1] * v.P[0] > 0;
+  return between ? apex : null;
 }
 
 /**

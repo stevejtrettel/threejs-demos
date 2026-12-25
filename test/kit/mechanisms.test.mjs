@@ -522,6 +522,19 @@ test('a drag far from the origin still arrives', () => {
   }
 })
 
+test('a joint pulled straight against its bars bends out of the way', () => {
+  // The pull is balanced here, but not at the nearest point.
+  const hanging = pendulum([1], [0])
+  assert.equal(drag(hanging, hanging.start, 1, [0, 1]).status, 'arrived')
+  near(drag(hanging, hanging.start, 1, [0, 5]).gap, 4, 1e-12)
+  const straight = pendulum([1, 1], [PI/2, PI/2])
+  assert.equal(drag(straight, straight.start, 2, [1.2, 0]).status, 'arrived')
+  assert.equal(drag(straight, straight.start, 2, [-1.2, 0]).status, 'arrived')
+  // Pulled outward it is as near as it can be, and stays.
+  const outward = drag(straight, straight.start, 2, [5, 0])
+  assert.deepEqual([outward.status, outward.pose], ['edge', straight.start])
+})
+
 test('dragging never changes branch, and correcting straight to the target does', () => {
   const random = randomNumbers(5)
   const loop = loopOf(crankRocker.start)

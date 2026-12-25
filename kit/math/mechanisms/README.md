@@ -76,6 +76,7 @@ Without gravity or damping, motion is a **geodesic** on the space of poses with 
 
 - The joint only gets closer, and the result is on the same branch. The mechanism could really be moved there. [Why](step.md).
 - `status` is `'arrived'`, or `'edge'` where no small motion brings it closer. That is the nearest reachable point only locally. It can also be `'singular'`, `'locked'`, or `'unfinished'` when it ran out of steps. Then drag again from the new pose.
+- An arm pulled straight back along itself has to bend one way or the other. `drag` picks one. Both are on the same branch.
 - A pinned joint throws.
 
 ## Singular poses

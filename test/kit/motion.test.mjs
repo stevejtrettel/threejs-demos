@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Dop853, chart, inducedMetric, record, solve } from 'kit/math'
+import { Dop853, chart, inducedMetric, mpLightCone, record, solve } from 'kit/math'
 import { compose, evaluate, flow, formula, linearize, scalar, space, surfaceFromFormula } from 'kit/math/functions'
 import {
   diagonal, gauss4, hamiltonianSystem, mechanicalSystem, metricOn, midpoint, pullback, staticSpacetime,
@@ -416,6 +416,31 @@ test('light agrees with the equation x″ = −3M |x × x′|² x/r⁵ used in W
   assert.equal(ray.status, 'ok')
   for (const s of [1, 2, 3, 4, 5]) {
     close(ray.at(s).point.slice(1), [...reference.evaluate(s).slice(0, 3)], 1e-7, `s=${s}`)
+  }
+})
+
+test('light between two extremal holes agrees with the light cone of the kit', () => {
+  const holes = [{ center: [-2, 0], mass: 1 }, { center: [2, 0], mass: 0.7 }]
+  const slice = space('x, y', 2)
+  // Majumdar–Papapetrou: ds² = −U⁻² dt² + U² (dx² + dy²).
+  const potential = (x, y) => holes.reduce((U, { center: [a, b], mass }) =>
+    U.add(x.sub(a).square().add(y.sub(b).square()).sqrt().reciprocal().mul(mass)), x.constant(1))
+  const pair = staticSpacetime(
+    scalar(slice, (x, y) => potential(x, y).square().reciprocal()),
+    metricOn(slice, (x, y) => diagonal(potential(x, y).square(), potential(x, y).square())),
+  )
+  const start = [0.3, -1.2]
+  const time = 16
+  const rows = 4
+  const cone = mpLightCone(holes, start, { time, steps: rows, edgeTol: 10, initialRays: 16, maxRays: 16 })
+  for (const [i, angle] of cone.angles.entries()) {
+    const direction = [Math.cos(angle), Math.sin(angle)]
+    const [rate] = pair.light(start, direction)
+    const ray = pair.optical.geodesic(start, direction.map(d => d/rate), time)
+    for (let row = 1; row <= rows; row++) {
+      const k = 3*(row*cone.angles.length + i)
+      close(ray.at(row*time/rows).point, [...cone.values.slice(k, k + 2)], 1e-7, `ray ${i}, row ${row}`)
+    }
   }
 })
 

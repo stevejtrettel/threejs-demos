@@ -115,13 +115,15 @@ A step is a product of exact rotations. The error is second order in the step, s
 These rules are about `log`, and so also `interpolate`. Every other function accepts the whole group.
 
 - **SO(3) and SE(3).** At a half turn, πn and -πn are both logarithms. You get one of them, and nearby rotations can give the other.
-- **SU(2).** Vectors go up to length 2π, so `interpolate(SU2, …)` may take the long way around in space. Use `SO3` for the shortest rotation. `log(-1)` throws, because every direction works, and so does `interpolate(SU2, q, h)` when h is -q up to rounding. Replace h by -h if you only want the rotation.
-- **SL(2,R).** `SL2R.log` throws for trace at most -2. Only -1 has logarithms there, and it has many. For an isometry of the plane, take the logarithm of -g instead, which is the same map: `SL2R.mul([[-1, 0], [0, -1]], g)`.
-- **SL(2,C).** `SL2C.log` throws for trace -2. It jumps where the trace is real and less than -2.
+- **SU(2).** Vectors have length less than 2π, so `interpolate(SU2, …)` may take the long way around in space. Use `SO3` for the shortest rotation. `log(-1)` throws, because every direction works, and so does `interpolate(SU2, q, h)` when h is -q up to rounding. Replace h by -h if you only want the rotation.
+- **SL(2,R).** `SL2R.log` throws for trace at most -2, up to rounding. Only -1 has logarithms there, and it has many. For an isometry of the plane, take the logarithm of -g instead, which is the same map: `SL2R.mul([[-1, 0], [0, -1]], g)`.
+- **SL(2,C).** `SL2C.log` throws for trace -2, up to rounding. It jumps where the trace is real and less than -2.
 
-Bad input throws too: a vector that is not finite, a determinant or trace that is off, a quaternion that is not a unit, or a point outside its space. `SO3.act` and `SO3.mul` do not check that a matrix is a rotation, but `SO3.log` does.
+In the 2×2 groups g⁻¹h loses digits when g and h have large entries. At hyperbolic distance 16 from i, `interpolate` still has 9 digits. Near distance 20 it throws, because the determinant is no longer 1.
 
-A million successive products of rotations left R Rᵀ within 5 × 10⁻¹¹ of the identity. To clean up a longer run, use `SU2.toSO3(SO3.toSU2(R))`.
+Bad input throws too: a rotation vector that is not finite, a determinant or trace that is off, a quaternion that is not a unit, or a point outside its space. `SO3.act` and `SO3.mul` do not check that a matrix is a rotation, but `SO3.log` does.
+
+A million successive products of rotations left R Rᵀ within 10⁻¹⁰ of the identity. To clean up a longer run, use `SU2.toSO3(SO3.toSU2(R))`.
 
 ## See it working
 

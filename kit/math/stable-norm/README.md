@@ -43,7 +43,7 @@ The first line follows from convexity. The second uses the formula of [Doan, Li 
 
 **These are Float64 estimates of exact bounds.** Rounding can move an area either way, so the printed numbers certify nothing. For that see the interval arithmetic in the `stable-norm` project.
 
-- Against 200-digit values, areas for N up to 16 agree to about 3 parts in 10¹⁵ on two ordinary tori, and to 3 in 10¹⁴ on one whose shortest trace is 2.003. Near the cusp a length depends on t − 2, where t is the shortest trace, and rounding t alone moves lengths, areas and `excess` by a relative amount up to about 10⁻¹⁶/(t − 2). At t = 2.0000000001 we measured 4 × 10⁻⁸ in area and 10⁻⁷ in `excess`.
+- Against 200-digit values, areas for N up to 16 agree to about 3 parts in 10¹⁵ on two ordinary tori, and to 3 in 10¹⁴ on one whose shortest trace is 2.003. Near the cusp a length depends on t − 2, where t is the shortest trace, and rounding t alone moves lengths and areas by a relative amount up to about 10⁻¹⁶/(t − 2), and `excess` by a few times that. At t = 2.0000000001 we measured 4 × 10⁻⁸ in area and 10⁻⁷ in `excess`.
 - `excess` is computed without subtracting areas, and away from the cusp keeps about 12 digits even when it is far below the rounding error of the areas. On the hexagonal torus at N = 24 it is 4 × 10⁻²³ and the two areas are equal as printed.
 - Once the traces of two neighbours multiply to about 10¹⁶², their support lines can agree completely in Float64. On the hexagonal torus this happens before N = 200. Then `outer` and `excess` are `undefined` and `unresolved` lists the pairs of slopes. The inner polygon is still returned.
 

@@ -6,7 +6,7 @@ import { checkPeriods } from './lattice.ts'
 import { reduceBasis } from './reduce.ts'
 
 /** Enough for n⁵qⁿ to fall below rounding. */
-const TERMS = 12
+const TERMS = 10
 
 /** e^{2πiz}. */
 export function circle(z: Complex) {

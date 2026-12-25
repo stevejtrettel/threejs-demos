@@ -4,8 +4,9 @@ import { exp, sqrt } from '../complex/elementary.ts'
 import { checkPeriods } from './lattice.ts'
 import { reduceBasis } from './reduce.ts'
 
-/** At a reduced τ, six terms from the largest one the size is below e^{−25π√3/2}. */
-const REACH = 5
+/** Terms used on each side of the largest. At a reduced τ the next one is
+ * smaller than it by e^{−4.5² π√3/2} < 10⁻²³. */
+const REACH = 4
 
 /**
  * The theta function with real characteristics a and b, as a function of z:

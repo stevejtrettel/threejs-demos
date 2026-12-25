@@ -55,15 +55,15 @@ function draw() {
   const [w1, w2] = L.periods.map(pair) as [Pair, Pair]
   const [v1, v2] = reduced.periods.map(pair) as [Pair, Pair]
   torus.draw([
-    region([[0, 0], w1, pair(L.point(1, 1)), w2], { role: 'muted', fill: 0.2 }),
+    region([[0, 0], w1, pair(L.at(1, 1)), w2], { role: 'muted', fill: 0.2 }),
     region([[0, 0], v1, pair(reduced.periods[0].add(reduced.periods[1])), v2], { color: orange, fill: 0.12 }),
     points(L.pointsWithin(4).map(pair), { role: 'muted', size: 5 }),
     curve([[0, 0], w1], { color: orange, width: 3 }),
     curve([[0, 0], w2], { color: blue, width: 3 }),
     curve([[[0, 0], v1], [[0, 0], v2]], { color: '#1d2430', width: 1.6, dash: [5, 4] }),
-    points([pair(L.point(0.5, 0))], { color: orange, size: 9 }),
-    points([pair(L.point(0, 0.5))], { color: blue, size: 9 }),
-    points([pair(L.point(0.5, 0.5))], { color: purple, size: 9 }),
+    points([pair(L.at(0.5, 0))], { color: orange, size: 9 }),
+    points([pair(L.at(0, 0.5))], { color: blue, size: 9 }),
+    points([pair(L.at(0.5, 0.5))], { color: purple, size: 9 }),
   ])
 
   const size = spread(E)

@@ -50,7 +50,7 @@ mesh.castShadow = mesh.receiveShadow = true
 const lineMaterial = new T.MeshPhysicalNodeMaterial({
   color: '#9fb7ff', transparent: true, opacity: 0.32, roughness: 0.2, side: T.DoubleSide, depthWrite: false,
 })
-const sphere = sheet(line(E, E.lattice.point(...P), E.lattice.point(...Q))(turned()), { samples: [33, 49], material: lineMaterial })
+const sphere = sheet(line(E, E.lattice.at(...P), E.lattice.at(...Q))(turned()), { samples: [33, 49], material: lineMaterial })
 sphere.visible = false
 
 // The coordinate points [1:0:0], [0:1:0] and [0:0:1] when nothing is turned.
@@ -81,26 +81,26 @@ const pair = (z: Complex): Pair => [z.re, z.im]
 function drawPlane() {
   const L = E.lattice
   const [w1, w2] = L.periods
-  const corner = L.point(1, 1)
+  const corner = L.at(1, 1)
   const middle = corner.div(2)
   const reach = 0.62 * Math.max(corner.abs(), w1.sub(w2).abs())
   plane.setView({ x: [middle.re - reach, middle.re + reach], y: [middle.im - reach, middle.im + reach] })
-  const rest = L.mod(L.point(...P).add(L.point(...Q)).neg())
+  const rest = L.mod(L.at(...P).add(L.at(...Q)).neg())
   plane.draw([
     points(L.pointsWithin(3 * reach + middle.abs()).map(pair), { color: 'var(--muted)', size: 4 }),
     region([[0, 0], pair(w1), pair(corner), pair(w2)], { color: 'var(--muted)', fill: 0.14 }),
     curve([[0, 0], pair(w1)], { color: colors.first, width: 3 }),
     curve([[0, 0], pair(w2)], { color: colors.second, width: 3 }),
     points([[0, 0]], { color: 'var(--text)', size: 9 }),
-    points([pair(L.point(...P))], { color: colors.P, size: 13 }),
-    points([pair(L.point(...Q))], { color: colors.Q, size: 13 }),
+    points([pair(L.at(...P))], { color: colors.P, size: 13 }),
+    points([pair(L.at(...Q))], { color: colors.Q, size: 13 }),
     points([pair(rest)], { color: colors.R, size: 11 }),
   ])
 }
 
 plane.grab<'P' | 'Q'>({
   press: pointer => {
-    const near = pointer.near([pair(E.lattice.point(...P)), pair(E.lattice.point(...Q))], 22)
+    const near = pointer.near([pair(E.lattice.at(...P)), pair(E.lattice.at(...Q))], 22)
     return near === null ? null : near === 0 ? 'P' : 'Q'
   },
   move: (pointer, name) => {
@@ -160,13 +160,13 @@ page.start(seconds => {
   page.output('turn', angle.toFixed(0) + '°')
 
   const L = E.lattice
-  const [z, w] = [L.point(...P), L.point(...Q)]
+  const [z, w] = [L.at(...P), L.at(...Q)]
   const R = turned()
   const { place } = picture(R)
   mesh.update(surface(R))
   if (sphere.visible) sphere.update(line(E, z, w)(R))
   const [p, q, r] = threePoints(E, z, w)
-  const [infinite] = threePoints(E, L.point(0, 0), z)
+  const [infinite] = threePoints(E, L.at(0, 0), z)
   for (const [k, v] of [infinite, p, q, r].entries()) balls[k]!.position.set(...place(v))
   drawPlane()
 

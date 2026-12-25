@@ -80,8 +80,8 @@ export function gridOnCurve(E: Weierstrass, size: number, n = 8, samples = 300) 
   })
   const half = Array.from({ length: n / 2 + 1 }, (_, k) => k / n)
   return {
-    first: half.map(t => trace(s => L.point(s, t))),
-    second: half.map(s => trace(t => L.point(s, t))),
+    first: half.map(t => trace(s => L.at(s, t))),
+    second: half.map(s => trace(t => L.at(s, t))),
   }
 }
 

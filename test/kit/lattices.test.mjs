@@ -92,8 +92,8 @@ test('the differential equation, Legendre’s relation and the addition theorem'
   for (let i = 0; i < 300; i++) {
     const L = lattice(complex(1 + next(), next()), complex(-1 + 2 * next(), 1.5 + 3 * next()))
     const E = weierstrass(L)
-    const z = L.point(next(), next())
-    const w = L.point(next(), next())
+    const z = L.at(next(), next())
+    const w = L.at(next(), next())
     const [x, y] = [E.wp(z), E.wpPrime(z)]
     const cubic = x.pow(3).mul(4).sub(E.g2.mul(x)).sub(E.g3)
     close(y.mul(y), cubic, 1e-13, 'differential equation', x.abs() ** 3 + 100)
@@ -121,7 +121,7 @@ test('quasi-periods and the sign of σ for each kind of period', () => {
   const E = weierstrass(L)
   const z = complex(0.13, 0.21)
   for (const [m, n] of [[1, 0], [0, 1], [1, 1], [2, 0], [-1, 2], [3, -1], [-2, 2]]) {
-    const period = L.point(m, n)
+    const period = L.at(m, n)
     const eta = E.quasiPeriods[0].mul(m).add(E.quasiPeriods[1].mul(n))
     close(E.wp(z.add(period)), E.wp(z), 1e-13, '℘ is periodic')
     close(E.zeta(z.add(period)), E.zeta(z).add(eta), 1e-13, 'ζ')
@@ -186,10 +186,10 @@ test('points modulo a lattice', () => {
   for (let i = 0; i < 200; i++) {
     const L = lattice(complex(0, -1), complex(0.3 + next(), 4 * next() - 2))
     const [s, t] = [8 * next() - 4, 8 * next() - 4]
-    const z = L.point(s, t)
+    const z = L.at(s, t)
     const [u, v] = L.coordinates(z)
     assert.ok(Math.hypot(u - s, v - t) < 1e-12)
-    close(L.mod(z), L.point(s - Math.floor(s), t - Math.floor(t)), 1e-12, 'mod', 1)
+    close(L.mod(z), L.at(s - Math.floor(s), t - Math.floor(t)), 1e-12, 'mod', 1)
 
     // Compare with every point of a large patch.
     const nearest = []
@@ -197,7 +197,7 @@ test('points modulo a lattice', () => {
     const radius = 2.5 * next()
     for (let m = -40; m <= 40; m++) {
       for (let n = -12; n <= 12; n++) {
-        const period = L.point(m, n)
+        const period = L.at(m, n)
         nearest.push(z.sub(period).abs())
         if (period.abs() <= radius) within.push(period)
       }
@@ -215,14 +215,14 @@ test('the curve and Abel’s map', () => {
   for (let i = 0; i < 300; i++) {
     const L = lattice(complex(1 + next(), next() - 0.5), complex(next() - 0.5, 1 + next()))
     const E = weierstrass(L)
-    const z = L.point(next(), next())
+    const z = L.at(next(), next())
     close(L.shortest(E.parameter(E.point(z)).sub(z)), 0, 1e-13, 'there and back', 1)
     const [X, Y, W] = E.point(z)
     // The same point in other homogeneous coordinates.
     const k = complex(next() - 0.5, 3)
     close(L.shortest(E.parameter([X.mul(k), Y.mul(k), W.mul(k)]).sub(z)), 0, 1e-13, 'scaled', 1)
     // Three points on a line add to 0.
-    const w = L.point(next(), next())
+    const w = L.at(next(), next())
     const [p, q, r] = [E.point(z), E.point(w), E.point(z.add(w).neg())].map(unit)
     close(determinant(p, q, r), 0, 1e-13, 'collinear', 1)
   }
@@ -232,9 +232,9 @@ test('Abel’s map at and beside the points where a formula fails', () => {
   const E = weierstrass(lattice(1, complex(0.21, 1.2)))
   const L = E.lattice
   assert.deepEqual(E.point(0), [complex(0), complex(1), complex(0)])
-  E.point(L.point(2, -1)).forEach((v, k) => close(v, k === 1 ? 1 : 0, 1e-14, 'at a period', 1))
-  assert.equal(E.parameter([complex(0), complex(5), complex(0)]).abs(), 0)
-  const halves = [L.point(0.5, 0), L.point(0, 0.5), L.point(0.5, 0.5)]
+  E.point(L.at(2, -1)).forEach((v, k) => close(v, k === 1 ? 1 : 0, 1e-14, 'at a period', 1))
+  assert.equal(E.parameter([0, 5, 0]).abs(), 0)
+  const halves = [L.at(0.5, 0), L.at(0, 0.5), L.at(0.5, 0.5)]
   halves.forEach((half, k) => {
     close(L.shortest(E.parameter([E.roots[k], complex(0), complex(1)]).sub(half)), 0, 1e-15, 'half period', 1)
     const beside = half.add(complex(1e-9, 2e-9))
@@ -302,6 +302,7 @@ test('poles, singular curves and impossible periods are errors', () => {
   assert.throws(() => kleinJ(complex(0, 500)), EvaluationError)
   assert.throws(() => lattice(1, complex(0, -1)), /Exchange/)
   assert.throws(() => lattice(1, 2), /parallel/)
+  assert.throws(() => lattice(1, complex(0.3, 1e-13)), /parallel/)
   assert.throws(() => lattice(0, I), /cannot be 0/)
   assert.throws(() => theta(complex(1, -1)), RangeError)
   assert.throws(() => lattice(1, I).pointsWithin(-1), RangeError)

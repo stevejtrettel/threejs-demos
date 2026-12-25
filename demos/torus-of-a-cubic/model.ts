@@ -98,7 +98,7 @@ export const SIDE = 72
 export function torus(E: Weierstrass) {
   const [w1, w2] = E.lattice.periods
   const nodes = Array.from({ length: (SIDE + 1) ** 2 }, (_, k) => {
-    const p = E.point(E.lattice.point((k % (SIDE + 1)) / SIDE, Math.floor(k / (SIDE + 1)) / SIDE))
+    const p = E.point(E.lattice.at((k % (SIDE + 1)) / SIDE, Math.floor(k / (SIDE + 1)) / SIDE))
     const q = halveY(velocity(E, p))
     return { p: halveY(p), along1: times(q, w1), along2: times(q, w2) }
   })

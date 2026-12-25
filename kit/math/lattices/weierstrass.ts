@@ -12,6 +12,9 @@ const PI = Math.PI
  * The affine point is x = X/W, y = Y/W, and [0 : 1 : 0] is the point at infinity. */
 export type CurvePoint = readonly [X: Complex, Y: Complex, W: Complex]
 
+/** The same, where real numbers will do. */
+export type Coordinates = readonly [X: Scalar, Y: Scalar, W: Scalar]
+
 /** Weierstrass's functions for one lattice Λ, and the curve y² = 4x³ − g₂x − g₃. */
 export interface Weierstrass {
   readonly lattice: Lattice
@@ -36,7 +39,7 @@ export interface Weierstrass {
   /** The point [℘(z) : ℘′(z) : 1] of the curve, which is [0 : 1 : 0] on Λ. */
   point(z: Scalar): CurvePoint
   /** The inverse of `point`, Abel's map. Of all the answers it gives the one nearest to 0. */
-  parameter(p: CurvePoint): Complex
+  parameter(p: Coordinates): Complex
 }
 
 export function weierstrass(L: Lattice): Weierstrass {
@@ -151,8 +154,9 @@ type Rows = readonly (readonly [up: Complex, down: Complex])[]
  */
 function rowSeries(tau: Complex) {
   const q = circle(tau)
-  // The size of t is at most |q|^{n−1/2}. Stop when that is below e^{−39} ≈ 10⁻¹⁷.
-  const count = Math.ceil(39 / (2 * PI * tau.im) + 0.5)
+  // Each t is smaller than the last by the factor |q|. Stop when that has reached
+  // e^{−39} ≈ 10⁻¹⁷ relative to the first, because ℘′ can be as small as the first.
+  const count = Math.ceil(39 / (2 * PI * tau.im))
   return (u: Complex): Rows => {
     let up = circle(tau.add(u))
     let down = circle(tau.sub(u))

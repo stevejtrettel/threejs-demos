@@ -12,7 +12,7 @@ export interface Lattice {
   /** A basis of short periods, and the integer matrix that leads to it. */
   readonly reduced: ReducedBasis
   /** The point sω₁ + tω₂. */
-  point(s: number, t: number): Complex
+  at(s: number, t: number): Complex
   /** The real numbers s and t with z = sω₁ + tω₂. */
   coordinates(z: Scalar): Pair
   /** The point congruent to z with coordinates in [0, 1), up to rounding. */
@@ -31,7 +31,7 @@ export function lattice(omega1: Scalar, omega2: Scalar): Lattice {
   const tau = w2.div(w1)
   const { shifts: _, ...reduced } = reduceBasis(periods)
 
-  function point(s: number, t: number) {
+  function at(s: number, t: number) {
     return w1.mul(s).add(w2.mul(t))
   }
   function coordinates(z: Scalar) {
@@ -39,14 +39,14 @@ export function lattice(omega1: Scalar, omega2: Scalar): Lattice {
   }
   function mod(z: Scalar) {
     const [s, t] = coordinates(z)
-    return asComplex(z).sub(point(Math.floor(s), Math.floor(t)))
+    return asComplex(z).sub(at(Math.floor(s), Math.floor(t)))
   }
   return {
     periods,
     tau,
     area: w1.abs() * w1.abs() * tau.im,
     reduced,
-    point,
+    at,
     coordinates,
     mod,
     shortest: z => shortest(reduced, z),

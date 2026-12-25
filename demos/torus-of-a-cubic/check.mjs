@@ -10,13 +10,13 @@ for (const [a, b] of [[-1, 0.3], [1, 1], [-2.5, -0.2], [0, 1]]) {
   const L = E.lattice
   // The points satisfy the equation, also beside infinity.
   for (let i = 0; i < 40; i++) {
-    const [X, Y, W] = halveY(E.point(L.point(i / 40, (i * i % 40) / 40)))
+    const [X, Y, W] = halveY(E.point(L.at(i / 40, (i * i % 40) / 40)))
     const right = X.pow(3).add(X.mul(W).mul(W).mul(a)).add(W.pow(3).mul(b))
     assert.ok(Y.mul(Y).mul(W).sub(right).abs() < 1e-12 * (1 + X.abs() ** 3))
   }
   // The velocity against differences of the picture, in both charts.
   const { place, push } = picture(cycle(0.7))
-  for (const z of [L.point(0.3, 0.4), L.point(0.02, 0.01), complex(0), L.point(0.5, 0)]) {
+  for (const z of [L.at(0.3, 0.4), L.at(0.02, 0.01), complex(0), L.at(0.5, 0)]) {
     for (const step of [complex(1e-5), complex(0, 1e-5)]) {
       const [before, after] = [z.sub(step), z.add(step)].map(v => place(halveY(E.point(v))))
       const p = E.point(z)
@@ -31,7 +31,7 @@ for (const [a, b] of [[-1, 0.3], [1, 1], [-2.5, -0.2], [0, 1]]) {
     assert.ok(distance(X.evaluate(0, k / SIDE), X.evaluate(1, k / SIDE)) < 1e-12)
   }
   // The third point is on the line through the first two, and on the tangent.
-  for (const [z, w] of [[L.point(0.2, 0.3), L.point(0.7, 0.1)], [L.point(0.2, 0.3), L.point(0.2, 0.3)]]) {
+  for (const [z, w] of [[L.at(0.2, 0.3), L.at(0.7, 0.1)], [L.at(0.2, 0.3), L.at(0.2, 0.3)]]) {
     const points = threePoints(E, z, w)
     assert.ok(volume(points) < 1e-13)
     const sphere = line(E, z, w)(cycle(1))

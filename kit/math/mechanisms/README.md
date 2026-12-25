@@ -34,6 +34,7 @@ gaussCurvature(rods, rods.start)                             // the poses form a
 - `rods.assemble(points)` corrects any other drawing. Use it to choose a different assembly of the same bars. It promises nothing about which nearby pose it finds.
 - `jointMass` (default 1) and `barMass` (default 0) are a number for all, or a list. A bar's mass is spread evenly along it.
 - Bars that cross are not joined, and pass through each other.
+- Which bars are independent is decided at `rods.start`. If another assembly of the same bars is of a different `kind`, build a second mechanism with that pose as its points.
 - To mark a point on a bar, brace it with a joint **off the line**. Three joints in line with a bar between each pair do not work. That shape is `'locked'`, and a run refuses to move it. For the middle M of a rod from A to B, add a joint C to the side and use the bars AM, MB, AC, CB and MC.
 
 In space, rigid bodies need bracing in space too. A flat piece of triangles can fold.
@@ -95,7 +96,7 @@ flat.inspect(flat.start).kind                                // 'crossing'
 | `'regular'` | Independent bars |
 | `'redundant'` | Dependent bars, but every motion keeps them all to second order. Motion works, and refuses if a bar would stretch after all. |
 | `'rigid'` | Nothing moves, even to first order |
-| `'locked'` | The shape can start to change, but nothing passes to second order. So the shape is rigid. |
+| `'locked'` | The shape can start to change, but nothing passes to second order. So the shape is rigid. It is refused even where it could swing or tumble as one body. |
 | `'crossing'` | The shapes nearby form a quadratic cone |
 | `'undecided'` | Dependent bars, and this test cannot tell. Look for joints in line, or start from another pose. |
 

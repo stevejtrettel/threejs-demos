@@ -40,10 +40,15 @@ function exp(X: ComplexMatrix2, t = 1): SL2C {
   const cosine = cosh(lambda)
   const sine = scale(t, abs(lambda) === 0 ? one : divide(sinh(lambda), lambda))
   if (!Number.isFinite(abs(cosine) * abs(sine))) throw new RangeError('Overflow in the exponential')
-  return [
-    [add(cosine, times(sine, a)), times(sine, b)],
-    [times(sine, c), sub(cosine, times(sine, a))],
-  ]
+  const upper = times(sine, b)
+  const lower = times(sine, c)
+  const first = add(cosine, times(sine, a))
+  const last = sub(cosine, times(sine, a))
+  // As in SL(2,R), the determinant gives the smaller entry accurately.
+  const larger = abs(first) > abs(last) ? first : last
+  if (abs(larger) <= 1) return [[first, upper], [lower, last]]
+  const smaller = divide(add(one, times(upper, lower)), larger)
+  return larger === first ? [[first, upper], [lower, smaller]] : [[smaller, upper], [lower, last]]
 }
 
 function cosh([x, y]: Complex): Complex {

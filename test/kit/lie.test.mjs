@@ -139,6 +139,18 @@ test('exponentials agree with the matrix power series', () => {
   }
 })
 
+test('long translations stay in the group', () => {
+  for (const length of [5, 9, 15, 20, 100]) {
+    const X = [[length, 0], [0, -length]]
+    const Z = [[[length, 1], [0, 0]], [[0, 0], [-length, -1]]]
+    near(SL2R.exp(X)[1][1] * Math.exp(length), 1, 1e-14)
+    near(SL2C.exp(Z)[1][1].map(x => x * Math.exp(length)), [Math.cos(1), -Math.sin(1)], 1e-14)
+    // The geodesic up the imaginary axis, at distance 2 length from i.
+    const [x, y] = halfPlane.act(SL2R.exp(X), [0, 1])
+    near([x, y * Math.exp(-2 * length)], [0, 1], 1e-13)
+  }
+})
+
 test('logarithms keep relative accuracy near the identity', () => {
   for (const size of [1e-3, 1e-7, 1e-8, 1e-12, 1e-160]) {
     const omega = randomVector(size)

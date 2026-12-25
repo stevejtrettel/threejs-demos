@@ -41,10 +41,16 @@ function exp(X: Matrix2, t = 1): SL2R {
   const cosine = square < 0 ? Math.cos(size) : Math.cosh(size)
   const sine = t * (square < 0 ? sinc(size) : sinhc(size))
   if (!Number.isFinite(cosine * sine)) throw new RangeError('Overflow in the exponential')
-  return [
-    [cosine + sine * a, sine * b],
-    [sine * c, cosine - sine * a],
-  ]
+  const upper = sine * b
+  const lower = sine * c
+  const first = cosine + sine * a
+  const last = cosine - sine * a
+  // When the exponential is large, one of these is a small difference of large
+  // numbers. The determinant gives it accurately from the other.
+  const larger = Math.abs(first) > Math.abs(last) ? first : last
+  if (Math.abs(larger) <= 1) return [[first, upper], [lower, last]]
+  const smaller = (1 + upper * lower) / larger
+  return larger === first ? [[first, upper], [lower, smaller]] : [[smaller, upper], [lower, last]]
 }
 
 function sinhc(x: number): number {

@@ -1,0 +1,15 @@
+/* The page strokes every svg, for its icons. This figure has no keys to focus. */
+#plane svg {
+  stroke: none;
+  outline: none;
+}
+#plane {
+  width: min(24vw, 30vh);
+  aspect-ratio: 1;
+  touch-action: none;
+}
+@media (max-width: 930px), (max-aspect-ratio: 112/100) {
+  #plane {
+    width: 130px;
+  }
+}

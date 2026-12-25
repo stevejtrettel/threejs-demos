@@ -31,6 +31,7 @@ jet(compose(innerArea(8), tracesFromSimplex), [1/3, 1/3], 2)
 - At cutoff 8 on the hexagonal torus, all printed digits of the certified values in the `stable-norm` project.
 - Containment of far curves between the polygons at cutoffs 1, 2 and 3, for 25 random markings and the listed triples. Areas unchanged under 60 random markings to 10⁻¹⁴.
 - Derivatives against differences, and the Hessian 0.0256261156696509 in the `stable-area` chart.
+- All 490 existing kit tests pass unchanged with these 17, and `npm run check:kit` passes.
 - Two deliberate breaks, no descent and a wrong constant in the cap, were both caught.
 
 - A fresh subagent with only the README solved four problems on the square torus and one other. It found the square torus to be a saddle of the area, as in the pictures. Its complaints about undefined signatures, ties and the crease are fixed.

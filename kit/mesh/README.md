@@ -151,6 +151,7 @@ At 40,962 vertices, 100 flips took 6 ms this way and about 4 s one mesh at a tim
 
 - Heat, distance and harmonic functions use linear elements. Halving the edges divides the error by three to four for smooth heat and harmonic functions, and by a little under two for distance.
 - Triangles thinner than about 10⁻¹³ of their length are refused. A cut that passes extremely close to a vertex can make one. Move the cut a little.
+- Heat and harmonic functions are solved to a tolerance relative to the whole mesh. If one piece is a million times smaller than the rest, or its values are, its answer can be wrong with no warning. Solve such pieces separately.
 - Two surfaces that cross each other are not noticed.
 - Not here yet: removing vertices, eigenfunctions, moving vertices, and lengths given without positions. [`demos/half-edge`](../../demos/half-edge/topology.ts), [`demos/spectrum`](../../demos/spectrum/main.ts) and [`demos/intrinsic-mesh`](../../demos/intrinsic-mesh/model.ts) have them.
 

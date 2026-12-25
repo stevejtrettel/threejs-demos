@@ -327,6 +327,13 @@ test('steps stay on their lattice, and rewinding repeats one', () => {
 
   assert.equal(stepper.step(100.05), 'ok')
   assert.equal(stepper.t, 100.05)
+  // Undo the shortened step, then take a full one from where it began.
+  stepper.rewind()
+  assert.equal(stepper.step(), 'ok')
+  near(stepper.t, 100.1, 1e-12)
+  stepper.rewind()
+  assert.equal(stepper.step(100.05), 'ok')
+  assert.equal(stepper.t, 100.05)
   assert.equal(stepper.step(100.05), 'reachedLimit')
   assert.equal(stepper.step(), 'ok')
   near(stepper.t, 100.15, 1e-12)

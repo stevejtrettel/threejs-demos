@@ -53,11 +53,11 @@ ray.at(3)                                             // point [tanh 3, 0, 1/cos
 
 - `geodesic(point, velocity, to)` runs over the affine parameter from 0 to `to`, which may be negative. The velocity keeps its length, so a unit vector gives arc length and a null vector gives light.
 - `pullback(X)` is the metric induced by a map X into Euclidean space. `pullback(X, h)` pulls back a metric h on the target of X. With X a change of coordinates, that is the same metric in another chart.
-- Signature is free, and so are null coordinates. The metric only has to be invertible.
+- Signature is free, and so are null coordinates. The metric only has to be invertible. Where it is degenerate up to rounding, `raise`, `gradient` and `geodesic` throw.
 
 - Options are `tolerance` (default 10⁻¹⁰), `maxStep`, `maxSteps` (default 10,000) and `events`. The solver is DOP853.
 
-**A geodesic can stop early.** Check `ray.status`. It is `'ok'` at the requested end and `'event'` at a terminal event. Where the coordinates break down, it is `'stepTooSmall'`, `'tooManyRejections'` or `'tooManySteps'`. In every case `ray.t` is the parameter reached, and `ray.at(s)` works up to there. A single coordinate patch is all this module knows about. It never changes charts, so end a geodesic before the edge of its patch with an event:
+**A geodesic can stop early.** Check `ray.status`. It is `'ok'` at the requested end and `'event'` at a terminal event. Where the coordinates break down, it is `'stepTooSmall'`, `'tooManyRejections'` or `'tooManySteps'`. In every case `ray.t` is the parameter reached, and `ray.at(s)` works up to there. The one exception is a point so close to the edge that rounding destroys the velocity. Then `at` throws, and `ray.trajectory.evaluate(s)` still gives the position and momenta. A single coordinate patch is all this module knows about. It never changes charts, so end a geodesic before the edge of its patch with an event:
 
 ```ts
 const stopped = hyperbolic.geodesic([0, 0, 1], [1, 0, 0], 3, {
@@ -159,7 +159,7 @@ photon.at(40).point                                   // [t, r, phi]
 ```
 
 - `hole.metric` is the spacetime metric, in coordinates (t, x¹ … xⁿ). Its signature is (−, +, …, +).
-- `hole.optical` is h/N² on space. Its geodesics are the paths of light, and arc length along them is the time t.
+- `hole.optical` is h/N² on space. Its geodesics are the paths of light, and arc length along them is the time t. It is defined only outside a horizon.
 - These coordinates end at a horizon, which light needs infinite t to reach. End such rays with an event just outside. To cross a horizon, write the metric in coordinates that do, such as Eddington–Finkelstein, with `metricOn`.
 
 ## Examples and tests

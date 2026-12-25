@@ -23,7 +23,8 @@ Start with a mathematical task. Each guide uses public imports. The examples run
 | Find weak directions or null spaces | [SVD and rank thresholds](math/linear/README.md#inspect-weak-directions-with-svd) | [Flexes and self-stresses](../experiments/math/svd/examples.ts) |
 | Find a root, fit noisy data or return to a level set | [Choosing a nonlinear solver](math/linear/README.md#choose-a-nonlinear-solve) | [Three Jacobian shapes](../experiments/math/nonlinear/examples.ts) |
 | Integrate an ODE, locate an event or replay a trajectory | [Integration](#solve-an-ode-and-find-crossings) · [Recording](#replay-a-solution) | [Oscillator](../test/kit/types/oscillator.ts) |
-| Evolve heat on a closed mesh and transfer a field | [Heat on a sphere](../docs/library/sphere-heat.md) | [Heat flow](../demos/sphere-heat/model.ts) · [One flip](../demos/sphere-heat/edit.ts) |
+| Solve on a triangle mesh, walk around it or edit it | [Meshes](mesh/README.md) · [Heat on a sphere](../docs/library/sphere-heat.md) | [Heat flow](../demos/sphere-heat/model.ts) · [One flip](../demos/sphere-heat/edit.ts) · [Flattening a cap](../demos/harmonic-cap/model.ts) |
+| Draw a computed mesh with your own material | [Mesh drawings](three/mesh-drawing.md) | [Flattening a cap](../demos/harmonic-cap/main.ts) |
 | Save vertex fields and draw them without the solver | [Mesh files](#save-and-read-vertex-fields) | [Save](../demos/sphere-heat/save.mjs) · [Replay](../demos/sphere-heat-replay/main.ts) |
 | Differentiate a finite stable norm area | [Marked slopes and support estimates](../docs/library/stable-area.md) | [Fixed-fan comparison](../demos/stable-area/study.ts) |
 | Solve a Poisson equation and move a sensor | [Prepared solves and reconstruction](../docs/library/field-sensor.md) | [Field and sensor](../demos/field-sensor/model.ts) |
@@ -38,7 +39,7 @@ Start with a mathematical task. Each guide uses public imports. The examples run
 | Follow light among mirrors, glass and clouds, or find where a ray meets a surface | [Light paths](math/rays/README.md) · [Rods](three/rods.md) | [Two rays among mirrors](../demos/ray-chaos/model.ts) · [Rough glass](../demos/rough-glass/model.ts) · [A cloudy ball](../demos/cloudy-ball/model.ts) |
 | Bracket the stable norm ball of a punctured torus | [Stable norms](math/stable-norm/README.md) | [Two polygons](../demos/norm-ball-bracket/main.ts) · [Area over moduli space](../demos/stable-norm-landscape/model.ts) |
 
-The public entry points are [`kit/math`](math/index.ts), [`kit/math/functions`](math/functions/index.ts), [`kit/math/continuation`](math/continuation/index.ts), [`kit/math/problems`](math/problems/index.ts), [`kit/math/discrete`](math/discrete/index.ts), [`kit/geometry`](geometry/index.ts), [`kit/interactive`](interactive/index.ts), [`kit/paths`](paths/index.ts), [`kit/three/path`](three/path.ts), [`kit/mesh-fields`](mesh-fields/index.ts), [`kit/three`](three/index.ts) and [`kit/three/field`](three/field.ts). Keep the equations, solvers and measurements in the math entries. A drawing can consume their output without pulling Three.js into the computation.
+The public entry points are [`kit/math`](math/index.ts), [`kit/math/functions`](math/functions/index.ts), [`kit/math/continuation`](math/continuation/index.ts), [`kit/math/problems`](math/problems/index.ts), [`kit/math/discrete`](math/discrete/index.ts), [`kit/geometry`](geometry/index.ts), [`kit/interactive`](interactive/index.ts), [`kit/paths`](paths/index.ts), [`kit/three/path`](three/path.ts), [`kit/mesh-fields`](mesh-fields/index.ts), [`kit/mesh`](mesh/index.ts), [`kit/three`](three/index.ts) [`kit/three/field`](three/field.ts) and [`kit/three/mesh-drawing`](three/mesh-drawing.ts). Keep the equations, solvers and measurements in the math entries. A drawing can consume their output without pulling Three.js into the computation.
 
 For a numerical comparison run `node experiments/math/flows/run.mjs`. The `least-squares`, `svd` and `nonlinear` folders have the same `run.mjs` entry point. For interactive comparisons run `npm run dev` and choose **moving-apocenter** or **ellipse-projection**.
 
@@ -414,7 +415,7 @@ Use **Save discrepancy PNG** to save the fixed field image with the current tria
 
 Run `npm run replay` and choose **Temperature ≤ 0.01**. Both views use the same cut mesh. The example keeps 222 triangles on 135 vertices with rim length 6.230250. Point near the edge to see how a new triangle maps to the source. The legends and RMS still refer to the whole sphere. The [transfer check](../docs/library/review/after-seven.md#checking-a-second-field-after-a-cut) explains the comparison.
 
-For a Node round trip run `node demos/sphere-heat/save.mjs sphere.ktmf`. The writer uses `encodeMeshFields({temperature:field, difference})` from `kit/mesh-fields`. Both fields must belong to the same surface. Read the file in a separate program from the repository root.
+For a Node round trip run `node demos/sphere-heat/save.mjs sphere.ktmf`. The writer uses `encodeMeshFields({temperature:field, difference})` from `kit/mesh-fields`. Both fields must belong to the same mesh. Read the file in a separate program from the repository root.
 
 ```js
 import { readFile } from 'node:fs/promises'
@@ -428,7 +429,7 @@ console.log(u.evaluate(p)) // approximately -0.06018750740865583
 
 Face indices start at zero. The weights follow the stored face order. Each read creates a distinct mesh. Share one reader across linked drawings. The reader owns its arrays and returns copies from `mesh.geometry()` and `u.coefficients()`.
 
-In a Three.js WebGPU scene, import `fieldSheet` from `kit/three/field`. This entry point has no solver dependencies.
+In a Three.js WebGPU scene, import `fieldSheet` from `kit/three/field`. This entry point has no solver dependencies. To light a field or use your own material, see [mesh drawings](three/mesh-drawing.md).
 
 ```ts
 const globe = fieldSheet(u, {
@@ -537,6 +538,7 @@ Run `node scripts/check-kit-imports.mjs` from the repository root to check sourc
 | --- | --- |
 | `kit/math` | Relative TypeScript files under math. The four sampling files below depend only on one another. |
 | `kit/mesh-fields`, `kit/paths`, `kit/interactive` | Relative TypeScript files within the same module. Each can be used alone. |
+| `kit/mesh` | Its own relative TypeScript files, and the public `kit/mesh-fields`, `kit/math`, `kit/math/problems` and `kit/math/discrete` entries. Nothing it depends on may import it back, so a saved mesh opens without a solver. |
 | `kit/geometry` | Its own relative TypeScript files, the public `kit/paths` and `kit/mesh-fields` entries, and relative imports of `math/domain.ts`, `maps.ts`, `sampling.ts` and `values.ts` under `kit/math`. |
 
 Run `node --test test/kit/imports.test.mjs` to exercise the rules in temporary directories. The [replay build tests](../test/kit/build.test.mjs) separately inspect emitted modules. For example, the saved sphere uses mesh clipping while its bundle excludes the math library. When adding a portable module, update the checker, [TypeScript include list](tsconfig.json), public exports and tests together.

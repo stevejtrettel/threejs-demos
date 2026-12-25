@@ -272,11 +272,12 @@ Keep sampling separate from appearance, camera, selection and scheduling. Refres
 | --- | --- |
 | `kit/math` | Portable values, geometry, linear algebra and numerical methods. No UI, renderer or scheduler. Keep hot kernels internal. |
 | `kit/math/functions` and `kit/math/continuation` | Formulas, map adapters and branch operations above shared math primitives. Keep the basic curve and surface entry points usable without AD. |
-| `kit/math/discrete` | Square grids and triangle surfaces, retained fields, reconstruction, loads, Poisson operators and heat flow. |
+| `kit/math/discrete` | Square grids, retained fields, reconstruction, loads and Poisson operators. |
+| `kit/mesh` | Solve on a triangle mesh, walk around it and edit it. May import the mesh, the math and the solvers. Neither `kit/mesh-fields` nor `kit/math` may import it. |
 | `kit/math/problems` | Explicit problem, method and solve calls with retained results and diagnostics. |
 | `kit/paths` and `kit/mesh-fields` | Sampled paths and triangle fields. Read saved values without a renderer or solver. |
 | `kit/geometry` | Triangulate charts, cut meshes and trace boundaries and sections. Retain source faces and weights. |
-| `kit/three/path` and `kit/three/field` | Draw sampled paths and fields in Three.js. Map hits back to parameters or mesh points. |
+| `kit/three/path`, `kit/three/field` and `kit/three/mesh-drawing` | Draw sampled paths, fields and meshes in Three.js. Map hits back to parameters or mesh points. |
 | `kit/three` | Drawings from portable data, with convenience adapters for current math inputs. Keep [sheet](../../kit/three/sheet.ts) and [tube](../../kit/three/tube.ts) usable in custom hosts. |
 | `kit/interactive` | Merge replacement edits and discard superseded replies. The application owns the clock, computation, workers and views. |
 
@@ -305,7 +306,7 @@ Keep the existing [rendering direction](rendering.md) for new Three.js work with
 
 **Finite stable norm.** [Area of a stable norm ball](stable-area.md) exercises increment 5. It retains the polygon and cap diagnostics together, differentiates a fixed-fan scalar through the implicit chart, and checks the second partial against independent polygon differences. At cutoff 10 the symmetric example withholds the outer estimate.
 
-**Closed mesh heat.** [Heat on a sphere](sphere-heat.md) exercises increment 6 with lumped vertex mass, cotangent stiffness and backward Euler. It checks the coordinate mode under independent refinements, rotates a repeated eigenspace, and compares interpolation and conservation after a diagonal flip. Fields, loads and picks carry the surface identity. A new assembly represents a new revision.
+**Closed mesh heat.** [Heat on a sphere](sphere-heat.md) exercises increment 6 with lumped vertex mass, cotangent stiffness and backward Euler. It checks the coordinate mode under independent refinements, rotates a repeated eigenspace, and compares interpolation and conservation after a diagonal flip. Fields and picks carry the mesh's identity. An edit makes a new mesh. Since December 2026 the heat lives on the same [TriangleMesh](../../kit/mesh/README.md) that is saved and drawn.
 
 **Presentation.** All six [increment 7 studies and checks](presentation.md#what-shipped) are implemented. The sphere and Kepler replays work without the original solvers. The saddle and torus share results between views. Keep explicit computation and author-managed sharing. The [remaining release checks](presentation.md#before-a-wider-release) cover broader usage than these studies.
 

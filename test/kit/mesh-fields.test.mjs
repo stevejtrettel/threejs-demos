@@ -23,7 +23,7 @@ test('sphere file round trip between processes and independently summed lumped e
   execFileSync(process.execPath,['demos/sphere-heat/save.mjs',path])
   const data=readMeshFields(readFileSync(path))
   const {x,faces}=data.mesh.geometry()
-  assert.deepEqual({x,faces},S.mesh())
+  assert.deepEqual({x,faces},S.mesh.geometry())
   for(const [name,field] of Object.entries(fields))
     assert.deepEqual(data.field(name).coefficients(),field.coefficients())
   const d=data.field('difference')
@@ -74,7 +74,7 @@ test('bad lengths, names, versions, indices and nonfinite data fail before use',
   corrupt(8,0xffffffff)
   corrupt(20,0)
   corrupt(84,NaN,true)
-  corrupt(84+24*S.vertices,S.vertices)
+  corrupt(84+24*S.mesh.vertices,S.mesh.vertices)
   corrupt(bytes.length-8,Infinity,true)
 })
 

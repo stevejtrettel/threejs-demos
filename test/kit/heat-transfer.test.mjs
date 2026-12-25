@@ -2,24 +2,20 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Raycaster, Vector3 } from 'three-study/webgpu'
-import { piecewiseLinear } from 'kit/math/discrete'
 import { readMeshFields } from 'kit/mesh-fields'
 import { boundary } from 'kit/geometry'
 import { fieldSheet } from 'kit/three/field'
 import { unitSphere, evolve } from '../../demos/sphere-heat/model.ts'
-import { heatCut, liveFields } from '../../demos/sphere-heat-replay/cut.ts'
+import { heatCut } from '../../demos/sphere-heat-replay/cut.ts'
 
 const surface=unitSphere(2)
 const {field,difference}=evolve(surface,.4,16)
-const live=liveFields(field,difference)
 const file=readMeshFields(readFileSync(new URL('../../demos/sphere-heat-replay/sphere.ktmf',import.meta.url)))
 const replay=heatCut(file.field('temperature'),file.field('difference'),.01)
 const close=(a,b,tol=1e-14)=>assert.ok(Math.abs(a-b)<tol,a+' vs '+b)
 
 test('cut both fields once and recover the original finite element readings on every face',()=>{
-  const fresh=heatCut(live.temperature,live.difference,.01)
-  const temperature=piecewiseLinear().reconstruct(field)
-  const discrepancy=piecewiseLinear().reconstruct(difference)
+  const fresh=heatCut(field,difference,.01)
   const mesh=replay.piece.mesh
   assert.equal(mesh.triangles,222)
   const [rim]=replay.piece.rim
@@ -34,9 +30,9 @@ test('cut both fields once and recover the original finite element readings on e
       const hit=replay.inspect(point)
       const other=fresh.inspect(fresh.piece.mesh.point(i,weights))
       assert.equal(other.source.face,hit.source.face)
-      const original={surface,face:hit.source.face,weights:hit.source.weights}
-      close(hit.temperature,temperature.evaluate(original))
-      close(hit.difference,discrepancy.evaluate(original))
+      const original=surface.mesh.point(hit.source.face,hit.source.weights)
+      close(hit.temperature,field.evaluate(original))
+      close(hit.difference,difference.evaluate(original))
       close(hit.temperature,hit.sourceTemperature)
       close(hit.difference,hit.sourceDifference)
       close(other.temperature,hit.temperature)
@@ -71,7 +67,7 @@ test('a Float32 ray hit near the rim agrees with the original Float64 surface lo
 
 test('equal resolutions do not allow mixing assemblies, replay files or picks',()=>{
   const other=evolve(unitSphere(2),.4,16)
-  assert.throws(()=>liveFields(field,other.difference),/different surfaces/)
-  assert.throws(()=>heatCut(live.temperature,file.field('difference'),.01),/different meshes/)
+  assert.throws(()=>heatCut(field,other.difference,.01),/different meshes/)
+  assert.throws(()=>heatCut(field,file.field('difference'),.01),/different meshes/)
   assert.throws(()=>replay.inspect(file.mesh.point(0,[1,0,0])),/another mesh/)
 })

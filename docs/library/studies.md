@@ -206,6 +206,7 @@ The [presentation guide](presentation.md#what-shipped) gives run commands and ex
 - [x] [sphere-heat-replay](../../demos/sphere-heat-replay/main.ts) links two views of one saved mesh. Select **Temperature ≤ 0.01** and compare the [cut and original readings](../../test/kit/heat-transfer.test.mjs). Rotate the sphere and compare markers. [File and pick tests](../../test/kit/mesh-fields.test.mjs).
 - [x] [kepler-replay](../../demos/kepler-replay/main.ts) distinguishes visits to one position. Select the fifth apocenter. [Path tests](../../test/kit/paths.test.mjs).
 - [x] [associate-geodesic](../../demos/associate-geodesic/main.ts) and [field-sensor](../../demos/field-sensor/main.ts) share results across edits. Move a sensor and watch the solve count. [Update tests](../../test/kit/interactive.test.mjs).
+- [x] [harmonic-cap](../../demos/harmonic-cap/model.ts) solves on a mesh with boundary. Cut a cap from a sphere, flatten it by two harmonic functions and warp the rim. [Tests](../../test/kit/mesh.test.mjs) compare it with stereographic projection.
 - [x] [saddle-cut](../../demos/saddle-cut/model.ts) compares a polygonal rim and smooth boundary. Refine the grid at radius 1. [Geometry tests](../../test/kit/geometry.test.mjs).
 - [x] [torus-pde](../../demos/torus-pde/main.ts) shares one WebGPU field. Freeze the chart while waves advance. [Readback tests](../../test/kit/torus-pde.ts).
 - [ ] Test a second mesh application against the experimental file format. Determine which source and chart data it actually needs.

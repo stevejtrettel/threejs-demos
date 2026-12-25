@@ -103,7 +103,7 @@ const p = data.mesh.point(17, [0.2, 0.3, 0.5])
 console.log(u.evaluate(p), d.evaluate(p))
 ```
 
-The reader returns a mesh with coordinates and incidence. Reading it should never assemble a stiffness matrix. Validate the face and barycentric coordinates as in [piecewiseLinear](../../kit/math/discrete/surface.ts). A missing field reports the available names. A point from an unrelated mesh fails even if both meshes have 162 vertices.
+The reader returns a mesh with coordinates and incidence. Reading it should never assemble a stiffness matrix. Validate the face and barycentric coordinates as in [the reader itself](../../kit/mesh-fields/index.ts). A missing field reports the available names. A point from an unrelated mesh fails even if both meshes have 162 vertices.
 
 Draw the two fields with independent scales. The difference in this study is the numerical field minus the backward Euler reference for the smooth coordinate mode. Label it accordingly. It differs from the error against continuous time.
 

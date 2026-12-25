@@ -1,5 +1,5 @@
 import { prepare,solve,requireComplete } from 'kit/math/problems'
-import { backwardEulerHeat } from 'kit/math/discrete'
+import { backwardEulerHeat, sample } from 'kit/mesh'
 import { unitSphere,evolve,error } from './model.ts'
 import { patch,flip } from './edit.ts'
 
@@ -7,15 +7,15 @@ console.log('Space refinement, t=0.4, 16 backward Euler steps')
 for (const level of [0,1,2,3,4]) {
   const S = unitSphere(level)
   const {spaceError,totalError,drift,report} = evolve(S,.4,16)
-  console.log({vertices:S.vertices,spaceError,totalError,drift,residual:report.maxResidual})
+  console.log({vertices:S.mesh.vertices,spaceError,totalError,drift,residual:report.maxResidual})
 }
 const S = unitSphere(2)
-const initial = S.sample(x=>1+x)
+const initial = sample(S.mesh,x=>1+x)
 console.log('Time refinement, t=0.4, 162 vertices')
 let previous
 for (const steps of [1,2,4,8,16,32,64,128]) {
   const {field,timeError,totalError} = evolve(S,.4,steps)
-  console.log({steps,timeError,totalError,successive:previous && error(field,previous)})
+  console.log({steps,timeError,totalError,successive:previous && error(S,field,previous)})
   previous = field
 }
 console.log('Timings for initial field 1 + x, 162 vertices, 16 steps')
@@ -42,5 +42,5 @@ const {field} = evolve(S,.4,16)
 const interpolated = edit.transfer(field,'interpolate')
 for (const policy of ['interpolate','conserve']) {
   const v = edit.transfer(field,policy)
-  console.log({policy,drift:edit.after.integral(v)-S.integral(field),change:error(v,interpolated)})
+  console.log({policy,drift:edit.after.integral(v)-S.integral(field),change:error(edit.after,v,interpolated)})
 }

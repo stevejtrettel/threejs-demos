@@ -2,7 +2,10 @@ import * as T from 'three-study/webgpu'
 import { fract, fwidth, max, mix, smoothstep, uv, vec2 } from 'three-study/tsl'
 import { grid, sampleInto, openSurfaceSnapshot, type GridPlan, type Pair, type Problem,
   type Surface, type SurfaceSnapshot } from 'kit/math'
+import type { FormulaSurface } from 'kit/math/functions'
+import { sampleFormula } from './formula-grid.ts'
 import { drawing } from './mesh.ts'
+import { continueNormals, hasNormal, sampleNormals, type SmoothSurface } from './sheet-normals.ts'
 
 export interface SheetOptions {
   samples?: Pair
@@ -38,12 +41,116 @@ function checkAppearance(options: Appearance) {
   if (options.grid?.some(n => !Number.isFinite(n) || n <= 0)) throw new RangeError('Invalid grid spacing')
 }
 
-export function sheet(X: Surface, options: SheetOptions = {}) {
+/** Draw a surface. Normals are exact if X has partials, and come from the
+ * triangles if not. */
+export function sheet(X: Surface | SmoothSurface, options: SheetOptions = {}) {
   checkAppearance(options)
   const plan = grid(X.domain, { samples: options.samples ?? [129, 129] })
-  const n = plan.samples[0]*plan.samples[1]
-  const { values, valid, issues } = sampleInto(X, plan, new Float32Array(3*n), new Uint8Array(n))
-  return draw(plan, values, valid, issues, options)
+  const { values, valid, normals } = blankSamples(plan.samples[0]*plan.samples[1])
+  const issues = resample(X, plan, { values, valid, normals })
+  return movable(draw(plan, values, valid, issues, options, normals), valid)
+}
+
+/** Let a sheet change shape. drawn marks the samples present in its triangles. */
+function movable(mesh: ReturnType<typeof draw>, drawn: Uint8Array) {
+  const { geometry } = mesh
+  const position = geometry.getAttribute('position') as T.BufferAttribute
+  let next: ReturnType<typeof blankSamples> | undefined
+  let disposed = false
+  mesh.addEventListener('dispose', () => { disposed = true })
+
+  /** Redraw the sheet as X, keeping its buffers, material and sample counts.
+   * If X throws, the drawing stays as it was. */
+  function update(X: Surface | SmoothSurface) {
+    if (disposed) throw new Error('Cannot update a disposed sheet')
+    const plan = X.domain === mesh.plan.domain ? mesh.plan : grid(X.domain, { samples: mesh.plan.samples })
+    // A surface that throws halfway through must not leave half a drawing, so
+    // sample it here first. A sheet that never moves needs no second copy.
+    next ??= blankSamples(drawn.length)
+    const issues = resample(X, plan, next)
+
+    position.copyArray(next.values).needsUpdate = true
+    if (next.valid.some((present, k) => present !== drawn[k])) {
+      drawn.set(next.valid)
+      retriangulate(geometry, plan.samples, drawn)
+    }
+    shade(geometry, drawn, next.normals)
+    geometry.computeBoundingSphere()
+    // Raycasting consults this optional box if a host has asked for one.
+    if (geometry.boundingBox) geometry.computeBoundingBox()
+    mesh.plan = plan
+    mesh.issues = issues
+  }
+  return Object.assign(mesh, { update })
+}
+
+function blankSamples(n: number) {
+  return { values: new Float32Array(3*n), normals: new Float32Array(3*n), valid: new Uint8Array(n) }
+}
+
+/** Sample X and its exact normals. A zero normal means that X gives none. */
+function resample(X: Surface | SmoothSurface, plan: GridPlan, { values, normals, valid }: ReturnType<typeof blankSamples>) {
+  if ('formula' in X) {
+    const issues = sampleFormula((X as FormulaSurface).formula, plan, values, valid, normals)
+    continueNormals(plan.samples, valid, normals)
+    return issues
+  }
+  const { issues } = sampleInto(X, plan, values, valid)
+  normals.fill(0)
+  if ('partials' in X) {
+    sampleNormals(X, plan, valid, normals)
+    continueNormals(plan.samples, valid, normals)
+  }
+  return issues
+}
+
+/** Use the exact normals, and average the triangles at a drawn point that has
+ * none. Every point of a surface without partials is one of these. */
+function shade(geometry: T.BufferGeometry, valid: Uint8Array, exact: Float32Array) {
+  const normal = geometry.getAttribute('normal') as T.BufferAttribute
+  if (valid.every((present, k) => !present || hasNormal(exact, k))) {
+    normal.copyArray(exact).needsUpdate = true
+    return
+  }
+  geometry.computeVertexNormals()
+  for (let k = 0; k < valid.length; k++) {
+    if (hasNormal(exact, k)) normal.setXYZ(k, exact[3*k]!, exact[3*k + 1]!, exact[3*k + 2]!)
+  }
+}
+
+// A sheet drawn with holes has room for the triangles it started with. The
+// first time its holes change, give it room for all of them, once.
+function retriangulate(geometry: T.BufferGeometry, samples: Pair, valid: Uint8Array) {
+  const [nu, nv] = samples
+  const room = 6*(nu - 1)*(nv - 1)
+  let index = geometry.index!
+  if (index.count < room) {
+    index.dispose()
+    const array = valid.length > 65535 ? new Uint32Array(room) : new Uint16Array(room)
+    index = new T.BufferAttribute(array, 1)
+    geometry.setIndex(index)
+  }
+  const used = triangulate(samples, valid, index.array)
+  // The rest collapse to a point, which is neither drawn nor picked.
+  index.array.fill(0, used)
+  index.needsUpdate = true
+}
+
+/** Two triangles for each cell whose four corners exist. Returns the number
+ * of indices written. */
+function triangulate([nu, nv]: Pair, valid: Uint8Array, out: { [n: number]: number }) {
+  let used = 0
+  for (let j = 0; j < nv - 1; j++) {
+    for (let i = 0; i < nu - 1; i++) {
+      const a = j*nu + i
+      const b = a + 1
+      const c = a + nu
+      const d = c + 1
+      if (!(valid[a] && valid[b] && valid[c] && valid[d])) continue
+      for (const k of [a,b,c, c,b,d]) out[used++] = k
+    }
+  }
+  return used
 }
 
 /** Draw an immutable observation. A hit belongs to this mesh and revision.
@@ -79,24 +186,22 @@ export function sheetFromSnapshot(data: SurfaceSnapshot, options: Appearance = {
 }
 
 function draw(plan: GridPlan, values: Float32Array, valid: Uint8Array,
-  issues: ReadonlyMap<number, Problem>, options: Appearance) {
+  issues: ReadonlyMap<number, Problem>, options: Appearance, normals = new Float32Array(values.length)) {
   const [nu, nv] = plan.samples
   const n = nu * nv
   const tex = new Float32Array(2*n)
-  const indices: number[] = []
   plan.forEach((_u, _v, k) => {
-    const i = k % nu, j = Math.floor(k / nu)
-    tex[2*k] = i / (nu - 1)
-    tex[2*k + 1] = j / (nv - 1)
-    if (i === nu - 1 || j === nv - 1) return
-    const b = k + 1, c = k + nu, d = c + 1
-    if (valid[k] && valid[b] && valid[c] && valid[d]) indices.push(k,b,c, c,b,d)
+    tex[2*k] = (k % nu) / (nu - 1)
+    tex[2*k + 1] = Math.floor(k / nu) / (nv - 1)
   })
+  const indices: number[] = []
+  triangulate(plan.samples, valid, indices)
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.BufferAttribute(values, 3))
+  geometry.setAttribute('normal', new T.BufferAttribute(new Float32Array(values.length), 3))
   geometry.setAttribute('uv', new T.BufferAttribute(tex, 2))
   geometry.setIndex(indices)
-  geometry.computeVertexNormals()
+  shade(geometry, valid, normals)
   geometry.computeBoundingSphere()
   const material = options.material ?? finish(options.grid)
   return Object.assign(drawing(geometry, material, !options.material), { plan, issues })

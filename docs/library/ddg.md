@@ -6,7 +6,7 @@ Open `/demos/ddg/`. Try **Direct fit** on the medium sphere, then switch between
 
 ## Operators worth keeping separate
 
-The [mesh calculation](../../demos/ddg/mesh.ts) assumes one closed, connected, oriented triangular surface. Check face area, paired opposite edges, connectivity and vertex links. A torus has shared indices across both seams. In the [renderer](../../demos/ddg/scene.ts), duplicate triangle corners for barycentric shader attributes only after computing shared normals. Keep this distinction when bringing in sheets and cuts from the [geometry plan](geometry.md). The smooth level sets in PathTracerWGPU are a useful independent comparison for later work.
+The [mesh calculation](../../demos/ddg/mesh.ts) assumes one closed, connected, oriented triangular surface. Check face area, paired opposite edges, connectivity and vertex links. A torus has shared indices across both seams. In the [renderer](../../demos/_shared/studies/mesh-view.ts), duplicate triangle corners for barycentric shader attributes only after computing shared normals. Keep this distinction when bringing in sheets and cuts from the [geometry plan](geometry.md). The smooth level sets in PathTracerWGPU are a useful independent comparison for later work.
 
 For a scalar at each vertex, G gives the constant gradient on each face in ambient coordinates. Each opposite oriented edge crossed on the left by the face unit normal gives a barycentric gradient after division by twice the area. Write W for face areas repeated across vector components. The independently assembled positive stiffness K uses one half of the sum of opposite cotangents per edge. Verify K = GᵀWG on arbitrary fields. Signed weights on obtuse triangles need care in diffusion even though this energy is nonnegative.
 

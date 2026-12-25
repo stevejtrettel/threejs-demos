@@ -60,9 +60,9 @@ Lines count TypeScript only, before and after. "Same" means every reading on the
 | Several pieces, and sizes from 10⁻⁶ to 10⁶ | Agree to 10⁻⁹ |
 | A torus and an uneven disk, orthonormality and the weak equation | 10⁻¹⁰ and 10⁻⁵ |
 
-A failed run says so. For a repeated eigenvalue the guide says what you get, and `report.next` shows when `count` stops inside one. Contraction agrees with the half-edge study number by number on four surfaces. BREAKS
+A failed run says so. For a repeated eigenvalue the guide says what you get, and `report.next` shows when `count` stops inside one. Contraction agrees with the half-edge study number by number on four surfaces. Twelve deliberate breaks of the new kit code are all caught. Three got through at first, and I added tests for them.
 
-A fresh reader READER
+A fresh reader solved three problems from the guide alone: the frequencies of an annulus (the lowest 0.13% from the exact value), the harmonic form around the tube of a torus (energy within 0.03%), and halving a mesh by contraction with a list of their own kept in step. They found that `contractible` sat somewhere other than `flippable`. It has moved, and the guide now covers the rest of their questions.
 
 ## Deleted
 
@@ -80,7 +80,7 @@ A fresh reader READER
 
 ## Tests
 
-SUITE No number or tolerance changed. Calls changed, and three checks changed meaning:
+All 887 kit tests pass, and so does `npm run check:kit`. No number or tolerance changed. Calls changed, and three checks changed meaning:
 
 - `adaptive-mesh` compared lengths updated edit by edit with lengths measured afresh. Now they are always measured afresh. In its place the test pairs up the triangles of every frame again.
 - `mesh.test` no longer compares the kit's harmonic chart with the `harmonic-map` demo, which now calls the kit. The published errors remain.

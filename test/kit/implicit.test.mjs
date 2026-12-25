@@ -156,7 +156,7 @@ test('the genus-two surface gives the period matrix of the study', () => {
   assert.ok(report.clean)
   assert.equal(report.euler, -2)
   // The study's mesh winds the other way, and X changes sign with orientation.
-  const { X, Y } = compute({ x, faces: faces.toReversed() }, bend)
+  const { X, Y } = compute(triangleMesh({ x, faces: faces.toReversed() }), bend)
   close(X[0][1], 0.0133, 0.0005)
   close(Y[0][1], 0.0473, 0.0008)
 })

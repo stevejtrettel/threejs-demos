@@ -57,7 +57,7 @@ ray.at(3)                                             // point [tanh 3, 0, 1/cos
 
 - Options are `tolerance` (default 10⁻¹⁰), `maxStep`, `maxSteps` (default 10,000) and `events`. The solver is DOP853.
 
-**A geodesic can stop early.** Check `ray.status`. It is `'ok'` at the requested end and `'event'` at a terminal event. Where the coordinates break down, it is `'stepTooSmall'`, `'tooManyRejections'`, `'tooManySteps'` or `'nonFinite'`. In every case `ray.t` is the parameter reached, and `ray.at(s)` works up to there. A single coordinate patch is all this module knows about. It never changes charts, so end a geodesic before the edge of its patch with an event:
+**A geodesic can stop early.** Check `ray.status`. It is `'ok'` at the requested end and `'event'` at a terminal event. Where the coordinates break down, it is `'stepTooSmall'`, `'tooManyRejections'` or `'tooManySteps'`. In every case `ray.t` is the parameter reached, and `ray.at(s)` works up to there. A single coordinate patch is all this module knows about. It never changes charts, so end a geodesic before the edge of its patch with an event:
 
 ```ts
 const stopped = hyperbolic.geodesic([0, 0, 1], [1, 0, 0], 3, {

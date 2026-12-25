@@ -19,18 +19,23 @@ export interface GeodesicOptions {
 }
 
 /** Interpolating a step evaluates the metric at places that the step itself did
- * not. Where that fails, undo the step, so that the path before it is kept. */
+ * not. Where that fails, take the step again at half its length. */
 class RecordableDop853 extends Dop853 {
   override step(limit?: number): StepStatus {
-    const status = super.step(limit)
-    if (status !== 'ok') return status
-    try {
-      this.captureStep()
-      return 'ok'
-    } catch (error) {
-      if (!(error instanceof EvaluationError)) throw error
+    for (let end = limit; ;) {
+      const status = super.step(end)
+      if (status !== 'ok') return status
+      try {
+        this.captureStep()
+        return 'ok'
+      } catch (error) {
+        if (!(error instanceof EvaluationError)) throw error
+      }
+      const { t } = this
       this.rewind()
-      return 'nonFinite'
+      const half = (t - this.t)/2
+      if (0.1*Math.abs(half) <= Math.abs(t)*Number.EPSILON) return 'stepTooSmall'
+      end = this.t + half
     }
   }
 }

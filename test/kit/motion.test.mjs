@@ -473,6 +473,21 @@ test('a ray keeps its path when the coordinates end inside its last step', () =>
   }
 })
 
+test('a ray that cannot leave its coordinates runs up to their edge at any tolerance', () => {
+  // The root is not real for r < 2, so a long step often reaches where it fails.
+  const g = metricOn(space('r, phi', 2), r => {
+    const N = r.reciprocal().mul(-2).add(1).sqrt()
+    return diagonal(N.square().square().reciprocal(), r.div(N).square())
+  })
+  for (const r of [3, 4, 6, 10.3]) {
+    for (const tolerance of [1e-3, 1e-6]) {
+      const ray = g.geodesic([r, 0], [2/r - 1, 0], 100, { tolerance })
+      assert.notEqual(ray.status, 'ok')
+      near(ray.at(ray.t).point[0], 2, 1e-9, `r=${r}, tolerance ${tolerance}, ${ray.status}`)
+    }
+  }
+})
+
 test('light agrees with the equation x″ = −3M |x × x′|² x/r⁵ used in World', () => {
   const x = [15, 0, 0]
   const direction = [-3.5, 1.5, 0.5]

@@ -2,7 +2,10 @@ import * as T from 'three-study/webgpu'
 import { fract, fwidth, max, mix, smoothstep, uv, vec2 } from 'three-study/tsl'
 import { grid, sampleInto, openSurfaceSnapshot, type GridPlan, type Pair, type Problem,
   type Surface, type SurfaceSnapshot } from 'kit/math'
+import type { FormulaSurface } from 'kit/math/functions'
+import { sampleFormula } from './formula-grid.ts'
 import { drawing } from './mesh.ts'
+import { continueNormals, sampleNormals, type SmoothSurface } from './sheet-normals.ts'
 
 export interface SheetOptions {
   samples?: Pair
@@ -43,7 +46,97 @@ export function sheet(X: Surface, options: SheetOptions = {}) {
   const plan = grid(X.domain, { samples: options.samples ?? [129, 129] })
   const n = plan.samples[0]*plan.samples[1]
   const { values, valid, issues } = sampleInto(X, plan, new Float32Array(3*n), new Uint8Array(n))
-  return draw(plan, values, valid, issues, options)
+  return movable(draw(plan, values, valid, issues, options), valid)
+}
+
+/** Let a sheet change shape. drawn marks the samples present in its triangles. */
+function movable(mesh: ReturnType<typeof draw>, drawn: Uint8Array) {
+  const { geometry } = mesh
+  const position = geometry.getAttribute('position') as T.BufferAttribute
+  const normal = geometry.getAttribute('normal') as T.BufferAttribute
+  let next: ReturnType<typeof spareSamples> | undefined
+  let disposed = false
+  mesh.addEventListener('dispose', () => { disposed = true })
+
+  /** Redraw the sheet as X, keeping its buffers, material and sample counts.
+   * Normals are exact if X has partials, and come from the triangles if not.
+   * If X throws, the drawing stays as it was. */
+  function update(X: Surface) {
+    if (disposed) throw new Error('Cannot update a disposed sheet')
+    const plan = X.domain === mesh.plan.domain ? mesh.plan : grid(X.domain, { samples: mesh.plan.samples })
+    next ??= spareSamples(drawn.length)
+    const { issues, exact } = resample(X, plan, next)
+
+    position.copyArray(next.values).needsUpdate = true
+    if (next.valid.some((present, k) => present !== drawn[k])) {
+      drawn.set(next.valid)
+      retriangulate(geometry, plan.samples, drawn)
+    }
+    if (exact) normal.copyArray(next.normals).needsUpdate = true
+    else geometry.computeVertexNormals()
+    geometry.computeBoundingSphere()
+    // Raycasting consults this optional box if a host has asked for one.
+    if (geometry.boundingBox) geometry.computeBoundingBox()
+    mesh.plan = plan
+    mesh.issues = issues
+  }
+  return Object.assign(mesh, { update })
+}
+
+// A surface that throws halfway through must not leave half a drawing, so
+// every update is sampled here first. A sheet that never moves needs none.
+function spareSamples(n: number) {
+  return { values: new Float32Array(3*n), normals: new Float32Array(3*n), valid: new Uint8Array(n) }
+}
+
+function resample(X: Surface, plan: GridPlan, { values, normals, valid }: ReturnType<typeof spareSamples>) {
+  if ('formula' in X) {
+    const issues = sampleFormula((X as FormulaSurface).formula, plan, values, valid, normals)
+    continueNormals(plan.samples, valid, normals)
+    return { issues, exact: true }
+  }
+  const { issues } = sampleInto(X, plan, values, valid)
+  const exact = 'partials' in X
+  if (exact) {
+    sampleNormals(X as SmoothSurface, plan, valid, normals)
+    continueNormals(plan.samples, valid, normals)
+  }
+  return { issues, exact }
+}
+
+// A sheet drawn with holes has room for the triangles it started with. The
+// first time its holes change, give it room for all of them, once.
+function retriangulate(geometry: T.BufferGeometry, samples: Pair, valid: Uint8Array) {
+  const [nu, nv] = samples
+  const room = 6*(nu - 1)*(nv - 1)
+  let index = geometry.index!
+  if (index.count < room) {
+    index.dispose()
+    const array = valid.length > 65535 ? new Uint32Array(room) : new Uint16Array(room)
+    index = new T.BufferAttribute(array, 1)
+    geometry.setIndex(index)
+  }
+  const used = triangulate(samples, valid, index.array)
+  // The rest collapse to a point, which is neither drawn nor picked.
+  index.array.fill(0, used)
+  index.needsUpdate = true
+}
+
+/** Two triangles for each cell whose four corners exist. Returns the number
+ * of indices written. */
+function triangulate([nu, nv]: Pair, valid: Uint8Array, out: { [n: number]: number }) {
+  let used = 0
+  for (let j = 0; j < nv - 1; j++) {
+    for (let i = 0; i < nu - 1; i++) {
+      const a = j*nu + i
+      const b = a + 1
+      const c = a + nu
+      const d = c + 1
+      if (!(valid[a] && valid[b] && valid[c] && valid[d])) continue
+      for (const k of [a,b,c, c,b,d]) out[used++] = k
+    }
+  }
+  return used
 }
 
 /** Draw an immutable observation. A hit belongs to this mesh and revision.
@@ -83,15 +176,12 @@ function draw(plan: GridPlan, values: Float32Array, valid: Uint8Array,
   const [nu, nv] = plan.samples
   const n = nu * nv
   const tex = new Float32Array(2*n)
-  const indices: number[] = []
   plan.forEach((_u, _v, k) => {
-    const i = k % nu, j = Math.floor(k / nu)
-    tex[2*k] = i / (nu - 1)
-    tex[2*k + 1] = j / (nv - 1)
-    if (i === nu - 1 || j === nv - 1) return
-    const b = k + 1, c = k + nu, d = c + 1
-    if (valid[k] && valid[b] && valid[c] && valid[d]) indices.push(k,b,c, c,b,d)
+    tex[2*k] = (k % nu) / (nu - 1)
+    tex[2*k + 1] = Math.floor(k / nu) / (nv - 1)
   })
+  const indices: number[] = []
+  triangulate(plan.samples, valid, indices)
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.BufferAttribute(values, 3))
   geometry.setAttribute('uv', new T.BufferAttribute(tex, 2))

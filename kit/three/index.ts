@@ -1,5 +1,6 @@
 export { sheet, sheetFromSnapshot, gridInk } from './sheet.ts'
 export type { SheetOptions } from './sheet.ts'
+export type { SmoothSurface } from './sheet-normals.ts'
 export { tube } from './tube.ts'
 export type { TubeOptions } from './tube.ts'
 export { cartoon } from './cartoon.ts'

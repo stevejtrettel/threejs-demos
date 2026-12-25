@@ -25,7 +25,7 @@ Five deliberate breakages each made a test fail: stale triangles, an index not r
 
 The GPU checks are in `test/kit/browser/moving-sheet.html`.
 
-SUITE
+All 537 kit tests pass: the 519 that existed, unchanged, and 18 new ones. `npm run check:kit` passes. A fresh reader solved a new problem from the guide alone, and I filled the gaps it found.
 
 ## Time per update
 

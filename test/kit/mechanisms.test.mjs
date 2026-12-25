@@ -260,6 +260,14 @@ test('one law can follow a second motion in the middle of a first', () => {
   assert.deepEqual(run.y, law.run(start, 1).y)
 })
 
+test('a speed far too large for the step gives up instead of halving forever', () => {
+  const arm = fourRods(3)
+  const law = dynamics(arm, { step: 0.1 })
+  const run = law.run(law.launch(arm.start, push(arm), 1e5), 1, { maxSteps: 2000 })
+  assert.equal(run.status, 'tooManySteps')
+  assert.deepEqual(run.y.slice(0, 10), arm.start)
+})
+
 test('without pins, momentum and angular momentum are conserved', () => {
   const arm = mechanism({ ...octa('bricard'), pins: [] }, { jointMass: [1, 2, 1, 1, 0.5, 1], barMass: 0.5 })
   const law = dynamics(arm, { step: 0.01 })

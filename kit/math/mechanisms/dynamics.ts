@@ -19,7 +19,7 @@ export interface DynamicsOptions {
 export interface RunOptions {
   /** Events see the state: a pose, then its velocity. */
   events?: readonly OdeEvent[]
-  /** Default 100,000. */
+  /** The most steps, and also the most halvings. Default 100,000. */
   maxSteps?: number
 }
 
@@ -107,17 +107,21 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
   }
 
   /** A stepper for one run, and what it has to report. */
-  function stepperForRun() {
-    const report: { halvings: number, stopped?: 'singular' | 'locked' } = { halvings: 0 }
+  function stepperForRun(maxHalvings: number) {
+    const report: { halvings: number, stopped?: 'singular' | 'locked' | 'tooManySteps' } = { halvings: 0 }
 
-    /** One step, halved as often as it takes to be sure of the way. */
-    function advance(here: RegularPose, v: Vector, h: number, depth = 0): { there: RegularPose, velocity: Vector } {
+    /** One step, halved as often as it takes to be sure of the way. Undefined
+     * when that takes too many halvings. */
+    function advance(
+      here: RegularPose, v: Vector, h: number, depth = 0,
+    ): { there: RegularPose, velocity: Vector } | undefined {
       const whole = rattle(here, v, h)
       if (whole) return whole
       if (depth === 40) throw new SingularPose(here.margin)
+      if (report.halvings === maxHalvings) return undefined
       report.halvings++
       const half = advance(here, v, h/2, depth + 1)
-      return advance(half.there, half.velocity, h/2, depth + 1)
+      return half && advance(half.there, half.velocity, h/2, depth + 1)
     }
 
     const stepper = fixedStepper(system, { step }, () => (_t, state, _slope, h, out) => {
@@ -125,7 +129,13 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
         let here = at(state.subarray(0, n))
         let velocity: Vector = state.slice(n)
         for (const fraction of fractions[order]) {
-          ({ there: here, velocity } = advance(here, velocity, fraction*h))
+          const next = advance(here, velocity, fraction*h)
+          if (!next) {
+            report.stopped = 'tooManySteps'
+            return false
+          }
+          here = next.there
+          velocity = next.velocity
         }
         latest = here
         out.set(here.pose)
@@ -156,7 +166,7 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
     },
 
     run(state, time, { events = [], maxSteps = 100_000 } = {}) {
-      const { stepper, report } = stepperForRun()
+      const { stepper, report } = stepperForRun(maxSteps)
       const run = record(stepper, state, { from: 0, to: time, events, maxSteps })
       const { status, trajectory, y } = run
       if (status === 'nonFinite' && !report.stopped) throw new RangeError('The motion left the range of the numbers')

@@ -59,7 +59,7 @@ swings.events.map(event => event.t)
 | `'event'` | A terminal [event](../motion/README.md#running-and-reading-a-system) stopped it |
 | `'singular'` | The bars became dependent. See [below](#singular-poses). |
 | `'locked'` | A bar would have to stretch |
-| `'tooManySteps'` | More than `maxSteps`, which is 100,000 by default |
+| `'tooManySteps'` | More steps than `maxSteps`, 100,000 by default, or more halvings than that |
 | `'stepTooSmall'` | The step is lost in rounding |
 
 In every case `run.t` and `run.y` are the last good time and state, and `run.at(t)` gives `{ pose, velocity, state }` up to there. `run.events` lists the events found. At the end of each step the bars have their lengths to rounding. Between steps `at` uses a cubic, which misses them by about step⁴.

@@ -21,7 +21,9 @@
     "./interactive": "./interactive/index.ts",
     "./paths": "./paths/index.ts",
     "./three/path": "./three/path.ts",
+    "./mesh": "./mesh/index.ts",
     "./mesh-fields": "./mesh-fields/index.ts",
+    "./three/mesh-drawing": "./three/mesh-drawing.ts",
     "./three/field": "./three/field.ts",
     "./figure": "./figure/index.ts",
     "./three": "./three/index.ts"

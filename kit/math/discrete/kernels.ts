@@ -3,8 +3,7 @@ export { grid } from './grid.ts'
 export { sine } from './sine.ts'
 
 import { iteration } from './iteration.ts'
-export { dot, relative } from './iteration.ts'
-export { assemble, point, length, type Mesh, type Surface } from './assembly.ts'
+export { dot, iteration, relative } from './iteration.ts'
 
 export function iterationPlan(g: Grid, A: Apply, inverse: {apply:Apply, bytes:number} | null, direct = false) {
   const { length, n } = g

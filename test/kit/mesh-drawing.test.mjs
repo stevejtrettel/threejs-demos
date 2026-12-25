@@ -1,0 +1,91 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three-study/webgpu'
+import { triangleMesh } from 'kit/mesh-fields'
+import { sample } from 'kit/mesh'
+import { edgeInk, fieldColor, fieldSheet, meshDrawing } from 'kit/three'
+import { sphere } from '../../demos/ddg/mesh.ts'
+
+const material = new T.MeshStandardNodeMaterial()
+const { x, faces } = sphere(2)
+const mesh = triangleMesh({ x, faces })
+const values = (drawing, name) => [...drawing.geometry.getAttribute(name).array]
+
+test('a hit gives a point of the mesh, even far from the origin', () => {
+  const far = triangleMesh({ x: x.map((v, i) => i % 3 ? v : v + 1e7), faces })
+  const drawing = meshDrawing(far, { material }), other = meshDrawing(far, { material })
+  drawing.updateMatrixWorld()
+  const ray = new T.Raycaster(new T.Vector3(1e7 + 0.31, 0.17, 5), new T.Vector3(0, 0, -1))
+  const [hit] = ray.intersectObject(drawing, false)
+  const p = drawing.readHit(hit)
+  assert.equal(p.mesh, far)
+  const [a, b, c] = far.position(p)
+  assert.ok(Math.hypot(a - 1e7 - 0.31, b - 0.17) < 1e-6 && c > 0.9)
+  assert.throws(() => other.readHit(hit), /hit/)
+})
+
+test('vertex values take fields and arrays, and corner values may jump', () => {
+  const u = sample(mesh, x => x)
+  const chart = Float64Array.from({ length: 2 * faces.length }, (_, k) => k)
+  const drawing = meshDrawing(mesh, { material, vertex: { u, place: x }, corner: { chart } })
+  assert.deepEqual(values(drawing, 'u'), [...faces].map(i => Math.fround(x[3 * i])))
+  assert.deepEqual(values(drawing, 'place').slice(0, 3), [0, 1, 2].map(k => Math.fround(x[3 * faces[0] + k])))
+  assert.deepEqual(values(drawing, 'chart'), [...chart])
+  assert.equal(drawing.geometry.getAttribute('chart').itemSize, 2)
+  assert.equal(drawing.material, material)
+})
+
+test('new values reuse the surface, and a new mesh replaces it', () => {
+  const u = sample(mesh, x => x)
+  const drawing = meshDrawing(mesh, { material, vertex: { u, v: u } })
+  const { geometry } = drawing, attribute = geometry.getAttribute('u')
+  let freed = 0
+  geometry.addEventListener('dispose', () => freed++)
+  drawing.show(mesh, { vertex: { u: sample(mesh, () => 2) } })
+  assert.equal(drawing.geometry.getAttribute('u'), attribute)
+  assert.ok(values(drawing, 'u').every(v => v === 2))
+  assert.deepEqual(values(drawing, 'v'), [...faces].map(i => Math.fround(x[3 * i])))
+  drawing.show(triangleMesh(sphere(1)))
+  assert.equal(freed, 1)
+  assert.equal(drawing.geometry.getAttribute('u'), undefined)
+  drawing.geometry.addEventListener('dispose', () => freed++)
+  drawing.dispose()
+  drawing.dispose()
+  assert.equal(freed, 2)
+})
+
+test('a mistake leaves the drawing as it was', () => {
+  const u = sample(mesh, x => x), next = triangleMesh(sphere(1))
+  const drawing = meshDrawing(mesh, { material, vertex: { u } })
+  const { geometry } = drawing, before = values(drawing, 'u')
+  assert.throws(() => drawing.show(next, { vertex: { u } }), /another mesh/)
+  const twos = sample(mesh, () => 2)
+  assert.throws(() => drawing.show(mesh, { vertex: { u: twos }, corner: { bad: new Float64Array(5) } }), /1 to 4/)
+  assert.throws(() => drawing.show(mesh, { vertex: { normal: x } }), /already belongs/)
+  assert.throws(() => drawing.show(mesh, { vertex: { w: u }, corner: { w: new Float64Array(faces.length) } }), /Two values/)
+  assert.throws(() => drawing.show(mesh, { vertex: { u: x.map(() => 1e300) } }), /Float32/)
+  assert.equal(drawing.geometry, geometry)
+  assert.deepEqual(values(drawing, 'u'), before)
+})
+
+test('normals are shared across triangles', () => {
+  const normal = meshDrawing(mesh, { material }).geometry.getAttribute('normal')
+  const seen = new Map()
+  for (let k = 0; k < faces.length; k++) {
+    const i = faces[k], n = [normal.getX(k), normal.getY(k), normal.getZ(k)]
+    assert.deepEqual(n, seen.get(i) ?? n)
+    seen.set(i, n)
+    assert.ok(n[0] * x[3 * i] + n[1] * x[3 * i + 1] + n[2] * x[3 * i + 2] > 0.999)
+  }
+})
+
+test('field colors and edges go into any node material, and a field sheet owns its own', () => {
+  const colors = { range: [-1, 1], palette: [[0, 0, 0], [255, 255, 255]] }
+  assert.ok(fieldColor('u', colors).isNode && edgeInk(2).isNode)
+  assert.throws(() => fieldColor('u', { ...colors, range: [1, 1] }), /Invalid field colors/)
+  const sheet = fieldSheet(sample(mesh, x => x), colors)
+  let freed = false
+  sheet.material.addEventListener('dispose', () => { freed = true })
+  sheet.dispose()
+  assert.ok(freed)
+})

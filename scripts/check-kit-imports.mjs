@@ -4,13 +4,15 @@ import { dirname, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
-const roots = ['math', 'mesh-fields', 'paths', 'interactive', 'geometry', 'figure']
+const roots = ['math', 'mesh', 'mesh-fields', 'paths', 'interactive', 'geometry', 'figure']
 // Keep the dependency closure of chart sampling small. Otherwise an import
 // from sampling.ts could bring a solver into geometry through a second hop.
 const sampling = new Set(['math/domain.ts', 'math/maps.ts', 'math/sampling.ts', 'math/values.ts'])
 // What a folder may import from the rest of the kit by its public name.
 const readers = {
   geometry: new Set(['kit/paths', 'kit/mesh-fields']),
+  // Solvers on a mesh. Reading a saved mesh must never bring them along.
+  mesh: new Set(['kit/mesh-fields', 'kit/math', 'kit/math/problems', 'kit/math/discrete']),
   figure: new Set(['kit/paths']),
 }
 

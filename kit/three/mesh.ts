@@ -1,6 +1,6 @@
 import { Mesh, type BufferGeometry, type Material } from 'three-study/webgpu'
 
-// The drawing owns its buffers. A caller-supplied material may be shared by many drawings.
+// The drawing owns its buffers, including any geometry that replaces the first. A caller-supplied material may be shared by many drawings.
 export function drawing(geometry: BufferGeometry, material: Material, ownsMaterial: boolean) {
   const mesh = new Mesh(geometry, material)
   const release = mesh.dispose.bind(mesh)
@@ -8,7 +8,7 @@ export function drawing(geometry: BufferGeometry, material: Material, ownsMateri
   mesh.dispose = () => {
     if (disposed) return
     disposed = true
-    geometry.dispose()
+    mesh.geometry.dispose()
     if (ownsMaterial) material.dispose()
     release()
   }

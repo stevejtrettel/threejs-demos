@@ -74,14 +74,14 @@ test('falling triangles ships the survey, license and three independent workers'
   assert.ok(output.some(a=>a.type==='chunk' && a.code.includes('Copyright (c) 2004, Ernst Hairer')))
 })
 
-for (const [demo,entry] of [['field-sensor','discrete/poisson'],['stable-area','continuation/implicit'],['sphere-heat','discrete/surface']])
+for (const [demo,entry] of [['field-sensor','math/discrete/poisson'],['stable-area','math/continuation/implicit'],['sphere-heat','mesh/metric']])
 test(demo+' bundles the public mathematics independently of Three.js', async () => {
   const { output } = await build({
     logLevel:'error',
     build:{write:false,rollupOptions:{input:'demos/'+demo+'/main.ts'}},
   })
   const modules = output.flatMap(item => item.type==='chunk' ? Object.keys(item.modules) : [])
-  assert.ok(modules.some(id=>id.endsWith('/kit/math/'+entry+'.ts')))
+  assert.ok(modules.some(id=>id.endsWith('/kit/'+entry+'.ts')))
   assert.ok(!modules.some(id=>/node_modules\/three(-study)?\//.test(id)))
 })
 
@@ -93,7 +93,7 @@ test('saved sphere bundles its reader and Three.js without loading the mathemati
   assert.ok(modules.some(id=>id.endsWith('/kit/mesh-fields/index.ts')))
   assert.ok(modules.some(id=>id.endsWith('/kit/geometry/index.ts')))
   assert.ok(modules.some(id=>id.endsWith('/kit/three/field.ts')))
-  assert.ok(!modules.some(id=>id.includes('/kit/math/') || id.endsWith('/sphere-heat/model.ts')))
+  assert.ok(!modules.some(id=>id.includes('/kit/math/') || id.includes('/kit/mesh/') || id.endsWith('/sphere-heat/model.ts')))
   assert.ok(output.some(item=>item.fileName.endsWith('.ktmf')))
 })
 

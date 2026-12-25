@@ -1,4 +1,4 @@
-import type { FacePoint, VertexField } from 'kit/math/discrete'
+import type { MeshField, MeshPoint } from 'kit/mesh-fields'
 
 export const palette = [[26,61,108],[44,138,167],[140,205,201],[247,244,224],
   [249,198,126],[230,107,65],[160,46,44]] as const
@@ -14,13 +14,13 @@ type Face = {a:Point,b:Point,c:Point,face:number,det:number}
 
 /** Orthographic +z view. Each visible triangle has a linear scalar
  * in screen space. Align the gradient with its screen differential. */
-export function draw(canvas:HTMLCanvasElement,field:VertexField,limit:number,
+export function draw(canvas:HTMLCanvasElement,field:MeshField,limit:number,
     edge:readonly [number,number],wire:boolean) {
-  const {surface} = field
-  const pick = drawTriangles(canvas,surface.mesh(),field,limit,edge,wire)
-  return (event:PointerEvent):FacePoint|undefined => {
+  const {mesh} = field
+  const pick = drawTriangles(canvas,mesh.geometry(),field,limit,edge,wire)
+  return (event:PointerEvent):MeshPoint|undefined => {
     const p=pick(event)
-    if(p) return {surface,...p}
+    if(p) return mesh.point(p.face,p.weights)
   }
 }
 

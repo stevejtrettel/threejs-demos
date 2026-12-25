@@ -73,20 +73,27 @@ export function shortestStep(rows: readonly Row[]): Vector | undefined {
   return step
 }
 
+/** The result of a calculation, or undefined where a formula has no finite value. */
+export function whereDefined<T>(calculate: () => T): T | undefined {
+  try {
+    return calculate()
+  } catch (error) {
+    if (error instanceof EvaluationError) return undefined
+    throw error
+  }
+}
+
 /** Newton's method with shortest steps. `scale` is the length that matters to
  * the caller: the last step is below 10⁻¹⁰ of it. Undefined on failure, which
  * includes leaving the domain of the formula. */
 export function correct(guess: Vector, scale: number, ...systems: Equations[]): Vector | undefined {
   let p = guess
-  try {
-    for (let i = 0; i < 12; i++) {
-      const step = shortestStep(systems.flatMap((rows) => rows(p)))
-      if (!step) return undefined
-      p = along(p, step, 1)
-      if (Math.sqrt(dot(step, step)) <= 1e-10 * scale) return p
-    }
-  } catch (error) {
-    if (!(error instanceof EvaluationError)) throw error
+  for (let i = 0; i < 12; i++) {
+    const rows = whereDefined(() => systems.flatMap((system) => system(p)))
+    const step = rows && shortestStep(rows)
+    if (!step) return undefined
+    p = along(p, step, 1)
+    if (Math.sqrt(dot(step, step)) <= 1e-10 * scale) return p
   }
   return undefined
 }

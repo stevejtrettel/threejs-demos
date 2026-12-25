@@ -7,7 +7,7 @@ export interface Spacing {
   /** Largest distance between neighbouring charts. */
   readonly spacing: number
   /** Angle in radians the normal may turn between neighbours. Charts move
-   * closer together where the surface bends. Default 0.5. */
+   * closer together where the surface bends. At most 0.8, default 0.5. */
   readonly turn?: number
   /** Smallest distance between neighbours. Where the turning angle asks for
    * less, growth stops and reports it. Default spacing / 10. */
@@ -25,7 +25,7 @@ export interface Local {
 
 export function checkSpacing({ spacing, turn = 0.5, finest = spacing / 10 }: Spacing): Required<Spacing> {
   if (!(spacing > 0 && Number.isFinite(spacing))) throw new RangeError('Expected a positive spacing')
-  if (!(turn > 0 && turn <= 1)) throw new RangeError('Expected a turning angle between 0 and 1 radian')
+  if (!(turn > 0 && turn <= 0.8)) throw new RangeError('Expected a turning angle of at most 0.8 radians')
   if (!(finest > 0 && finest <= spacing)) throw new RangeError('Expected 0 < finest ≤ spacing')
   return { spacing, turn, finest }
 }

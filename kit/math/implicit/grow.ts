@@ -1,5 +1,5 @@
 import { dot, type Vector } from '../continuation/rows.ts'
-import { along, correct, distance, plane } from './equations.ts'
+import { along, correct, distance, plane, whereDefined } from './equations.ts'
 import { neighbors } from './neighbors.ts'
 import { spacingFor, type Local, type Spacing } from './spacing.ts'
 import { agreement, type Frame } from './tangent.ts'
@@ -45,10 +45,12 @@ const grading = 0.5
 
 /** Whether q is on the piece of surface seen by the chart, judged by how
  * steeply it rises above the tangent plane. */
-export function onSheet({ point, frame }: Chart, q: Vector) {
+export function onSheet({ point, frame, spacing }: Chart, q: Vector) {
   const d = along(q, point, -1)
-  const length = Math.sqrt(dot(d, d))
-  return Math.hypot(dot(d, frame.e), dot(d, frame.f)) >= 0.85 * length
+  const square = dot(d, d)
+  const height = Math.sqrt(Math.max(0, square - dot(d, frame.e) ** 2 - dot(d, frame.f) ** 2))
+  // Closer than this, the direction of d is only rounding error.
+  return height <= 0.5 * Math.sqrt(square) + 1e-6 * spacing
 }
 
 /** Advance from every chart in turn, in a fan of tangent directions, until no
@@ -58,6 +60,7 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
   const exits: Vector[] = []
   const stops = new Map<number, Stop[]>()
   const nearby = neighbors(sizes.spacing)
+  let limited = false
   // Charts whose fans are still to be tried, in order.
   const waiting = new Set<number>()
 
@@ -114,8 +117,15 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
     const spacing = grade(point, wanted)
     const state = occupied(point, spacing)
     if (state === 'crowded') return 'crowded'
-    if (!state) add({ point, frame, spacing, rim: false })
+    if (state === 'covered') return undefined
+    limited = charts.length >= limit
+    if (!limited) add({ point, frame, spacing, rim: false })
     return undefined
+  }
+
+  function attempt(parent: Chart, direction: Vector, length: number) {
+    const result = whereDefined(() => ({ reason: step(parent, direction, length) }))
+    return result ? result.reason : 'lost'
   }
 
   /** Step in every direction. The curvature at a chart does not foresee a sharp
@@ -134,7 +144,7 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
     const tilt = 0.014 * Math.sin(7 * index)
     for (let k = 0; k < directions; k++) {
       const v = direction(k / directions + tilt)
-      const reason = step(chart, v, spacing)
+      const reason = attempt(chart, v, spacing)
       if (reason) failed.push({ reason, point: along(point, v, spacing) })
     }
     // Steps of one length can leave a small gap between three charts. Look for
@@ -142,7 +152,7 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
     for (let k = 0; k < 2 * directions; k++) {
       const v = direction(k / (2 * directions) + tilt)
       const spot = along(point, v, 1.25 * spacing)
-      if (!occupied(spot, spacing)) step(chart, v, 1.25 * spacing)
+      if (!occupied(spot, spacing)) attempt(chart, v, 1.25 * spacing)
     }
 
     const smaller = charts[index]!.spacing / 1.5
@@ -150,14 +160,17 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
     else stops.set(index, failed)
   }
 
-  // Seeds already covered are skipped. Rim charts come first and are all kept.
+  // Rim charts come first and are all kept. Other seeds may be covered already.
+  const blocked: Stop[] = []
   for (const seed of seeds) {
-    if (seed.rim || !occupied(seed.point, seed.spacing)) add(seed)
+    const state = seed.rim ? undefined : occupied(seed.point, seed.spacing)
+    if (!state) add(seed)
+    if (state === 'crowded') blocked.push({ reason: 'crowded', point: seed.point })
   }
   for (const index of waiting) {
-    if (charts.length > limit) break
+    if (limited) break
     waiting.delete(index)
     advance(index)
   }
-  return { charts, stops: [...stops.values()].flat(), exits, limited: charts.length > limit }
+  return { charts, stops: [...blocked, ...[...stops.values()].flat()], exits, limited }
 }

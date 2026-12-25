@@ -1,7 +1,6 @@
+import { asInterval, type Range } from '../domain.ts'
 import type { Vector } from '../continuation/rows.ts'
-import { distance, type Equations } from './equations.ts'
-import type { Range } from '../domain.ts'
-import { asInterval, EvaluationError } from '../domain.ts'
+import { distance, whereDefined, type Equations } from './equations.ts'
 
 /** Points of F = 0 in a box, found without following the surface: evaluate F on
  * a grid and refine every sign change along a grid edge. A piece that fits
@@ -9,14 +8,7 @@ import { asInterval, EvaluationError } from '../domain.ts'
 export function signChanges(F: Equations, box: readonly Range[], cells: number): Vector[] {
   if (!(Number.isSafeInteger(cells) && cells > 0)) throw new RangeError('Expected a positive number of cells')
   const sides = box.map(asInterval)
-  const value = (p: Vector) => {
-    try {
-      return F(p)[0]!.value
-    } catch (error) {
-      if (error instanceof EvaluationError) return NaN
-      throw error
-    }
-  }
+  const value = (p: Vector) => whereDefined(() => F(p)[0]!.value) ?? NaN
   const at = (index: readonly number[]): Vector =>
     Float64Array.from(sides, ({ a, b }, axis) => a + ((b - a) * index[axis]!) / cells)
 
@@ -43,7 +35,7 @@ export function signChanges(F: Equations, box: readonly Range[], cells: number):
 
 function bisect(value: (p: Vector) => number, a: Vector, b: Vector, valueAtA: number): Vector | undefined {
   const length = distance(a, b)
-  let last = Math.abs(valueAtA)
+  let last = Infinity
   for (let i = 0; i < 40; i++) {
     const middle = a.map((x, k) => (x + b[k]!) / 2)
     const v = value(middle)

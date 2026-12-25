@@ -2,10 +2,10 @@ import type { Range } from '../domain.ts'
 import { differential, type Formula } from '../functions/index.ts'
 import type { Vector } from '../continuation/rows.ts'
 import { correct, distance, equations } from './equations.ts'
-import { growCharts, onSheet, type Chart, type Growth } from './grow.ts'
-import { joinCharts, type Face } from './join.ts'
+import { onSheet, type Chart, type Growth, type Stop } from './grow.ts'
+import { joinCharts } from './join.ts'
 import { reportOn, type Report } from './report.ts'
-import { traceRim } from './rim.ts'
+import { growToRims } from './rim.ts'
 import { signChanges } from './scan.ts'
 import { checkSpacing, spacingFor, type Local, type Spacing } from './spacing.ts'
 import { curvatureOf, tangentFrame, type Curvature } from './tangent.ts'
@@ -13,7 +13,7 @@ import { curvatureOf, tangentFrame, type Curvature } from './tangent.ts'
 export type Point = readonly number[] | Vector
 
 export interface GrowOptions extends Spacing {
-  /** Most charts to place before giving up. Default 100 000. */
+  /** Stop after placing this many charts. Default 100 000. */
   readonly limit?: number
 }
 
@@ -26,7 +26,8 @@ export interface SurfaceMesh {
 
 export interface Atlas {
   readonly charts: readonly Chart[]
-  readonly stops: Growth['stops']
+  /** Places growth could not continue past, even at the finest spacing. */
+  readonly stops: readonly Stop[]
   readonly limited: boolean
   /** Those of the given surface points that no chart covers. */
   missed(points: readonly Vector[]): Vector[]
@@ -65,31 +66,25 @@ export function implicitSurface(F: Formula, { inside }: { inside?: Formula } = {
   const gradient = F.target.size === 1 ? equations(differential(F)) : undefined
   const isInside = (p: Vector) => !local.region || local.region(p)[0]!.value < 0
 
-  function project(p: Point) {
+  function project(p: Point, scale = 1) {
     const guess = Float64Array.from(p)
     if (guess.length !== n || !guess.every(Number.isFinite)) throw new RangeError(`Expected ${n} finite coordinates`)
-    const point = correct(guess, 1, rows)
+    const point = correct(guess, scale, rows)
     if (!point) throw new RangeError(`No surface point found near (${guess.join(', ')})`)
     return point
   }
 
-  function regularFrame(point: Vector) {
-    const frame = local.frame(point)
-    if (!frame) throw new RangeError(`The surface is singular at (${point.join(', ')})`)
-    return frame
-  }
-
-  function seedChart(p: Point, sizes: Required<Spacing>): Chart {
-    const point = project(p)
+  /** A chart at a seed, or the reason there cannot be one. */
+  function seedChart(p: Point, sizes: Required<Spacing>): Chart | Stop {
+    const point = project(p, sizes.spacing)
     if (!isInside(point)) throw new RangeError(`Seed (${point.join(', ')}) is outside the region`)
-    const frame = regularFrame(point)
-    const spacing = spacingFor(local.curvature(point, frame).largest, sizes)
-    if (!spacing) throw new RangeError(`The surface bends too fast for the finest spacing at (${point.join(', ')})`)
-    return { point, frame, spacing, rim: false }
+    const frame = local.frame(point)
+    const spacing = frame && spacingFor(local.curvature(point, frame).largest, sizes)
+    return spacing ? { point, frame, spacing, rim: false } : { reason: 'sharp', point }
   }
 
   return {
-    project,
+    project: (p) => project(p),
 
     scan(box, cells) {
       if (F.target.size !== 1) throw new TypeError('Scanning needs a single equation')
@@ -99,16 +94,25 @@ export function implicitSurface(F: Formula, { inside }: { inside?: Formula } = {
 
     curvature(p) {
       const point = project(p)
-      return local.curvature(point, regularFrame(point))
+      const frame = local.frame(point)
+      if (!frame) throw new RangeError(`The surface is singular at (${point.join(', ')})`)
+      return local.curvature(point, frame)
     },
 
     grow(seeds, options) {
       const sizes = checkSpacing(options)
       const { limit = 100_000 } = options
       if (!(Number.isSafeInteger(limit) && limit > 0)) throw new RangeError('Expected a positive chart limit')
-      const starts = seeds.map((seed) => seedChart(seed, sizes))
-      if (!starts.length) throw new RangeError('Expected at least one seed')
-      return atlas(growToRims(local, starts, sizes, limit))
+      const starts: Chart[] = []
+      const failed: Stop[] = []
+      for (const seed of seeds) {
+        const start = seedChart(seed, sizes)
+        if ('frame' in start) starts.push(start)
+        else failed.push(start)
+      }
+      if (!starts.length) throw new RangeError('Expected a seed where the surface is smooth at the finest spacing')
+      const growth = growToRims(local, starts, sizes, limit)
+      return atlas({ ...growth, stops: [...growth.stops, ...failed] })
     },
   }
 
@@ -128,36 +132,4 @@ export function implicitSurface(F: Formula, { inside }: { inside?: Formula } = {
       },
     }
   }
-}
-
-export type { Face }
-
-/** Growth has to start from the edge of the region for triangles to end there
- * neatly, but the edge is only discovered by growing. So grow, trace each new
- * loop that was crossed, and start again from the loops. */
-function growToRims(local: Local, seeds: readonly Chart[], sizes: Required<Spacing>, limit: number): Growth {
-  const { region } = local
-  const rims: Chart[][] = []
-  const untraced: Vector[] = []
-  for (;;) {
-    const growth = growCharts(local, [...rims.flat(), ...seeds], sizes, limit)
-    if (!region) return growth
-    const known = rims.length
-    for (const exit of growth.exits) {
-      const start = correct(exit, sizes.spacing, local.F, region)
-      if (!start || isNear(start, rims.flat())) continue
-      if (untraced.some((p) => distance(p, start) < sizes.spacing)) continue
-      const loop = traceRim(local, region, start, sizes)
-      if (loop) rims.push(loop)
-      else untraced.push(start)
-    }
-    if (rims.length === known || growth.limited) {
-      const lost = untraced.map((point) => ({ reason: 'rim' as const, point }))
-      return { ...growth, stops: [...growth.stops, ...lost] }
-    }
-  }
-}
-
-function isNear(p: Vector, charts: readonly Chart[]) {
-  return charts.some((chart) => distance(chart.point, p) < 0.75 * chart.spacing)
 }

@@ -1,5 +1,5 @@
 import { dot, type Vector } from '../continuation/rows.ts'
-import { along, correct, distance, type Equations } from './equations.ts'
+import { along, correct, distance, shortestStep, whereDefined, type Equations } from './equations.ts'
 import type { Chart, Growth, Stop, StopReason } from './grow.ts'
 import type { Face } from './join.ts'
 import { topology } from './topology.ts'
@@ -16,8 +16,9 @@ export interface Hole {
 }
 
 export interface Report {
-  /** No hole, bad edge, pinched vertex, unused chart, reversed face or limit.
-   * This says nothing about pieces of the surface the seeds did not reach. */
+  /** Growth finished without a stop, and the triangles form a surface whose
+   * only boundary is the edge of the region. This says nothing about pieces
+   * of the surface the seeds did not reach. */
   readonly clean: boolean
   readonly components: number
   readonly euler: number
@@ -32,8 +33,8 @@ export interface Report {
   readonly reversed: number[]
   /** Whether growth ran out of charts. */
   readonly limited: boolean
-  /** Largest |F|/|∇F| at edge midpoints and face centres: an estimate, to first
-   * order, of the distance from the flat triangles to the surface. */
+  /** Longest Newton step from an edge midpoint or face centre: a first-order
+   * estimate of the distance from the flat triangles to the surface. */
   readonly error: number
 }
 
@@ -49,11 +50,13 @@ export function reportOn(
     .filter((loop) => !isRim(loop))
     .map((loop) => explain(loop.map((i) => charts[i]!), loop, stops, F, gradient))
   const reversed = faces.flatMap((face, i) => (facesUp(face, charts) ? [] : [i]))
-  const defects = [holes, reversed, counts.badEdges, counts.pinched, counts.unused]
+  const rims = boundary.filter(isRim)
+  const edgeKept = rims.flat().length === charts.filter((chart) => chart.rim).length
+  const troubles = [stops, holes, reversed, counts.badEdges, counts.pinched, counts.unused]
   return {
-    clean: !limited && charts.length > 0 && defects.every((list) => list.length === 0),
+    clean: !limited && edgeKept && troubles.every((list) => list.length === 0),
     ...counts,
-    rims: boundary.filter(isRim),
+    rims,
     holes,
     reversed,
     limited,
@@ -74,18 +77,23 @@ function explain(rim: Chart[], loop: number[], stops: readonly Stop[], F: Equati
   return { loop, reasons, singular: gradient && singularPoint(rim, F, gradient) }
 }
 
-/** Solve ∇F = 0 from the middle of a hole. The answer counts only if it lies
- * inside the hole and on the surface. */
+/** Solve ∇F = 0 from the middle of a hole. The answer counts only if it is on
+ * the surface and can be reached from the hole without crossing the surface.
+ * The apex of a narrow cone is many hole radii away. */
 function singularPoint(rim: readonly Chart[], F: Equations, gradient: Equations) {
   let middle: Vector = new Float64Array(rim[0]!.point.length)
   for (const { point } of rim) middle = along(middle, point, 1 / rim.length)
   const radius = Math.max(...rim.map(({ point }) => distance(point, middle)))
   const point = correct(middle, radius, gradient)
-  if (!point || distance(point, middle) > 2 * radius) return undefined
+  if (!point || distance(point, middle) > 10 * radius) return undefined
   // At a nondegenerate critical point, F = ½ D²F(d,d) at distance |d|. The value
   // must be far below what one hole radius would produce.
   const bend = Math.max(...gradient(point).map((row) => Math.sqrt(dot(row.gradient, row.gradient))))
-  return Math.abs(F(point)[0]!.value) < 1e-8 * bend * radius ** 2 ? point : undefined
+  const value = (p: Vector) => F(p)[0]!.value
+  if (Math.abs(value(point)) > 1e-8 * bend * radius ** 2) return undefined
+  const path = along(point, middle, -1)
+  const crosses = [0.2, 0.4, 0.6, 0.8].some((t) => value(along(middle, path, t)) * value(middle) <= 0)
+  return crosses ? undefined : point
 }
 
 function largestError(F: Equations, charts: readonly Chart[], faces: readonly Face[]) {
@@ -93,9 +101,8 @@ function largestError(F: Equations, charts: readonly Chart[], faces: readonly Fa
   function check(...corners: number[]) {
     let middle: Vector = new Float64Array(charts[0]!.point.length)
     for (const i of corners) middle = along(middle, charts[i]!.point, 1 / corners.length)
-    for (const { value, gradient } of F(middle)) {
-      largest = Math.max(largest, Math.abs(value) / Math.sqrt(dot(gradient, gradient)))
-    }
+    const step = whereDefined(() => shortestStep(F(middle)))
+    largest = Math.max(largest, step ? Math.sqrt(dot(step, step)) : Infinity)
   }
   for (const [i, j, k] of faces) {
     check(i, j, k)

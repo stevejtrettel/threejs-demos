@@ -39,8 +39,9 @@ test('every function agrees with its series in long arithmetic', () => {
     const E = weierstrass(L)
     const z = number(row.z)
     const name = `periods ${row.periods.join(' ')} at ${row.at}`
-    // Reduction loses digits in proportion to 1/sin of the angle between the periods.
-    const loss = L.tau.abs() / L.tau.im
+    // Reduction loses digits in proportion to 1/sin of the angle between the periods,
+    // and rounding z loses more when z is many reduced periods from 0.
+    const loss = L.tau.abs() / L.tau.im * (1 + Math.hypot(...row.at))
     const w1 = L.reduced.periods[0].abs()
     close(E.wp(z), number(row.wp), 1e-14 * loss, `℘, ${name}`, number(row.wp).abs() + w1 ** -2)
     close(E.wpPrime(z), number(row.wpPrime), 1e-14 * loss, `℘′, ${name}`, number(row.wpPrime).abs() + w1 ** -3)

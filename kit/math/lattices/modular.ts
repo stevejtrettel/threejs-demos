@@ -43,9 +43,11 @@ export function modularForms(tau: Complex) {
 }
 
 /** Klein's invariant j(τ), equal to 1728 at i and 0 at e^{2πi/3}. It is the
- * same for every basis of a lattice. */
+ * same for every basis of a lattice. It grows like e^{2π Im τ} for reduced τ
+ * and overflows when that passes 10³⁰⁸, at Im τ ≈ 113. */
 export function kleinJ(tau: Complex) {
   if (!(tau.im > 0)) throw new EvaluationError('outside', 'kleinJ', tau.re, tau.im)
   const { E4, Delta } = modularForms(reduceBasis(checkPeriods(complex(1), tau)).tau)
+  if (Delta.abs() < 1e-307) throw new EvaluationError('nonfinite', 'kleinJ', tau.re, tau.im)
   return E4.pow(3).div(Delta)
 }

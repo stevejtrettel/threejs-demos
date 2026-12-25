@@ -1,0 +1,30 @@
+.graph {
+  width: min(31vw, 460px);
+  height: min(24vw, 34vh);
+  touch-action: none;
+}
+/* The page strokes every svg, for its icons. This figure has no keys to focus. */
+.graph svg {
+  stroke: none;
+  outline: none;
+}
+.lab .settings {
+  gap: 1.4vh;
+  margin-top: 1.8vh;
+}
+@media (max-width: 930px), (max-aspect-ratio: 112/100) {
+  .graph {
+    width: 90vw;
+  }
+  .lab .settings {
+    top: calc(100dvh - 362px);
+  }
+  .lab .settings section > .graph {
+    display: block;
+    height: 220px;
+  }
+  .lab .stage {
+    top: calc(50% - 115px);
+    width: min(90vw, 100dvh - 470px);
+  }
+}

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { closedSurface, backwardEulerHeat, piecewiseLinear, reconstruct } from 'kit/math/discrete'
+import { backwardEulerHeat, meshMetric, sample } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
 import { prepare, solve, requireComplete } from 'kit/math/problems'
 import { assemble, sphere } from '../../demos/ddg/mesh.ts'
 import { diffuse, harmonics } from '../../demos/ddg/fields.ts'
@@ -10,51 +11,50 @@ import { patch, flip } from '../../demos/sphere-heat/edit.ts'
 function near(x,y,tol=1e-11) { assert.ok(Math.abs(x-y)<tol, x+' vs '+y) }
 const data = (x,y,z)=>1+x+.4*y*z
 
-test('closed surface owns incidence, embedding, primal values and dual actions',()=>{
-  const mesh = sphere(1), S = closedSurface(mesh)
+test('a metric owns its mesh and pairs only fields on it',()=>{
+  const mesh = sphere(1), S = meshMetric(triangleMesh(mesh))
   mesh.x.fill(NaN)
   mesh.faces.fill(0)
-  S.mesh().x.fill(0)
-  const u = S.sample(data), v = S.sample((x,y,z)=>x*z+y*y)
-  const coefficients = u.coefficients(), copy = S.field(coefficients)
+  S.mesh.geometry().x.fill(0)
+  const u = sample(S.mesh,data), v = sample(S.mesh,(x,y,z)=>x*z+y*y)
+  const coefficients = u.coefficients(), copy = S.mesh.field(coefficients)
   coefficients.fill(0)
   assert.deepEqual(copy.coefficients(),u.coefficients())
-  const one = S.sample(()=>1)
+  const one = sample(S.mesh,()=>1)
   near(S.integral(one),S.area)
-  near(S.mass(u).pair(one),S.integral(u))
-  near(S.stiffness(u).pair(one),0)
-  near(S.stiffness(u).pair(v),S.stiffness(v).pair(u))
-  assert.ok(S.stiffness(u).pair(u)>0)
-  assert.throws(()=>S.mass(S.stiffness(u)),/field/)
-  assert.throws(()=>S.mass(u).pair(unitSphere(1).sample(data)),/field/)
-  assert.throws(()=>S.field(new Float64Array(1)),/vertex/)
-  assert.throws(()=>S.sample(()=>Infinity),/vertex/)
-  assert.throws(()=>closedSurface({...S.mesh(),faces:S.mesh().faces.slice(3)}),/Boundary/)
+  near(S.inner(u,one),S.integral(u))
+  near(S.dirichlet(u,one),0)
+  near(S.dirichlet(u,v),S.dirichlet(v,u))
+  assert.ok(S.dirichlet(u,u)>0)
+  assert.throws(()=>S.inner(u,sample(unitSphere(1).mesh,data)),/field/)
+  assert.throws(()=>S.mesh.field(new Float64Array(1)),/field values/)
+  assert.throws(()=>sample(S.mesh,()=>Infinity),/field values/)
 })
 
 test('heat preserves constants, total heat and retained answers across repeated solves',()=>{
   const S = unitSphere(2), B = prepare(S,backwardEulerHeat({dt:.025}))
-  const initial = S.sample(data), one = S.sample(()=>1)
+  const initial = sample(S.mesh,data), one = sample(S.mesh,()=>1)
   const run = solve({initial,steps:16},B), u = requireComplete(run)
   const saved = u.coefficients()
   const constant = requireComplete(solve({initial:one,steps:16},B))
-  near(error(constant,one),0)
+  near(error(S,constant,one),0)
   near(S.integral(u),S.integral(initial))
-  assert.ok(S.mass(u).pair(u)<S.mass(initial).pair(initial))
+  assert.ok(S.inner(u,u)<S.inner(initial,initial))
   assert.deepEqual(saved,u.coefficients())
   assert.ok(run.report.maxResidual<=1e-12)
   assert.equal(run.report.completed,16)
-  assert.equal(B.workspaceBytes,7*8*S.vertices)
-  const reference = diffuse(assemble(S.mesh()),S.mass(initial).coefficients(),.4,16)
-  near(error(u,S.field(reference.u)),0)
-  assert.throws(()=>solve({initial:unitSphere(2).sample(data),steps:2},B),/field/)
+  assert.equal(B.workspaceBytes,7*8*S.mesh.vertices)
+  const old = assemble(S.mesh.geometry())
+  const reference = diffuse(old,old.mass.map((m,i)=>m*initial.at(i)),.4,16)
+  near(error(S,u,S.mesh.field(reference.u)),0)
+  assert.throws(()=>solve({initial:sample(unitSphere(2).mesh,data),steps:2},B),/field/)
   assert.throws(()=>solve({initial,steps:0},B),/step/)
   const limited = prepare(S,backwardEulerHeat({dt:.025,maxIterations:1}))
   const failed = solve({initial,steps:1},limited)
   assert.equal(failed.kind,'failed')
   assert.equal(failed.reason,'limit')
   assert.throws(()=>requireComplete(failed),/Incomplete/)
-  const tiny = S.sample(()=>Number.MIN_VALUE)
+  const tiny = sample(S.mesh,()=>Number.MIN_VALUE)
   assert.equal(solve({initial:tiny,steps:1},B).kind,'failed')
 })
 
@@ -74,7 +74,7 @@ test('spatial convergence at fixed time step and independent temporal refinement
   let previous = evolve(S,.4,4), change = Infinity
   for (const steps of [8,16,32,64,128]) {
     const next = evolve(S,.4,steps)
-    const delta = error(previous.field,next.field)
+    const delta = error(S,previous.field,next.field)
     assert.ok(delta<.55*change && next.totalError<previous.totalError)
     change = delta
     previous = next
@@ -87,47 +87,46 @@ test('a flip changes the measure, invalidates picks and rejects a missing edit',
   const second = flip(A,first.faces[0])
   const u = evolve(S,.4,16).field
   const v = first.transfer(u,'interpolate'), w = first.transfer(u,'conserve')
-  assert.equal(S.vertices,A.vertices)
-  assert.notDeepEqual(S.mesh().faces,A.mesh().faces)
+  assert.equal(S.mesh.vertices,A.mesh.vertices)
+  assert.notDeepEqual(S.mesh.geometry().faces,A.mesh.geometry().faces)
   assert.deepEqual(u.coefficients(),v.coefficients())
   assert.ok(Math.abs(A.integral(v)-S.integral(u))>1e-4)
   near(A.integral(w),S.integral(u))
-  assert.ok(error(w,v)>1e-5)
+  assert.ok(error(A,w,v)>1e-5)
   assert.ok(first.oldQuality>first.newQuality)
   assert.throws(()=>second.transfer(u,'conserve'),/predecessor/)
   const chained = second.transfer(w,'conserve')
-  near(chained.surface.integral(chained),S.integral(u))
+  near(second.after.integral(chained),S.integral(u))
   const B = prepare(S,backwardEulerHeat({dt:.1}))
   assert.throws(()=>solve({initial:v,steps:1},B),/field/)
   const next = requireComplete(solve({initial:w,steps:2},prepare(A,backwardEulerHeat({dt:.1}))))
   near(A.integral(next),S.integral(u))
-  const p = {surface:S,face:0,weights:[.2,.3,.5]}
-  const read = field=>reconstruct(field,piecewiseLinear()).evaluate
+  const p = S.mesh.point(0,[.2,.3,.5])
   assert.equal(first.transport({...p,face:first.faces[0]}),undefined)
-  assert.throws(()=>read(v)(p),/surface/)
-  assert.throws(()=>read(u)({...p,weights:[1,1,1]}),/point/)
-  near(read(v)(first.transport(p)),read(u)(p))
-  const [a,b,c] = S.mesh().faces
-  near(read(u)(p),.2*u.at(a)+.3*u.at(b)+.5*u.at(c))
+  assert.throws(()=>v.evaluate(p),/another mesh/)
+  assert.throws(()=>u.evaluate({...p,weights:[1,1,1]}),/point/)
+  near(v.evaluate(first.transport(p)),u.evaluate(p))
+  const [a,b,c] = S.mesh.geometry().faces
+  near(u.evaluate(p),.2*u.at(a)+.3*u.at(b)+.5*u.at(c))
 })
 
 test('rotating the first spherical triplet leaves its mass projector invariant',()=>{
   const S = unitSphere(2)
-  const modes = harmonics(assemble(S.mesh()),4)
+  const modes = harmonics(assemble(S.mesh.geometry()),4)
   for (const m of modes.slice(0,3)) {
     assert.ok(m.error<1e-6)
     near(m.lambda,modes[0].lambda,1e-9)
   }
   assert.ok(modes[3].lambda>5)
   const [a,b,c] = modes.map(m=>m.u)
-  const basis = [a,b,c].map(v=>S.field(v))
-  const rotated = [a.map((v,i)=>.6*v+.8*b[i]),a.map((v,i)=>-.8*v+.6*b[i]),c].map(v=>S.field(v))
-  const u = S.sample(data)
+  const basis = [a,b,c].map(v=>S.mesh.field(v))
+  const rotated = [a.map((v,i)=>.6*v+.8*b[i]),a.map((v,i)=>-.8*v+.6*b[i]),c].map(v=>S.mesh.field(v))
+  const u = sample(S.mesh,data)
   function project(frame) {
-    const weights = frame.map(v=>S.mass(v).pair(u))
-    return S.field(u.coefficients().map((_,i)=>frame.reduce((sum,v,k)=>sum+weights[k]*v.at(i),0)))
+    const weights = frame.map(v=>S.inner(v,u))
+    return S.mesh.field(u.coefficients().map((_,i)=>frame.reduce((sum,v,k)=>sum+weights[k]*v.at(i),0)))
   }
-  near(error(project(basis),project(rotated)),0,1e-14)
-  near(error(project(basis),project(basis.map(v=>S.field(v.coefficients().map(x=>-x))))),0)
-  assert.ok(error(project([basis[0]]),project([rotated[0]]))>.001)
+  near(error(S,project(basis),project(rotated)),0,1e-14)
+  near(error(S,project(basis),project(basis.map(v=>S.mesh.field(v.coefficients().map(x=>-x))))),0)
+  assert.ok(error(S,project([basis[0]]),project([rotated[0]]))>.001)
 })

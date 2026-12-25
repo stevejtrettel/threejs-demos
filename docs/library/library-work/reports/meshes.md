@@ -1,8 +1,10 @@
 # Triangle meshes: two designs
 
-[Try both](../../../../experiments/meshes/README.md) · [Handoff](../meshes.md)
+[Handoff](../meshes.md) · [What was built](mesh-kit.md)
 
-The same program in each. Imports are left out. Both run and are tested ([A](../../../../experiments/meshes/a/example.ts), [B](../../../../experiments/meshes/b/example.ts)).
+*Steve chose the recommendation below. It is now [`kit/mesh`](../../../../kit/mesh/README.md), and the experiment was removed. Both designs are at commit `0cb32b6`, in `experiments/meshes`.*
+
+The same program in each. Imports are left out. Both run and are tested (A, B).
 
 <table>
 <tr><th>A. One mesh that never changes</th><th>B. Arrays you edit in place</th></tr>
@@ -62,11 +64,11 @@ const surface = meshDrawing(mesh, { material, vertex: { temperature: values } })
 
 **B** keeps the kit's two types as they are, `ClosedSurface` for solving and `TriangleMesh` for saving. The author owns the arrays and the connectivity, and makes a new surface to solve on after an edit.
 
-Neither adds a mesh type. Both share one [halfedge structure](../../../../experiments/meshes/common/halfedges.ts), which holds connectivity and no positions.
+Neither adds a mesh type. Both share one halfedge structure, which holds connectivity and no positions.
 
 ## Recommendation
 
-**Take A's mesh and metric, B's edits in place, and B's drawing.** You would work with one kind of mesh. When you need many edits, take its arrays, edit them in place, and make one new mesh at the end. The pieces already fit together this way, and [a test](../../../../experiments/meshes/test/edits.test.mjs) covers it.
+**Take A's mesh and metric, B's edits in place, and B's drawing.** You would work with one kind of mesh. When you need many edits, take its arrays, edit them in place, and make one new mesh at the end. The pieces already fit together this way, and a test covers it.
 
 - **A's mesh**, because B cannot run the kit's heat solver on a surface with boundary. `closedSurface` refuses one. In A, a cut piece or a saved file can be solved on directly. Fields also know their mesh, so using one on the wrong mesh is an error.
 - **B's edits**, because A rebuilds everything each time. At 40,962 vertices, 100 flips take about 6 s in A and under 1 ms in B. In the mixture they take 64 ms, nearly all of it building the connectivity and the new mesh once.
@@ -143,12 +145,12 @@ A fresh reader given only the README solved three new problems, one in A and two
 
 ## Left out
 
-Contraction, harmonics, seams in corner data, length fitting and mean curvature flow. Harmonics needs the block eigensolver from `demos/spectrum`, which should come over first. The shared [stage](../../../../experiments/meshes/common/stage.ts) covers the renderer, camera and resizing in about 50 lines. It is enough for these demos and is not proposed as a design.
+Contraction, harmonics, seams in corner data, length fitting and mean curvature flow. Harmonics needs the block eigensolver from `demos/spectrum`, which should come over first. The shared stage covers the renderer, camera and resizing in about 50 lines. It is enough for these demos and is not proposed as a design.
 
 ## Changes wanted in existing kit files
 
 - `kit/math/discrete/kernels.ts`: export `iteration`. Every mesh solver here needs it, and I reach past the public entry to get it.
-- `kit/math/discrete/assembly.ts`: allow boundary. A's [assembly](../../../../experiments/meshes/a/assembly.ts) already does, and was faster here.
+- `kit/math/discrete/assembly.ts`: allow boundary. A's assembly already does, and was faster here.
 - `kit/three/mesh.ts`: `drawing` disposes only its first geometry, so a drawing that replaces its geometry cannot use it.
 - `scripts/check-kit-imports.mjs`: `kit/math` may not import `kit/mesh-fields`. A's metric needs a folder outside `kit/math`, or one new allowed import.
 

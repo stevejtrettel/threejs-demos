@@ -1,4 +1,0 @@
-{
-  "extends": "../../kit/three/tsconfig.json",
-  "include": ["common", "a", "b"]
-}

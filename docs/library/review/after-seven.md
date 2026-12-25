@@ -65,7 +65,7 @@ Each new triangle lies in a single parent face. The two evaluations agree in exa
 
 The [transfer tests](../../../test/kit/heat-transfer.test.mjs) compare a fresh solve with the saved example at all three corners and weights (0.2, 0.3, 0.5) on each of 222 faces. The largest absolute difference between restricted and original readings on the saved data was 6.94 × 10⁻¹⁸ across 888 evaluations per field. The rim agrees with the oriented mesh boundary. A separate Float32 ray pick near the rim checks the source face and both readings. Two assemblies of the same sphere are deliberately rejected when their fields are mixed.
 
-The live conversion remains local to this study. It copies one mesh and two coefficient arrays through the public accessors and factories. The browser loads the saved fields directly and ships without the solver. Reproduce the checks with `node --test test/kit/heat-transfer.test.mjs`.
+The live fields now cut directly, with no conversion. The browser loads the saved fields directly and ships without the solver. Reproduce the checks with `node --test test/kit/heat-transfer.test.mjs`.
 
 ## What the seven increments established
 
@@ -76,14 +76,14 @@ The live conversion remains local to this study. It copies one mesh and two coef
 | 3. Return maps | [Kepler](../shooting.md) distinguishes fixed-time and moving-endpoint variations. The [replay](../../../demos/kepler-replay/main.ts) distinguishes repeated positions by time. | Preserve the selected event and parameter. A polyline cannot reconstruct a crossing derivative or certify event ordering. |
 | 4. Field and sensor | [The model](../../../demos/field-sensor/model.ts) shares a preparation across loads and reads a bilinear field cheaply. An explicit sensitivity comparison costs two solves. | Keep actions and pairings explicit. Reusing the forward solve for the transpose depends on symmetry in this pairing. |
 | 5. Finite stable norm | [The marked fan](../../../demos/stable-area/model.ts) can complete with an unresolved cap and no outer estimate. | Keep domain-specific evidence on the result. A generic success flag would hide the missing quantity. |
-| 6. Mesh heat | [Closed surfaces](../../../kit/math/discrete/surface.ts) distinguish vertex fields, loads and mesh identity. A [diagonal flip](../../../demos/sphere-heat/edit.ts) forces a transfer decision. | Keep revision checks and explicit transfer laws. Equal coefficient counts do not imply equal fields. |
+| 6. Mesh heat | Closed surfaces, since replaced by [`kit/mesh`](../../../kit/mesh/README.md), distinguish vertex fields, loads and mesh identity. A [diagonal flip](../../../demos/sphere-heat/edit.ts) forces a transfer decision. | Keep revision checks and explicit transfer laws. Equal coefficient counts do not imply equal fields. |
 | 7. Presentation | [Replay builds](../../../test/kit/build.test.mjs) exclude the original solvers. [Browser checks](../presentation.md#verification) exercise worker agreement, batched edits and GPU capture separately. | Retain small drawing adapters and independent hosts. The new failure above occurs before rendering, exactly where a Node program can isolate it. |
 
 ## Decisions worth keeping or changing
 
 **Keep explicit computation and author-managed sharing.** The useful common operation is often a name in a short program. One answer can supply a plot, a probe and a table. The [problem helpers](../../../kit/math/problems/index.ts) dispatch to the chosen method. They leave numerical meaning with that method. Expanding this into a universal operator would make branch selection, partial results and solve costs harder to see. Revisit shared sensitivity machinery when two real studies duplicate the same composition and verification work.
 
-**Keep distinct mathematical and drawing types. Improve the crossing between them.** A live `VertexField` knows its closed surface and supports mass and stiffness calculations. A `MeshField` can live on an open cut and needs only triangles and values. Both are valuable. Today the author can bridge them without a file.
+**Keep distinct mathematical and drawing types. Improve the crossing between them.** *Changed on 25 December 2026. Steve chose one mesh for solving, saving and drawing, so `VertexField` is gone and the conversion below is no longer needed. What this section wanted to protect still holds: a saved field opens without the solver, and a field can live on an open cut. The [import check](../../../scripts/check-kit-imports.mjs) enforces the first. The rest of this section is the earlier record.* A live `VertexField` knows its closed surface and supports mass and stiffness calculations. A `MeshField` can live on an open cut and needs only triangles and values. Both are valuable. Today the author can bridge them without a file.
 
 ```ts
 import { triangleMesh, sections } from 'kit/geometry'

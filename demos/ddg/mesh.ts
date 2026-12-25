@@ -1,7 +1,5 @@
-import { kernels } from 'kit/math/discrete'
-export type Mesh = kernels.Mesh
-export type Surface = kernels.Surface
-export const { point, length, assemble } = kernels
+import type { Mesh, Surface } from './assembly.ts'
+export { assemble, length, point, type Mesh, type Surface } from './assembly.ts'
 
 type V = [number, number, number]
 const cross = (a: V, b: V): V => [

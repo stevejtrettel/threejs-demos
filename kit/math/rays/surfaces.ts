@@ -25,12 +25,18 @@ export const clear: SurfaceLaw = ({ direction }) => direction
 /** Diffuse scattering, the same from wherever the light came. */
 export const matte: SurfaceLaw = ({ normal }, random) => diffuse(normal, random)
 
+/** Reflection to the side of the normal. When a ray skims a surface, rounding can
+ * make it seem to be leaving already. Reflecting it would send it through. */
+function bounce(direction: Triple, normal: Triple) {
+  return dot(direction, normal) < 0 ? reflect(direction, normal) : direction
+}
+
 /** A perfect mirror, or one made of many small facets. See facet for roughness. */
 export function mirror(roughness = 0): SurfaceLaw {
-  if (roughness === 0) return ({ direction, normal }) => reflect(direction, normal)
+  if (roughness === 0) return ({ direction, normal }) => bounce(direction, normal)
   return ({ direction, normal }, random) => {
     for (;;) {
-      const next = reflect(direction, facet(direction, normal, roughness, random))
+      const next = bounce(direction, facet(direction, normal, roughness, random))
       // Into the surface: it would meet another facet, so take another.
       if (dot(next, normal) >= 0) return next
     }
@@ -46,7 +52,7 @@ export function glass(index: number, roughness = 0): SurfaceLaw {
     for (;;) {
       const n = roughness === 0 ? normal : facet(direction, normal, roughness, random)
       const reflects = random() < fresnel(direction, n, from, to)
-      const next = reflects ? reflect(direction, n) : refract(direction, n, from, to)!
+      const next = reflects ? bounce(direction, n) : refract(direction, n, from, to)!
       const height = dot(next, normal)
       if (roughness === 0 || (reflects ? height >= 0 : height <= 0)) return next
     }

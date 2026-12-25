@@ -56,7 +56,10 @@ export function ball(center: Triple, radius: number): Solid {
     // sphere half a chord before and after that.
     const along = dot(from, ray.direction)
     const closest = Math.hypot(...subtract(from, scale(along, ray.direction)))
-    const halfChord = Math.sqrt(Math.max(0, (radius - closest) * (radius + closest)))
+    let halfChord = Math.sqrt(Math.max(0, (radius - closest) * (radius + closest)))
+    // A point inside is on the chord. Rounding can lose this when the ray skims
+    // the sphere, and the light would then slip out.
+    if (inside) halfChord = Math.max(halfChord, Math.abs(along))
     if (!inside && (along >= 0 || halfChord === 0)) return undefined
     const t = Math.max(0, inside ? -along + halfChord : -along - halfChord)
     return { distance: t, normal: unit(add(from, scale(t, ray.direction))), entering: !inside }

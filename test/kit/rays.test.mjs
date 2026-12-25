@@ -382,6 +382,17 @@ test('nothing leaks out of a mirrored room, even through its corners', () => {
   nearPoint(direction, ray([0, 0, 0], [-1, -1.1, -1.2]).direction)
 })
 
+test('light that skims the inside of a mirrored ball stays inside', () => {
+  const random = seeded(17)
+  const implicit = implicitSolid(sphereFormula(1), { within: everywhere, step: 0.5 })
+  for (const shape of [ball([0, 0, 0], 1), implicit]) for (const surface of [mirror(), glass(1.5)]) for (const angle of [1e-6, 1e-8, 1e-9, 1e-12]) for (let k = 0; k < 40; k++) {
+    const a = 2*Math.PI*random()
+    const outward = [Math.cos(a), Math.sin(a), 0], along = [-Math.sin(a), Math.cos(a), 0]
+    const aim = ray(outward, along.map((x, i) => x - angle*outward[i]))
+    assert.equal(trace([{ shape, surface }], aim, { bounces: 100, random }).end, 'bounces')
+  }
+})
+
 test('a path says how it ended', () => {
   const lamp = { shape: ball([0, 0, 5], 1), surface: absorb }
   const pane = { shape: ball([0, 0, 0], 1), surface: clear }

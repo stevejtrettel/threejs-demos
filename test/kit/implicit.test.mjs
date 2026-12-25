@@ -266,6 +266,32 @@ test('a sheet closer than the spacing is reported, and resolved by a smaller spa
   assert.equal(report.euler, 4)
 })
 
+/** Concentric unit and larger sphere as one equation. */
+const shellsWithGap = (gap) => scalar(xyz, (...p) => {
+  const r2 = sum(p.map((x) => x.square()))
+  return r2.sub(1).mul(r2.sub((1 + gap) ** 2))
+})
+
+test('a seed on a second sheet close by is reported, not taken for covered', () => {
+  // The seeds are 0.27 of a spacing apart along the sheets, so the second rises
+  // gently from the plane of the first. Only its normal tells the two apart.
+  const [gap, angle] = [0.05, 0.12]
+  const seeds = [[1, 0, 0], [(1 + gap) * Math.cos(angle), (1 + gap) * Math.sin(angle), 0]]
+  const atlas = implicitSurface(shellsWithGap(gap)).grow(seeds, { spacing: 0.3 })
+  assert.ok(atlas.stops.some(({ reason }) => reason === 'crowded'))
+  assert.equal(atlas.mesh().report.clean, false)
+})
+
+test('a scan shows that a sheet much closer than the spacing was missed', () => {
+  const surface = implicitSurface(shellsWithGap(0.1))
+  const points = surface.scan([[-1.5, 1.5], [-1.5, 1.5], [-1.5, 1.5]], 9)
+  const outer = points.filter((p) => Math.hypot(...p) > 1.05)
+  const inner = surface.grow([[1, 0, 0]], { spacing: 0.2 })
+  assert.ok(inner.mesh().report.clean)
+  assert.ok(outer.length > 0)
+  assert.equal(inner.missed(points).length, outer.length)
+})
+
 test('unbounded surfaces, edges of the domain and tangent regions are reported', () => {
   const plane = scalar(xyz, (_x, _y, z) => z)
   const endless = implicitSurface(plane).grow([[0, 0, 0]], { spacing: 0.1, limit: 300 })

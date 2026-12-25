@@ -1,7 +1,7 @@
 import type { Range } from '../domain.ts'
 import { differential, type Formula } from '../functions/index.ts'
 import type { Vector } from '../continuation/rows.ts'
-import { correct, distance, equations } from './equations.ts'
+import { correct, distance, equations, whereDefined } from './equations.ts'
 import { onSheet, type Chart, type Growth, type Stop } from './grow.ts'
 import { joinCharts } from './join.ts'
 import { reportOn, type Report } from './report.ts'
@@ -131,7 +131,10 @@ export function implicitSurface(F: Formula, { inside }: { inside?: Formula } = {
       stops,
       limited,
       missed: (points) =>
-        points.filter((q) => !charts.some((c) => distance(c.point, q) < 1.2 * c.spacing && onSheet(c, q))),
+        points.filter((q) => {
+          const frame = whereDefined(() => local.frame(q))
+          return !frame || !charts.some((c) => distance(c.point, q) < 1.2 * c.spacing && onSheet(c, q, frame))
+        }),
       mesh() {
         const faces = joinCharts(rows, charts)
         const x = new Float64Array(n * charts.length)

@@ -43,9 +43,11 @@ const directions = 12
 // Otherwise a wide chart beside a sharp bend would hide it.
 const grading = 0.5
 
-/** Whether q is on the piece of surface seen by the chart, judged by how
- * steeply it rises above the tangent plane. */
-export function onSheet({ point, frame, spacing }: Chart, q: Vector) {
+/** Whether the surface point q, with its own frame, is on the piece of surface
+ * seen by the chart. A point on another sheet rises steeply from the tangent
+ * plane or, on the next sheet of F = 0, has its normal reversed. */
+export function onSheet({ point, frame, spacing }: Chart, q: Vector, frameAtQ: Frame) {
+  if (agreement(frame, frameAtQ) <= 0) return false
   const d = along(q, point, -1)
   const square = dot(d, d)
   const height = Math.sqrt(Math.max(0, square - dot(d, frame.e) ** 2 - dot(d, frame.f) ** 2))
@@ -76,12 +78,12 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
   }
 
   /** Whether an existing chart leaves no room for one at q. */
-  function occupied(q: Vector, spacing: number) {
+  function occupied(q: Vector, frame: Frame, spacing: number) {
     let crowded = false
     for (const index of nearby.near(q)) {
       const chart = charts[index]!
       if (distance(chart.point, q) >= (separation * (spacing + chart.spacing)) / 2) continue
-      if (onSheet(chart, q)) return 'covered'
+      if (onSheet(chart, q, frame)) return 'covered'
       crowded = true
     }
     return crowded ? 'crowded' : undefined
@@ -100,9 +102,17 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
     return spacing
   }
 
+  /** A quick test that saves most corrections. */
+  function alreadyCovered(guess: Vector, frame: Frame) {
+    return nearby.near(guess).some((index) => {
+      const chart = charts[index]!
+      return distance(chart.point, guess) < 0.4 * chart.spacing && agreement(chart.frame, frame) > 0
+    })
+  }
+
   function step(parent: Chart, direction: Vector, length: number): StopReason | undefined {
     const guess = along(parent.point, direction, length)
-    if (nearby.near(guess).some((i) => distance(charts[i]!.point, guess) < 0.4 * charts[i]!.spacing)) return undefined
+    if (alreadyCovered(guess, parent.frame)) return undefined
     const { e, f } = parent.frame
     const point = correct(guess, length, local.F, plane(guess, e), plane(guess, f))
     if (!point || distance(point, guess) > 0.4 * length) return 'lost'
@@ -115,7 +125,7 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
     const wanted = spacingFor(local.curvature(point, frame).largest, sizes)
     if (!wanted) return 'sharp'
     const spacing = grade(point, wanted)
-    const state = occupied(point, spacing)
+    const state = occupied(point, frame, spacing)
     if (state === 'crowded') return 'crowded'
     if (state === 'covered') return undefined
     limited = charts.length >= limit
@@ -152,7 +162,7 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
     for (let k = 0; k < 2 * directions; k++) {
       const v = direction(k / (2 * directions) + tilt)
       const spot = along(point, v, 1.25 * spacing)
-      if (!occupied(spot, spacing)) attempt(chart, v, 1.25 * spacing)
+      if (!occupied(spot, frame, spacing)) attempt(chart, v, 1.25 * spacing)
     }
 
     const smaller = charts[index]!.spacing / 1.5
@@ -163,7 +173,7 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
   // Rim charts come first and are all kept. Other seeds may be covered already.
   const blocked: Stop[] = []
   for (const seed of seeds) {
-    const state = seed.rim ? undefined : occupied(seed.point, seed.spacing)
+    const state = seed.rim ? undefined : occupied(seed.point, seed.frame, seed.spacing)
     if (!state) add(seed)
     if (state === 'crowded') blocked.push({ reason: 'crowded', point: seed.point })
   }

@@ -48,7 +48,7 @@ surface.grow(points, { spacing: 0.1 })
 surface.grow([[0, 0, 0]], { spacing: 0.1 }).missed(points)      // [] when all are covered
 ```
 
-`missed` returns the points farther than 1.2 local spacings from every chart, or on a different sheet.
+`missed` returns the points farther than 1.2 local spacings from every chart, or on a different sheet. A singular point always counts as missed.
 
 A scan can miss a piece that fits between grid lines. Where the formula touches zero without changing sign, it finds only points that happen to be on the grid. It can also return a singular point. `grow` lists a seed it cannot use in `atlas.stops`, so `clean` is then false, and throws only if no seed works. An isolated solution, such as the origin in x⁴ + y⁴ + z⁴ = x² + y² + z², always ends up there.
 

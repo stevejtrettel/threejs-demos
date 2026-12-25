@@ -96,6 +96,7 @@ test('atan is finite everywhere but at its two poles', () => {
   // Beside i, atan(i + ε) = π/4 + (i/2) log(2/ε) up to O(ε).
   close(atan(complex(1e-200, 1)), complex(Math.PI / 4, Math.log(2) / 2 + 100 * Math.log(10)))
   close(atan(complex(-1e-200, -1)), complex(-Math.PI / 4, -Math.log(2) / 2 - 100 * Math.log(10)))
+  close(atan(complex(Number.MIN_VALUE, 1)), complex(Math.PI / 4, 1075 * Math.log(2) / 2))
   close(atan(complex(0, 1e308)), Math.PI / 2)
   assert.throws(() => atan(I.neg()), EvaluationError)
 })

@@ -1,6 +1,6 @@
 import { real, type Formula, type Space } from './formula.ts'
 import type { MathMap } from './maps.ts'
-import type { Kernel } from './execute.ts'
+import { angle, type Kernel } from './execute.ts'
 
 export const maxJetVariables = 128
 
@@ -88,8 +88,8 @@ function plan(f: Formula, k: number, seed?: Space) {
   if (dim > maxJetVariables) throw new RangeError('Use a path for large inputs')
   const { alpha, degree, factorial, slot, left, right, offsets } = layout(dim, k)
   const size = alpha.length
-  const trig = f.nodes.filter(({ op }) => op === 'sin' || op === 'cos').length
-  const length = (f.nodes.length + trig) * size
+  const auxiliary = f.nodes.filter(({ op }) => op === 'sin' || op === 'cos' || op === 'atan2').length
+  const length = (f.nodes.length + auxiliary) * size
   if (length > 4e6 || m * size > 4e6) throw new RangeError('Jet workspace budget exceeded')
   const v = new Float64Array(length)
   const inputSize = seed ? n * size : n
@@ -145,6 +145,13 @@ function plan(f: Formula, k: number, seed?: Space) {
           v[aux] = -Math.sin(v[u]!)
           next += size
           break
+        case 'atan2':
+          v[z] = angle(v[u]!, v[w]!)
+          v[aux] = v[u]! * v[u]! + v[w]! * v[w]!
+          // An infinite radius would divide every coefficient to a false zero.
+          if (size > 1 && v[aux] === Infinity) throw new RangeError('Nonfinite Taylor coefficient')
+          next += size
+          break
       }
       if (op !== 'input' && op !== 'constant')
         for (let j = 1; j < size; j++) {
@@ -163,6 +170,11 @@ function plan(f: Formula, k: number, seed?: Space) {
             else if (op === 'log') sum += v[u + l]! * degree[r]! * v[z + r]!
             else if (op === 'sqrt') {
               if (r !== 0) sum += v[z + l]! * v[z + r]!
+            } else if (op === 'atan2') {
+              // For the angle z of (w, u), r² E z = w E u - u E w. Here aux is r².
+              sum += degree[l]! * (v[w + r]! * v[u + l]! - v[u + r]! * v[w + l]!)
+              if (r !== 0) sum -= v[aux + r]! * degree[l]! * v[z + l]!
+              other += v[u + l]! * v[u + r]! + v[w + l]! * v[w + r]!
             } else {
               // Euler derivative E multiplies a term by its total degree.
               // E exp(u) = exp(u) E u. For trig, aux is the derivative partner.
@@ -178,7 +190,10 @@ function plan(f: Formula, k: number, seed?: Space) {
           else if (op === 'div') v[z + j] = (v[u + j]! - sum) / v[w]!
           else if (op === 'log') v[z + j] = (v[u + j]! - sum / degree[j]!) / v[u]!
           else if (op === 'sqrt') v[z + j] = (v[u + j]! - sum) / (2 * v[z]!)
-          else {
+          else if (op === 'atan2') {
+            v[aux + j] = other + v[u]! * v[u + j]! + v[w]! * v[w + j]!
+            v[z + j] = sum / (degree[j]! * v[aux]!)
+          } else {
             v[z + j] = sum / degree[j]!
             if (op !== 'exp') v[aux + j] = other / degree[j]!
           }

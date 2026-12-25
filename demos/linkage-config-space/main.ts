@@ -196,13 +196,13 @@ function constraints(x: Float64Array): number {
   return Math.max(Math.abs(g4[0]), Math.abs(g4[1]), Math.abs(g4[2]), Math.abs(g4[3]))
 }
 
-/** Solve (J Jᵀ + εI) λ = b, 4×4, partial pivoting. */
-function solveJJt(b: Float64Array): Float64Array {
+/** Solve (J Nᵀ + εI) λ = b, 4×4, partial pivoting. N is J unless given. */
+function solveJJt(b: Float64Array, N = J): Float64Array {
   const M = Array.from({ length: 4 }, (_, i) => {
     const row = new Float64Array(5)
     for (let j = 0; j < 4; j++) {
       let s = 0
-      for (let k = 0; k < 6; k++) s += J[i][k] * J[j][k]
+      for (let k = 0; k < 6; k++) s += J[i][k] * N[j][k]
       row[j] = s + (i === j ? 1e-10 : 0)
     }
     row[4] = b[i]
@@ -226,12 +226,13 @@ function solveJJt(b: Float64Array): Float64Array {
   return lam
 }
 
-/** Gauss–Newton onto the constraint set (minimal-norm steps). */
-function project(x: Float64Array): boolean {
+/** Newton onto the constraint set, moving only along the rows of N. With N = J,
+ *  the directions at the current x, these are minimal-norm steps. */
+function project(x: Float64Array, N = J): boolean {
   for (let it = 0; it < 30; it++) {
     if (constraints(x) < 1e-12) return true
-    const lam = solveJJt(g4)
-    for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) x[k] -= J[i][k] * lam[i]
+    const lam = solveJJt(g4, N)
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) x[k] -= N[i][k] * lam[i]
   }
   return constraints(x) < 1e-8 && x.every(Number.isFinite)
 }
@@ -270,11 +271,18 @@ function seed(): boolean {
   return project(q)
 }
 
+// The rods pull along the constraint directions at the start of the step, not
+// where it lands. With the velocity then made tangent at the end, this is the
+// RATTLE method (Andersen, 1983), second order in h. Pulling along the
+// directions at the landing point instead would make it first order.
 const qPrev = new Float64Array(6)
+const startJ = J.map((row) => new Float64Array(row))
 function step(h: number): void {
   qPrev.set(q)
+  constraints(q)
+  for (let i = 0; i < 4; i++) startJ[i].set(J[i])
   for (let k = 0; k < 6; k++) q[k] += h * v[k]
-  if (!project(q)) { q.set(qPrev); randomVelocity(); return }
+  if (!project(q, startJ)) { q.set(qPrev); randomVelocity(); return }
   for (let k = 0; k < 6; k++) v[k] = (q[k] - qPrev[k]) / h
   tangent(q, v)
   const n = norm6(v)

@@ -9,6 +9,12 @@ function finite(x: number) {
   if (!Number.isFinite(x)) throw new RangeError('Nonfinite expression')
 }
 
+// Math.atan2(0, 0) is 0, but the origin has no angle. Return NaN so that the
+// finite check reports it, as it does for the logarithm of zero.
+export function angle(y: number, x: number) {
+  return x === 0 && y === 0 ? NaN : Math.atan2(y, x)
+}
+
 // One scratch array per prepared evaluator. Read all inputs before output.
 export function prepare(f: Formula): Kernel {
   const v = new Float64Array(f.nodes.length)
@@ -50,6 +56,9 @@ export function prepare(f: Formula): Kernel {
           break
         case 'exp':
           v[i] = Math.exp(v[a]!)
+          break
+        case 'atan2':
+          v[i] = angle(v[a]!, v[b]!)
           break
       }
       if (!Number.isFinite(v[i]!)) throw new EvaluationError('nonfinite', op, ...x)
@@ -105,6 +114,7 @@ export function emitNodes(f: Formula, input: (axis: number) => string, args = 'x
       sqrt: 'Math.sqrt(' + v + ')',
       log: 'Math.log(' + v + ')',
       exp: 'Math.exp(' + v + ')',
+      atan2: `${v}===0 && ${w}===0 ? NaN : Math.atan2(${v},${w})`,
     }[op]
     lines.push(
       '  const v' + i + ' = ' + rhs,

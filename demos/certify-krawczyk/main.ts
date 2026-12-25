@@ -53,11 +53,18 @@
  *     contraction, and `K(X)` bursts out in every direction at once. Shrink the
  *     box. For this system the wall sits at `r ≈ 0.103`, and no centre however
  *     good moves it — it is a property of the *system*.
- *   • **Too small** — the box simply does not contain the root. `K` still
+ *   • **Too small** — for a centre this far from the root. `K` still
  *     contracts, but its image slides out of one side, pointing at where the
  *     root actually is. Polish the centre, or widen the box. This edge is a
  *     property of the *centre*: it sits near `‖Y·G(x̂)‖`, so every Newton step
  *     on `x̂` drives it down by orders of magnitude.
+ *
+ * The second failure does not say the root is outside. Containment asks for
+ * about `‖Y·G(x̂)‖ + ‖I − Y·DG(X)‖·r < r`, which is more than the box reaching
+ * the root. At the starting centre the root is inside from `r ≈ 0.0120` and the
+ * test passes from `r ≈ 0.0141`. The slide returns just under the upper wall,
+ * from `r ≈ 0.088` to `0.102`, where the contraction is too weak to absorb the
+ * centre's error and the root is well inside.
  *
  * The strip along the bottom is the whole picture in one line: the certified
  * band of radii over sixteen decades, in the same two failure colours. The
@@ -105,7 +112,7 @@ const CURVE_F2 = 0xc79025;
 const INK = 0x22262b;
 const BOX_EDGE = 0x2c2c2c; // the box X
 const CERTIFIED = 0x3f8f5e; // K(X) inside — proved
-const CENTER_OFF = 0xc25a35; // K(X) slides out — the box misses the root
+const CENTER_OFF = 0xc25a35; // K(X) slides out — the centre is too far off
 const NO_CONTRACTION = 0x8e3d6b; // K(X) explodes — the box is too big
 const ROOT_RING = 0x2e8b87;
 
@@ -565,7 +572,7 @@ function updateReadout(): void {
       : verdict === 'no-contraction'
         ? '<span class="head">inconclusive</span><br>the box is too big — the Jacobian is not near-constant on it'
         : verdict === 'center-off'
-          ? '<span class="head">inconclusive</span><br>the box is too small to contain the root'
+          ? '<span class="head">inconclusive</span><br>x̂ is too far from the root for this radius — the box may or may not contain it'
           : '<span class="head">inconclusive</span><br>DG(x̂) is singular';
 
   const axes = ['x', 'y', 'z'];

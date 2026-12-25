@@ -126,6 +126,46 @@ test('a linear function on a flat piece has exactly its area as energy', () => {
   near(g.integral(sample(g.mesh, () => 3)), 3 * g.area, 1e-13)
 })
 
+/** A cylinder of radius 1 and height 2, with a boundary circle at each end. */
+function cylinder(rows) {
+  const around = 3 * rows
+  const x = [], faces = []
+  for (let j = 0; j <= rows; j++) {
+    for (let i = 0; i < around; i++) {
+      const angle = 2 * Math.PI * i / around
+      x.push(Math.cos(angle), Math.sin(angle), 2 * j / rows)
+      if (j === rows) continue
+      const [a, b] = [i, (i + 1) % around].map(k => j * around + k)
+      faces.push(a, b, b + around, a, b + around, a + around)
+    }
+  }
+  return triangleMesh({ x: Float64Array.from(x), faces: Uint32Array.from(faces) })
+}
+
+test('heat and harmonic functions on a cylinder approach the exact ones', () => {
+  // With x = cos θ, separate variables: Δ(x f(z)) = x (f″ − f).
+  const steps = 30, dt = 0.01, k = Math.PI / 2
+  const wave = (x, y, z) => x * Math.cos(k * z)
+  const decay = (1 + dt * (1 + k * k)) ** -steps
+  const harmonic = (x, y, z) => x * Math.cosh(z - 1)
+  const largest = (u, exact) => {
+    const v = sample(u.mesh, exact)
+    return Math.max(...u.coefficients().map((a, i) => Math.abs(a - v.at(i))))
+  }
+  let last = { heat: Infinity, harmonic: Infinity }
+  for (const rows of [8, 16, 32]) {
+    const g = meshMetric(cylinder(rows))
+    assert.equal(connectivity(g.mesh).loops().length, 2)
+    const heat = prepare(g, backwardEulerHeat({ dt }))
+    const u = requireComplete(solve({ initial: sample(g.mesh, wave), steps }, heat))
+    const v = requireComplete(harmonicExtension(g, sample(g.mesh, harmonic)))
+    const next = { heat: largest(u, (...p) => decay * wave(...p)), harmonic: largest(v, harmonic) }
+    assert.ok(next.heat < 0.3 * last.heat && next.harmonic < 0.3 * last.harmonic)
+    last = next
+  }
+  assert.ok(last.heat < 5e-4 && last.harmonic < 2e-4)
+})
+
 test('heat stays inside a surface with boundary and settles to its mean', () => {
   const whole = triangleMesh(sphere(3))
   const { mesh: cap } = cut(whole, ball(0.93, [0.1, 0.05, 1]))
@@ -164,6 +204,16 @@ test('distance on the sphere has the published errors', () => {
     }, 0)
     near(Math.sqrt(squares / d.length) / published, 1, 0.01)
   }
+})
+
+test('distance along a strip stays right where the heat is tiny, or is refused', () => {
+  function strip(length) {
+    const x = Float64Array.from({ length: 6 * length + 6 }, (_, i) => [Math.floor(i / 6), i % 6 > 2 ? 1 : 0, 0][i % 3])
+    const faces = Uint32Array.from({ length: 6 * length }, (_, i) => 2 * Math.floor(i / 6) + [0, 2, 1, 1, 2, 3][i % 6])
+    return distance(meshMetric(triangleMesh({ x, faces })), 0)
+  }
+  near(requireComplete(strip(500)).at(1000), 500, 0.2)
+  assert.equal(strip(2000).reason, 'heat too small far from the source')
 })
 
 test('size and place do not change distance or curvature', () => {

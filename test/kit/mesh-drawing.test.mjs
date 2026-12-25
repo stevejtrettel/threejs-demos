@@ -9,6 +9,7 @@ import { sphere } from '../../demos/ddg/mesh.ts'
 const material = new T.MeshStandardNodeMaterial()
 const { x, faces } = sphere(2)
 const mesh = triangleMesh({ x, faces })
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-5, a + ' vs ' + b)
 const values = (drawing, name) => [...drawing.geometry.getAttribute(name).array]
 
 test('a hit gives a point of the mesh, even far from the origin', () => {
@@ -22,6 +23,19 @@ test('a hit gives a point of the mesh, even far from the origin', () => {
   const [a, b, c] = far.position(p)
   assert.ok(Math.hypot(a - 1e7 - 0.31, b - 0.17) < 1e-6 && c > 0.9)
   assert.throws(() => other.readHit(hit), /hit/)
+})
+
+test('after a new mesh, hits land on it at its own place', () => {
+  const drawing = meshDrawing(mesh, { material })
+  const next = triangleMesh({ x: sphere(1).x.map((v, i) => i % 3 ? v : v + 100), faces: sphere(1).faces })
+  drawing.show(next)
+  drawing.updateMatrixWorld()
+  const down = new T.Vector3(0, 0, -1)
+  assert.equal(new T.Raycaster(new T.Vector3(0.3, 0.2, 5), down).intersectObject(drawing, false).length, 0)
+  const [hit] = new T.Raycaster(new T.Vector3(100.3, 0.2, 5), down).intersectObject(drawing, false)
+  const p = drawing.readHit(hit)
+  assert.equal(p.mesh, next)
+  near(next.position(p)[0], 100.3)
 })
 
 test('vertex values take fields and arrays, and corner values may jump', () => {
@@ -44,14 +58,16 @@ test('new values reuse the surface, and a new mesh replaces it', () => {
   drawing.show(mesh, { vertex: { u: sample(mesh, () => 2) } })
   assert.equal(drawing.geometry.getAttribute('u'), attribute)
   assert.ok(values(drawing, 'u').every(v => v === 2))
+  assert.equal(attribute.version, 1)
   assert.deepEqual(values(drawing, 'v'), [...faces].map(i => Math.fround(x[3 * i])))
   drawing.show(triangleMesh(sphere(1)))
   assert.equal(freed, 1)
   assert.equal(drawing.geometry.getAttribute('u'), undefined)
-  drawing.geometry.addEventListener('dispose', () => freed++)
+  let freedNext = 0
+  drawing.geometry.addEventListener('dispose', () => freedNext++)
   drawing.dispose()
   drawing.dispose()
-  assert.equal(freed, 2)
+  assert.equal(freedNext, 1)
 })
 
 test('values of a new size free the old buffer', () => {

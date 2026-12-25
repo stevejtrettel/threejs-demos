@@ -46,30 +46,32 @@ export function hasNormal(normals: Float32Array, k: number) {
   return normals[3*k] !== 0 || normals[3*k + 1] !== 0 || normals[3*k + 2] !== 0
 }
 
-/** Give a drawn point without a normal, such as the pole of a sphere, the
- * limit of the normals along a grid line. Extend the nearest two linearly. */
+/** Give a drawn point without a normal the limit of the normals along a grid
+ * line, extending the nearest two linearly. The pole of a sphere has a limit
+ * from one side. A crease such as z = |x| has one from each, so average them. */
 export function continueNormals([nu, nv]: Pair, valid: Uint8Array, normals: Float32Array) {
   const known = (k: number) => hasNormal(normals, k)
 
-  function limit(k: number): Triple | undefined {
+  function limitFrom(k: number, step: number): Triple | undefined {
+    const near = k + step
+    const far = near + step
+    if (!known(near) || !known(far)) return undefined
+    const x = 2*normals[3*near]! - normals[3*far]!
+    const y = 2*normals[3*near + 1]! - normals[3*far + 1]!
+    const z = 2*normals[3*near + 2]! - normals[3*far + 2]!
+    // At least 1, because both normals are unit vectors.
+    const length = Math.hypot(x, y, z)
+    return [x/length, y/length, z/length]
+  }
+
+  function limit(k: number) {
     const i = k % nu
     const j = Math.floor(k/nu)
-    const directions = [
-      { room: i + 2 < nu, step: 1 },
-      { room: i >= 2, step: -1 },
-      { room: j + 2 < nv, step: nu },
-      { room: j >= 2, step: -nu },
-    ]
-    for (const { room, step } of directions) {
-      const near = k + step
-      const far = near + step
-      if (!room || !known(near) || !known(far)) continue
-      const x = 2*normals[3*near]! - normals[3*far]!
-      const y = 2*normals[3*near + 1]! - normals[3*far + 1]!
-      const z = 2*normals[3*near + 2]! - normals[3*far + 2]!
-      // At least 1, because both normals are unit vectors.
-      const length = Math.hypot(x, y, z)
-      return [x/length, y/length, z/length]
+    for (const [at, count, step] of [[i, nu, 1], [j, nv, nu]] as const) {
+      const before = at >= 2 ? limitFrom(k, -step) : undefined
+      const after = at + 2 < count ? limitFrom(k, step) : undefined
+      if (before && after) return bisect(before, after)
+      if (before || after) return before ?? after
     }
     return undefined
   }
@@ -82,4 +84,15 @@ export function continueNormals([nu, nv]: Pair, valid: Uint8Array, normals: Floa
     if (n) limits.set(k, n)
   }
   for (const [k, n] of limits) normals.set(n, 3*k)
+}
+
+/** The unit vector halfway between a and b. At a cusp the two sides face
+ * opposite ways and halfway means nothing, so keep b. The limits are only
+ * estimates, so treat any two more than about 150° apart this way. */
+function bisect(a: Triple, b: Triple): Triple {
+  const x = a[0] + b[0]
+  const y = a[1] + b[1]
+  const z = a[2] + b[2]
+  const length = Math.hypot(x, y, z)
+  return length > 0.5 ? [x/length, y/length, z/length] : b
 }

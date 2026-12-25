@@ -175,6 +175,24 @@ test('a point keeps its place where only the derivative fails', () => {
   }
 })
 
+test('a crease takes the normal halfway between its sides, and a cusp takes one side', () => {
+  const samples = [9, 7]
+  const middle = build => {
+    const X = surfaceFromFormula(square, formula(uv, xyz, build))
+    const mesh = sheet(X, { samples })
+    mesh.update(X)
+    const n = at(mesh.geometry.attributes.normal, 9*3 + 4)
+    mesh.dispose()
+    return n
+  }
+  const up = new Vector3(0, 0, 1)
+  assert.ok(middle((u, v) => [u, v, u.square().sqrt()]).distanceTo(up) < 1e-6)
+  assert.ok(middle((u, v) => [u, v, v.square().sqrt().mul(3)]).distanceTo(up) < 1e-6)
+  // For (u², v, u³) the normal at u = 0 is vertical, and it reverses there.
+  const cusp = middle((u, v) => [u.square(), v, u.square().mul(u)])
+  assert.ok(Math.abs(cusp.length() - 1) < 1e-6 && Math.abs(cusp.z) > 0.95)
+})
+
 test('every drawn point has a normal, even where the exact one cannot be continued', () => {
   const D = chart([0, tau], [0, Math.PI])
   const sphere = surfaceFromFormula(D, formula(uv, xyz, (u, v) => [

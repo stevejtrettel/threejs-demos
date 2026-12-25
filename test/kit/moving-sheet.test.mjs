@@ -136,6 +136,39 @@ test('any surface with partials gives exact normals, and one without uses its tr
   assert.ok(worst(surface(turn, (u, v) => X.evaluate(u, v))) > 0.01)
 })
 
+test('a sheet can go from exact normals to averaged ones and back', () => {
+  const samples = [33, 25]
+  const smooth = torus(2, 0.5)
+  const plain = surface(turn, (u, v) => smooth.evaluate(u, v))
+  const mesh = sheet(smooth, { samples })
+  for (const X of [plain, smooth, plain]) {
+    mesh.update(X)
+    const fresh = sheet(X, { samples })
+    assertSameDrawing(mesh, fresh)
+    fresh.dispose()
+  }
+  mesh.dispose()
+})
+
+test('the units of the chart do not decide whether a normal exists', () => {
+  // The unit square again, with v running over a very short interval.
+  const short = 1e-13
+  const D = chart([0, 1], [0, short])
+  const X = surfaceFromFormula(D, formula(uv, xyz, (u, v) => [u, v.div(short), u.square()]))
+  const byHand = {
+    ...surface(D, (u, v) => [u, v/short, u*u]),
+    partials: u => ({ u: [1, 0, 2*u], v: [0, 1/short, 0] }),
+  }
+  for (const Y of [X, byHand]) {
+    const mesh = sheet(Y, { samples: [9, 5] })
+    const { normal } = mesh.geometry.attributes
+    mesh.plan.forEach((u, _v, k) => {
+      assert.ok(at(normal, k).distanceTo(new Vector3(-2*u, 0, 1).normalize()) < 1e-6)
+    })
+    mesh.dispose()
+  }
+})
+
 test('normals continue to the poles of a sphere, whichever way rounding tips the tangent', () => {
   // cos(π/2) rounds to a small positive number and cos(3π/2) to a small negative one.
   for (const [south, north, side] of [[-Math.PI/2, Math.PI/2, 1], [Math.PI/2, 3*Math.PI/2, -1]]) {
@@ -221,6 +254,7 @@ test('formulas agree with point by point sampling, with the same holes and issue
     (u, v) => [u, v, v.log()],
     // The outputs are finite at the origin. An operation on the way is not.
     (u, v) => [u, v, u.square().add(v.square()).reciprocal().mul(-1).exp()],
+    (u, v) => [u, v, u.square().reciprocal().mul(-1).exp()],
     // Finite in double precision, too large to draw.
     (u, v) => [u, v, u.mul(100).exp()],
     () => [0, 0, 1],

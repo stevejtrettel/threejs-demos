@@ -19,9 +19,9 @@ Kept by the coordinating chat. Started 25 December 2026.
 | --- | --- | --- |
 | 1 · Build | Motion, meshes (two designs), implicit surfaces, special functions, Lie groups, World worklist, stable norms, repairs | Done |
 | 2 · Break | [A fresh chat](breaking.md) for motion, special functions, Lie groups, implicit surfaces and stable norms | Running |
-| 2 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Running |
-| 3 · Break and build | Review the three above. Build [the demo page](demo-page.md), lattices and elliptic functions, projective curves, light paths | Waiting |
-| 4 · Use | Rebuild World scenes in batches, starting from the twenty in the [worklist](../world-worklist.md) | Waiting |
+| 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Next. The app runs five chats at once, so these start when the reviewers finish |
+| 4 · Break and build | Review the three above. Build [the demo page](demo-page.md), lattices and elliptic functions, projective curves, light paths | Waiting |
+| 5 · Use | Rebuild World scenes in batches, starting from the twenty in the [worklist](../world-worklist.md) | Waiting |
 
 The worklist changed the order. World is held back mostly by drawing: a sheet that cannot move, graphs, and bars and slices.
 

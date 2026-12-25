@@ -32,7 +32,8 @@ export interface Motion extends Omit<Recording, 'status'> {
    * pose. At 0 every step had the size asked for. */
   halvings: number
   /** Pose and velocity at a time up to t. Between steps this is a cubic, which
-   * misses the bar lengths by about step⁴. */
+   * misses the bar lengths by about step⁴. Drawing does not mind, but at() and
+   * drag() can refuse such a pose. Pass it through assemble() first. */
   at(time: number): { pose: Vector, velocity: Vector, state: Vector }
 }
 
@@ -151,32 +152,42 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
     return { stepper, report }
   }
 
+  /** A state read between steps, where the cubic misses the bars, put back on them. */
+  function settle(state: Vector) {
+    const pose = arm.assemble(arm.joints(state.subarray(0, n)))
+    return launch(pose, state.subarray(n))
+  }
+
+  function launch(pose: Vector, velocity: ArrayLike<number> = new Float64Array(n), speed?: number) {
+    const allowed = arm.at(pose).project(velocity)
+    const state = new Float64Array(2*n)
+    state.set(pose)
+    const size = Math.sqrt(arm.inner(allowed, allowed))
+    const asked = Math.sqrt(velocity.length)*Math.max(...Array.from(velocity, Math.abs))
+    if (speed !== undefined && size <= 1e-12*asked) {
+      throw new RangeError('The bars allow no motion in that direction')
+    }
+    state.set(speed === undefined ? allowed : allowed.map(x => x*speed/size), n)
+    return state
+  }
+
   return {
-    launch(pose, velocity = new Float64Array(n), speed) {
-      const allowed = arm.at(pose).project(velocity)
-      const state = new Float64Array(2*n)
-      state.set(pose)
-      const size = Math.sqrt(arm.inner(allowed, allowed))
-      const asked = Math.sqrt(velocity.length)*Math.max(...Array.from(velocity, Math.abs))
-      if (speed !== undefined && size <= 1e-12*asked) {
-        throw new RangeError('The bars allow no motion in that direction')
-      }
-      state.set(speed === undefined ? allowed : allowed.map(x => x*speed/size), n)
-      return state
-    },
+    launch,
 
     run(state, time, { events = [], maxSteps = 100_000 } = {}) {
       const { stepper, report } = stepperForRun(maxSteps)
       const run = record(stepper, state, { from: 0, to: time, events, maxSteps })
-      const { status, trajectory, y } = run
+      const { status, trajectory } = run
+      const y = status === 'event' ? settle(run.y) : run.y
       if (status === 'nonFinite' && !report.stopped) throw new RangeError('The motion left the range of the numbers')
       return {
         ...run,
+        y,
         status: report.stopped ?? status as Motion['status'],
         halvings: report.halvings,
         at(t) {
           if (!trajectory && t !== 0) throw new RangeError('The motion stopped where it began')
-          const state = trajectory ? trajectory.evaluate(t) : y.slice()
+          const state = trajectory && t !== run.t ? trajectory.evaluate(t) : y.slice()
           return { pose: state.slice(0, n), velocity: state.slice(n), state }
         },
       }

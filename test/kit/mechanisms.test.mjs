@@ -268,6 +268,24 @@ test('a speed far too large for the step gives up instead of halving forever', (
   assert.deepEqual(run.y.slice(0, 10), arm.start)
 })
 
+test('a run that an event stops can be continued', () => {
+  for (const arm of [fourRods(3), mechanism(octa('bricard'))]) {
+    const n = arm.start.length
+    const law = dynamics(arm, { step: 0.05 })
+    const start = law.launch(arm.start, push(arm), 1)
+    const along = state => state[n - arm.dimension - 2] // a coordinate of a joint that moves
+    const middle = along(law.run(start, 0.77).y)
+    const stop = { name: 'stop', g: (_t, state) => along(state) - middle, terminal: true }
+    const run = law.run(start, 2, { events: [stop] })
+    assert.equal(run.status, 'event')
+    // Interpolation alone misses the bars by about 10⁻⁷ here.
+    assert.ok(arm.residual(run.y.slice(0, n)) < 1e-14)
+    assert.ok(arm.residual(run.at(run.t).pose) < 1e-14)
+    assert.ok(apart(run.y, run.events[0].y) < 1e-5)
+    assert.equal(law.run(run.y, 0.5).status, 'ok')
+  }
+})
+
 test('without pins, momentum and angular momentum are conserved', () => {
   const arm = mechanism({ ...octa('bricard'), pins: [] }, { jointMass: [1, 2, 1, 1, 0.5, 1], barMass: 0.5 })
   const law = dynamics(arm, { step: 0.01 })

@@ -62,7 +62,7 @@ swings.events.map(event => event.t)
 | `'tooManySteps'` | More steps than `maxSteps`, 100,000 by default, or more halvings than that |
 | `'stepTooSmall'` | The step is lost in rounding |
 
-In every case `run.t` and `run.y` are the last good time and state, and `run.at(t)` gives `{ pose, velocity, state }` up to there. `run.events` lists the events found. At the end of each step the bars have their lengths to rounding. Between steps `at` uses a cubic, which misses them by about step⁴.
+In every case `run.t` and `run.y` are the last good time and state, and `run.at(t)` gives `{ pose, velocity, state }` up to there. `run.events` lists the events found. At the end of each step the bars have their lengths to rounding. Between steps `run.at` uses a cubic, which misses them by about step⁴. That is fine for drawing. To drag or measure curvature from such a pose, correct it first with `rods.assemble(rods.joints(pose))`. The last state `run.y` needs no correction, even where an event stopped the run.
 
 Without gravity or damping, motion is a **geodesic** on the space of poses with the kinetic metric. At speed 1, time is arc length.
 

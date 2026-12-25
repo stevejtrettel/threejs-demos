@@ -34,4 +34,6 @@ The program finds ν(1) by iterating Φ, which needs no new factorization. It as
 
 - The true motion between the two poses is another curve with nearly the same end. Nothing checks that curve.
 - With redundant bars, as in Bricard's octahedron, the claim is about the independent bars in use. The others are only measured at the end of each step.
+- Where an event stops a run, the pose comes from the cubic between two steps and
+  Newton's method. It is close to the path, but this test is not applied to it.
 - Bars pass through each other.

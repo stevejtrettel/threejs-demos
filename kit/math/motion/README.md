@@ -18,7 +18,7 @@ const bobs = formula(angles, space('positions', 4), (a, b) => {
 const height = scalar(angles, (a, b) => a.cos().mul(-2).sub(b.cos()))
 
 const pendulum = mechanicalSystem(pullback(bobs), height)
-const release = [2, -0.5, 0, 0]                       // two angles, then two momenta
+const release = pendulum.state([2, -0.5], [0, 0])     // two angles, and their velocities
 const run = record(gauss4(pendulum, { step: 0.05 }), release, { from: 0, to: 100 })
 
 run.status                                            // 'ok'
@@ -26,7 +26,9 @@ const [a, b] = run.trajectory!.evaluate(12.34)        // the angles at time 12.3
 pendulum.energy(run.y) - pendulum.energy(release)     // below 1e-4 in size
 ```
 
-The mass matrix is the Euclidean metric pulled back by `bobs`. For masses m, scale each position by √m. All derivatives are exact.
+The mass matrix is the Euclidean metric pulled back by `bobs`. The second argument is the potential energy. Here masses and gravity are 1. In general, scale each position by √m, and use the sum of m g × height for the energy. All derivatives are exact.
+
+Formulas are built from the [operations on expressions](../functions/README.md#what-can-be-composed) (`x.add(y)`, `x.mul(2)`, `x.sqrt()` and so on), not from JavaScript's `+` and `*`. A helper that takes them has parameters of type `Expr`, from `kit/math/functions`.
 
 ## Metrics and geodesics
 
@@ -36,7 +38,7 @@ import { diagonal, metricOn } from 'kit/math/motion'
 const half = space('upper half space', 3)
 const hyperbolic = metricOn(half, (x, y, z) => {
   const scale = z.square().reciprocal()
-  return diagonal(scale, scale, scale)                // or any symmetric matrix [[…], […], […]]
+  return diagonal(scale, scale, scale)                // or a symmetric matrix, with numbers or expressions
 })
 
 const g = hyperbolic.at([0, 0, 2])
@@ -53,6 +55,8 @@ ray.at(3)                                             // point [tanh 3, 0, 1/cos
 - `pullback(X)` is the metric induced by a map X into Euclidean space. `pullback(X, h)` pulls back a metric h on the target of X. With X a change of coordinates, that is the same metric in another chart.
 - Signature is free, and so are null coordinates. The metric only has to be invertible.
 
+- Options are `tolerance` (default 10⁻¹⁰), `maxStep`, `maxSteps` (default 10,000) and `events`. The solver is DOP853.
+
 **A geodesic can stop early.** Check `ray.status`. It is `'ok'` at the requested end and `'event'` at a terminal event. Where the coordinates break down, it is `'stepTooSmall'` or `'tooManySteps'`. In every case `ray.t` is the parameter reached, and `ray.at(s)` works up to there. A single coordinate patch is all this module knows about. It never changes charts, so end a geodesic before the edge of its patch with an event:
 
 ```ts
@@ -65,7 +69,9 @@ stopped.t                                             // arcosh 2 ≈ 1.317
 
 ## Hamiltonian systems
 
-Every system has one state layout: **[q¹ … qⁿ, p₁ … pₙ], positions, then momenta.** Solvers, recorded trajectories and events all see this. To start from a velocity v, use the momentum `metric.at(q).lower(v)`. To read a velocity, use `metric.at(q).raise(p)`.
+Every system has one state layout: **[q¹ … qⁿ, p₁ … pₙ], positions, then momenta.** Solvers, recorded trajectories and events all see this.
+
+**A velocity is not a momentum.** Nothing can detect one used as the other. Start from a velocity with `system.state(q, v)`, and read one back with `metric.at(q).raise(p)`.
 
 - `mechanicalSystem(metric, V)` has H = ½ g⁻¹(p, p) + V(q). Leave V out for geodesics.
 - `hamiltonianSystem(H)` takes any scalar formula H on a space of 2n coordinates.
@@ -83,9 +89,27 @@ const orbit = record(verlet(kepler, { step: 0.01 }), [1, 0, 0, 1.2], { from: 0, 
 
 `system.energy(state)` evaluates H. `system.field` is the vector field as a differentiable map, so [`flow(system.field, …)`](../functions/README.md#differentiate-an-ode-flow) gives variations, Jacobi fields and shooting.
 
-## Which method?
+## Running and reading a system
 
-All of these run through `solve` and `record`, with sampling and events.
+`record(method, start, { from, to, events, sampleAt })` integrates and keeps the whole path. `solve` takes the same arguments and keeps only the end and the samples. Both come from `kit/math`.
+
+| Result | Meaning |
+| --- | --- |
+| `status` | `'ok'` at `to`, `'event'` at a terminal event, otherwise the reason for stopping early |
+| `t`, `y` | The last time and state |
+| `trajectory` | `trajectory.evaluate(t)` is the state at any time up to `t`. Only from `record`, and absent if no step was taken. |
+| `times`, `values` | States at the times in `sampleAt`, one after another |
+| `events` | Every crossing found, each with its `name`, `t`, `y` and `direction` |
+
+An event `{ name, g, direction?, terminal? }` finds where g(t, state) changes sign. `direction: 1` keeps only increasing crossings, and `terminal: true` stops there. A zero at the start does not count.
+
+```ts
+const upward = { name: 'upward', g: (_t: number, state: Float64Array) => state[1]!, direction: 1 as const }
+const laps = record(verlet(kepler, { step: 0.01 }), [1, 0, 0, 1.2], { from: 0, to: 50, events: [upward] })
+laps.events.map(event => event.t)                     // one time per orbit
+```
+
+## Which method?
 
 | Method | Use it for | Order |
 | --- | --- | --- |
@@ -107,29 +131,35 @@ The last three are symplectic and reversible. Their energy error stays bounded i
 
 So for a complicated H, a symplectic method pays off only over very long times. `verlet` is cheap enough to pay off sooner.
 
-A fixed step stays fixed, except that the last one is shortened to end exactly at `to`. Between steps, values come from a cubic with error of order step⁴. An implicit step that cannot be solved ends the run with status `'nonFinite'`. Use a smaller step.
+A fixed step stays fixed, except that the last one is shortened to end exactly at `to`. To choose it, halve it and compare. Between steps, values come from a cubic with error of order step⁴, which can hide how well a method keeps its invariants. Measure those at multiples of the step. An implicit step that cannot be solved ends the run with status `'nonFinite'`. Use a smaller step.
 
 ## Black holes
 
-`staticSpacetime(N², h)` is ds² = −N² dt² + h, for a Riemannian metric h on space and a scalar formula N². Units have G = c = 1.
+`staticSpacetime(N², h)` is ds² = −N² dt² + h, for a Riemannian metric h on space and a scalar formula N² (not N). Units have G = c = 1.
 
 ```ts
 import { staticSpacetime } from 'kit/math/motion'
 
 const mass = 1
 const equator = space('r, phi', 2)
-const lapse2 = scalar(equator, (r, phi) => r.reciprocal().mul(-2*mass).add(1))
-const hole = staticSpacetime(lapse2, metricOn(equator, (r, phi) =>
+const lapseSquared = scalar(equator, (r, phi) => r.reciprocal().mul(-2*mass).add(1))
+const hole = staticSpacetime(lapseSquared, metricOn(equator, (r, phi) =>
   diagonal(r.div(r.sub(2*mass)), r.square())))
 
 const start = [20, 0]                                 // r and phi
-const velocity = hole.light(start, [-1, 0.02])        // [dt, dr, dphi], null and to the future
-const photon = hole.metric.geodesic([0, ...start], velocity, 40)
+const [dt, dr, dphi] = hole.light(start, [-1, 0.02])  // null, to the future, over (dr, dphi) = (−1, 0.02)
+
+// Where is the light at time t = 40? Divide by dt to move at one unit of time per unit of length.
+const path = hole.optical.geodesic(start, [dr!/dt!, dphi!/dt!], 40)
+path.at(40).point                                     // [r, phi]
+
+// The same ray in spacetime, by affine parameter.
+const photon = hole.metric.geodesic([0, ...start], [dt!, dr!, dphi!], 40)
 photon.at(40).point                                   // [t, r, phi]
 ```
 
 - `hole.metric` is the spacetime metric, in coordinates (t, x¹ … xⁿ). Its signature is (−, +, …, +).
-- `hole.optical` is h/N² on space. Its geodesics are the paths of light, and arc length along them is the time t. Use it to draw light at one moment.
+- `hole.optical` is h/N² on space. Its geodesics are the paths of light, and arc length along them is the time t.
 - These coordinates end at a horizon, which light needs infinite t to reach. End such rays with an event just outside. To cross a horizon, write the metric in coordinates that do, such as Eddington–Finkelstein, with `metricOn`.
 
 ## Examples and tests

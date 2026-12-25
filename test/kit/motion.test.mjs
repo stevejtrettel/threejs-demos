@@ -203,6 +203,11 @@ test('a double pendulum from its positions matches the Hamiltonian written by ha
   }
 })
 
+test('a state can be given by its velocity', () => {
+  const state = pendulum.state([0.4, 1], [0.3, -0.2])
+  close(linearize(pendulum.field, state).value.slice(0, 2), [0.3, -0.2], 1e-15)
+})
+
 test('the potential must live on the coordinates of the metric', () => {
   assert.throws(() => mechanicalSystem(hyperbolic, height), /potential/)
   assert.throws(() => hamiltonianSystem(bobs), /scalar/)
@@ -446,6 +451,7 @@ test('light between two extremal holes agrees with the light cone of the kit', (
 
 test('light needs a lapse and a direction', () => {
   assert.throws(() => blackHole.light([1, 0, 0], [1, 0, 0]), /outside every horizon/)
+  assert.throws(() => blackHole.light([2, 0, 0], [1, 0, 0]), /outside every horizon/)
   assert.throws(() => blackHole.light([5, 0, 0], [0, 0, 0]), /nonzero direction/)
   assert.throws(() => staticSpacetime(height, blackHole.space), /squared lapse/)
 })

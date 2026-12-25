@@ -21,7 +21,8 @@ export async function scene(canvas: HTMLCanvasElement) {
 
   const light = new T.DirectionalLight(0xffffff, 3)
   light.position.set(-6, 10, 8)
-  world.add(light, new T.HemisphereLight(0xdceaff, 0x33405a, 1.6))
+  camera.add(light) // Rays stay lit from every side.
+  world.add(camera, new T.HemisphereLight(0xdceaff, 0x33405a, 1.6))
 
   const ball = new T.SphereGeometry(1, 64, 32)
   const hole = new T.Mesh(ball, new T.MeshBasicMaterial({ color: 0x000000 }))

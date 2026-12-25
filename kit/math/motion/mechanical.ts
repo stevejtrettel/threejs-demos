@@ -7,13 +7,18 @@ import { bilinear, matrixReader } from './components.ts'
 import type { MetricField } from './metric.ts'
 import { inputsOf, odeSystem, type HamiltonianSystem } from './system.ts'
 
+export interface MechanicalSystem extends HamiltonianSystem {
+  /** The state at position q with velocity v. Its momenta are g(v, ·). */
+  state(q: ArrayLike<number>, v: ArrayLike<number>): Float64Array
+}
+
 /** Motion with kinetic energy ½ g(v, v) and potential energy V, so that
  * H(q, p) = ½ g⁻¹(p, p) + V(q). Without a potential this is the geodesic flow.
  *
  * No formula for g⁻¹ is needed. Solve g v = p for the velocity at each state.
  * With L(q, v) = ½ g(v, v) − V(q), Hamilton's equations are q′ = v, p′ = ∂L/∂q.
  * Solving with pivots allows any signature, including null coordinates. */
-export function mechanicalSystem(g: MetricField, V?: Formula): HamiltonianSystem {
+export function mechanicalSystem(g: MetricField, V?: Formula): MechanicalSystem {
   const n = g.space.size
   if (V && (V.source !== g.space || V.target.size !== 1)) {
     throw new TypeError('Expected a scalar potential on the coordinates of the metric')
@@ -53,6 +58,7 @@ export function mechanicalSystem(g: MetricField, V?: Formula): HamiltonianSystem
     phase,
     field: { source: phase, target: phase, run, linearize: linearization(L, legendre, run) },
     separable: inputsOf(g.components, g.components.outputs).length === 0,
+    state: (q, v) => Float64Array.of(...Array.from(q), ...g.at(q).lower(v)),
     energy(state) {
       const y = Float64Array.from(state)
       if (y.length !== 2*n) throw new RangeError('Expected positions and momenta')

@@ -1,8 +1,8 @@
 import { Dop853 } from '../integrate/dop853.ts'
 import type { OdeEvent } from '../integrate/events.ts'
 import { record } from '../integrate/solve.ts'
+import type { MechanicalSystem } from './mechanical.ts'
 import type { MetricField } from './metric.ts'
-import type { HamiltonianSystem } from './system.ts'
 
 export interface GeodesicOptions {
   /** Relative and absolute error allowed per step. Default 1e-10. */
@@ -25,13 +25,13 @@ export interface GeodesicOptions {
  *
  * The flow is the Hamiltonian system of g without a potential. */
 export function geodesic(
-  g: MetricField, flow: HamiltonianSystem, point: ArrayLike<number>, velocity: ArrayLike<number>, to: number,
+  g: MetricField, flow: MechanicalSystem, point: ArrayLike<number>, velocity: ArrayLike<number>, to: number,
   options: GeodesicOptions = {},
 ) {
   const { tolerance = 1e-10, maxStep = Infinity, maxSteps = 10_000, events = [] } = options
   if (to === 0 || !Number.isFinite(to)) throw new RangeError('Expected a finite nonzero parameter')
   const n = g.space.size
-  const start = Float64Array.of(...Array.from(point), ...g.at(point).lower(velocity))
+  const start = flow.state(point, velocity)
   flow.energy(start) // Throws where the metric is degenerate.
   const solver = new Dop853(flow, { rtol: tolerance, atol: tolerance, hmax: maxStep })
   const run = record(solver, start, { from: 0, to, events, maxSteps })

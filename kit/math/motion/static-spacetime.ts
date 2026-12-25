@@ -48,10 +48,9 @@ export function staticSpacetime(lapseSquared: Formula, h: MetricField): StaticSp
     light(x, direction) {
       const N2 = new Float64Array(1)
       evaluateLapse(Float64Array.from(x), N2)
+      if (!(N2[0]! > 0)) throw new RangeError('Expected a point outside every horizon, where N² > 0')
       const length2 = h.at(x).inner(direction, direction)
-      if (!(N2[0]! > 0 && length2 > 0)) {
-        throw new RangeError('Expected a nonzero direction at a point outside every horizon')
-      }
+      if (!(length2 > 0)) throw new RangeError('Expected a nonzero direction')
       return Float64Array.of(Math.sqrt(length2/N2[0]!), ...Array.from(direction))
     },
   }

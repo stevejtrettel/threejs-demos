@@ -349,6 +349,14 @@ test('Bricard’s octahedron flexes all the way around a closed curve', () => {
   for (let t = 0; t <= 24; t++) assert.ok(arm.residual(run.at(t).pose) < 1e-13)
 })
 
+test('a pose is not called singular while other bars would serve', () => {
+  // Around the curve the best eight bars have a margin of at least 0.0749, but
+  // the eight chosen at the start fall below that.
+  const arm = mechanism(octa('bricard'), { smallestMargin: 0.0734 })
+  const law = dynamics(arm, { step: 0.02 })
+  assert.equal(law.run(law.launch(arm.start, push(arm), 1), 24).status, 'ok')
+})
+
 test('the locked octahedron can start to move, and refuses', () => {
   const arm = mechanism(octa('locked'))
   const { kind, motions: starts, stresses } = arm.inspect(arm.start)

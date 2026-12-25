@@ -108,7 +108,7 @@ export function poseSolver(
     let found = factorAt(u, selection)
     if (!last) {
       selection = { ...selection, margin: found.margin }
-    } else if (rank < count && found.margin < selection.margin/2) {
+    } else if (rank < count && !(found.margin >= Math.max(selection.margin/2, smallestMargin))) {
       const other = choose(pose)
       const better = factorAt(u, other)
       if (better.margin > found.margin) {

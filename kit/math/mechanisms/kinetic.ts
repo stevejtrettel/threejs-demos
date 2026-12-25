@@ -13,7 +13,8 @@ export interface Masses {
  *
  * A uniform bar of mass m whose ends move at a and b has energy
  * m(|a|² + a·b + |b|²)/6. So W is constant, and mixes joints only when bars
- * have mass. A pin counts as infinitely heavy: its row of W⁻¹ is zero. */
+ * have mass. Pins do not move, so their rows of W are left at zero. A pin counts
+ * as infinitely heavy, so its row of W⁻¹ is zero too. */
 export function kineticMetric({ dimension, joints, pinned, bars, lengths }: Skeleton, masses: Masses) {
   const jointMass = massList(masses.jointMass ?? 1, joints, 'joint')
   const allBars = massList(masses.barMass ?? 0, lengths.length, 'bar')
@@ -22,7 +23,7 @@ export function kineticMetric({ dimension, joints, pinned, bars, lengths }: Skel
   const weights = jointMass.slice()
   const W = new Matrix(joints, joints)
   function put(i: number, j: number, mass: number) {
-    W.data[joints*i + j]! += mass
+    if (!pinned[i] && !pinned[j]) W.data[joints*i + j]! += mass
   }
   for (const [i, mass] of jointMass.entries()) put(i, i, mass)
   for (const { a, b, index } of bars) {

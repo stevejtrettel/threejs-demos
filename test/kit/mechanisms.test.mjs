@@ -125,6 +125,13 @@ test('a loose bar has the kinetic energy of a rigid rod', () => {
   near(arm.inner(v, v), mass*(u*u + w*w) + mass*l*l/12*s*s, 1e-14)
 })
 
+test('the kinetic metric ignores what a velocity says about pins', () => {
+  const arm = fourRods(3, { barMass: 0.7 })
+  const v = push(arm)
+  const still = v.map((x, i) => i < 2 || i >= 8 ? 0 : x)
+  near(arm.inner(v, v), arm.inner(still, still), 1e-14)
+})
+
 test('sparse Cholesky agrees with a dense solve and a dense inverse', () => {
   // Nodes of a braced ring, so that elimination fills in some entries.
   const n = 14

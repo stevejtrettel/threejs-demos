@@ -121,6 +121,19 @@ test('a grazing chord between two samples is still found', () => {
   near(shape.meet(ray(pointAt(r, shape.meet(r).distance), r.direction), true).distance, 0.02, 1e-10)
 })
 
+test('a turn exactly at a sample does not hide a crossing', () => {
+  // Along the x axis F = x⁴ - x² + 1/5 has its maximum at the start and dips
+  // below zero once before x = 1.
+  const F = scalar(xyz, x => x.square().square().sub(x.square()).add(0.2))
+  const first = Math.sqrt((1 - Math.sqrt(0.2))/2)
+  const shape = implicitSolid(F, { within: ball([0, 0, 0], 1), step: 1 })
+  near(shape.meet(ray([0, 0, 0], [1, 0, 0])).distance, first)
+  near(shape.meet(ray([1, 0, 0], [-1, 0, 0])).distance, 1 - Math.sqrt((1 + Math.sqrt(0.2))/2))
+  // The same dip between two samples that are both maxima.
+  const wave = implicitSolid(scalar(xyz, x => x.mul(2*Math.PI).cos().add(0.5)), { within: box([-1, -1, -1], [1, 1, 1]), step: 1 })
+  near(wave.meet(ray([0, 0, 0], [1, 0, 0])).distance, 1/3)
+})
+
 test('a ray that starts on a surface does not meet it again at once', () => {
   const random = seeded(5)
   const shapes = [

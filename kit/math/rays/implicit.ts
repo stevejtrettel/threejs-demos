@@ -93,8 +93,9 @@ function firstZero(h: Height, [from, to]: [number, number], step: number, starts
     const b = from + (to - from) * (i / count)
     const after = h(b)
     if (after.value < 0) return zeroBetween(h, a, b)
-    // Falling, then rising: h may have dipped below zero and come back.
-    if (before.slope < 0 && after.slope > 0) {
+    // Falling, then rising: h may have dipped below zero and come back. It can
+    // also start or end the dip level, at a maximum.
+    if (before.slope <= 0 && after.slope >= 0) {
       const below = dip(h, a, b)
       if (below !== undefined) return zeroBetween(h, a, below)
     }
@@ -104,17 +105,18 @@ function firstZero(h: Height, [from, to]: [number, number], step: number, starts
   return undefined
 }
 
-/** A point of [a, b] where h < 0, if there is one, given that h falls at a,
- * rises at b and turns once. Bisect for the turning point. */
+/** A point of [a, b] where h < 0, if there is one, given that h does not rise
+ * at a or fall at b, and turns once between. Bisect for the turning point. */
 function dip(h: Height, a: number, b: number) {
-  for (;;) {
+  const rounding = Number.EPSILON * b
+  while (b - a > rounding) {
     const middle = a + (b - a) / 2
-    if (middle === a || middle === b) return undefined
     const { value, slope } = h(middle)
     if (value < 0) return middle
     if (slope < 0) a = middle
     else b = middle
   }
+  return undefined
 }
 
 /** Where h goes from positive to negative, given h(b) < 0 and h positive just

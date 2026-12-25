@@ -14,6 +14,24 @@ export function factorMetric(G: Matrix, q: ArrayLike<number>) {
   }
 }
 
+/** Throw if G is singular up to rounding.
+ *
+ * The test is how much cancels in 1 = Σⱼ gⁱʲ gⱼᵢ. Rescaling a coordinate does not
+ * change it, so diag(1, 1e-40) passes. Rounding hides exact degeneracy at a size
+ * near 1e15. Past 1e13 a raised index has at most three correct digits. */
+export function checkInvertible(G: Matrix, q: ArrayLike<number>) {
+  const n = G.rows
+  const factors = factorMetric(G, q)
+  const column = new Float64Array(n)
+  for (let i = 0; i < n; i++) {
+    column.fill(0)
+    column[i] = 1
+    factors.solveInto(column, column)
+    const size = column.reduce((sum, x, j) => sum + Math.abs(x*G.data[i*n + j]!), 0)
+    if (size > 1e13) throw new EvaluationError('nonfinite', 'inverse metric', ...Array.from(q))
+  }
+}
+
 function attempt<T>(q: ArrayLike<number>, compute: () => T) {
   try {
     return compute()

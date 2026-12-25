@@ -2,7 +2,7 @@ import { prepare } from '../functions/execute.ts'
 import { differential, scalar, type Expr, type Formula, type Space } from '../functions/formula.ts'
 import type { Matrix } from '../linear/matrix.ts'
 import { components, matrixReader, pullbackComponents, type Rows } from './components.ts'
-import { factorMetric } from './inverse.ts'
+import { checkInvertible, factorMetric } from './inverse.ts'
 import { mechanicalSystem, type MechanicalSystem } from './mechanical.ts'
 import { geodesic, type Geodesic, type GeodesicOptions } from './geodesic.ts'
 
@@ -74,7 +74,10 @@ export function metricField(components: Formula): MetricField {
     return {
       matrix,
       lower,
-      raise: a => factorMetric(matrix, point).solveInto(new Float64Array(n), vector(a)),
+      raise(a) {
+        checkInvertible(matrix, point)
+        return factorMetric(matrix, point).solveInto(new Float64Array(n), vector(a))
+      },
       inner(u, v) {
         const a = lower(v)
         return vector(u).reduce((sum, x, i) => sum + x*a[i]!, 0)

@@ -3,12 +3,13 @@ import { prepare, type Kernel } from '../functions/execute.ts'
 import { apply, differential, hessianAction, scalar, space, type Formula, type Space } from '../functions/formula.ts'
 import type { NumericalMap } from '../functions/maps.ts'
 import { bilinear, matrixReader } from './components.ts'
-import { factorMetric } from './inverse.ts'
+import { checkInvertible, factorMetric } from './inverse.ts'
 import type { MetricField } from './metric.ts'
 import { inputsOf, odeSystem, type HamiltonianSystem } from './system.ts'
 
 export interface MechanicalSystem extends HamiltonianSystem {
-  /** The state at position q with velocity v. Its momenta are g(v, ·). */
+  /** The state at position q with velocity v. Its momenta are g(v, ·).
+   * Throws where the metric is degenerate. */
   state(q: ArrayLike<number>, v: ArrayLike<number>): Float64Array
 }
 
@@ -57,7 +58,11 @@ export function mechanicalSystem(g: MetricField, V?: Formula): MechanicalSystem 
     phase,
     field: { source: phase, target: phase, run, linearize: linearization(L, legendre, run) },
     separable: inputsOf(g.components, g.components.outputs).length === 0,
-    state: (q, v) => Float64Array.of(...Array.from(q), ...g.at(q).lower(v)),
+    state(q, v) {
+      const { matrix, lower } = g.at(q)
+      checkInvertible(matrix, q)
+      return Float64Array.of(...Array.from(q), ...lower(v))
+    },
     energy(state) {
       const y = Float64Array.from(state)
       if (y.length !== 2*n) throw new RangeError('Expected positions and momenta')

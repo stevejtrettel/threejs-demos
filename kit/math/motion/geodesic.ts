@@ -32,7 +32,6 @@ export function geodesic(
   if (to === 0 || !Number.isFinite(to)) throw new RangeError('Expected a finite nonzero parameter')
   const n = g.space.size
   const start = flow.state(point, velocity)
-  flow.energy(start) // Throws where the metric is degenerate.
   const solver = new Dop853(flow, { rtol: tolerance, atol: tolerance, hmax: maxStep })
   const run = record(solver, start, { from: 0, to, events, maxSteps })
   const { trajectory } = run

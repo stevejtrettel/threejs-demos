@@ -72,6 +72,19 @@ test('mistakes in a metric are reported', () => {
   assert.throws(() => pullback(sphere).gradient(scalar(half, x => x)), /scalar formula/)
 })
 
+test('a metric that rounding makes invertible is still degenerate', () => {
+  // The pullback by a map to a line has rank one everywhere.
+  const plane = space('plane', 2)
+  const g = pullback(formula(plane, space('line', 1), (x, y) => [x.sin().mul(y.exp())]))
+  for (let i = 1; i < 50; i++) {
+    const q = [0.02*i, 0.7 - 0.01*i]
+    assert.throws(() => g.at(q).raise([1, 0]), /inverse metric/)
+    assert.throws(() => g.geodesic(q, [1, 0], 1), /inverse metric/)
+  }
+  // Uneven scales alone are not degenerate.
+  close(metricOn(plane, () => diagonal(1, 1e-40)).at([0, 0]).raise([1, 1e-40]), [1, 1], 1e-15)
+})
+
 // --- Geodesics ---------------------------------------------------------------
 
 test('geodesics of the 3-sphere are great circles', () => {

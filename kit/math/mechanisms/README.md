@@ -75,7 +75,7 @@ Without gravity or damping, motion is a **geodesic** on the space of poses with 
 `drag(mechanism, pose, joint, target)` brings a joint toward a point and returns `{ pose, gap, status }`, where `gap` is the distance left.
 
 - The joint only gets closer, and the result is on the same branch. The mechanism could really be moved there. [Why](step.md).
-- `status` is `'arrived'`, or `'edge'` where no small motion brings it closer. That is the nearest reachable point only locally. It can also be `'singular'`, `'locked'` or `'unfinished'`.
+- `status` is `'arrived'`, or `'edge'` where no small motion brings it closer. That is the nearest reachable point only locally. It can also be `'singular'`, `'locked'`, or `'unfinished'` when it ran out of steps. Then drag again from the new pose.
 - A pinned joint throws.
 
 ## Singular poses

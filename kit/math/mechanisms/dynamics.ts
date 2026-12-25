@@ -56,8 +56,8 @@ const fractions = { 2: [1], 4: [outer, outer, 1 - 4*outer, outer, outer] }
  *
  * The method is RATTLE: push the velocity for half a step, move along it to a
  * pose, push again, and keep the part the bars allow. It is symplectic, so
- * without damping its energy error stays bounded while no step is halved. Andersen, J. Comput. Phys. 52
- * (1983), and Hairer, Lubich and Wanner, VII.1.4. */
+ * without damping its energy error stays bounded while no step is halved.
+ * Andersen, J. Comput. Phys. 52 (1983), and Hairer, Lubich and Wanner, VII.1.4. */
 export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
   const { step, gravity = Array<number>(arm.dimension).fill(0), damping = 0, order = 2 } = options
   if (gravity.length !== arm.dimension || !gravity.every(Number.isFinite)) {

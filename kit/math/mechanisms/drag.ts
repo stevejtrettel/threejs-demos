@@ -1,4 +1,4 @@
-import { add, dot, type Vector } from './equations.ts'
+import { add, dot, largest, type Vector } from './equations.ts'
 import type { Mechanism } from './mechanism.ts'
 import { Locked, SingularPose, type RegularPose } from './pose.ts'
 
@@ -50,7 +50,8 @@ export function drag(
     let here = arm.at(pose)
     for (let step = 0; step < maxSteps; step++) {
       const gap = size(pull)
-      if (gap <= 1e-12*reach) return finish('arrived')
+      // The gap is only as exact as the coordinates it comes from.
+      if (gap <= Math.max(1e-12*reach, 1e-14*largest(pose))) return finish('arrived')
       const downhill = here.project(metric.raise(pull))
       const slope = Math.sqrt(Math.max(0, dot(pull, downhill)))
       if (slope <= 1e-8*gap*travel) return finish('edge')

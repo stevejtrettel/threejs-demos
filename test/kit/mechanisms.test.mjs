@@ -513,6 +513,15 @@ test('two bars are dragged to the nearest point they reach', () => {
   }
 })
 
+test('a drag far from the origin still arrives', () => {
+  for (const far of [0, 1e5, 1e9]) {
+    const arm = mechanism({ points: [[far, 0], [far + 1, 0], [far + 1, 1]], pins: [0], bars: [[0, 1], [1, 2]] })
+    const moved = drag(arm, arm.start, 2, [far + 0.5, 1])
+    assert.equal(moved.status, 'arrived')
+    assert.ok(moved.gap <= 1e-12 + 1e-14*far)
+  }
+})
+
 test('dragging never changes branch, and correcting straight to the target does', () => {
   const random = randomNumbers(5)
   const loop = loopOf(crankRocker.start)

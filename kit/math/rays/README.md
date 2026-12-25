@@ -50,12 +50,12 @@ A body is `{ shape, surface }`, with an optional `medium`. Add any other fields 
 | Surface | What light does there |
 | --- | --- |
 | `mirror(roughness = 0)` | Is reflected. |
-| `glass(index, roughness = 0)` | Is reflected or refracted by chance. The index is relative to the surroundings, so a bubble in water is `glass(1 / 1.33)`. |
+| `glass(index, roughness = 0)` | Is reflected or refracted by chance. The index is relative to the surroundings, so a bubble in water is `glass(1 / 1.33)`. Where two bodies overlap their indices multiply. |
 | `matte` | Leaves in a random direction by Lambert's cosine law. |
 | `clear` | Goes straight through. |
 | `absorb` | Stops. |
 
-**Roughness** is the median slope of the tiny facets that make up a surface. At 0.1, half of them are tilted by less than 5.7°. Reflection and refraction are exact at each facet. When a facet would send light the wrong way through the surface, another is drawn in its place, which only approximates light bouncing between facets.
+**Roughness** is the median slope of the tiny facets that make up a surface. At 0.1, half of them are tilted by less than 5.7°. Reflection and refraction are exact at each facet. When a facet would send light the wrong way through the surface, another is drawn in its place. This keeps all the light, but it only approximates light bouncing between facets, and it is not reversible: too much light leaves at grazing angles. A mirror in even light should look evenly bright. In the most grazing fifth of directions, by projected area, it is 1% too bright at roughness 0.1, 20% at 0.3 and more than twice too bright at 1.
 
 A surface is a function, so you can write your own. It returns the new direction, or `undefined` to absorb. The `normal` is on the side the light came from, so a direction with a negative component along it goes through. Here a painted ball is shiny one time in ten and otherwise matte:
 
@@ -79,7 +79,7 @@ import { clear } from 'kit/math/rays'
 const wax = { shape: ball([0, 0, 0], 2), surface: clear, medium: { meanFreePath: 0.2, forward: 0.8 } }
 ```
 
-`meanFreePath` is the average distance between scatterings, with exponential steps. `forward` is the average cosine of the angle turned: 0 is the same in all directions, and 0.9 barely turns. Without a `medium` the inside is empty.
+`meanFreePath` is the average distance between scatterings, with exponential steps. `forward` is the average cosine of the angle turned: 0 is the same in all directions, and 0.9 barely turns. Without a `medium` the inside is empty. Where media overlap, light scatters in both, so the rates 1/`meanFreePath` add.
 
 ## Surfaces given by a formula
 
@@ -92,13 +92,13 @@ const F = scalar(xyz, (x, y, z) => x.div(2).square().add(y.square()).add(z.squar
 const ellipsoid = implicitSolid(F, { within: ball([0, 0, 0], 3), step: 0.5 })
 ```
 
-`within` is a ball or box to search in. The surface is cut off outside it. If the solid reaches the edge of the region it has no surface there, and light passes unnoticed.
+`within` is a ball or box to search in. The surface is cut off outside it. If the solid reaches the edge of the region it has no surface there, and light passes unnoticed. That suits an open mirror. **Glass and cloudy bodies must lie wholly within the region**, or light leaves without being refracted and a medium goes on for ever.
 
-**A first crossing is not always promised.** The search samples F and its derivative every `step` along the ray. It is right if F turns, from rising to falling or back, at most once between neighboring samples. Two crossings closer than that can be missed. A polynomial of degree n turns at most n − 1 times along a line, so for a quadric any step will do. For anything else, halve the step and compare. A ray through a singular point, where the gradient is zero, throws.
+**A first crossing is not always promised.** The search samples F and its derivative every `step` along the ray. It is right if F turns, from rising to falling or back, at most once between neighboring samples. Two crossings closer than that can be missed. A polynomial of degree n turns at most n − 1 times along a line, so for a quadric any step will do. For anything else, halve the step and compare. F must be continuous, since a jump through a pole looks like a crossing. A crossing where the gradient is zero has no normal and throws. Rounding can hide this, so do not aim at a singular point.
 
 ## One ray at a time
 
-`shape.meet(ray)` gives the first crossing as `{ distance, normal, entering }`, or `undefined`. The normal points out of the solid. A ray that only touches a surface does not cross it. A ray that starts on a surface does not meet it there.
+`shape.meet(ray)` gives the first crossing as `{ distance, normal, entering }`, or `undefined`. The normal points out of the solid. A ray that only touches a surface does not cross it. A ray that starts on a surface does not meet it there. On means within about 10⁻¹² of the size of the coordinates, so a point found from very far away may count as just inside.
 
 `firstHit(bodies, ray)` finds the first of several and adds `body` and `point`. A lamp at q lights the point p if nothing is met before q:
 
@@ -115,7 +115,7 @@ function lit(bodies: Body[], p: Triple, q: Triple) {
 
 Leave the lamp itself out of `bodies`.
 
-The laws are also functions of unit vectors. The normal may point either way.
+The laws are also functions of unit vectors, and throw for any other length. The normal may point either way.
 
 - `reflect(d, n)` is d − 2(d·n)n.
 - `refract(d, n, from, to)` is Snell's law between two refractive indices, or `undefined` when all the light is reflected.

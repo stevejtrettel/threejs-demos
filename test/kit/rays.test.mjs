@@ -248,6 +248,14 @@ test('a seed fixes the stream, and the stream is uniform', () => {
   near(mean(20000, (_, i) => seeded(i)()), 0.5, 0.01)
 })
 
+test('different seeds give unrelated streams', () => {
+  assert.notEqual(seeded(0)(), seeded(2**32)())
+  assert.notEqual(seeded(-1)(), seeded(2**32 - 1)())
+  const n = 20000
+  const covariance = mean(n, (_, k) => (seeded(k)() - 0.5)*(seeded(k + 1)() - 0.5))
+  near(12*covariance, 0, 4/Math.sqrt(n))
+})
+
 test('diffuse light follows the cosine law', () => {
   const random = seeded(2)
   const n = [0.6, 0, 0.8]
@@ -350,6 +358,34 @@ test('a ball lens focuses at nR/2(n-1) from its center', () => {
   near(focus(1e-4), F, 1e-6)
   // The error is of second order in the height.
   near((F - focus(0.02))/(F - focus(0.01)), 4, 0.01)
+})
+
+test('a ball bends light by exact angles, through it and in a rainbow', () => {
+  const n = 1.5
+  const refracted = ({ direction, normal, entering }) => entering ? refract(direction, normal, 1, n) : refract(direction, normal, n, 1)
+  for (const h of [0.01, 0.4, 0.9, 0.999]) {
+    const i = Math.asin(h), r = Math.asin(h/n)
+    const { direction } = trace([{ shape: ball([0, 0, 0], 1), surface: refracted }], ray([-3, h, 0], [1, 0, 0]), { bounces: 5 })
+    near(Math.atan2(-direction[1], direction[0]), 2*(i - r))
+    // One reflection inside turns the light by π + 2i - 4r, as Descartes found.
+    let arrivals = 0
+    const drop = arrival => arrivals++ === 1 ? reflect(arrival.direction, arrival.normal) : refracted(arrival)
+    const bow = trace([{ shape: ball([0, 0, 0], 1), surface: drop }], ray([-3, h, 0], [1, 0, 0]), { bounces: 5 })
+    near(bow.direction[0], Math.cos(Math.PI + 2*i - 4*r))
+  }
+})
+
+test('light knows which nested and overlapping balls it is in', () => {
+  const log = []
+  const body = (name, x, radius) => ({
+    shape: ball([x, 0, 0], radius),
+    surface: ({ direction, entering }) => { log.push(name + (entering ? '+' : '-')); return direction },
+  })
+  const scene = [body('A', 0, 1), body('B', 0.8, 1), body('C', 0, 0.3), body('A2', 0, 1)]
+  const order = start => { log.length = 0; trace(scene, start, { bounces: 50 }); return log.join(' ') }
+  assert.equal(order(ray([-5, 0, 0], [1, 0, 0])), 'A+ A2+ C+ B+ C- A- A2- B-')
+  assert.equal(order(ray([0, 0, 0], [1, 0, 0])), 'C- A- A2- B-')
+  assert.equal(order(ray([-1, 0, 0], [-1, 0, 0])), '')
 })
 
 test('light retraces its path', () => {

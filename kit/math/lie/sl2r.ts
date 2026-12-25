@@ -33,7 +33,7 @@ function inverse([[a, b], [c, d]]: SL2R): SL2R {
  * For λ² < 0 these are the cosine and sine of |λ|. */
 function exp(X: Matrix2, t = 1): SL2R {
   const [[a, b], [c, d]] = X
-  if (!(Math.abs(a + d) <= 1e-9 * (Math.abs(a) + Math.abs(d)))) {
+  if (!(Math.abs(a + d) <= 1e-9 * (Math.abs(a) + Math.abs(b) + Math.abs(c) + Math.abs(d)))) {
     throw new RangeError(`Expected a matrix of trace zero, received trace ${a + d}`)
   }
   const square = t * t * (a * a + b * c)

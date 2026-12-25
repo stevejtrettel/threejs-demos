@@ -139,6 +139,17 @@ test('exponentials agree with the matrix power series', () => {
   }
 })
 
+test('conjugates of a traceless matrix still have an exponential', () => {
+  // A quarter turn about i takes diag(1/2, -1/2) to a matrix with zero diagonal, up to rounding.
+  for (let trial = 0; trial < 200; trial++) {
+    const g = SL2R.exp(randomReal())
+    const antidiagonal = [[0, random()], [random(), 0]]
+    const X = SL2R.Ad(g, SL2R.Ad(SL2R.inverse(g), antidiagonal))
+    near(SL2R.exp(X), SL2R.exp(antidiagonal), 1e-12)
+    near(SL2C.exp(SL2R.toSL2C(X)), SL2R.toSL2C(SL2R.exp(antidiagonal)), 1e-12)
+  }
+})
+
 test('long translations stay in the group', () => {
   for (const length of [5, 9, 15, 20, 100]) {
     const X = [[length, 0], [0, -length]]

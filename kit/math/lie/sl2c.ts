@@ -33,7 +33,7 @@ function inverse([[a, b], [c, d]]: SL2C): SL2C {
 /** exp(X) = cosh(λ) + (sinh(λ)/λ) X with λ² = -det X, as in SL(2,R). */
 function exp(X: ComplexMatrix2, t = 1): SL2C {
   const [[a, b], [c, d]] = X
-  if (!(abs(add(a, d)) <= 1e-9 * (abs(a) + abs(d)))) {
+  if (!(abs(add(a, d)) <= 1e-9 * (abs(a) + abs(b) + abs(c) + abs(d)))) {
     throw new RangeError('Expected a matrix of trace zero')
   }
   const lambda = scale(t, sqrt(add(times(a, a), times(b, c))))

@@ -122,6 +122,8 @@ These rules are about `log`, and so also `interpolate`. Every other function acc
 
 In the 2×2 groups g⁻¹h loses digits when g and h have large entries. At hyperbolic distance 16 from i, `interpolate` still has 9 digits. Near distance 20 it throws, because the determinant is no longer 1.
 
+`classify`, `fixedPoints` and `log` square the entries, so they throw when the trace is above about 10¹⁵⁴.
+
 Bad input throws too: a rotation vector that is not finite, a determinant or trace that is off, a quaternion that is not a unit, or a point outside its space. `SO3.act` and `SO3.mul` do not check that a matrix is a rotation, but `SO3.log` does.
 
 A million successive products of rotations left R Rᵀ within 10⁻¹⁰ of the identity. To clean up a longer run, use `SU2.toSO3(SO3.toSU2(R))`.

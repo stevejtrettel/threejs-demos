@@ -24,12 +24,13 @@ export function distance(g: MeshMetric, source: number) {
   }
 
   // K vanishes on constants. Adding the mean makes it invertible without
-  // changing the gradient of the answer.
+  // changing the gradient of the answer. K does not depend on the size of the
+  // surface, so measure each vertex by its share of the area.
   const pinned: Apply = (u, out) => {
     S.stiffness(u, out)
     let mean = 0
     for (let i = 0; i < n; i++) mean += u[i]! * S.mass[i]! / S.area
-    for (let i = 0; i < n; i++) out[i]! += mean * S.mass[i]!
+    for (let i = 0; i < n; i++) out[i]! += mean * S.mass[i]! / S.area
   }
   const { x, status, ...report } = jacobi(pinned, S.diagonal).solve(S.adjoint(X), 1e-10)
   if (status !== 'converged') return { kind: 'failed' as const, reason: status, report }

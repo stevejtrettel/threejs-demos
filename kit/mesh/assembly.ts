@@ -4,6 +4,8 @@ import { cross, inner, measure } from './triangle.ts'
 
 /** Twice the area over the longest side squared, for a triangle too thin to use. */
 const thinnest = 1e-13
+/** The solvers divide by squared areas, which lose their digits below this. */
+const smallest = 1e-290
 
 /** Linear finite elements on a triangle surface in R³. Each vertex gets a
  * third of the area of every triangle around it. Nothing is added on the
@@ -13,9 +15,10 @@ export function assemble(H: Halfedges, x: Vector, faces: Uint32Array) {
   const weights = new Float64Array(H.edges)
   for (let f = 0; f < H.triangles; f++) {
     const { corners, normal, twiceArea, sides, dots } = measure(x, faces, f)
-    if (!normal.every(Number.isFinite)) throw new RangeError('Triangle ' + f + ' is too large')
+    if (!normal.every(Number.isFinite) || twiceArea ** 2 === Infinity) throw new RangeError('Triangle ' + f + ' is too large')
     const longest = Math.max(...sides.map(side => inner(side, side)))
     if (!(twiceArea > thinnest * longest)) throw new RangeError('Degenerate triangle ' + f)
+    if (twiceArea ** 2 < smallest) throw new RangeError('Triangle ' + f + ' is too small')
     const first = H.first[f]!
     const across = [H.next[first]!, H.previous[first]!, first]
     for (let k = 0; k < 3; k++) {

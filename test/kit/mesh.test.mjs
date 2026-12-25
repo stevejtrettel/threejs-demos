@@ -166,6 +166,22 @@ test('distance on the sphere has the published errors', () => {
   }
 })
 
+test('size and place do not change distance or curvature', () => {
+  const { x, faces } = sphere(2)
+  const at = (scale, shift = 0) => meshMetric(triangleMesh({ x: x.map(v => scale * v + shift), faces }))
+  const expected = requireComplete(distance(at(1), 0)).coefficients()
+  const bent = curvature(at(1)).mean.at(5)
+  for (const scale of [1e-60, 1e-6, 1e6, 1e60]) {
+    const g = at(scale)
+    assert.ok(relative(requireComplete(distance(g, 0)).coefficients().map(d => d / scale), expected) < 1e-8)
+    near(curvature(g).mean.at(5) * scale / bent, 1, 1e-12)
+  }
+  assert.ok(relative(requireComplete(distance(at(1, 1e6), 0)).coefficients(), expected) < 1e-8)
+  // Beyond this the squared areas do not fit in a double.
+  assert.throws(() => at(1e80), /too large/)
+  assert.throws(() => at(1e-80), /too small/)
+})
+
 test('the harmonic chart of a cap has the published errors', () => {
   // Maximum vertex errors against stereographic projection, from docs/library/harmonic-map.md.
   for (const [rings, published] of [[8, 1.00e-3], [16, 2.55e-4], [32, 6.40e-5]]) {

@@ -31,7 +31,7 @@ A torus is stored as its three shortest curves, whose slopes are integer classes
 
 ## What the polygons bound
 
-`normBall(torus, N)` uses the classes ma + nb with m² − mn + n² ≤ N², where a and b come from `torus.shortest`. The cutoff N counts from the shortest curves, so the same N means the same polygon in every marking. All statements hold for every integer N ≥ 1. The curves used are in `curves`, one from each opposite pair, in angular order.
+`normBall(torus, N)` uses the classes ma + nb with m² − mn + n² ≤ N², where a and b come from `torus.shortest`. The cutoff N counts from the shortest curves, so the same N means the same polygon in every marking, up to a symmetry of the torus when curves tie. All statements hold for every integer N ≥ 1. The curves used are in `curves`, one from each opposite pair, in angular order.
 
 | Result | Exact statement |
 | --- | --- |
@@ -43,9 +43,9 @@ The first line follows from convexity. The second uses the formula of [Doan, Li 
 
 **These are Float64 estimates of exact bounds.** Rounding can move an area either way, so the printed numbers certify nothing. For that see the interval arithmetic in the `stable-norm` project.
 
-- Against 200-digit values, areas for N up to 16 agree to about 3 parts in 10¹⁵ on two ordinary tori, and to 3 in 10¹⁴ on one whose shortest trace is 2.003. Near the cusp a length depends on trace − 2, which has few digits left.
-- `excess` is computed without subtracting areas, and keeps about 12 digits even when it is far below the rounding error of the areas. On the hexagonal torus at N = 24 it is 4 × 10⁻²³ and the two areas are equal as printed.
-- With very long curves, beyond traces of about 10¹⁶⁰, two support lines can agree completely in Float64. Then `outer` and `excess` are `undefined` and `unresolved` lists the pairs of slopes. The inner polygon is still returned.
+- Against 200-digit values, areas for N up to 16 agree to about 3 parts in 10¹⁵ on two ordinary tori, and to 3 in 10¹⁴ on one whose shortest trace is 2.003. Near the cusp a length depends on t − 2, where t is the shortest trace, and rounding t alone moves lengths, areas and `excess` by a relative amount up to about 10⁻¹⁶/(t − 2). At t = 2.0000000001 we measured 4 × 10⁻⁸ in area and 10⁻⁷ in `excess`.
+- `excess` is computed without subtracting areas, and away from the cusp keeps about 12 digits even when it is far below the rounding error of the areas. On the hexagonal torus at N = 24 it is 4 × 10⁻²³ and the two areas are equal as printed.
+- Once the traces of two neighbours multiply to about 10¹⁶², their support lines can agree completely in Float64. On the hexagonal torus this happens before N = 200. Then `outer` and `excess` are `undefined` and `unresolved` lists the pairs of slopes. The inner polygon is still returned.
 
 ## Varying the hyperbolic structure
 
@@ -80,6 +80,6 @@ simplexCoordinates([2 * Math.SQRT2, 2 * Math.SQRT2, 4])  // approximately [1/4, 
 
 ## Errors
 
-`markedTorus` refuses traces that are not positive or miss the equation by more than one part in 10¹². Give irrational traces in full, as `2 * Math.SQRT2`. `traceOf` takes primitive classes only, and `stableNorm` takes any integer class. Traces that overflow throw.
+`markedTorus` refuses traces that are not positive or miss the equation by more than one part in 10¹². Give irrational traces in full, as `2 * Math.SQRT2`. `traceOf` takes primitive classes only, and `stableNorm` takes any integer class. Traces that overflow throw, and `markedTorus` needs their squares to be finite too, so traces below about 10¹⁵⁴. `tracesAbove` refuses points beyond 10²⁵.
 
 Demos: [norm-ball-bracket](../../../demos/norm-ball-bracket/main.ts), [stable-norm-landscape](../../../demos/stable-norm-landscape/main.ts). [Tests](../../../test/kit/stable-norm.test.mjs).

@@ -34,7 +34,8 @@ export interface NormBall {
  * by the same integer matrix as the ball and leaves their areas alone.
  *
  * The inclusions are theorems about the exact polygons. These coordinates and
- * areas are rounded, so they are estimates with an error near 1e-15.
+ * areas are rounded, so they are estimates. The relative error is near 1e-15, and
+ * near the cusp about 1e-16/(t − 2) where t is the shortest trace.
  */
 export function normBall(torus: MarkedTorus, cutoff: number): NormBall {
   const { classes, insertions, gaps } = fan(cutoff)

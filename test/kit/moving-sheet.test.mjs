@@ -83,15 +83,15 @@ test('holes open and close, and the index is replaced at most once', () => {
 })
 
 test('a replaced index releases its buffer and can address a large grid', () => {
-  // The first triangles use only the first rows, which fit in 16 bits.
+  // The first triangles use only the lower rows, which fit in 16 bits.
   const long = chart([0, 1], [0, 1])
   const upTo = height => surface(long, (u, v) => [u, v, v > height ? NaN : 0])
-  const mesh = sheet(upTo(0.1), { samples: [300, 300] })
+  const mesh = sheet(upTo(0.7), { samples: [300, 300] })
   const first = mesh.geometry.index
   assert.ok(first.array instanceof Uint16Array)
   let released = 0
   first.addEventListener('dispose', () => released++)
-  mesh.update(upTo(0.2))
+  mesh.update(upTo(0.8))
   mesh.update(upTo(1))
   assert.equal(released, 1)
   assert.ok(mesh.geometry.index.array instanceof Uint32Array)

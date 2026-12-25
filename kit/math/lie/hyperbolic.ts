@@ -29,7 +29,9 @@ function checkHalfPlane(z: Complex): void {
 }
 
 function halfPlaneDistance(z: Complex, w: Complex): number {
-  if (!(z[1] > 0 && w[1] > 0)) throw new RangeError('Expected points with y > 0')
+  if (!(z[1] > 0 && w[1] > 0) || ![...z, ...w].every(Number.isFinite)) {
+    throw new RangeError('Expected finite points with y > 0')
+  }
   return 2 * Math.asinh(abs(sub(z, w)) / (2 * Math.sqrt(z[1]) * Math.sqrt(w[1])))
 }
 

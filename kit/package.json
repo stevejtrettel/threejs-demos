@@ -8,6 +8,7 @@
     "./math/continuation": "./math/continuation/index.ts",
     "./math/discrete": "./math/discrete/index.ts",
     "./math/functions": "./math/functions/index.ts",
+    "./math/implicit": "./math/implicit/index.ts",
     "./math/problems": "./math/problems/index.ts",
     "./geometry": "./geometry/index.ts",
     "./interactive": "./interactive/index.ts",

@@ -68,17 +68,25 @@ function collocation(n: number, rhs: OdeSystem['rhs'], { nodes, matrix, weights 
   // at a tolerance, leaves a bias in each step that makes the energy drift.
   // Hairer, McLachlan and Razakarivony, Achieving Brouwer's law with implicit
   // Runge–Kutta methods, BIT 48 (2008).
+  //
+  // Compare with the change two iterations ago. Corrections pass between q and p,
+  // so with different scales every other change can be the larger one.
   return (t, y, slope, h, out) => {
     for (const k of stages) k.set(slope)
-    const size = y.reduce((max, x) => Math.max(max, Math.abs(x)), 1)
+    const size = y.reduce((max, x, i) => Math.max(max, Math.abs(x), Math.abs(h*slope[i]!)), 0)
+    // Growing changes mean divergence, unless they are as small as rounding. The
+    // second bound is for rounding in equations with constants of size about 1.
+    const rounding = Math.max(1e-10*size, 1e-14)
     let previous = Infinity
+    let beforePrevious = Infinity
     for (let count = 0; count < maxIterations; count++) {
       const change = iterate(t, y, h)
       if (!Number.isFinite(change)) return false
-      if (change === 0 || (change >= previous && change < 1e-10*size)) {
+      if (change === 0 || (change >= beforePrevious && change < rounding)) {
         combine(y, h, weights, out)
         return true
       }
+      beforePrevious = previous
       previous = change
     }
     return false

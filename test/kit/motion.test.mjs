@@ -348,6 +348,30 @@ test('an implicit step that cannot be solved is reported', () => {
   }
 })
 
+test('implicit steps are solved to rounding for states of any size', () => {
+  // Position and momentum have different scales, so corrections shrink only
+  // every second iteration. Both methods conserve this quadratic energy.
+  const uneven = hamiltonianSystem(scalar(space('x, p', 2), (x, p) =>
+    x.square().mul(0.005).add(p.square().mul(50))))
+  for (const method of [midpoint, gauss4]) {
+    for (const size of [1, 1e-6, 1e-12]) {
+      const start = [size, 0.005*size]
+      const { status, y } = solve(method(uneven, { step: 0.1 }), start, { from: 0, to: 500 })
+      assert.equal(status, 'ok')
+      near(uneven.energy(y)/uneven.energy(start), 1, 1e-12, `${method.name}, size ${size}`)
+    }
+  }
+})
+
+test('an implicit step that diverges is reported for a small state too', () => {
+  const oscillator = hamiltonianSystem(scalar(space('x, p', 2), (x, p) => x.square().add(p.square()).mul(0.5)))
+  for (const method of [midpoint, gauss4]) {
+    const result = solve(method(oscillator, { step: 4 }), [1e-13, 0], { from: 0, to: 40 })
+    assert.equal(result.status, 'nonFinite')
+    assert.equal(result.t, 0)
+  }
+})
+
 // Largest energy error in the first and in the last tenth of a run.
 function energyErrors(system, stepper, start, to) {
   const initial = system.energy(start)

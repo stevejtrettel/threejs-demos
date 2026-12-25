@@ -110,7 +110,7 @@ export class Adaptive {
       if (this.ratio(b, i, norm(sub(q, u))) > upper) return false
       if (this.quality(q, u, v, this.normal(p, u, v)) < 0.42) return false
     }
-    if (!this.work.contractible(h)) return false
+    if (!C.contractible(h)) return false
     const { moved } = this.work.contract(h)
     for (const values of [this.signal, this.goal]) {
       if (moved) values[moved.to] = values[moved.from]!

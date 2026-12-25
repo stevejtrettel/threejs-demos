@@ -39,7 +39,7 @@ One at a time, in order. Do not start the next until the last is done.
 - **Drawing.** One mesh drawing that takes the author's material, a computed field, lines and picking. `sheet` accepts a material but not a computed mesh, and `fieldSheet` accepts a mesh but not a material, so today a computed mesh cannot be lit properly.
 - **Also.** The renderer, camera and resize code those demos repeat. The last checkpoint deferred a shared host until its cost was measured. The counts above are that measurement.
 - **Proof.** The 12 demos that borrow `ddg/mesh.ts`.
-- **Decided.** Solving, saving and drawing share one `TriangleMesh`. `ClosedSurface` is gone. [`kit/mesh`](../../kit/mesh/README.md) and [`meshDrawing`](../../kit/three/mesh-drawing.md) are built. Moving the 12 demos over, harmonics, and the shared page code remain. See the [report](library-work/reports/mesh-kit.md).
+- **Decided.** Solving, saving and drawing share one `TriangleMesh`. `ClosedSurface` is gone. [`kit/mesh`](../../kit/mesh/README.md) and [`meshDrawing`](../../kit/three/mesh-drawing.md) are built. The demos that borrowed the old code now use them, with [eigenfunctions](../../kit/mesh/README.md#eigenfunctions) added, except where the old code is the subject. See the [first](library-work/reports/mesh-kit.md) and [second](library-work/reports/mesh-demos.md) reports. The shared page code remains. The table above is the count from before.
 
 ### 2. Motion in any dimension
 

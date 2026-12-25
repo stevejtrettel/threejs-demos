@@ -18,7 +18,7 @@ The [field experiments](../../demos/ddg/fields.ts) use a unit point load in the 
 
 Unit sphere, vertex zero, c = 2. RMS great-circle errors at 42, 162, 642 and 2,562 vertices were 0.0989, 0.0448, 0.0219 and 0.0116 radians. Picking a different vertex changes these numbers.
 
-The [block eigensolver](spectrum.md) operates on M⁻¹ᐟ² K M⁻¹ᐟ² with the constant direction √M 1 projected away. Approximate (K + M)⁻¹ corrections use CG. Check every returned mode in the original equation and test mass orthogonality. The first two positive spherical clusters approach 2 and 6 with multiplicities three and five. Reconstruction keeps the center of mass plus projections of each coordinate onto the selected modes. Cutting through a repeated cluster is basis dependent. Shader displacement changes the view only.
+The [block eigensolver](spectrum.md) operates on M⁻¹ᐟ² K M⁻¹ᐟ² with the constant direction √M 1 projected away. Rough solves with K + σM, for σ = 4π divided by the area, correct the residuals. The [kit](../../kit/mesh/README.md#eigenfunctions) does this. Check every returned mode in the original equation and test mass orthogonality. The first two positive spherical clusters approach 2 and 6 with multiplicities three and five. Reconstruction keeps the center of mass plus projections of each coordinate onto the selected modes. Cutting through a repeated cluster is basis dependent. Shader displacement changes the view only.
 
 ## Recovering the metric
 

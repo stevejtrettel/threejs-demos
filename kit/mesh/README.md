@@ -34,7 +34,7 @@ A mesh never changes. An edit makes a new one and leaves the old one and its fie
 
 | From | Use |
 | --- | --- |
-| A function of two variables | `triangulate(surface, { samples, periodic })` from `kit/geometry`, with `periodic` one of `'u'`, `'v'`, `'both'` or left out |
+| A function of two variables | `triangulate(surface, { samples, periodic })` from `kit/geometry`, where `samples` counts points along u and v. `periodic` joins the ends of `'u'`, `'v'` or `'both'`. In a direction that is not joined, n points make n − 1 intervals |
 | Part of another mesh | `cut(mesh, f).mesh` from `kit/geometry`, which keeps f ≤ 0 for a function f(x, y, z). `(x, y, z) => 0.2 - z` keeps z ≥ 0.2, and `ball(radius, center)` is ready made. New vertices lie on the old edges |
 | An equation, such as a sphere | [`implicitSurface`](../math/implicit/README.md) |
 | Your own arrays | `triangleMesh({ x, faces })` from `kit/mesh-fields`. `x` is a `Float64Array` of coordinates x₀, y₀, z₀, x₁, … and `faces` a `Uint32Array` of three vertex numbers per triangle, counterclockwise from outside |
@@ -99,14 +99,14 @@ for (const { eigenvalue, field } of requireComplete(run)) {
 - The functions are orthonormal for `g.inner`, lowest first. The constants have eigenvalue 0 and are left out, one for each piece of the surface.
 - **At a boundary** functions are free by default (Neumann). With `boundary: 'zero'` they vanish there (Dirichlet), like a drum.
 - **Repeated eigenvalues are ordinary on symmetric surfaces.** The functions you get are some orthonormal basis of the space, picked by the mesh. Compare whole spaces, not single functions. A mesh with less symmetry than the surface splits a repeated eigenvalue slightly: on a sphere with 642 vertices the seven copies of 12 come out between 11.827 and 11.834.
-- **Do not stop in the middle of one.** `run.report.next` is roughly the eigenvalue after the last. If the two agree, raise `count`.
+- **Do not stop in the middle of one.** `run.report.next` is roughly the eigenvalue after the last. If they are as close as the copies you already have, raise `count`.
 - A small residual shows that each pair is right. It cannot prove that no lower one was missed.
 
 The error in an eigenvalue falls by four when the edges are halved, and grows with the eigenvalue. Fifteen functions take 0.3 s with 642 vertices and about 9 s with 10,242, so use a worker for a fine mesh. If the solver does not finish, `run.kind` is `'failed'`.
 
 ## Harmonic forms
 
-A form gives each edge e a number, its integral along halfedge 2e. Take one that is closed, so that the numbers around every triangle add to zero, and `harmonicForm` finds the harmonic one with the same integral around every loop. For example, the turns of an angle around the axis of the torus:
+A form gives each edge e a number, its integral along halfedge 2e. Halfedge 2e+1 gets the opposite number. Take a form that is closed, so that the numbers around every triangle add to zero, and `harmonicForm` finds the harmonic one with the same integral around every loop. For example, the turns of an angle around the axis of the torus. Count in turns, not radians, so that the sum around a loop is a whole number:
 
 ```ts
 import { edgeWeights, harmonicForm } from 'kit/mesh'
@@ -179,7 +179,19 @@ fields.height
 
 `work.connectivity` always shows the surface as it is now, so you can keep hold of it. `work.position(v)` gives the coordinates of a vertex. `work.split(h)` returns the new vertex, and `work.move(v, [x, y, z])` moves one.
 
-`work.contract(h)` shrinks an edge to a point. Its tail disappears and its head stays where it is. **This renumbers things**: the last vertex moves into the empty number, and edges and triangles likewise. It returns `{ vertex, moved }`, the number of the head now and `{ from, to }` for the vertex that moved. Fields given to `meshEdits` follow by themselves. Ask `work.contractible(h)` first, since an edge cannot shrink if that would pinch the surface. A flipped edge keeps its number. Split edges add new numbers at the end.
+`work.contract(h)` shrinks an edge to a point. Its tail disappears and its head stays where it is. **This renumbers things**: the last vertex moves into the empty number, and edges and triangles likewise. It returns `vertex`, the number of the head now, and `moved`, which is `{ from, to }` or `undefined` if no vertex had to move. Fields given to `meshEdits` follow by themselves. A conserved field keeps ∫ u by one number added at the head and its neighbors, and after `move` likewise. Keep a list of your own in step like this:
+
+```ts
+const mine = Array.from({ length: mesh.vertices }, (_, v) => v)   // one entry per vertex
+const now = work.connectivity
+if (now.contractible(1)) {
+  const { moved } = work.contract(1)
+  if (moved) mine[moved.to] = mine[moved.from]!
+  mine.pop()
+}
+```
+
+`contractible(h)` says whether an edge can shrink without pinching the surface. Like `flippable`, it checks connectivity only, so a contraction can still fold the surface. Compare the normals of the triangles around the tail before and after if that matters. A flipped edge keeps its number. Split edges add new numbers at the end.
 
 Halfedge numbers belong to one connectivity. Those of `C` are also right in `work` until its first edit. After `finish`, call `connectivity(after)` and start again.
 

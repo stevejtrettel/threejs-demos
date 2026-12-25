@@ -1,5 +1,6 @@
 import type { TriangleMesh } from 'kit/mesh-fields'
 import { halfedges } from './build.ts'
+import { contractionProblem } from './contract.ts'
 import { cycle, fan, find, head, onBoundary, opposite, outside, twin, type Halfedges } from './halfedges.ts'
 
 /** Walk around an oriented triangle surface by its halfedges.
@@ -37,6 +38,8 @@ export interface Connectivity {
   loops(): number[][]
   /** Whether h has two triangles whose other diagonal is not yet an edge. */
   flippable(h: number): boolean
+  /** Whether the edge h can shrink to a point and leave a surface. */
+  contractible(h: number): boolean
 }
 
 /** Connectivity of one mesh, which never changes. Edits start from here. */
@@ -94,6 +97,7 @@ export function walker(H: Halfedges): Connectivity {
     // Outside halfedges keep the surface on their right.
     loops: () => Array.from(H.loops, start => Array.from(cycle(H, start), h => H.tail[h]!).reverse()),
     flippable: h => canFlip(H, halfedge(h)),
+    contractible: h => contractionProblem(H, halfedge(h)) === undefined,
   }
 }
 

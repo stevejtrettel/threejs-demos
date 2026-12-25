@@ -66,15 +66,11 @@ export function meshEdits<C extends string = never, I extends string = never>(
       }
       return change.vertex
     },
-    /** Whether the edge h can shrink to a point and leave a surface. */
-    contractible(h: number) {
-      checkHalfedge(H, h)
-      return contractionProblem(H, h) === undefined
-    },
     /** Shrink the edge h to a point. Its tail disappears, and its head keeps
      * its position and values. Numbers stay without gaps, so the last vertex
      * may move into the empty place, and edges and triangles likewise. Returns
-     * the number the head has now, and the vertex that moved, if any. */
+     * the number the head has now, and the vertex that moved. `moved` is
+     * undefined if none did. */
     contract(h: number) {
       checkHalfedge(H, h)
       const problem = contractionProblem(H, h)

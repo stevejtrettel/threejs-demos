@@ -56,7 +56,7 @@ export function repair(pair: Pair, raw: Raw, h: number): Raw {
         choice = q
       }
     }
-    if (!choice || !work.contractible(k)) return false
+    if (!choice || !C.contractible(k)) return false
     const { vertex, moved } = work.contract(k)
     if (moved) order[moved.to] = order[moved.from]!
     order.pop()

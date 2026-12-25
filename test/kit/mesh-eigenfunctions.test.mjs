@@ -107,7 +107,9 @@ test('separate pieces each keep their own functions, and units do not matter', (
   const one = values({ x, faces }, { count: 8 })
   const expected = [...one.map(v => v / 4), ...one.slice(0, 3)].sort((a, b) => a - b)
   values(two, { count: 11 }).forEach((v, k) => near(v / expected[k], 1, 1e-9))
+  const effort = s => eigenfunctions(meshMetric(triangleMesh({ x: x.map(v => s * v), faces })), { count: 8 }).report.iterations
   for (const s of [1e-6, 1e6]) {
+    assert.ok(Math.abs(effort(s) - effort(1)) <= 1)
     values({ x: x.map(v => s * v), faces }, { count: 8 }).forEach((v, k) => near(v * s * s / one[k], 1, 1e-9))
   }
 })

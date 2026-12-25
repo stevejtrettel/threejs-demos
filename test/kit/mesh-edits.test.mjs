@@ -155,7 +155,7 @@ test('contractions agree with the half-edge study, number by number', () => {
       }
       let change
       try { change = reference.contract(h) } catch {}
-      assert.equal(work.contractible(h), change !== undefined)
+      assert.equal(C.contractible(h), change !== undefined)
       if (!change) {
         const before = work.finish()
         assert.throws(() => work.contract(h), /Cannot contract/)
@@ -180,6 +180,22 @@ test('contractions agree with the half-edge study, number by number', () => {
   }
 })
 
+test('edges that hold the surface together cannot be contracted', () => {
+  const x = Float64Array.from({ length: 12 }, (_, i) => Math.cos(i * i))
+  const refuse = (faces, a, b, reason) => {
+    const C = connectivity(triangleMesh({ x: x.slice(0, 3 * (Math.max(...faces) + 1)), faces: Uint32Array.from(faces) }))
+    const work = meshEdits(C), h = C.find(a, b)
+    assert.equal(C.contractible(h), false)
+    assert.throws(() => work.contract(h), reason)
+  }
+  refuse([0, 1, 2, 1, 0, 3, 2, 1, 3, 0, 2, 3], 0, 1, /tetrahedron/)
+  refuse([0, 1, 2], 0, 1, /three edges/)
+  // Two triangles glued along an edge that joins two places on the rim.
+  refuse([0, 1, 2, 0, 2, 3], 0, 2, /two parts of the boundary/)
+  // A triangle with a vertex inside. The middle cannot swallow the rim.
+  refuse([0, 1, 3, 1, 2, 3, 2, 0, 3], 0, 3, /pull the boundary inside/)
+})
+
 test('contracting and moving carry the integral, and moving puts a vertex exactly there', () => {
   for (const shape of [0, 1]) {
     const start = triangleMesh(example(shape)), heat = sample(start, f)
@@ -191,7 +207,7 @@ test('contracting and moving carry the integral, and moving puts a vertex exactl
       const place = work.position(v).map((p, i) => p + 0.02 * Math.sin(k + i))
       work.move(v, place)
       assert.deepEqual(work.position(v), place)
-      if (work.contractible(h)) {
+      if (C.contractible(h)) {
         const head = work.position(C.head(h))
         const { vertex } = work.contract(h)
         assert.deepEqual(work.position(vertex), head)

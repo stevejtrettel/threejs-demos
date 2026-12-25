@@ -61,7 +61,7 @@ function movable(mesh: ReturnType<typeof draw>, drawn: Uint8Array) {
   /** Redraw the sheet as X, keeping its buffers, material and sample counts.
    * Normals are exact if X has partials, and come from the triangles if not.
    * If X throws, the drawing stays as it was. */
-  function update(X: Surface) {
+  function update(X: Surface | SmoothSurface) {
     if (disposed) throw new Error('Cannot update a disposed sheet')
     const plan = X.domain === mesh.plan.domain ? mesh.plan : grid(X.domain, { samples: mesh.plan.samples })
     next ??= spareSamples(drawn.length)
@@ -89,7 +89,7 @@ function spareSamples(n: number) {
   return { values: new Float32Array(3*n), normals: new Float32Array(3*n), valid: new Uint8Array(n) }
 }
 
-function resample(X: Surface, plan: GridPlan, { values, normals, valid }: ReturnType<typeof spareSamples>) {
+function resample(X: Surface | SmoothSurface, plan: GridPlan, { values, normals, valid }: ReturnType<typeof spareSamples>) {
   if ('formula' in X) {
     const issues = sampleFormula((X as FormulaSurface).formula, plan, values, valid, normals)
     continueNormals(plan.samples, valid, normals)

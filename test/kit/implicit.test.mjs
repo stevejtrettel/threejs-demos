@@ -174,6 +174,24 @@ test('two equations in four variables give the flat Clifford torus', () => {
   close(mean, Math.SQRT1_2, 1e-12)
 })
 
+test('the shapes of a pentagon with equal rods form a surface of genus four', () => {
+  // The rod from (0, 0) to (1, 0) is fixed, leaving three joints and four rods.
+  const joints = space('joints', 6)
+  const rods = formula(joints, space('rods', 4), (a, b, c, d, e, f) => {
+    const stretch = (x, y) => x.square().add(y.square()).sub(1)
+    return [stretch(a.sub(1), b), stretch(c.sub(a), d.sub(b)), stretch(e.sub(c), f.sub(d)), stretch(e, f)]
+  })
+  const radius = 1 / (2 * Math.sin(Math.PI / 5))
+  const regular = [2, 3, 4].flatMap((k) => {
+    const angle = (2 * k * Math.PI) / 5 - (7 * Math.PI) / 10
+    return [0.5 + radius * Math.cos(angle), radius * (Math.cos(Math.PI / 5) + Math.sin(angle))]
+  })
+  const { report } = implicitSurface(rods).grow([regular], { spacing: 0.5 }).mesh()
+  assert.ok(report.clean)
+  assert.equal(report.components, 1)
+  assert.equal(report.euler, -6)
+})
+
 test('a cone point is reported from both sides and left open', () => {
   const center = [0.1, -0.2, 0.3]
   const cone = scalar(xyz, (...p) => {

@@ -36,7 +36,7 @@ A triangle mesh can look finished and still have a gap. Look at `report` before 
 | `error` | Largest estimated distance from a flat triangle to the surface, sampled at edge midpoints and centres. |
 | `limited` | Growth reached `limit` charts, as it always does on an unbounded surface without a region. |
 
-**A clean report is evidence, not proof.** It describes only what the seeds could reach, does not check whether separate parts of the mesh cross, and samples the error at a few points. Repeat with a smaller spacing and compare.
+**A clean report is evidence, not proof.** It describes only what the seeds could reach, does not check whether separate parts of the mesh cross, and samples the error at a few points. A handle, bump or opening in the region much smaller than the spacing can be passed over. Repeat with a smaller spacing and compare.
 
 ## Find every piece
 
@@ -87,11 +87,11 @@ A smaller `finest` makes the holes smaller. Around a very flat cone the finest t
 | `lost` | Newton's method found nothing nearby, or the formula has no value there |
 | `rim` | the edge of the region could not be followed, usually because it crosses itself |
 
-A hole with no reasons means charts were placed all around but did not join. Use a smaller `turn`.
+A hole with no reasons means charts were placed all around but did not join. Use a smaller `turn`. A strip of the region narrower than the spacing gives many `unused` charts and no reason. Use a smaller `spacing`.
 
 ## Other operations
 
-- `surface.project(p)` moves a nearby point onto the surface by shortest Newton steps. This is not the closest point.
+- `surface.project(p)` moves a nearby point onto the surface by shortest Newton steps. This is not the closest point. The last step is below 10⁻¹⁰, so rescale a surface that is itself tiny.
 - `surface.curvature(p)` returns `gauss`, `mean` (the length of the mean curvature vector) and `largest` (the largest normal curvature in absolute value), after projecting p.
 - `atlas.charts[i]` is the vertex i with its `point`, `spacing` and tangent `frame`. The unit normal is e × f.
 - `atlas.stops` lists every place growth gave up, each with a `reason` and a `point`.
@@ -105,4 +105,4 @@ A hole with no reasons means charts were placed all around but did not join. Use
 3. When growth crosses the edge of the region, trace the edge once around, place charts evenly along it, and grow again starting from the edge.
 4. Three charts span a triangle when a ball centred on the surface touches them and contains no other chart. This is the restricted Delaunay rule.
 
-The region function needs a nonzero gradient along its edge, and the edge must be smooth. A box is not a valid region. The [tests](../../../test/kit/implicit.test.mjs) compare with exact areas, genus from Morse theory and Gauss–Bonnet. See the [Clebsch cubic](../../../demos/implicit-clebsch/model.ts) and the [Barth sextic](../../../demos/barth-sextic/model.ts).
+The region function needs a nonzero gradient along its edge, and the edge must be smooth. A box is not a valid region. Keep the surface near the origin: a unit sphere a million units away leaves too few digits, and growth stops everywhere as `lost`. The [tests](../../../test/kit/implicit.test.mjs) compare with exact areas, genus from Morse theory and Gauss–Bonnet. See the [Clebsch cubic](../../../demos/implicit-clebsch/model.ts) and the [Barth sextic](../../../demos/barth-sextic/model.ts).

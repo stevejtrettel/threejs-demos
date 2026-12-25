@@ -4,7 +4,8 @@ import '../adaptive-mesh/style.css'
 import '../clebsch/style.css'
 import './style.css'
 import * as T from 'three-study/webgpu'
-import { scene } from '../ddg/scene.ts'
+import { triangleMesh } from 'kit/mesh-fields'
+import { meshView } from '../_shared/studies/mesh-view.ts'
 import { surfaces, tau } from './geometry.ts'
 import { colors, type Drawing, type Options } from './study.ts'
 import type { prepare } from './worker.ts'
@@ -64,7 +65,7 @@ function resetBranch() {
   el('junctions').hidden = true
   showHit = false
 }
-const viewer = await scene(document.querySelector('canvas')!, (_, i) => {
+const viewer = await meshView(document.querySelector('canvas')!, ({ face: i }) => {
   if (data) {
     if (input('pick').checked) {
       if (anchors.length > 1 && anchors.at(-1) === face) return
@@ -268,9 +269,8 @@ function load() {
       data = result
       face = mode() === 2 ? data.negative : data.face
       anchors = [face]
-      viewer.show(data.mesh, data.scalar, -1)
-      viewer.mesh.visible = true
-      viewer.style(input('wire').checked, false, 0)
+      viewer.show(triangleMesh(data.mesh), { vertex: { scalar: data.scalar } })
+      viewer.style({ edges: input('wire').checked })
       request()
     } else draw(result)
   }
@@ -357,5 +357,5 @@ input('ghost').onchange = () => {
   material.needsUpdate = true
   viewer.render()
 }
-input('wire').onchange = () => viewer.style(input('wire').checked, false, 0)
+input('wire').onchange = () => viewer.style({ edges: input('wire').checked })
 load()

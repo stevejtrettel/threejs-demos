@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { geodesic } from '../../kit/math/geodesics.ts'
-import { Topology } from '../../demos/half-edge/topology.ts'
+import { connectivity } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
 import {
   surfaces,
   shape,
@@ -102,11 +103,11 @@ test('Polyhedral unfolding preserves length across a right angle and reports bou
     x: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
     faces: Uint32Array.of(0, 1, 2, 1, 0, 3),
   }
-  const m = new Topology(4, mesh.faces)
-  const r = unfold(mesh, m, 0, [0, -1, 0], 0.6)
+  const m = connectivity(triangleMesh(mesh))
+  const r = unfold(m, 0, [0, -1, 0], 0.6)
   near(distance(r.path.at(-1), [1 / 3, 0, 0.6 - 1 / 3]), 0)
-  assert.equal(unfold(mesh, m, 0, [0, -1, 0], 2).reason, 'rim')
-  assert.equal(unfold(mesh, m, 0, [-1, -1, 0], 2).reason, 'vertex')
+  assert.equal(unfold(m, 0, [0, -1, 0], 2).reason, 'rim')
+  assert.equal(unfold(m, 0, [-1, -1, 0], 2).reason, 'vertex')
 })
 test('Implicit rays stay tangent and respect the clip', () => {
   for (const [s, p] of [

@@ -130,6 +130,7 @@ page.el('reset').onclick = () => {
   page.invalidate()
 }
 stage.onOrbit(page.invalidate)
+addEventListener('resize', page.invalidate)
 show(0)
 sketchMore()
 

@@ -183,6 +183,19 @@ test('associated Legendre functions match their closed forms and scaling', () =>
   assert.throws(() => associatedLegendre(3, 1, 1.01), /outside/)
 })
 
+test('associated Legendre functions of large negative order', () => {
+  // P_m^{−m}(x) = (1 − x²)^{m/2}/(2^m m!), and one degree higher it gains a factor x, DLMF 14.7.15 and 14.10.3.
+  for (const m of [60, 100, 140]) {
+    let expected = 1
+    for (let k = 1; k <= m; k++) expected *= 0.8 / (2 * k)
+    close(associatedLegendre(m, -m, 0.6), expected, 1e-13)
+    close(associatedLegendre(m + 1, -m, 0.6), 0.6 * expected, 1e-13)
+  }
+  // From the same recurrence with 180 digits in mpmath.
+  close(associatedLegendre(90, -88, 0.3), 2.3319693166112239e-164, 1e-13)
+  close(associatedLegendre(150, -100, 0.3), 5.695894468179903e-216, 1e-13)
+})
+
 test('Laguerre polynomials: GSL values and closed forms', () => {
   const table = [
     [1, 0.5, 1, 0.5], [2, 1, 1, 0.5], [3, 2, 1, 7 / 3], [4, 2, 0.5, 6.752604166666666667],

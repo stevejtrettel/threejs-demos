@@ -92,6 +92,14 @@ test('small results keep their digits', () => {
   close(tan(complex(1, -800)), I.neg())
 })
 
+test('atan is finite everywhere but at its two poles', () => {
+  // Beside i, atan(i + ε) = π/4 + (i/2) log(2/ε) up to O(ε).
+  close(atan(complex(1e-200, 1)), complex(Math.PI / 4, Math.log(2) / 2 + 100 * Math.log(10)))
+  close(atan(complex(-1e-200, -1)), complex(-Math.PI / 4, -Math.log(2) / 2 - 100 * Math.log(10)))
+  close(atan(complex(0, 1e308)), Math.PI / 2)
+  assert.throws(() => atan(I.neg()), EvaluationError)
+})
+
 test('each cut takes its stated value and jumps on the other side', () => {
   const beside = 1e-14
   // Function, point on the cut, step to the continuous side, exact value.

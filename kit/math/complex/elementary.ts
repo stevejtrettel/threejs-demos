@@ -117,6 +117,14 @@ export function atan(z: Scalar): Complex {
   const { re: x, im: y } = w
   if (x === 0 && y === 1) throw new EvaluationError('outside', 'atan', x, y)
   const real = Math.atan2(x, ((1 - y) * (1 + y) - x * x) / 2) / 2
-  const imaginary = Math.log1p(4 * y / (x * x + (1 - y) * (1 - y))) / 4
-  return complex(real, imaginary)
+  return complex(real, logRatio(x, y) / 2)
+}
+
+// log(|z + i| / |z − i|) for z = x + iy with y ≥ 0. Near the pole the quotient
+// is safe to take directly. Elsewhere it is close to 1 and log1p keeps its digits.
+function logRatio(x: number, y: number) {
+  const far = Math.hypot(x, 1 + y)
+  const near = Math.hypot(x, 1 - y)
+  if (far > 2 * near) return Math.log(far / near)
+  return Math.log1p(4 * (y / near) / near) / 2
 }

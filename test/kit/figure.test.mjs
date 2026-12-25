@@ -147,6 +147,16 @@ test('areas agree with calculus, against a level or another graph', () => {
   close(both.loops.reduce((sum, loop) => sum - shoelace(loop), 0), 1 + 3 + 4, 1e-9)
 })
 
+test('oscillation too fast for the pixels is not drawn as a slower wave', () => {
+  // At evenly spaced samples, some of these agree with a sine of one period.
+  for (const periods of [398, 401, 793, 801, 1199, 1601]) {
+    const unit = makeWindow({ x: [0, 1], y: [-2, 2] }, 800, 600)
+    const heights = strokes(x => Math.sin(2*Math.PI*periods*x), {}, unit).flat().map(([, y]) => y)
+    const crossings = heights.filter((y, i) => i > 0 && y*heights[i-1] < 0).length
+    assert.ok(crossings > periods, `${periods} periods drawn with ${crossings} zeros`)
+  }
+})
+
 // Lines and contours
 
 test('whole lines reach the edges of the window', () => {

@@ -68,11 +68,15 @@ interface Sample {
 }
 
 const SPACING = 2      // pixels between the first samples
-const FLAT = 0.1       // pixels between a chord and the graph at its midpoint
+const FLAT = 0.1       // pixels between a chord and the graph, where it is checked
 const STEEP = 24       // rise over run that must be sampled more closely
 const BUDGET = 500     // evaluations in one first interval, so that sin(1/x) ends
 
-/** Halve each interval until its chord is close to the graph. A jump never gets closer. When
+/** Where an interval is checked and split. At exactly one half, a function that repeats a whole
+ * number of times in each half would look flat. This is irrational, 2√5 − 4. */
+const SPLIT = 2*Math.sqrt(5) - 4
+
+/** Split each interval until its chord is close to the graph. A jump never gets closer. When
  * the interval has shrunk to rounding error and the values still differ, the pen lifts, so a
  * steep stroke in the picture means that values in between were found. */
 export function sampleGraph(f: RealFunction, window: Window, options: GraphOptions = {}) {
@@ -102,7 +106,7 @@ export function sampleGraph(f: RealFunction, window: Window, options: GraphOptio
       stroke.push(t.point)
       return
     }
-    const x = (s.point[0] + t.point[0])/2
+    const x = s.point[0] + SPLIT*(t.point[0] - s.point[0])
     const exhausted = budget <= 0
     if (exhausted || t.point[0] - s.point[0] < resolution) {
       const jump = Math.abs(t.v - s.v) > (exhausted ? window.height : 1)
@@ -141,7 +145,7 @@ function outside(s: Sample, t: Sample, height: number) {
 function smooth(s: Sample, middle: Sample, t: Sample) {
   const run = t.u - s.u
   const rise = Math.abs(t.v - s.v)
-  const bend = Math.abs(middle.v - (s.v + t.v)/2)
+  const bend = Math.abs(middle.v - s.v - SPLIT*(t.v - s.v))
   return bend < FLAT && (rise < STEEP*(run + 0.5) || rise < 0.5)
 }
 

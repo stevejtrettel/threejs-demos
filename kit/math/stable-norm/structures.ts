@@ -63,8 +63,12 @@ export function innerArea(cutoff: number) {
  * increases from there, and is eventually positive.
  */
 export function tracesAbove([a, b]: Pair): Triple {
-  const offsets = [a / Math.SQRT2 + b / Math.sqrt(6), -a / Math.SQRT2 + b / Math.sqrt(6), (-2 * b) / Math.sqrt(6)]
-  const [low, middle, high] = [...offsets].sort((s, t) => s - t) as [number, number, number]
+  if (!Number.isFinite(a) || !Number.isFinite(b)) throw new RangeError(`Expected a point of the plane, received (${a}, ${b})`)
+  // The traces are these numbers plus a common height.
+  const x0 = a / Math.SQRT2 + b / Math.sqrt(6)
+  const y0 = -a / Math.SQRT2 + b / Math.sqrt(6)
+  const z0 = (-2 * b) / Math.sqrt(6)
+  const [low, middle, high] = [x0, y0, z0].sort((s, t) => s - t) as [number, number, number]
 
   // Write the smallest trace as 2 + e and the others as 2 + e + p and 2 + e + q.
   // The equation becomes f(e) = e(2+e+p)(2+e+q) − (p−q)² − (2+e)² = 0. Solving for
@@ -74,15 +78,15 @@ export function tracesAbove([a, b]: Pair): Triple {
   const q = high - low
   let e = 1 + Math.sqrt(q - p)
   while (true) {
-    const y = 2 + e + p
-    const z = 2 + e + q
-    const value = e * y * z - (p - q) ** 2 - (2 + e) ** 2
-    const slope = y * z + e * (y + z) - 2 * (2 + e)
+    const s = 2 + e + p
+    const t = 2 + e + q
+    const value = e * s * t - (p - q) ** 2 - (2 + e) ** 2
+    const slope = s * t + e * (s + t) - 2 * (2 + e)
     const next = e - value / slope
     if (!(next < e)) break
     e = next
   }
-  return offsets.map(d => 2 + e + (d - low)) as unknown as Triple
+  return [2 + e + (x0 - low), 2 + e + (y0 - low), 2 + e + (z0 - low)]
 }
 
 /** The point of the plane beneath a trace triple. Inverse to tracesAbove. */

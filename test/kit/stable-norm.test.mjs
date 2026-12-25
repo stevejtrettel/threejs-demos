@@ -350,4 +350,5 @@ test('bad input is refused', () => {
   assert.throws(() => remark(hex, [1, 1], [1, -1]), /basis/)
   assert.throws(() => normBall(hex, 0), /cutoff/)
   assert.throws(() => normBall(hex, 2.5), /cutoff/)
+  assert.throws(() => tracesAbove([0, NaN]), /point/)
 })

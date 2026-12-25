@@ -20,7 +20,7 @@ Kept by the coordinating chat. Started 25 December 2026.
 | 1 · Build | Motion, meshes (two designs), implicit surfaces, special functions, Lie groups, World worklist, stable norms, repairs | Done |
 | 2 · Break | [A fresh chat](breaking.md) for motion, special functions, Lie groups, implicit surfaces and stable norms | Done, all five merged |
 | 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Moving sheet and figures merged. Mechanisms is being reviewed |
-| 4 · Build and use | [The demo page](demo-page.md), [light paths](light-paths.md), and [World scenes](world-scenes.md), batch one: `choreography`, `boysSurface`, `curvature-torsion`, `torusMCG`, `cExp` | Handoffs written. Waiting for Steve to start them |
+| 4 · Build and use | [The demo page](demo-page.md), [light paths](light-paths.md), and [World scenes](world-scenes.md), batch one: `choreography`, `boysSurface`, `curvature-torsion`, `torusMCG`, `cExp` | Running, started by Steve |
 | 5 · Break and use | Review what round 4 built. More World scenes, now with a moving sheet and figures | Waiting |
 | Later | Lattices and elliptic functions, projective curves | After Steve settles the two kinds of complex number |
 

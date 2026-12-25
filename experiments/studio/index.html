@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Studio prototype</title>
+<body>
+<script type="module">
+// ?demo=linkage opens web/linkage.ts. Without a name, list them.
+const demos = 'bending closed coupled edges fan frenet gradient gradient2 heatpaint hopf hotmesh linkage monodromy pendulum riemann saddle sculpt sixrods tiling torus triangles'.split(' ')
+const all = import.meta.glob('./web/*.ts'), name = new URLSearchParams(location.search).get('demo')
+if (demos.includes(name)) await all[`./web/${name}.ts`]()
+else document.body.innerHTML = '<ul style="font:18px/1.8 Georgia,serif">' + demos.map(d => `<li><a href="?demo=${d}">${d}</a>`).join('') + '</ul>'
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+import { correct, torusMetric } from '../../../experiments/math/surface-curves/closed.ts'; import { D } from '../../../experiments/math/surface-curves/study.ts'
+for(const e of [.01,.05,.08,.1,.15,.3]){try{const r=correct(torusMetric(D,e),[0,0]);console.log('cold start at bump',e,'gap',r.error.toExponential(1),'length',r.length.toFixed(6))}catch(x){console.log('cold start at bump',e,'fails:',(x as Error).message)}}

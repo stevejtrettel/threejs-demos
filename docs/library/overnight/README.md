@@ -14,7 +14,7 @@ The mathematics in `kit/` is strong. What it lacks is the **demo layer**: page, 
 
 ## The prototype
 
-`experiments/studio/`. The shared core is `core/steps.ts`, `core/tasks.ts`, `core/near.ts`, `core/expression.ts`, and `web/page.ts`, `web/view.ts`, `web/mesh.ts`, `web/marks.ts`. Everything else there is a demo, a model or a test. Learn it by reading `web/linkage.ts`, `web/closed.ts` and `web/sculpt.ts` with their models in `core/`.
+`experiments/studio/`. The shared core is `core/steps.ts`, `core/tasks.ts`, `core/near.ts`, `core/expression.ts`, and `web/page.ts`, `web/view.ts`, `web/mesh.ts`, `web/marks.ts`. Everything else there is a demo, a model or a test. Its [README](../../../experiments/studio/README.md) says how to run it. Learn it by reading `web/linkage.ts`, `web/closed.ts` and `web/sculpt.ts` with their models in `core/`.
 
 What testing has supported so far:
 
@@ -42,6 +42,7 @@ Known weaknesses: the 2D side is thin, 3D picking needs hand-written ray tests, 
 - Use your track's port so servers do not collide: looks 5201, plane 5202, mechanisms 5203, gpu 5204, critic 5205.
 - Three.js r187 is installed as `three-study`. New work uses WebGPU and TSL. See `docs/library/architecture.md#renderer-policy`.
 - A browser tab in the background may get **no animation frames at all**. If something does not move, first check whether frames are arriving. Drive a page with `p.flush()` and `state.advance(dt)` when measuring. Do not claim it animates smoothly unless you saw it.
+- The prototype's own checks: `node experiments/studio/check.mjs`, a few seconds. Open a demo with `PORT=<yours> npx vite --config experiments/studio/vite.config.ts` and `?demo=linkage`.
 - Existing checks, from the repo root: `npm run check:kit` and `npm run test:kit`. Record the results before you start so you know what was already failing.
 - Keep each test under about a minute. Split long ones into independent parts.
 

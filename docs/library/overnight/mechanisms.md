@@ -6,7 +6,7 @@ This is the most checkable of the five. Use that. The mathematics tells you when
 
 ## What exists
 
-- `experiments/studio/core/linkage.ts`: planar bars with hinge and rod masses, second-order free motion, `reach` for dragging a joint, and a chart for the four-rod sphere. `linkage-check.ts` has its checks.
+- `experiments/studio/core/linkage.ts`: planar bars with hinge and rod masses, second-order free motion, `reach` for dragging a joint, and a chart for the four-rod sphere. `checks/linkage-check.ts` has its checks.
 - `experiments/math/linkages/`: graphs in 2D and 3D, rank and flexes, a second-order obstruction test, local charts, continuation through folds, exact certificates. Read `docs/library/linkages.md`, `linkage-branches.md` and `monodromy.md` in full. They are careful about what is proved and what is only numerical. Keep that standard.
 - `src/math/linkages/`: the earlier library, whose README planned the projection and constrained motion you are building.
 - The M³ and M⁴ demos and `linkage-config-space`, joint work with Edmund Harriss, Aaron Abrams and Dave Bachmann.

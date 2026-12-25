@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["vite/client"],
+    "skipLibCheck": true, "moduleResolution": "bundler", "allowImportingTsExtensions": true, "verbatimModuleSyntax": true,
+    "moduleDetection": "force", "noEmit": true, "strict": true, "noUncheckedIndexedAccess": true, "erasableSyntaxOnly": true,
+    "paths": {
+      "three": ["../../node_modules/@types/three-study"],
+      "three/webgpu": ["../../node_modules/@types/three-study/build/three.webgpu.d.ts"],
+      "three/tsl": ["../../node_modules/@types/three-study/build/three.tsl.d.ts"],
+      "three-study/webgpu": ["../../node_modules/@types/three-study/build/three.webgpu.d.ts"],
+      "three-study/tsl": ["../../node_modules/@types/three-study/build/three.tsl.d.ts"],
+      "three-study/addons/*": ["../../node_modules/@types/three-study/examples/jsm/*"]
+    }
+  },
+  "include": ["web"]
+}

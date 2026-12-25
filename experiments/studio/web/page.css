@@ -1,0 +1,26 @@
+:root{--bg:#f7f5f0;--ink:#2a3238;--accent:#d9481c;--teal:#2f8c8a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui}
+main{min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;padding:28px 36px;gap:12px}
+h1{font:400 34px/1.15 Georgia,serif;margin:0}header p{margin:6px 0 0;max-width:62ch;opacity:.75}
+.figures{display:flex;gap:28px;align-items:stretch;min-height:0}
+figure{margin:0;display:flex;flex-direction:column;min-width:0}figure.space{flex:1.7}figure.plane{flex:1;justify-content:center}
+.space canvas{flex:1;width:100%;min-height:420px;height:0;touch-action:none;display:block}
+figcaption{font-size:13px;opacity:.65;text-align:center}
+svg path{fill:none;stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
+svg .axes{opacity:.25;stroke-width:1}svg .fill{fill:#2f8c8a22;stroke:var(--teal);stroke-width:2.5}svg .contour{stroke:var(--accent);stroke-width:3}svg .exact{stroke-dasharray:4 4;stroke-width:1.2}
+.controls{display:flex;flex-wrap:wrap;gap:10px 30px;align-items:center;border-top:1px solid #0002;padding-top:16px}
+.controls label{display:flex;gap:10px;align-items:center}.controls input{width:220px;accent-color:var(--accent)}output{font-variant-numeric:tabular-nums}
+.alert{position:fixed;right:24px;top:24px;background:#7c1f12;color:#fff;padding:10px 16px;border-radius:6px;max-width:44ch}
+.stale .figures{opacity:.35}
+@media(max-width:800px){.figures{flex-direction:column}main{padding:18px}}
+.waiting .figures{cursor:progress}.waiting h1::after{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-left:14px;vertical-align:middle}
+.stack{position:relative;flex:1;min-height:420px}.stack canvas{position:absolute;inset:0;width:100%;height:100%;min-height:0}
+.atlas canvas{width:100%;aspect-ratio:1;cursor:crosshair}
+button{font:inherit;padding:4px 12px;border:1px solid #0003;border-radius:6px;background:none;color:inherit;cursor:pointer}
+.controls input[type=text]{width:150px;padding:4px 8px;border:1px solid #0003;border-radius:5px;font:15px Georgia,serif;font-style:italic;background:#fff8}.controls input:invalid{border-color:var(--accent);background:#d9481c18}
+.notice{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2a3238;color:#fff;padding:7px 16px;border-radius:20px;font-size:14px}
+/* Everything fits the window. Figures shrink before the controls are pushed off it. */
+main{height:100vh;min-height:0;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.space canvas{min-height:0}figure.plane{min-height:0;align-items:center}figure.plane svg{max-width:100%;max-height:100%;flex:0 1 auto;min-height:0;width:100%}
+.stack,.atlas canvas{min-height:0}.atlas canvas{max-height:100%;width:auto;max-width:100%}
+@media(max-width:800px){main{height:auto;overflow:visible}.space canvas{min-height:320px}}

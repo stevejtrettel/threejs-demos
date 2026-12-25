@@ -1,6 +1,6 @@
 # Triangle meshes in the kit
 
-[Guide](../../../../kit/mesh/README.md) · [Drawing guide](../../../../kit/three/mesh-drawing.md) · [The two designs it came from](meshes.md)
+[Guide](../../../../kit/mesh/README.md) · [Drawing guide](../../../../kit/three/mesh-drawing.md) · [The two designs it came from](meshes.md) · [Review](mesh-kit-review.md)
 
 One `TriangleMesh` now serves for solving, editing, saving and drawing. `ClosedSurface` is gone.
 
@@ -31,9 +31,9 @@ const drawing = meshDrawing(after, { material, vertex: { temperature: fields.tem
 | A cap cut from a sphere, against stereographic projection | Converges, gap 4 × 10⁻⁴ with 3,494 triangles |
 | `fieldSheet` against the reference pictures | No pixel outside the page's tolerance |
 
-Eight deliberate breaks each made at least one test fail. The full kit suite passes, 856 tests, and so does `npm run check:kit`. On the first full run two build tests failed, because my edit to that test file had changed one path too many. I corrected it and ran everything again.
+Eight deliberate breaks each made at least one test fail. The full kit suite passes, 872 tests after the review, and so does `npm run check:kit`. On the first full run two build tests failed, because my edit to that test file had changed one path too many. I corrected it and ran everything again.
 
-In the browser I looked at `sphere-heat`, `sphere-heat-replay`, `saddle-cut`, `ddg`, and [`harmonic-cap`](../../../../demos/harmonic-cap/model.ts), a new demo on a mesh with boundary. The replay looked the same with the old drawing code swapped back in. I did not run the browser pages for lifetime and layout.
+In the browser I looked at `sphere-heat`, `sphere-heat-replay`, `saddle-cut`, `ddg`, and [`harmonic-cap`](../../../../demos/harmonic-cap/model.ts), a new demo on a mesh with boundary. The replay looked the same with the old drawing code swapped back in. The review ran the browser pages for lifetime and layout.
 
 **100 flips at 40,962 vertices**, median CPU time while other programs were running. [Run it](../../../../experiments/math/mesh-edits/run.mjs).
 
@@ -73,7 +73,7 @@ I rejected storing the connectivity on the mesh behind the scenes, because the k
 
 ## What is weak
 
-- **`fieldSheet` costs more.** At 40,962 vertices, it takes 25 ms to make instead of 15, and 6.9 MB of buffers instead of 1.6. It now gives each triangle its own corners and computes normals it does not use.
+- **`fieldSheet` takes more memory.** At 40,962 vertices it has 3.9 MB of buffers instead of 1.6, because each triangle has its own corners. It takes about as long to make as before.
 - **A drawing of a moving mesh is rebuilt every frame.** Fine for a few thousand triangles.
 - **Flips check connectivity, not shape.** One can fold the surface or flatten a triangle. The metric then refuses a flat triangle, but not a fold.
 - **`meshMetric` and `connectivity` each pair up the triangles**, 36 ms at this size.

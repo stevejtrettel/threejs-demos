@@ -19,7 +19,7 @@ Kept by the coordinating chat. Started 25 December 2026.
 | --- | --- | --- |
 | 1 · Build | Motion, meshes (two designs), implicit surfaces, special functions, Lie groups, World worklist, stable norms, repairs | Done |
 | 2 · Break | [A fresh chat](breaking.md) for motion, special functions, Lie groups, implicit surfaces and stable norms | Done, all five merged |
-| 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Built. The first two are being reviewed |
+| 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Moving sheet and figures merged. Mechanisms is being reviewed |
 | 4 · Build and use | [The demo page](demo-page.md), [light paths](light-paths.md), and [World scenes](world-scenes.md), batch one: `choreography`, `boysSurface`, `curvature-torsion`, `torusMCG`, `cExp` | Handoffs written. Waiting for Steve to start them |
 | 5 · Break and use | Review what round 4 built. More World scenes, now with a moving sheet and figures | Waiting |
 | Later | Lattices and elliptic functions, projective curves | After Steve settles the two kinds of complex number |
@@ -47,8 +47,11 @@ Steve approved these on 25 December: fix the stable norm bound. Stop at a crossi
   - Special functions: Bessel functions against their integral, sums of inverse squares of zeros, and harmonics by Gauss quadrature.
   - Stable norms: traces of 348 words multiplied out in real matrices, to 1e-14, and polygons that bracket a finer one at every cutoff tried.
 - **Implicit surfaces.** Reviewed and read in full. Volumes of a quartic and a torus converge to the exact values at second order. A thin genus-two surface has total curvature −4π to 0.4%, comes out clean with χ = −2 when the finest spacing allows it, and reports 21 holes when it does not. The Barth sextic demo finds all 50 finite double points.
+- **The moving sheet.** `sheet` gained `update`, with exact normals for surfaces that have derivatives, from the first drawing on. Reviewed and read in full. Rechecked against the gradient of 40 random ellipsoids, and against a direct count of cells for holes that open and close.
+- **Figures.** `kit/figure`. Reviewed and read in full. Rechecked against exact areas, against functions with known poles and jumps, where no line crosses a break, and for zooming that keeps the point under the pointer. With both merged, all 743 kit tests pass and the six new demos load, move and drag.
 
 ## Open questions about merged code
+
 
 
 - **Two kinds of complex number.** `kit/math/complex` has a finite number with methods. `kit/math/lie` has a pair [x, y] that may be ∞, which Möbius maps need. Both export the name `Complex`. Settle this before projective curves, which need both.

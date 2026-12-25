@@ -52,7 +52,7 @@ export type Model = ReturnType<typeof makeModel>
 export function makeModel(options: HistoryOptions, wake: () => void) {
   const nodes: Node[] = []
   const motions: MotionNode[] = []
-  const nodeOf = new WeakMap<Known<any>, Node>()
+  const nodeOf = new Map<Known<any>, Node>()
   const held = new Set<Source>()
   const history = makeHistory(options, source => {
     for (const motion of motions) if (motion.state === source) motion.running = false
@@ -288,7 +288,7 @@ export function makeModel(options: HistoryOptions, wake: () => void) {
   }
   function find(value: Known<any>): Node {
     const node = nodeOf.get(value)
-    if (!node || !nodes.includes(node)) throw new TypeError(`“${value?.label ?? value}” is not a value of this page`)
+    if (!node) throw new TypeError(`“${value?.label ?? value}” is not a value of this page`)
     return node
   }
   function sourceOf(value: Known<any>): Source {
@@ -351,6 +351,13 @@ export function makeModel(options: HistoryOptions, wake: () => void) {
     met(value: Changeable<any>) {
       const { wanted, shown } = sourceOf(value)
       return wanted === shown || (!!shown && same(wanted?.value, shown.value))
+    },
+    /** A value by its label. */
+    find(label: string): Known<any> {
+      const all = [...nodeOf.keys()]
+      const found = all.filter(value => value.label === label)
+      if (found.length === 1) return found[0]!
+      throw new RangeError(`${found.length ? 'Several values are' : 'Nothing is'} called “${label}”. There are ${all.map(value => value.label).join(', ')}`)
     },
     settle, edit, hold,
     /** Let everything that is running and not held move by dt. */

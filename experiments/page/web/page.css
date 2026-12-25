@@ -1,0 +1,43 @@
+.demo-page {
+  --ink: #2a3238; --paper: #f7f5f0; --accent: #c2410c;
+  box-sizing: border-box; height: 100%; padding: 24px 36px 18px;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 8px;
+  color: var(--ink); background: var(--paper); font: 15px/1.5 system-ui;
+}
+.demo-page * { box-sizing: border-box; }
+.demo-page h1 { margin: 0; font: 400 32px/1.15 Georgia, serif; }
+.demo-page header p { margin: 6px 0 0; max-width: 68ch; opacity: 0.75; }
+
+/* The line is always there, so that a message does not move the pictures. */
+.demo-page .problem { min-height: 24px; color: var(--accent); }
+
+.demo-page .pictures { display: flex; gap: 28px; min-height: 0; }
+.demo-page figure { flex: 1 1 0; margin: 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.demo-page figure > div { flex: 1; min-height: 0; position: relative; }
+.demo-page figure.chart > div { max-height: 460px; margin-block: auto; }
+.demo-page figure canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.demo-page svg:focus:not(:focus-visible) { outline: none; }
+.demo-page figcaption { min-height: 20px; font-size: 13px; opacity: 0.65; text-align: center; }
+
+.demo-page footer { display: flex; gap: 30px; align-items: start; border-top: 1px solid #0002; padding-top: 14px; }
+.demo-page .controls { flex: 1; display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; }
+.demo-page .history { display: flex; gap: 6px; }
+.demo-page label { display: flex; gap: 9px; align-items: center; }
+.demo-page input[type=range] { width: 190px; accent-color: var(--ink); }
+.demo-page input[type=text] { width: 210px; padding: 3px 8px; border: 1px solid #0003; border-radius: 5px; background: #fff8; font: italic 15px Georgia, serif; }
+.demo-page small { color: var(--accent); max-width: 30ch; }
+.demo-page small:empty { display: none; }
+.demo-page output, .demo-page strong { font-variant-numeric: tabular-nums; }
+.demo-page output { min-width: 4ch; }
+.demo-page button { font: inherit; padding: 3px 12px; border: 1px solid #0003; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+.demo-page button:disabled { opacity: 0.35; cursor: default; }
+
+/* A control that asks for something the page cannot show. */
+.demo-page .unmet { color: var(--accent); }
+.demo-page .unmet input[type=range] { accent-color: var(--accent); }
+
+@media (max-width: 800px) {
+  .demo-page { height: auto; min-height: 100%; padding: 16px; }
+  .demo-page .pictures { flex-direction: column; }
+  .demo-page figure > div { min-height: 320px; }
+}

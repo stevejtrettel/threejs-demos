@@ -66,12 +66,18 @@ function checkSize(size: number, name: string) {
   if (!(size > 0 && Number.isFinite(size))) throw new RangeError(`${name} need a positive radius, not ${size}`)
 }
 
-/** Drop the absent items and check the others, which keep their number in the list. */
-function present<Item>(items: readonly (Item | null)[], check: (item: Item, i: number) => void): Item[] {
-  return items.filter((item, i): item is Item => {
-    if (item === null) return false
-    check(item, i)
-    return true
+/** An item and its place in the author's list, which a hit reports. */
+interface Numbered<Item> {
+  readonly item: Item
+  readonly number: number
+}
+
+/** Drop the absent items and check the others. */
+function present<Item>(items: readonly (Item | null)[], check: (item: Item, i: number) => void): Numbered<Item>[] {
+  return items.flatMap((item, number) => {
+    if (item === null) return []
+    check(item, number)
+    return [{ item, number }]
   })
 }
 
@@ -82,7 +88,7 @@ const start = new T.Vector3()
 const end = new T.Vector3()
 const up = new T.Vector3(0, 1, 0)
 
-function crowd<Item>(kind: string, shape: () => T.BufferGeometry, color: Paint, items: readonly Item[], put: (item: Item) => void): Mark {
+function crowd<Item>(kind: string, shape: () => T.BufferGeometry, color: Paint, items: readonly Numbered<Item>[], put: (item: Item) => void): Mark {
   return {
     kind, material: materialOf(color), size: items.length,
     make(room) {
@@ -93,13 +99,14 @@ function crowd<Item>(kind: string, shape: () => T.BufferGeometry, color: Paint, 
     },
     fill(object) {
       const mesh = object as T.InstancedMesh
-      items.forEach((item, i) => {
+      items.forEach(({ item }, i) => {
         place.quaternion.identity()
         put(item)
         place.updateMatrix()
         mesh.setMatrixAt(i, place.matrix)
       })
       mesh.count = items.length
+      mesh.userData.numbers = items.map(({ number }) => number)
       mesh.instanceMatrix.needsUpdate = true
       mesh.boundingSphere = null       // picking works it out again
     },
@@ -131,13 +138,15 @@ export function balls(centers: readonly (Point3 | null)[], radius: number, color
   })
 }
 
+const shaft = () => new T.CylinderGeometry(1, 1, 1, 12)
+
 export type Segment = readonly [Point3, Point3]
 
 /** Straight rods between pairs of points. A rod of no length is not drawn. */
 export function rods(segments: readonly (Segment | null)[], radius: number, color: Paint): Mark {
   checkSize(radius, 'rods')
   const items = present(segments, checkEnds('rod'))
-  return crowd('rods', () => new T.CylinderGeometry(1, 1, 1, 12), color, items.filter(hasLength), ([a, b]) => putBetween(a, b, radius))
+  return crowd('rods', shaft, color, items.filter(hasLength), ([a, b]) => putBetween(a, b, radius))
 }
 
 /** Arrows from the first point of each pair to the second. */
@@ -145,14 +154,13 @@ export function arrows(segments: readonly (Segment | null)[], radius: number, co
   checkSize(radius, 'arrows')
   const items = present(segments, checkEnds('arrow')).filter(hasLength)
   // The head is ten radii long, or most of a short arrow.
-  const necks = items.map(([a, b]): Point3 => {
+  function neck([a, b]: Segment): Point3 {
     const t = Math.max(0.35, 1 - 10*radius/lengthOf([a, b]))
     return [a[0] + t*(b[0] - a[0]), a[1] + t*(b[1] - a[1]), a[2] + t*(b[2] - a[2])]
-  })
-  const heads = items.map(([, b], i): Segment => [necks[i]!, b])
+  }
   return [
-    rods(items.map(([a], i): Segment => [a, necks[i]!]), radius, color),
-    crowd('cones', () => new T.ConeGeometry(1, 1, 20), color, heads, ([a, b]) => putBetween(a, b, 2.6*radius)),
+    crowd('rods', shaft, color, items, segment => putBetween(segment[0], neck(segment), radius)),
+    crowd('cones', () => new T.ConeGeometry(1, 1, 20), color, items, segment => putBetween(neck(segment), segment[1], 2.6*radius)),
   ]
 }
 
@@ -183,7 +191,7 @@ function checkEnds(name: string) {
 }
 
 const lengthOf = ([a, b]: Segment) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
-const hasLength = (segment: Segment) => lengthOf(segment) > 1e-12
+const hasLength = ({ item }: Numbered<Segment>) => lengthOf(item) > 1e-12
 
 // One larger thing
 

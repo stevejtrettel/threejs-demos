@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Demo page</title>
+<style>html, body { margin: 0; height: 100%; }</style>
+<body>
+<script type="module">
+// ?demo=rolling opens demos/rolling.ts. Without a name, list them all.
+const demos = import.meta.glob(['./demos/*.ts', '!./demos/*.model.ts'])
+const name = new URLSearchParams(location.search).get('demo')
+const open = demos[`./demos/${name}.ts`]
+if (open) await open()
+else {
+  const names = Object.keys(demos).map(path => path.slice('./demos/'.length, -'.ts'.length))
+  document.body.innerHTML = '<ul style="font: 18px/1.8 Georgia, serif">' +
+    names.map(name => `<li><a href="?demo=${name}">${name}</a></li>`).join('') + '</ul>'
+}
+</script>
+</body>
+</html>

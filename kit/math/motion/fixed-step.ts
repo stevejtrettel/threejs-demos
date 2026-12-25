@@ -111,17 +111,19 @@ export function fixedStepper(
   }
 }
 
-/** The cubic with the given values and slopes at both ends. It owns its data. */
+/** The cubic with the given values and slopes at both ends. It copies its data. */
 function hermite(
   from: number, reached: number,
   y0: Float64Array, y1: Float64Array, slope0: Float64Array, slope1: Float64Array,
 ): RecordedStep {
-  const n = y0.length
-  const data = Float64Array.of(...y0, ...y1, ...slope0, ...slope1)
+  const a = y0.slice()
+  const b = y1.slice()
+  const da = slope0.slice()
+  const db = slope1.slice()
   return {
     from,
     reached,
-    byteLength: data.byteLength,
+    byteLength: 4*a.byteLength,
     evaluateInto(out, t) {
       const h = reached - from
       const s = (t - from)/h
@@ -129,8 +131,8 @@ function hermite(
       const r = 1 - s
       const start = r*r*(1 + 2*s)
       const end = s*s*(1 + 2*r)
-      for (let i = 0; i < n; i++) {
-        out[i] = start*data[i]! + end*data[n + i]! + h*s*r*(r*data[2*n + i]! - s*data[3*n + i]!)
+      for (let i = 0; i < a.length; i++) {
+        out[i] = start*a[i]! + end*b[i]! + h*s*r*(r*da[i]! - s*db[i]!)
       }
     },
   }

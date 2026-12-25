@@ -1,4 +1,4 @@
-import { apply, real, space, type Formula } from '../functions/formula.ts'
+import { apply, space, type Formula } from '../functions/formula.ts'
 import { prepare } from '../functions/execute.ts'
 import { components } from './components.ts'
 import { metricField, type MetricField } from './metric.ts'
@@ -20,7 +20,7 @@ export interface StaticSpacetime {
  * The coordinates t and x end where N² reaches zero, at a horizon. Light takes
  * infinite time t to get there, so end such geodesics with an event outside it. */
 export function staticSpacetime(lapseSquared: Formula, h: MetricField): StaticSpacetime {
-  if (lapseSquared.source !== h.space || lapseSquared.target !== real) {
+  if (lapseSquared.source !== h.space || lapseSquared.target.size !== 1) {
     throw new TypeError('Expected the squared lapse as a scalar formula on space')
   }
   const n = h.space.size

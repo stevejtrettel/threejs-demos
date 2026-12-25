@@ -1,6 +1,6 @@
 import { EvaluationError } from '../domain.ts'
 import { prepare, type Kernel } from '../functions/execute.ts'
-import { apply, differential, hessianAction, real, scalar, space, type Formula, type Space } from '../functions/formula.ts'
+import { apply, differential, hessianAction, scalar, space, type Formula, type Space } from '../functions/formula.ts'
 import type { NumericalMap } from '../functions/maps.ts'
 import { lu } from '../linear/lu.ts'
 import { bilinear, matrixReader } from './components.ts'
@@ -15,7 +15,7 @@ import { inputsOf, odeSystem, type HamiltonianSystem } from './system.ts'
  * Solving with pivots allows any signature, including null coordinates. */
 export function mechanicalSystem(g: MetricField, V?: Formula): HamiltonianSystem {
   const n = g.space.size
-  if (V && (V.source !== g.space || V.target !== real)) {
+  if (V && (V.source !== g.space || V.target.size !== 1)) {
     throw new TypeError('Expected a scalar potential on the coordinates of the metric')
   }
   const phase = space(`${g.space.name} and momenta`, 2*n)

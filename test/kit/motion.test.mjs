@@ -3,7 +3,8 @@ import test from 'node:test'
 import { Dop853, chart, inducedMetric, record, solve } from 'kit/math'
 import { compose, evaluate, flow, formula, linearize, scalar, space, surfaceFromFormula } from 'kit/math/functions'
 import {
-  diagonal, gauss4, hamiltonianSystem, mechanicalSystem, metricOn, midpoint, pullback, verlet,
+  diagonal, gauss4, hamiltonianSystem, mechanicalSystem, metricOn, midpoint, pullback, staticSpacetime,
+  verlet,
 } from 'kit/math/motion'
 
 function near(actual, expected, tolerance, message = '') {
@@ -337,4 +338,51 @@ test('the energy of a double pendulum stays bounded where a loose adaptive run d
   assert.ok(symplectic.late < 1e-4, `Gauss error ${symplectic.late}`)
   near(symplectic.late/symplectic.early, 1, 0.2)
   assert.ok(adaptive.late > 5*adaptive.early, `adaptive error ${adaptive.early} then ${adaptive.late}`)
+})
+
+// --- Static spacetimes -------------------------------------------------------
+
+const position = space('x, y, z', 3)
+
+// Schwarzschild again, with r = |x|: the metric stretches the radial direction.
+const blackHole = staticSpacetime(
+  scalar(position, (x, y, z) => radius(x, y, z).reciprocal().mul(-2).add(1)),
+  metricOn(position, (...x) => {
+    const r = radius(...x)
+    const extra = r.sub(2).reciprocal().mul(2).div(r.square())
+    return x.map((a, i) => x.map((b, j) => extra.mul(a.mul(b)).add(i === j ? 1 : 0)))
+  }),
+)
+
+function radius(x, y, z) {
+  return x.square().add(y.square()).add(z.square()).sqrt()
+}
+
+test('Cartesian and spherical Schwarzschild are the same metric', () => {
+  const toCartesian = formula(events, blackHole.metric.space, (t, r, theta, phi) => [
+    t, r.mul(theta.sin()).mul(phi.cos()), r.mul(theta.sin()).mul(phi.sin()), r.mul(theta.cos()),
+  ])
+  const q = [3, 5, 1.1, 0.4]
+  close(pullback(toCartesian, blackHole.metric).at(q).matrix.data, schwarzschild.at(q).matrix.data, 1e-14)
+})
+
+test('light follows geodesics of the optical metric, with time as arc length', () => {
+  const x = [12, 1, -2]
+  const direction = [-1, 0.45, 0.1]
+  const velocity = blackHole.light(x, direction)
+  near(blackHole.metric.at([0, ...x]).inner(velocity, velocity), 0, 1e-15)
+
+  const ray = blackHole.metric.geodesic([0, ...x], velocity, 30)
+  const time = ray.at(30).point[0]
+  const path = blackHole.optical.geodesic(x, direction.map(d => d/velocity[0]), time)
+  for (const s of [5, 10, 20, 30]) {
+    const [t, ...place] = ray.at(s).point
+    close(path.at(t).point, place, 1e-7, `s=${s}`)
+  }
+})
+
+test('light needs a lapse and a direction', () => {
+  assert.throws(() => blackHole.light([1, 0, 0], [1, 0, 0]), /outside every horizon/)
+  assert.throws(() => blackHole.light([5, 0, 0], [0, 0, 0]), /nonzero direction/)
+  assert.throws(() => staticSpacetime(height, blackHole.space), /squared lapse/)
 })

@@ -48,7 +48,9 @@ export function pullbackComponents(X: Formula, h?: Formula) {
     const ambient = h ? apply(h, ...apply(X, ...q)) : identity(X.target.size)
     const J = apply(DX, ...q)
     const column = (i: number) => J.filter((_, k) => k % n === i)
-    return q.map((_, i) => q.map((_, j) => bilinear(ambient, column(i), column(j))))
+    // Build each off-diagonal entry once, so the two copies agree exactly.
+    const upper = q.map((_, i) => q.map((_, j) => i <= j ? bilinear(ambient, column(i), column(j)) : 0))
+    return q.map((_, i) => q.map((_, j) => upper[Math.min(i, j)]![Math.max(i, j)]!))
   })
 }
 
@@ -69,12 +71,11 @@ export function matrixReader(g: Formula) {
 }
 
 function checkSymmetric({ rows: n, data }: Matrix) {
+  const size = data.reduce((max, x) => Math.max(max, Math.abs(x)), 0)
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < i; j++) {
-      const a = data[i*n + j]!
-      const b = data[j*n + i]!
-      // Allow for the two entries having been summed in different orders.
-      if (Math.abs(a - b) > 1e-10*(Math.abs(a) + Math.abs(b))) {
+      // Allow for rounding, when the two entries were summed in different orders.
+      if (Math.abs(data[i*n + j]! - data[j*n + i]!) > 1e-10*size) {
         throw new TypeError(`Metric is not symmetric: entries (${i}, ${j}) and (${j}, ${i}) differ`)
       }
     }

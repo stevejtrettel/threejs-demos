@@ -42,6 +42,14 @@ test('arithmetic', () => {
   for (const size of [1e-200, 1e200]) close(complex(size, size).div(complex(size, -size)), I)
 })
 
+test('division near the largest number neither vanishes nor overflows', () => {
+  const large = 1.5e308
+  close(complex(1e300).div(complex(large, large)), complex(1e-8 / 3, -1e-8 / 3))
+  close(complex(1e300).div(complex(-large, large)), complex(-1e-8 / 3, -1e-8 / 3))
+  close(complex(large, large).div(complex(2, 2)), large / 2)
+  assert.throws(() => complex(large).div(0.5), EvaluationError)
+})
+
 test('powers agree with products, and integer powers with the general branch', () => {
   for (const z of points.filter(z => z.abs() > 0.1 && z.abs() < 10)) {
     close(z.pow(5), z.mul(z).mul(z).mul(z).mul(z), 20 * eps)

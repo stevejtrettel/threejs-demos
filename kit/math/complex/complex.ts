@@ -43,9 +43,14 @@ export class Complex {
 
   // Smith, Algorithm 116, Comm. ACM 5 (1962). Dividing through by the larger
   // part of w avoids squaring it, so |w|² can neither overflow nor vanish.
-  div(w: Scalar) {
+  div(w: Scalar): Complex {
     const { re, im } = asComplex(w)
     if (re === 0 && im === 0) throw new EvaluationError('outside', 'division', re, im)
+    // The sums below can double their terms. Dividing both numbers by 4 leaves
+    // room for that and does not change the quotient.
+    if (Math.max(Math.abs(this.re), Math.abs(this.im), Math.abs(re), Math.abs(im)) > 2 ** 1022) {
+      return this.mul(0.25).div(complex(re / 4, im / 4))
+    }
     if (Math.abs(re) >= Math.abs(im)) {
       const ratio = im / re
       const scale = re + im * ratio

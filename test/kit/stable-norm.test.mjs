@@ -358,6 +358,20 @@ test('large integer classes keep their exact determinants', () => {
   assert.throws(() => remark(hex, [2 ** 30 + 1, 2 ** 30], [2 ** 30, 2 ** 30 - 1]), /overflows/)
 })
 
+test('points too far out for Float64 have no traces invented for them', () => {
+  const random = generator(10)
+  for (let i = 0; i < 2000; i++) {
+    const radius = 10 ** (20 + 100 * random()), angle = 2 * Math.PI * random()
+    const point = [radius * Math.cos(angle), radius * Math.sin(angle)]
+    if (radius > 2e25) {
+      assert.throws(() => tracesAbove(point), /too far/)
+    } else if (radius < 1e25) {
+      const [x, y, z] = tracesAbove(point)
+      near(x / y / z + y / x / z + z / x / y, 1, 1e-14)
+    }
+  }
+})
+
 test('bad input is refused', () => {
   assert.throws(() => markedTorus([3, 3, 4]), /x² \+ y² \+ z² = xyz/)
   assert.throws(() => markedTorus([-3, -3, 3]), /positive/)

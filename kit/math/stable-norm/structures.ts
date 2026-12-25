@@ -64,6 +64,8 @@ export function innerArea(cutoff: number) {
  */
 export function tracesAbove([a, b]: Pair): Triple {
   if (!Number.isFinite(a) || !Number.isFinite(b)) throw new RangeError(`Expected a point of the plane, received (${a}, ${b})`)
+  // Newton's start is about √|(a,b)|, and from 1e29 its rounding error swamps e.
+  if (Math.max(Math.abs(a), Math.abs(b)) > 1e25) throw new RangeError(`The point (${a}, ${b}) is too far out for Float64`)
   // The traces are these numbers plus a common height.
   const x0 = a / Math.SQRT2 + b / Math.sqrt(6)
   const y0 = -a / Math.SQRT2 + b / Math.sqrt(6)

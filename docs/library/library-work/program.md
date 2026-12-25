@@ -20,7 +20,7 @@ Kept by the coordinating chat. Started 25 December 2026.
 | 1 · Build | Motion, meshes (two designs), implicit surfaces, special functions, Lie groups, World worklist, stable norms, repairs | Done |
 | 2 · Break | [A fresh chat](breaking.md) for motion, special functions, Lie groups, implicit surfaces and stable norms | Done, all five merged |
 | 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Done, all three merged |
-| 4 · Build and use | [The demo page](demo-page.md), [light paths](light-paths.md), and [World scenes](world-scenes.md), batch one: `choreography`, `boysSurface`, `curvature-torsion`, `torusMCG`, `cExp` | World batch one merged. Light paths being reviewed. The demo page waits for Steve to try it |
+| 4 · Build and use | [The demo page](demo-page.md), [light paths](light-paths.md), and [World scenes](world-scenes.md), batch one: `choreography`, `boysSurface`, `curvature-torsion`, `torusMCG`, `cExp` | World batch one and light paths merged. The demo page waits for Steve to try it |
 | 5 · Break and use | Review what round 4 built. More World scenes, now with a moving sheet and figures | Waiting |
 | Later | Lattices and elliptic functions, projective curves | After Steve settles the two kinds of complex number |
 
@@ -51,8 +51,10 @@ Steve approved these on 25 December: fix the stable norm bound. Stop at a crossi
 - **Figures.** `kit/figure`. Reviewed and read in full. Rechecked against exact areas, against functions with known poles and jumps, where no line crosses a break, and for zooming that keeps the point under the pointer. With both merged, all 743 kit tests pass and the six new demos load, move and drag.
 - **Mechanisms.** `kit/math/mechanisms`. Reviewed and read in full. A double pendulum of two bars was compared with the same one in angle coordinates from `kit/math/motion`: positions agree at second and fourth order, and Gaussian curvature agrees with the formula by hand to 1e-15 at 377 poses. All 200 random drags ended at the nearest reachable point. With it merged, all 787 kit tests pass.
 - **World scenes, batch one.** `choreographies`, `projective-plane`, `curvature-torsion`, `torus-matrices`, `complex-exponential`. Read, run and used by the coordinating chat, which did not write them. The orbits were also checked where their pieces join: velocities agree to about 5e-6 for every orbit but 251, where they differ by 6e-4. Their [report](reports/world-one.md) ranks what the kit lacks. Its first three items are one problem, a page that holds a stage and some figures.
+- **Light paths.** `kit/math/rays`, and `rods` in `kit/three`. Reviewed and read in full. For light entering a cloudy body evenly from all sides, the mean path inside must be 4V/S whatever the cloud: ten averages, in a ball and a box, for free paths from 0.1 to 100, agree within sampling error. A glass ball and the same ball as an equation send 4,000 rays the same way to 1e-14. With it merged, all 831 kit tests pass.
 
 ## Open questions about merged code
+
 
 
 
@@ -61,3 +63,5 @@ Steve approved these on 25 December: fix the stable norm bound. Stop at a crossi
 - **Two kinds of complex number.** `kit/math/complex` has a finite number with methods. `kit/math/lie` has a pair [x, y] that may be ∞, which Möbius maps need. Both export the name `Complex`. Settle this before projective curves, which need both.
 - **Real spherical harmonics** leave out the Condon–Shortley sign, so degree 1 is x, y, z. The complex ones keep it.
 - **The stable norm cutoff** counts from the shortest curves, so areas do not depend on the marking, but the polygon's vertices jump when the shortest curves change.
+- **A solid cut off by its search region** has no far side in `implicitSolid`, so glass and clouds must lie wholly inside the region. Closing it there would fix them and also close open mirrors.
+- **Rough surfaces** are not reversible and are too bright at grazing angles. Fine for drawing paths, not for measuring brightness.

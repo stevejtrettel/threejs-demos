@@ -128,6 +128,35 @@ test('Undo of a slider brings back what the slider restarted', () => {
   assert.deepEqual([radius.value, trip.value], [1, 'a long way'])
 })
 
+test('Undo brings a state back although the step it starts from makes a new object', () => {
+  const p = page()
+  const a = p.control('a', 1)
+  const metric = p.step('metric', [a], a => ({ a }))
+  const path = p.state('path', [metric], () => 'start')
+  path.set('a long way')
+  a.set(2)
+  assert.equal(path.value, 'start')
+  p.undo()
+  assert.equal(path.value, 'a long way')
+})
+
+test('A drag during a run leaves the run before it as an undo of its own', () => {
+  const p = page()
+  const x = p.state('x', [], () => 0)
+  const run = p.motion('Run', x, [], (x, dt) => x + dt)
+  for (let i = 0; i < 3; i++) p.tick(1)
+  const hand = p.hold(x)
+  p.tick(1)                            // a held value waits
+  hand.move(x => x + 100)
+  hand.release()
+  run.stop()
+  assert.equal(x.value, 103)
+  p.undo()
+  assert.equal(x.value, 3)
+  p.undo()
+  assert.equal(x.value, 0)
+})
+
 test('Without sliders in undo, a restart ends the history of that state', () => {
   const p = page(false)
   const radius = p.control('radius', 1)

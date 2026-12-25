@@ -1,5 +1,6 @@
 import { formula, type Formula } from '../core/expression.ts'
-import type { Hold, Model, Motion } from '../core/model.ts'
+import type { Hold } from '../core/engine.ts'
+import type { Model, Motion } from '../core/model.ts'
 import type { Changeable, Known, Values } from '../core/values.ts'
 
 export interface SliderRange {
@@ -50,7 +51,7 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
     input.addEventListener('input', () => {
       try {
         const next = rule()
-        hold ??= model.hold(value)
+        hold ??= model.take(value)
         hold.move(next)
       } catch (error) {
         report(error)

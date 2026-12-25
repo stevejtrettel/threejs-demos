@@ -1,4 +1,5 @@
-import type { Hold, Model } from '../core/model.ts'
+import type { Hold } from '../core/engine.ts'
+import type { Model } from '../core/model.ts'
 import type { Changeable } from '../core/values.ts'
 
 /** How a value is dragged in a picture. Both functions may read any other value of the page. */
@@ -28,7 +29,7 @@ export function grabbing<Pointer, S, Grip>(model: Model, value: Changeable<S>, g
     },
     move(pointer: Pointer, grip: Grip) {
       try {
-        hold ??= model.hold(value)
+        hold ??= model.take(value)
       } catch (error) {
         return report(error)
       }

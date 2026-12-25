@@ -62,7 +62,7 @@ test('A drag may pass through a place that does not work', () => {
   const p = page()
   const x = p.state('x', [], () => 1)
   const inverse = p.step('1/x', [x], x => { if (x === 0) throw new RangeError('no inverse'); return 1/x })
-  const hand = p.hold(x)
+  const hand = p.take(x)
   hand.move(() => 0)
   p.settle()
   assert.deepEqual([x.value, inverse.value], [1, 1])
@@ -145,7 +145,7 @@ test('A drag during a run leaves the run before it as an undo of its own', () =>
   const x = p.state('x', [], () => 0)
   const run = p.motion('Run', x, [], (x, dt) => x + dt)
   for (let i = 0; i < 3; i++) p.tick(1)
-  const hand = p.hold(x)
+  const hand = p.take(x)
   p.tick(1)                            // a held value waits
   hand.move(x => x + 100)
   hand.release()
@@ -236,7 +236,9 @@ test('Random pages always show one set of values that works', () => {
         // A state goes back when the page cannot follow. A control does not.
         if (works(next)) { before.push(asked); asked = next }
       } else {
-        const back = before.pop()
+        // Undo does not stop at a setting that was refused.
+        let back = before.pop()
+        while (back && !works(back)) back = before.pop()
         assert.equal(p.undo(), back !== undefined)
         if (back) { asked = back; undos++ }
       }
@@ -268,7 +270,7 @@ test('Undo and redo retrace any mixture of drags, sliders and runs', () => {
         const choice = random.next()
         if (choice < 0.25) speed.set(1 + random.below(5))
         else if (choice < 0.5) {
-          const hand = p.hold(x)
+          const hand = p.take(x)
           for (let k = 0; k < 3; k++) hand.move(x => x + random.below(3))
           hand.release()
         } else if (choice < 0.7) y.change(([x, own]) => [x, own + 1])

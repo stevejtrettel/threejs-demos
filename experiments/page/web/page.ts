@@ -79,8 +79,8 @@ export function page({ title, about = '', undoSliders = true, host = document.bo
     if (!found) return
     report(found.error)
     const reason = document.createElement('strong')
-    reason.textContent = `${found.label}: ${found.message}. `
-    const outcome = failure ? 'The page shows the last settings that worked.' : 'It was taken back.'
+    reason.textContent = `${found.label}: ${found.message.replace(/\.$/, '')}.`
+    const outcome = failure ? ' The page stays at the last settings that worked until this is changed.' : ' It was taken back.'
     problem.append(reason, outcome)
   }
 

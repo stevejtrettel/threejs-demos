@@ -24,9 +24,12 @@ export function extend<P extends readonly number[]>(trail: Trail<P>, to: P, { ga
   return [...trail, ...added].slice(-limit)
 }
 
-/** Lift the pen, so that a jump is not drawn as a line. */
+/** Lift the pen, so that a jump is not drawn as a line. A point that nothing was drawn from is
+ * dropped, so that many jumps in a row do not pile up. */
 export function lift<P>(trail: Trail<P>, to: P): Trail<P> {
-  return [...trail, null, to]
+  if (trail.length < 2) return [to]
+  const alone = trail.at(-2) === null
+  return alone ? [...trail.slice(0, -1), to] : [...trail, null, to]
 }
 
 function distance(a: readonly number[], b: readonly number[]) {

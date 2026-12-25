@@ -14,12 +14,15 @@ const canvas = { getBoundingClientRect: () => ({ left: 10, top: 20, width: 400, 
 
 function show(label: string, mark: Mark) {
   const drawn = new T.Group()
-  const group = new T.Group()
-  group.name = label
-  const object = mark.make(mark.size)
-  mark.fill(object)
-  drawn.add(group.add(object))
-  drawn.updateMatrixWorld()
+  function add(label: string, mark: Mark) {
+    const group = new T.Group()
+    group.name = label
+    const object = mark.make(mark.size)
+    mark.fill(object)
+    drawn.add(group.add(object))
+    drawn.updateMatrixWorld()
+  }
+  add(label, mark)
   const pointerAt = (x: number, y: number) =>
     makePointer({ clientX: 10 + x, clientY: 20 + y, pointerType: 'mouse' } as PointerEvent, camera, canvas, drawn)
   /** The pointer aimed at a point in space. */
@@ -27,7 +30,7 @@ function show(label: string, mark: Mark) {
     const s = new T.Vector3(...p).project(camera)
     return pointerAt(200*(s.x + 1), 200*(1 - s.y))
   }
-  return { pointerAt, aimedAt }
+  return { add, pointerAt, aimedAt }
 }
 
 test('A hit on a sheet reports its chart point', () => {
@@ -55,6 +58,18 @@ test('A hit on one of many balls reports its number in the list', () => {
   assert.equal(aimedAt([1, 0, 0]).hit!.index, 2)
   assert.equal(aimedAt([1, 0, 0]).near([[0, 0, 0], [1.01, 0, 0]]), 1)
   assert.equal(aimedAt([0.5, 0, 0]).near([[0, 0, 0], [1, 0, 0]]), null)
+})
+
+test('A surface can be found behind what is dragged on it', () => {
+  const flat = surface([-1, 1], [-1, 1], (u, v) => [u, v, 0])
+  const { aimedAt, add } = show('floor', sheet(flat, 'teal', { samples: [21, 21] }))
+  add('bead', balls([[0.33, 0.21, 0]], 0.1, 'red'))
+  const pointer = aimedAt([0.33, 0.21, 0])
+  assert.equal(pointer.hit!.name, 'bead')
+  const { chart } = pointer.on('floor')!
+  assert.ok(Math.hypot(chart![0] - 0.33, chart![1] - 0.21) < 1e-6)
+  assert.equal(aimedAt([1.5, 1.5, 0]).on('floor'), null)
+  assert.throws(() => pointer.on('flor'), /nothing is drawn under the name “flor”/)
 })
 
 test('The pointer finds planes and spheres', () => {

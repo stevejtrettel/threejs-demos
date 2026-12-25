@@ -17,6 +17,9 @@ export interface SpacePointer {
   readonly ray: T.Ray
   /** What is drawn under the pointer, or null. */
   readonly hit: Hit | null
+  /** The nearest place on one drawing, whatever is in front of it, or null if it is not under the
+   * pointer. For dragging something along a surface, which the thing itself would hide. */
+  on(name: string): Hit | null
   /** The index of the nearest point on the screen within some pixels, or null. */
   near(points: readonly Point3[], pixels?: number): number | null
   /** The point of the plane through `point`, facing the camera. For dragging something freely. */
@@ -37,6 +40,10 @@ export function makePointer(event: PointerEvent, camera: T.PerspectiveCamera, ca
   const { ray } = caster
   let hit: Hit | null | undefined
 
+  function firstHit(object: T.Object3D): Hit | null {
+    const [first] = caster.intersectObject(object, true)
+    return first ? describe(first, drawn) : null
+  }
   function onPlane(normal: Point3, through: Point3 = [0, 0, 0]): Point3 | null {
     const plane = new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(...normal).normalize(), new T.Vector3(...through))
     const point = ray.intersectPlane(plane, new T.Vector3())
@@ -45,11 +52,13 @@ export function makePointer(event: PointerEvent, camera: T.PerspectiveCamera, ca
   return {
     ray,
     get hit() {
-      if (hit === undefined) {
-        const [first] = caster.intersectObject(drawn, true)
-        hit = first ? describe(first, drawn) : null
-      }
+      if (hit === undefined) hit = firstHit(drawn)
       return hit
+    },
+    on(name) {
+      const group = drawn.children.find(group => group.name === name)
+      if (!group) throw new Error(`nothing is drawn under the name “${name}”`)
+      return firstHit(group)
     },
     near(points, pixels = 14) {
       let least = event.pointerType === 'touch' ? 2*pixels : pixels      // a finger is less exact than a mouse

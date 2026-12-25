@@ -61,16 +61,16 @@ Every value has `.value`, what the page shows now. A control or a state also has
 
 | Call | What it does |
 | --- | --- |
-| `p.motion(label, state, inputs, (state, dt, ...values) => next, { running? })` | Moves a state by itself, with a button to run and stop it. `dt` is in seconds, at most 0.05. Running from the beginning unless `running: false`. Returns `{ running, start(), stop(), advance(dt) }`. `advance` moves it once, running or not |
+| `p.motion(label, state, inputs, (state, dt, ...values) => next, { running? })` | Moves a state by itself, with a button “Run: label” that starts and stops it. `dt` is in seconds, at most 0.05. Running from the beginning unless `running: false`. Returns `{ running, start(), stop(), advance(dt) }`. `advance` moves it once, running or not |
 | `p.button(label, () => …)` | Whatever it changes is one edit |
 | `chart.grab(value, { press, move })`, `space.grab(value, { press, move })` | Lets the reader drag a value |
 | `p.undo()`, `p.redo()` | There are always buttons for these, and ⌘Z |
 
-**Grabbing.** `press(pointer, present)` says what is under the pointer. It returns anything you like, called the grip, or `null` for nothing. It is also asked while the pointer hovers, so it should only look. `move(pointer, present, grip)` returns the next value, at the press and at every movement. A click is a press that never moved. While a value is held, its motion waits. A press that takes nothing turns the camera or moves the chart.
+**Grabbing.** `press(pointer, present)` says what is under the pointer. It returns anything you like, called the grip, or `null` for nothing. It is also asked while the pointer hovers, so it should only look. `move(pointer, present, grip)` returns the next value, at the press and at every movement, or `present` to change nothing. A click is a press that never moved. While a value is held, its motion waits. A press that takes nothing turns the camera or moves the chart.
 
 To take something without a jump, let the grip be the offset from the pointer to its center. To go on choosing between several things, return an index.
 
-**One undo** is a whole drag, a whole slider movement, one button, or one run. Undo stops the motion of whatever it brings back. `page({ undoSliders: false })` leaves sliders, choices and formulas out of it ([compare them](demos/undo.ts)).
+**One undo** is a whole drag, a whole slider movement, one button, or one run. Undo stops the motion of whatever it brings back, and passes over settings that were refused. `page({ undoSliders: false })` leaves sliders, choices and formulas out of it ([compare them](demos/undo.ts)).
 
 ## Showing them
 
@@ -83,11 +83,11 @@ To take something without a jump, let the grip be the offset from the pointer to
 | `await p.space({ up?, radius?, center?, from?, floor?, caption?, share? })` | A picture in space. `radius` and `center` are the ball that should fill it, `from` is the direction of the camera, `floor` a height that catches shadows. `up` is `'z'` or `'y'` |
 | `space.draw(label, inputs, (...values) => marks)` | As often as you like. Marks from the next table, Three.js objects, nested lists, or `null` |
 
-`share` is the width relative to the other pictures: 1 for a chart and 2 for a space. Make an expensive mark for a chart in a step of its own, and it is redrawn only when that step changes. A chart also has `figure`, and a space has `scene`, `camera`, `renderer` and `orbit`.
+`share` is the width relative to the other pictures: 1 for a chart and 2 for a space. `height` is in pixels. With `equal: true` a chart may show more than you asked for. Make an expensive mark for a chart in a step of its own, and it is redrawn only when that step changes. A chart also has `figure`, and a space has `scene`, `camera`, `renderer` and `orbit`.
 
 ### Marks in space
 
-From `web/marks.ts`. A point is `[x, y, z]`, with the type `Point3`. `color` is a CSS color or a material. Make a material once, outside the drawing.
+Import them from `../web/marks.ts`. A point is `[x, y, z]`, with the type `Point3`. `color` is a CSS color or a material. Make a material once, outside the drawing. To color a sheet by its coordinates, give it a [node material](../../kit/three/README.md#color-and-picking).
 
 | Mark | What it draws |
 | --- | --- |
@@ -107,20 +107,30 @@ In every list, `null` is an item left out. In a `cord` it lifts the pen.
 
 | In a chart | In space |
 | --- | --- |
-| `pointer.at`, the place `[x, y]` | `pointer.hit`, what is drawn there, or `null` |
-| `pointer.near(points, pixels = 14)`, the index of the nearest point, or `null` | The same, for points in space. It ignores what may be in front |
+| `pointer.at`, the place `[x, y]`, kept inside the window | `pointer.hit`, the first thing drawn there, or `null` over nothing |
+| `pointer.near(points, pixels = 14)`, the index of the nearest point, or `null` | The same, for points in space. It also finds a point hidden behind something |
+| | `pointer.on(name)`, the hit on one drawing, whatever is in front of it. `null` if that is not under the pointer |
 | | `pointer.onPlane(normal, through = [0, 0, 0])`, a point or `null` |
 | | `pointer.onSphere(center, radius)`, a point. The nearest one if the pointer is off the sphere |
 | | `pointer.beside(point)`, in the plane through that point that faces the camera |
 | | `pointer.ray`, a Three.js ray |
 
-A `hit` is `{ name, point, index, chart }`. `name` is the label of the drawing, `index` the number of the ball, rod, arrow or box in its list, and `chart` the coordinates `[u, v]` on a sheet. The last two are `null` when they make no sense. For example, `press: pointer => pointer.hit?.name === 'torus' ? pointer.hit.chart : null`.
+A `hit` is `{ name, point, index, chart }`. `name` is the label of the drawing, `index` the number of the ball, rod, arrow or box in its list, and `chart` the coordinates `[u, v]` on a sheet. The last two are `null` when they make no sense.
+
+Something dragged along a surface hides the surface under it, so take it with `hit` and move it with `on`:
+
+```ts
+space.grab(spot, {
+  press: pointer => pointer.hit?.name === 'spot' ? true : null,
+  move: (pointer, spot) => pointer.on('torus')?.chart ?? spot,
+})
+```
 
 ## When something fails
 
 Throw `new RangeError('the curve is singular')` in a step to say that these settings have no answer. The page writes “curve: the curve is singular.”
 
-- **A control keeps what was asked for** and turns red. Every picture and number stays with the last settings that worked, and motion waits. The next change that works brings everything along.
+- **A control keeps what was asked for** and turns red. Every picture and number stays with the last settings that worked, and motion waits. Until then buttons and drags can change nothing, unless they put it right.
 - **A state goes back** to what the page shows, when the drag or the button ends. A motion that runs into a failure stops there.
 - **NaN is always a failure**, in a step, a mark or a readout. Infinity is allowed in a step and nowhere else. If something is absent on purpose, return `null`. Inside `graph(f)` and the other marks that depend on the window, the kit's figure leaves such points out and says so in its corner.
 - Any error other than a RangeError also goes to the console, where it can be traced.
@@ -129,14 +139,14 @@ In the console, `demo.find('a').value` reads a value and `demo.find('a').set(2)`
 
 ## A path that is kept
 
-A trail belongs in the state, so that undo rewinds it. From `core/trail.ts`:
+A trail belongs in the state, so that undo rewinds it. Import from `../core/trail.ts`:
 
 | Call | What it does |
 | --- | --- |
 | `extend(trail, point, { gap, along?, limit? })` | The list of points with one more, and enough points on the way that none are farther apart than `gap`. `along(t)` is the way there for t from 0 to 1, a straight line by default. Keeps the last 4000 |
-| `lift(trail, point)` | Jumps to a point without drawing the way |
+| `lift(trail, point)` | Jumps to a point without drawing the way. Many jumps in a row leave only the last |
 
-Draw it with `cord(trail, radius, color)`.
+Begin with `[point]`. The type is `Trail<Point3>`, a list of points and `null`. Points may have any number of coordinates, so a path on a surface can be kept in chart coordinates. Draw it with `cord(trail, radius, color)`, or with `curve(trail)` in a chart.
 
 ## Demos to read
 

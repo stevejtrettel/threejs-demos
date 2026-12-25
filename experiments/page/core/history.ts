@@ -117,7 +117,7 @@ export function makeHistory(options: HistoryOptions, stop: (source: Source) => v
     redo: () => travel(future, past),
     get canUndo() { return past.some(changes) },
     get canRedo() { return future.some(changes) },
-    get covered() { return options.controls },
+    get coversControls() { return options.controls },
   }
 }
 

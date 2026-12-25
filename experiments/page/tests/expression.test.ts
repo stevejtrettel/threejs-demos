@@ -45,5 +45,6 @@ test('A trail fills in long moves along the way given', () => {
   assert.ok(trail.every(p => Math.abs(Math.hypot(...p!) - 1) < 1e-12))
   assert.deepEqual(trail.at(-1), onCircle(3))
   assert.equal(lift(trail, onCircle(5)).at(-2), null)
+  assert.equal(lift(lift(trail, onCircle(5)), onCircle(6)).length, trail.length + 2)
   assert.equal(extend(trail, onCircle(4), { gap: 0.1, limit: 10 }).length, 10)
 })

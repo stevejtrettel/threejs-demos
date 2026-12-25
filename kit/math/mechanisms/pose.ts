@@ -133,8 +133,11 @@ export function poseSolver(
 
     function project(v: ArrayLike<number>) {
       if (v.length !== pose.length) throw new RangeError(`Expected ${pose.length} components, ${dimension} for each joint`)
-      const free = Float64Array.from(v, (x, i) => pinned[Math.floor(i/dimension)] ? 0 : x)
-      if (!free.every(Number.isFinite)) throw new RangeError('Expected finite components')
+      const free = new Float64Array(v)
+      for (let i = 0; i < free.length; i++) {
+        if (!Number.isFinite(free[i])) throw new RangeError('Expected finite components')
+        if (pinned[Math.floor(i/dimension)]) free[i] = 0
+      }
       return add(free, -1, undo(equations.stretch(u, free)))
     }
 

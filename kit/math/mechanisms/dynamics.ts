@@ -28,6 +28,9 @@ export interface Motion extends Omit<Recording, 'status'> {
    * the bars become dependent, and 'locked' where one would have to stretch.
    * Then t and y are the last good time and state. */
   status: 'ok' | 'event' | 'singular' | 'locked' | 'tooManySteps' | 'stepTooSmall'
+  /** How often a step was cut in half, to be sure of the way or near a singular
+   * pose. At 0 every step had the size asked for. */
+  halvings: number
   /** Pose and velocity at a time up to t. Between steps this is a cubic, which
    * misses the bar lengths by about step⁴. */
   at(time: number): { pose: Vector, velocity: Vector }
@@ -52,8 +55,8 @@ const fractions = { 2: [1], 4: [outer, outer, 1 - 4*outer, outer, outer] }
 /** Motion under gravity with ideal bars. The state lists a pose, then its velocity.
  *
  * The method is RATTLE: push the velocity for half a step, move along it to a
- * pose, push again, and keep the part the bars allow. It is reversible, and
- * without damping its energy error stays bounded. Andersen, J. Comput. Phys. 52
+ * pose, push again, and keep the part the bars allow. It is symplectic, so
+ * without damping its energy error stays bounded while no step is halved. Andersen, J. Comput. Phys. 52
  * (1983), and Hairer, Lubich and Wanner, VII.1.4. */
 export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
   const { step, gravity = Array<number>(arm.dimension).fill(0), damping = 0, order = 2 } = options
@@ -82,18 +85,21 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
     const velocity = there.project(moved.displacement.map((x, i) => slow*(x/h + h/2*fall[i]!)))
     // The step back must pass the same test. If only the start decided when to
     // halve a step, the choice would depend on the direction of time, and
-    // energy would leak away.
+    // energy would leak in.
     const back = there.project(velocity.map((x, i) => h*(h/2*fall[i]! - x)))
     return there.canMove(back) ? { there, velocity } : undefined
   }
 
+  let halvings = 0
+
   /** One step, halved as often as it takes to be sure of the way. */
-  function advance(here: RegularPose, v: Vector, h: number, halvings = 0): { there: RegularPose, velocity: Vector } {
+  function advance(here: RegularPose, v: Vector, h: number, depth = 0): { there: RegularPose, velocity: Vector } {
     const whole = rattle(here, v, h)
     if (whole) return whole
-    if (halvings === 40) throw new SingularPose(here.margin)
-    const half = advance(here, v, h/2, halvings + 1)
-    return advance(half.there, half.velocity, h/2, halvings + 1)
+    if (depth === 40) throw new SingularPose(here.margin)
+    halvings++
+    const half = advance(here, v, h/2, depth + 1)
+    return advance(half.there, half.velocity, h/2, depth + 1)
   }
 
   const system: OdeSystem = {
@@ -147,12 +153,14 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
 
     run(state, time, { events = [], maxSteps = 100_000 } = {}) {
       stopped = undefined
+      halvings = 0
       const run = record(stepper, state, { from: 0, to: time, events, maxSteps })
       const { status, trajectory, y } = run
       if (status === 'nonFinite' && !stopped) throw new RangeError('The motion left the range of the numbers')
       return {
         ...run,
         status: stopped ?? status as Motion['status'],
+        halvings,
         at(t) {
           if (!trajectory && t !== 0) throw new RangeError('The motion stopped where it began')
           const reached = trajectory ? trajectory.evaluate(t) : y

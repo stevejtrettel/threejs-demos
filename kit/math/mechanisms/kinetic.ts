@@ -77,17 +77,14 @@ function invertFree(W: Matrix, pinned: readonly boolean[]) {
 
 /** Apply a matrix indexed by joints to each coordinate, skipping its zeros. */
 function perJoint(A: Matrix, dimension: number) {
-  const entries: { i: number, j: number, value: number }[] = []
-  for (let i = 0; i < A.rows; i++) {
-    for (let j = 0; j < A.cols; j++) {
-      const value = A.get(i, j)
-      if (value !== 0) entries.push({ i: dimension*i, j: dimension*j, value })
-    }
-  }
+  const nonzero = Array.from(A.data.keys()).filter(p => A.data[p] !== 0)
+  const rows = Int32Array.from(nonzero, p => dimension*Math.floor(p/A.cols))
+  const cols = Int32Array.from(nonzero, p => dimension*(p % A.cols))
+  const values = Float64Array.from(nonzero, p => A.data[p]!)
   return (x: Vector): Vector => {
     const y = new Float64Array(x.length)
-    for (const { i, j, value } of entries) {
-      for (let k = 0; k < dimension; k++) y[i + k]! += value*x[j + k]!
+    for (let p = 0; p < values.length; p++) {
+      for (let k = 0; k < dimension; k++) y[rows[p]! + k]! += values[p]!*x[cols[p]! + k]!
     }
     return y
   }

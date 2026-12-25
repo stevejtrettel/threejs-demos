@@ -50,7 +50,7 @@ export function ball(center: Triple, radius: number): Solid {
   }
 
   function meet(ray: Ray, inside = startsInside(ray)): Meeting | undefined {
-    checkUnit(ray)
+    checkUnit(ray.direction)
     const from = subtract(ray.point, center)
     // The line passes closest to the center at t = -along, and crosses the
     // sphere half a chord before and after that.
@@ -79,7 +79,7 @@ export function wall(point: Triple, normal: Triple): Solid {
   }
 
   function meet(ray: Ray, inside = startsInside(ray)): Meeting | undefined {
-    checkUnit(ray)
+    checkUnit(ray.direction)
     const side = inside ? -1 : 1
     const approach = -side * dot(n, ray.direction)
     if (approach <= 0) return undefined
@@ -137,7 +137,7 @@ export function box(low: Triple, high: Triple): Solid {
   }
 
   function meet(ray: Ray, inside = startsInside(ray)): Meeting | undefined {
-    checkUnit(ray)
+    checkUnit(ray.direction)
     if (inside) return wayOut(ray)
     const { point, direction } = ray
     const alongFace = direction.some((speed, i) => speed === 0 && (point[i] === low[i] || point[i] === high[i]))

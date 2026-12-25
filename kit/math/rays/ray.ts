@@ -24,9 +24,11 @@ export function unit(v: Triple): Triple {
   return direction
 }
 
-/** Shapes measure distance along a ray, which is wrong unless it has unit speed. */
-export function checkUnit({ direction: [x, y, z] }: Ray) {
-  if (!(Math.abs(x * x + y * y + z * z - 1) < 1e-9)) {
-    throw new RangeError('Expected a unit direction. Make rays with ray(point, direction)')
+/** Distances along a ray and the laws of reflection are wrong for other lengths. */
+export function checkUnit(...vectors: Triple[]) {
+  for (const [x, y, z] of vectors) {
+    if (!(Math.abs(x * x + y * y + z * z - 1) < 1e-9)) {
+      throw new RangeError(`Expected a unit vector, received (${[x, y, z]}). ray(point, direction) makes its direction unit`)
+    }
   }
 }

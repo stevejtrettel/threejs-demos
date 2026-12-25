@@ -30,7 +30,7 @@ export interface March {
 export function march(distance: (p: Triple) => number, ray: Ray, options: MarchOptions): March {
   const { reach, tolerance = reach / 1e6, maxSteps = 1000 } = options
   if (!(reach > 0 && Number.isFinite(reach) && tolerance > 0)) throw new RangeError('Expected a finite reach and a positive tolerance')
-  checkUnit(ray)
+  checkUnit(ray.direction)
   const steps: { point: Triple, radius: number }[] = []
   let travelled = 0
   while (steps.length < maxSteps) {

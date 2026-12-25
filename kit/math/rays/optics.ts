@@ -1,13 +1,14 @@
 import type { Triple } from '../domain.ts'
 import { add, dot, scale } from '../lie/triple.ts'
 import { aroundAxis, type Random } from './random.ts'
-import { unit } from './ray.ts'
+import { checkUnit, unit } from './ray.ts'
 
 // Directions and normals are unit vectors. A direction points the way the light
 // travels. The normal may point to either side of the surface.
 
 /** Mirror reflection, d - 2(d·n)n. */
 export function reflect(direction: Triple, normal: Triple): Triple {
+  checkUnit(direction, normal)
   return unit(add(direction, scale(-2 * dot(direction, normal), normal)))
 }
 
@@ -21,6 +22,7 @@ function refractedCosine(cosine: number, from: number, to: number) {
 /** Snell's law, from sin θ = to sin θ′, between media with these refractive
  * indices. Undefined when all the light is reflected. */
 export function refract(direction: Triple, normal: Triple, from: number, to: number): Triple | undefined {
+  checkUnit(direction, normal)
   const along = dot(direction, normal)
   const cosine = Math.min(1, Math.abs(along))
   const refracted = refractedCosine(cosine, from, to)
@@ -33,6 +35,7 @@ export function refract(direction: Triple, normal: Triple, from: number, to: num
 /** The share of unpolarized light that is reflected, by Fresnel's formulas. It
  * is the average over the two polarizations, and 1 for total internal reflection. */
 export function fresnel(direction: Triple, normal: Triple, from: number, to: number): number {
+  checkUnit(direction, normal)
   const cosine = Math.min(1, Math.abs(dot(direction, normal)))
   const refracted = refractedCosine(cosine, from, to)
   if (refracted === undefined) return 1
@@ -44,6 +47,7 @@ export function fresnel(direction: Triple, normal: Triple, from: number, to: num
 /** A direction leaving a matte surface on the side of the normal. By Lambert's
  * law its density is cos θ / π. */
 export function diffuse(normal: Triple, random: Random): Triple {
+  checkUnit(normal)
   return aroundAxis(normal, Math.sqrt(1 - random()), random)
 }
 
@@ -60,6 +64,7 @@ export function diffuse(normal: Triple, random: Random): Triple {
  * The normal must be on the side the ray comes from. */
 export function facet(direction: Triple, normal: Triple, roughness: number, random: Random): Triple {
   if (!(roughness >= 0 && Number.isFinite(roughness))) throw new RangeError('Roughness must be at least 0')
+  checkUnit(direction, normal)
   // Shrinking the horizontal directions by the roughness makes the facets a hemisphere.
   function shrink(v: Triple) {
     return unit(add(scale(roughness, v), scale((1 - roughness) * dot(v, normal), normal)))
@@ -77,6 +82,7 @@ export function facet(direction: Triple, normal: Triple, roughness: number, rand
 export function scatter(direction: Triple, forward: number, random: Random): Triple {
   const g = forward
   if (!(Math.abs(g) < 1)) throw new RangeError('forward must be between -1 and 1')
+  checkUnit(direction)
   const s = 2 * random() - 1
   // The usual inverse divides by g. This is the same function, multiplied out.
   const top = 2 * s + g * (3 + s * s) + 2 * g * g * s + g ** 3 * (s * s - 1)

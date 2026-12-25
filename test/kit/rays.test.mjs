@@ -458,6 +458,16 @@ test('marching takes safe steps to the same place', () => {
   assert.throws(() => march(distance, ray([0, 0, 11], up), { reach: 5 }), /outside/)
 })
 
+test('the laws refuse vectors that are not unit', () => {
+  const long = [0, 0, 2], random = seeded(1)
+  for (const law of [reflect, (d, n) => refract(d, n, 1, 1.5), (d, n) => fresnel(d, n, 1, 1.5), (d, n) => facet(d, n, 0.1, random)]) {
+    assert.throws(() => law(down(1), long), /unit/)
+    assert.throws(() => law(long, up), /unit/)
+  }
+  assert.throws(() => diffuse(long, random), /unit/)
+  assert.throws(() => scatter(long, 0.5, random), /unit/)
+})
+
 test('bad input throws', () => {
   assert.throws(() => ray([0, 0, 0], [0, 0, 0]), RangeError)
   assert.throws(() => ray([0, NaN, 0], up), RangeError)

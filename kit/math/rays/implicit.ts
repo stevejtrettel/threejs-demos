@@ -66,7 +66,7 @@ export function implicitSolid(F: Formula, { within, step }: ImplicitOptions): Sh
   }
 
   function meet(ray: Ray, inside = startsInside(ray)): Meeting | undefined {
-    checkUnit(ray)
+    checkUnit(ray.direction)
     const range = span(ray)
     if (!range) return undefined
     if (range[1] === Infinity) throw new RangeError('The region must be bounded')

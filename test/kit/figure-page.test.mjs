@@ -36,6 +36,7 @@ class Element extends EventTarget {
   setPointerCapture(id) { this.captured = id }
 }
 globalThis.document = { createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag) }
+globalThis.WheelEvent = { DOM_DELTA_LINE: 1 }
 globalThis.ResizeObserver = class { observe() {} disconnect() {} }
 
 function open(options) {
@@ -139,4 +140,36 @@ test('either of two linked figures returns both to where they began', () => {
   near(where(), [3, 9, 3, 9])
   bottom.send('dblclick', [3, 2])
   near(where(), [0, 6, 0, 6])
+})
+
+test('the wheel zooms only with a key, unless the author says otherwise', () => {
+  const width = ({ window: { x: [a, b] } }) => b - a
+  const page = open()
+  page.send('wheel', [3, 2], { deltaY: -50, deltaMode: 0 })
+  assert.equal(width(page.chart), 6)
+  page.send('wheel', [3, 2], { deltaY: -50, deltaMode: 0, ctrlKey: true })
+  assert.ok(width(page.chart) < 6)
+  const eager = open({ wheelNeedsKey: false })
+  eager.send('wheel', [3, 2], { deltaY: -50, deltaMode: 0 })
+  assert.ok(width(eager.chart) < 6)
+})
+
+test('among points that overlap the last one drawn is taken, and only within reach', () => {
+  const { chart, send } = open()
+  const taken = []
+  chart.grab({ press: pointer => pointer.near([[1, 1], [1, 1], [5, 3]]), move: (_, i) => taken.push(i) })
+  for (const place of [[1, 1], [1.13, 1], [1.15, 1], [5, 2.9]]) {
+    send('pointerdown', place)
+    send('pointerup', place)
+  }
+  assert.deepEqual(taken, [1, 1, 2])
+})
+
+test('with Shift a drag moves the picture even over a point', () => {
+  const { chart, send, held } = withPoint()
+  send('pointerdown', [1, 1], { shiftKey: true })
+  send('pointermove', [2, 1])
+  send('pointerup', [2, 1])
+  assert.equal(held.moves, 0)
+  near(chart.window.x, [-1, 5])
 })

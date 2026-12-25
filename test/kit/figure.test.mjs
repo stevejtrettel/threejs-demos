@@ -280,6 +280,13 @@ test('distant coordinates stay near the window and keep their direction', () => 
   close(Math.abs(shoelace(loop)), 520*520, 1)
 })
 
+test('a loop inside another is a hole, whichever way it turns', () => {
+  const [outer, inner] = [2, 1].map(r => [[-r, -r], [r, -r], [r, r], [-r, r]])
+  for (const hole of [inner, inner.toReversed()]) {
+    assert.match(render(region([outer, hole]), { x: [-3, 3], y: [-3, 3] }).svg, /fill-rule:evenodd/)
+  }
+})
+
 test('a field is a PNG with the right color in the right place', () => {
   const { svg } = render(field((x, y) => x < 0 ? null : y > 0 ? [255, 0, 0] : [0, 0, 255, 128], { every: 1 }),
     { x: [-1, 1], y: [-1, 1], width: 354, height: 236 })
@@ -403,6 +410,22 @@ test('a label keeps its side while its point moves and its text changes', () => 
     previous = next
   }
   assert.ok(changes <= 2, `${changes} changes of side`)
+})
+
+test('a label prefers the side it had', () => {
+  function changes(remember) {
+    let previous
+    let count = 0
+    for (let k = 0; k <= 100; k++) {
+      const x = -2 + k/50
+      const f = x => 2*Math.sin(3*x)
+      const next = picture([axes(), graph(f), label(`P = ${x.toFixed(2)}`, [x, f(x)])], square, remember ? previous : undefined)
+      if (previous && previous.labels[0].choice !== next.labels[0].choice) count++
+      previous = next
+    }
+    return count
+  }
+  assert.ok(changes(true) < changes(false))
 })
 
 // Color. Matrices for complete color blindness of each kind: Machado, Oliveira and Fernandes, 2009.

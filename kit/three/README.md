@@ -44,7 +44,7 @@ Write the surface as a function of its parameters, and pass `update` a new surfa
 
 ## Choose how to write the surface
 
-| Surface | Normals after `update` | Speed |
+| Surface | Normals | Speed of `update` |
 | --- | --- | --- |
 | `surfaceFromFormula(chart, formula(...))` | Exact | Fastest |
 | `surface(chart, (u, v) => [x, y, z])`, or two ranges in place of the chart | Averaged from the triangles | Several times slower |
@@ -80,9 +80,7 @@ const graph = (a: number) => ({
 mesh.update(graph(0.5))
 ```
 
-The normal points along ∂u × ∂v. Where the tangents vanish, as at the pole of a sphere, it is continued from the points next to it.
-
-**The first drawing always uses averaged normals.** Exact ones begin with the first `update`. To have them from the start on a sheet that will not move, call `mesh.update(X)` once.
+The normal points along ∂u × ∂v. Where the tangents vanish, as at the pole of a sphere, it is continued from the points next to it. A crease such as z = |x| gets the normal halfway between its two sides.
 
 ## Color and picking
 
@@ -104,6 +102,8 @@ A hit from a Three.js `Raycaster` reports the same `uv`. The chart point it touc
 const { u, v } = mesh.plan.domain
 const point = [u.a + hit.uv.x*(u.b - u.a), v.a + hit.uv.y*(v.b - v.a)]
 ```
+
+Read the point before the next `update`. A hit describes the drawing it was cast on. Its triangle number means something else once the holes change, and its `uv` once the chart does. To follow a point as the surface moves, keep the chart point and evaluate the new surface there.
 
 ## Shadows
 

@@ -102,8 +102,9 @@ test('a replaced index releases its buffer and can address a large grid', () => 
 test('a formula gives exact normals, matching across the seam of a torus', () => {
   const samples = [33, 25]
   const mesh = sheet(torus(2, 0.5), { samples })
-  for (const [R, r] of [[2, 0.7], [3, 0.2]]) {
-    mesh.update(torus(R, r))
+  for (const [R, r] of [[], [2, 0.7], [3, 0.2]]) {
+    // The first drawing is exact too.
+    if (R) mesh.update(torus(R, r))
     const { normal } = mesh.geometry.attributes
     mesh.plan.forEach((u, v, k) => assert.ok(at(normal, k).distanceTo(torusNormal(u, v)) < 1e-6))
     for (let j = 0; j < 25; j++) assert.ok(at(normal, 33*j).distanceTo(at(normal, 33*j + 32)) < 1e-6)

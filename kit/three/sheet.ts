@@ -41,29 +41,32 @@ function checkAppearance(options: Appearance) {
   if (options.grid?.some(n => !Number.isFinite(n) || n <= 0)) throw new RangeError('Invalid grid spacing')
 }
 
-export function sheet(X: Surface, options: SheetOptions = {}) {
+/** Draw a surface. Normals are exact if X has partials, and come from the
+ * triangles if not. */
+export function sheet(X: Surface | SmoothSurface, options: SheetOptions = {}) {
   checkAppearance(options)
   const plan = grid(X.domain, { samples: options.samples ?? [129, 129] })
-  const n = plan.samples[0]*plan.samples[1]
-  const { values, valid, issues } = sampleInto(X, plan, new Float32Array(3*n), new Uint8Array(n))
-  return movable(draw(plan, values, valid, issues, options), valid)
+  const { values, valid, normals } = blankSamples(plan.samples[0]*plan.samples[1])
+  const issues = resample(X, plan, { values, valid, normals })
+  return movable(draw(plan, values, valid, issues, options, normals), valid)
 }
 
 /** Let a sheet change shape. drawn marks the samples present in its triangles. */
 function movable(mesh: ReturnType<typeof draw>, drawn: Uint8Array) {
   const { geometry } = mesh
   const position = geometry.getAttribute('position') as T.BufferAttribute
-  let next: ReturnType<typeof spareSamples> | undefined
+  let next: ReturnType<typeof blankSamples> | undefined
   let disposed = false
   mesh.addEventListener('dispose', () => { disposed = true })
 
   /** Redraw the sheet as X, keeping its buffers, material and sample counts.
-   * Normals are exact if X has partials, and come from the triangles if not.
    * If X throws, the drawing stays as it was. */
   function update(X: Surface | SmoothSurface) {
     if (disposed) throw new Error('Cannot update a disposed sheet')
     const plan = X.domain === mesh.plan.domain ? mesh.plan : grid(X.domain, { samples: mesh.plan.samples })
-    next ??= spareSamples(drawn.length)
+    // A surface that throws halfway through must not leave half a drawing, so
+    // sample it here first. A sheet that never moves needs no second copy.
+    next ??= blankSamples(drawn.length)
     const issues = resample(X, plan, next)
 
     position.copyArray(next.values).needsUpdate = true
@@ -81,14 +84,12 @@ function movable(mesh: ReturnType<typeof draw>, drawn: Uint8Array) {
   return Object.assign(mesh, { update })
 }
 
-// A surface that throws halfway through must not leave half a drawing, so
-// every update is sampled here first. A sheet that never moves needs none.
-function spareSamples(n: number) {
+function blankSamples(n: number) {
   return { values: new Float32Array(3*n), normals: new Float32Array(3*n), valid: new Uint8Array(n) }
 }
 
 /** Sample X and its exact normals. A zero normal means that X gives none. */
-function resample(X: Surface | SmoothSurface, plan: GridPlan, { values, normals, valid }: ReturnType<typeof spareSamples>) {
+function resample(X: Surface | SmoothSurface, plan: GridPlan, { values, normals, valid }: ReturnType<typeof blankSamples>) {
   if ('formula' in X) {
     const issues = sampleFormula((X as FormulaSurface).formula, plan, values, valid, normals)
     continueNormals(plan.samples, valid, normals)
@@ -185,7 +186,7 @@ export function sheetFromSnapshot(data: SurfaceSnapshot, options: Appearance = {
 }
 
 function draw(plan: GridPlan, values: Float32Array, valid: Uint8Array,
-  issues: ReadonlyMap<number, Problem>, options: Appearance) {
+  issues: ReadonlyMap<number, Problem>, options: Appearance, normals = new Float32Array(values.length)) {
   const [nu, nv] = plan.samples
   const n = nu * nv
   const tex = new Float32Array(2*n)
@@ -197,9 +198,10 @@ function draw(plan: GridPlan, values: Float32Array, valid: Uint8Array,
   triangulate(plan.samples, valid, indices)
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.BufferAttribute(values, 3))
+  geometry.setAttribute('normal', new T.BufferAttribute(new Float32Array(values.length), 3))
   geometry.setAttribute('uv', new T.BufferAttribute(tex, 2))
   geometry.setIndex(indices)
-  geometry.computeVertexNormals()
+  shade(geometry, valid, normals)
   geometry.computeBoundingSphere()
   const material = options.material ?? finish(options.grid)
   return Object.assign(drawing(geometry, material, !options.material), { plan, issues })

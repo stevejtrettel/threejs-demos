@@ -2,7 +2,7 @@ import { inkFor, type Ink, type Look } from './look.ts'
 import type { Label, Mark, Side } from './marks.ts'
 import { css, decimal, isFinitePair, path, visibleSegments, type Shape } from './shapes.ts'
 import { textMarkup, textWidth } from './text.ts'
-import type { Pair, Window } from './window.ts'
+import { MARGIN, type Pair, type Window } from './window.ts'
 
 /** Directions from the point to the label, in the order they are tried. */
 const DIRECTIONS: Readonly<Record<Side, Pair>> = {
@@ -49,6 +49,8 @@ export function placeLabels(marks: readonly Mark[], window: Window, look: Look, 
     for (const candidate of candidates(label, [u, v], ink)) {
       if (placed.some(other => overlap(candidate, other))) continue
       if (!label.side && !inside(candidate, window)) continue
+      // A number that has lost its last digits can be read as another number.
+      if (isNumber(label) && cutOff(candidate, window)) continue
       const covered = label.side ? 0 : taken!(candidate)
       const cost = 3*covered + (candidate.leader ? 14 : 0) - (candidate.choice === oldChoice ? 8 : 0)
       if (cost < lowest) {
@@ -85,6 +87,11 @@ function overlap(a: Box, b: Box) {
 
 function inside({ x, y, width, height }: Box, window: Window) {
   return x >= -2 && y >= -2 && x + width <= window.width + 2 && y + height <= window.height + 2
+}
+
+/** Whether the left or right edge of the whole picture cuts the box. */
+function cutOff({ x, width }: Box, window: Window) {
+  return x < -MARGIN.left || x + width > window.width + MARGIN.right
 }
 
 /** Count the small squares that curves and points pass through within a box. */

@@ -66,7 +66,7 @@ const middle = (w: Window) => points([w.fromPixel([w.width/2, w.height/2])])
 
 **Poles and gaps.** The pen lifts at a pole or a jump. It decides by splitting the interval down to rounding error, so a steep stroke in the picture means that the values in between were found.
 
-**Nothing is dropped silently.** In a `curve` or `field`, `null` is a gap you chose. In a `graph`, choose the interval with `from` and `to`. A NaN, an infinite coordinate, a point ≤ 0 on a logarithmic axis or a label without room is left out, and the figure says so in its corner and in `chart.problems`. `graph(Math.sqrt)` reports that it cannot be drawn for negative x. `graph(Math.sqrt, { from: 0 })` has nothing to report. Two things leave without a word: a label whose point is out of view, and a number on an axis that would touch another label. If a drawing throws, the last picture stays.
+**Nothing is dropped silently.** In a `curve` or `field`, `null` is a gap you chose. In a `graph`, choose the interval with `from` and `to`. A NaN, an infinite coordinate, a point ≤ 0 on a logarithmic axis or a label without room is left out, and the figure says so in its corner and in `chart.problems`. `graph(Math.sqrt)` reports that it cannot be drawn for negative x. `graph(Math.sqrt, { from: 0 })` has nothing to report. Two things leave without a word: a label whose point is out of view, and a number on an axis that would touch another label or be cut off by the edge of the picture. If a drawing throws, the last picture stays.
 
 ## Color
 

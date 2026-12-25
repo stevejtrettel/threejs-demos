@@ -334,6 +334,17 @@ test('subscripts, superscripts and Greek become spans', () => {
   assert.doesNotMatch(textMarkup('sin'), /italic/)
 })
 
+test('no number on an axis is cut off by the edge of the picture', () => {
+  for (const x of [[0, 1], [1e5, 1e5 + 10], [1, 1 + 1e-9], [-1e-6, 1e-6], [-1e5 - 10, -1e5]]) {
+    const window = makeWindow({ x, y: [0, 1] }, 586, 384)
+    const { labels } = picture(axes(), window)
+    assert.ok(labels.filter(({ label }) => label.side === 's').length >= 2)
+    for (const { x: left, width, label } of labels) {
+      assert.ok(left >= -40 && left + width <= 586 + 14, `${label.text} is cut off on [${x}]`)
+    }
+  }
+})
+
 // Labels
 
 test('a label sits clear of the curves when there is room', () => {

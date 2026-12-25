@@ -66,6 +66,9 @@ function shortestCurves(curves: Curve[]) {
     const longestIsSum = det(sum, longest.slope) === 0
     // The product of the roots. Subtracting from their sum would cancel digits.
     const trace = (a.trace ** 2 + b.trace ** 2) / longest.trace
+    if (!Number.isFinite(trace)) {
+      throw new RangeError(`Traces ${a.trace}, ${b.trace} and ${longest.trace} are too long: their squares overflow`)
+    }
     if (!(trace < longest.trace)) {
       const c: Curve = longestIsSum ? b : { slope: [0 - b.slope[0], 0 - b.slope[1]], trace: b.trace }
       return positivelyOriented([a, c, { slope: longestIsSum ? sum : difference, trace: longest.trace }])

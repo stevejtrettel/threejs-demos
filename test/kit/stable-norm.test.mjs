@@ -338,6 +338,14 @@ test('curvature at the hexagonal torus agrees with the stable-area study', () =>
   assert.equal(normBall(hex, 8).curves.length, studyFan(8).gaps.length)
 })
 
+test('traces too long to square are refused, not left unreduced', () => {
+  // Their true shortest curves have traces near 3. The descent squares y and z.
+  const y = 1e155, z = y * (3 + Math.sqrt(5)) / 2
+  assert.throws(() => markedTorus([3, y, z]), /overflow/)
+  const kept = markedTorus([3, y / 1e10, z / 1e10]).shortest
+  assert.ok(kept.every(curve => curve.trace < 4))
+})
+
 test('bad input is refused', () => {
   assert.throws(() => markedTorus([3, 3, 4]), /x² \+ y² \+ z² = xyz/)
   assert.throws(() => markedTorus([-3, -3, 3]), /positive/)

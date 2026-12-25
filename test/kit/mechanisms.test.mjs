@@ -250,6 +250,16 @@ test('halving steps does not leak energy', () => {
   assert.ok(Math.max(...worst) < 0.2, String(worst))
 })
 
+test('one law can follow a second motion in the middle of a first', () => {
+  const arm = fourRods(3)
+  const law = dynamics(arm, { step: 0.05, gravity: [0, -1] })
+  const start = law.launch(arm.start, push(arm), 1)
+  const lookAhead = { name: 'look ahead', g: (_t, state) => law.run(state, 0.1).y[4] - 1.5 }
+  const run = law.run(start, 1, { events: [lookAhead] })
+  assert.equal(run.status, 'ok')
+  assert.deepEqual(run.y, law.run(start, 1).y)
+})
+
 test('without pins, momentum and angular momentum are conserved', () => {
   const arm = mechanism({ ...octa('bricard'), pins: [] }, { jointMass: [1, 2, 1, 1, 0.5, 1], barMass: 0.5 })
   const law = dynamics(arm, { step: 0.01 })

@@ -63,6 +63,7 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
   if (gravity.length !== arm.dimension || !gravity.every(Number.isFinite)) {
     throw new RangeError(`Gravity needs ${arm.dimension} components`)
   }
+  if (!(step > 0 && Number.isFinite(step))) throw new RangeError('Expected a positive finite step')
   if (!(damping >= 0 && Number.isFinite(damping))) throw new RangeError('Expected damping of zero or more')
   const { equations, metric } = arm
   const n = equations.size
@@ -90,18 +91,6 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
     return there.canMove(back) ? { there, velocity } : undefined
   }
 
-  let halvings = 0
-
-  /** One step, halved as often as it takes to be sure of the way. */
-  function advance(here: RegularPose, v: Vector, h: number, depth = 0): { there: RegularPose, velocity: Vector } {
-    const whole = rattle(here, v, h)
-    if (whole) return whole
-    if (depth === 40) throw new SingularPose(here.margin)
-    halvings++
-    const half = advance(here, v, h/2, depth + 1)
-    return advance(half.there, half.velocity, h/2, depth + 1)
-  }
-
   const system: OdeSystem = {
     dimension: 2*n,
     // The slope of the state, used to interpolate between steps. With s the
@@ -117,25 +106,40 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
     },
   }
 
-  let stopped: 'singular' | 'locked' | undefined
-  const stepper = fixedStepper(system, { step }, () => (_t, state, _slope, h, out) => {
-    try {
-      let here = at(state.subarray(0, n))
-      let velocity: Vector = state.slice(n)
-      for (const fraction of fractions[order]) {
-        ({ there: here, velocity } = advance(here, velocity, fraction*h))
-      }
-      latest = here
-      out.set(here.pose)
-      out.set(velocity, n)
-      return true
-    } catch (error) {
-      if (error instanceof SingularPose) stopped = 'singular'
-      else if (error instanceof Locked) stopped = 'locked'
-      else throw error
-      return false
+  /** A stepper for one run, and what it has to report. */
+  function stepperForRun() {
+    const report: { halvings: number, stopped?: 'singular' | 'locked' } = { halvings: 0 }
+
+    /** One step, halved as often as it takes to be sure of the way. */
+    function advance(here: RegularPose, v: Vector, h: number, depth = 0): { there: RegularPose, velocity: Vector } {
+      const whole = rattle(here, v, h)
+      if (whole) return whole
+      if (depth === 40) throw new SingularPose(here.margin)
+      report.halvings++
+      const half = advance(here, v, h/2, depth + 1)
+      return advance(half.there, half.velocity, h/2, depth + 1)
     }
-  })
+
+    const stepper = fixedStepper(system, { step }, () => (_t, state, _slope, h, out) => {
+      try {
+        let here = at(state.subarray(0, n))
+        let velocity: Vector = state.slice(n)
+        for (const fraction of fractions[order]) {
+          ({ there: here, velocity } = advance(here, velocity, fraction*h))
+        }
+        latest = here
+        out.set(here.pose)
+        out.set(velocity, n)
+        return true
+      } catch (error) {
+        if (error instanceof SingularPose) report.stopped = 'singular'
+        else if (error instanceof Locked) report.stopped = 'locked'
+        else throw error
+        return false
+      }
+    })
+    return { stepper, report }
+  }
 
   return {
     launch(pose, velocity = new Float64Array(n), speed) {
@@ -152,15 +156,14 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
     },
 
     run(state, time, { events = [], maxSteps = 100_000 } = {}) {
-      stopped = undefined
-      halvings = 0
+      const { stepper, report } = stepperForRun()
       const run = record(stepper, state, { from: 0, to: time, events, maxSteps })
       const { status, trajectory, y } = run
-      if (status === 'nonFinite' && !stopped) throw new RangeError('The motion left the range of the numbers')
+      if (status === 'nonFinite' && !report.stopped) throw new RangeError('The motion left the range of the numbers')
       return {
         ...run,
-        status: stopped ?? status as Motion['status'],
-        halvings,
+        status: report.stopped ?? status as Motion['status'],
+        halvings: report.halvings,
         at(t) {
           if (!trajectory && t !== 0) throw new RangeError('The motion stopped where it began')
           const state = trajectory ? trajectory.evaluate(t) : y.slice()

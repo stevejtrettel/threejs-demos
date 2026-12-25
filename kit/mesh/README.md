@@ -116,7 +116,7 @@ for (let v = 0; v < C.vertices; v++) most = Math.max(most, C.fan(v).length)
 - `edit.carry(p)` takes a point to the new mesh after a flip, or gives `undefined` if its triangle is gone.
 - `edit.removed` and `edit.added` are the ends of the old and new edge. A split gives `edit.vertex`.
 
-A flip throws on the boundary and where the new diagonal is already an edge. Ask `C.flippable(h)` first. It checks connectivity only. **A flip can still fold a surface or flatten a triangle**, and `meshMetric` then refuses a flat one.
+A flip throws on the boundary and where the new diagonal is already an edge. Carrying ∫ u also throws if the flip leaves no area around the four corners. Ask `C.flippable(h)` first. It checks connectivity only. **A flip can still fold a surface or flatten a triangle**, and `meshMetric` then refuses a flat one.
 
 ## Change many edges
 

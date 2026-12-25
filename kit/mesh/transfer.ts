@@ -1,5 +1,5 @@
 import type { Vector } from 'kit/math/discrete'
-import { grow, type Flip, type Split } from './change.ts'
+import { grow, type Corners, type Split } from './change.ts'
 import { fan, head, opposite, outside, type Halfedges } from './halfedges.ts'
 import { area } from './triangle.ts'
 
@@ -8,25 +8,30 @@ import { area } from './triangle.ts'
  * The integral is Σ mᵢuᵢ, with mᵢ a third of the area around vertex i. Flipping
  * the edge of a fold changes the area, hence the masses of its four corners.
  * Among corrections at those corners, the one with the smallest mass-weighted
- * square adds the same number to each. H is the connectivity after the flip. */
-export function keepIntegral(H: Halfedges, x: Vector, { a, b, c, d }: Flip) {
+ * square adds the same number to each. H is the connectivity before the flip.
+ * Throws if the flip leaves no area around the corners to hold the integral. */
+export function keepIntegral(H: Halfedges, x: Vector, { a, b, c, d, faces }: Corners) {
   const corners = [a, b, c, d]
   const abc = area(x, a, b, c)
   const bad = area(x, b, a, d)
   const cdb = area(x, c, d, b)
   const dca = area(x, d, c, a)
   const massLost = [abc + bad - dca, abc + bad - cdb, abc - cdb - dca, bad - cdb - dca].map(m => m / 3)
-  const mass = corners.reduce((sum, v) => sum + massAt(H, x, v), 0)
+  // The two new triangles count whole, since each has three of the corners.
+  const mass = corners.reduce((sum, v) => sum + massAt(H, x, v, faces), cdb + dca)
+  if (mass === 0 && massLost.every(m => m === 0)) return () => {}
+  if (!(mass > 0 && Number.isFinite(mass))) throw new RangeError('The flip leaves no area to hold the integral')
   return (u: Vector) => {
     const lost = massLost.reduce((sum, m, k) => sum + m * u[corners[k]!]!, 0)
     for (const v of corners) u[v]! += lost / mass
   }
 }
 
-function massAt(H: Halfedges, x: Vector, v: number) {
+/** A third of the area around v, leaving out some triangles. */
+function massAt(H: Halfedges, x: Vector, v: number, without: readonly number[]) {
   let mass = 0
   for (const h of fan(H, v)) {
-    if (!outside(H, h)) mass += area(x, v, head(H, h), opposite(H, h)) / 3
+    if (!outside(H, h) && !without.includes(H.face[h]!)) mass += area(x, v, head(H, h), opposite(H, h)) / 3
   }
   return mass
 }

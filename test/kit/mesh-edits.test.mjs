@@ -182,6 +182,28 @@ test('walking around a vertex ends even when its edges change', () => {
   }
 })
 
+test('a flip that leaves no area to hold the integral is refused and changes nothing', () => {
+  // Two copies of one triangle, joined along an edge like a closed book. Its
+  // new diagonal joins two vertices at the same place.
+  const x = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0)
+  const book = triangleMesh({ x, faces: Uint32Array.of(0, 1, 2, 1, 0, 3) }), C = connectivity(book)
+  const heat = sample(book, x => 1 + x), h = C.find(0, 1)
+  const work = meshEdits(C, { conserve: { heat } })
+  assert.throws(() => work.flip(h), /no area/)
+  const { mesh, fields } = work.finish()
+  assert.deepEqual(mesh.geometry(), book.geometry())
+  assert.deepEqual(fields.heat.coefficients(), heat.coefficients())
+  const edit = flip(C, h)
+  assert.throws(() => edit.conserve(heat), /no area/)
+  assert.deepEqual(edit.interpolate(heat).coefficients(), heat.coefficients())
+
+  // With no area before or after, there is no integral to lose.
+  const line = triangleMesh({ x: x.map((v, i) => i % 3 ? 0 : i), faces: Uint32Array.of(0, 1, 2, 1, 0, 3) })
+  const still = meshEdits(connectivity(line), { conserve: { heat: sample(line, x => x) } })
+  still.flip(h)
+  assert.deepEqual(still.finish().fields.heat.coefficients(), sample(line, x => x).coefficients())
+})
+
 test('edits that would break the surface, and fields from elsewhere, are refused', () => {
   const x = Float64Array.from({ length: 12 }, (_, i) => Math.cos(i * i))
   const closed = connectivity(triangleMesh({ x, faces: Uint32Array.of(0, 1, 2, 1, 0, 3, 2, 1, 3, 0, 2, 3) }))

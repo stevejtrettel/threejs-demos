@@ -1,9 +1,9 @@
-// node experiments/math/mesh-edits/run.mjs [level]
+// node experiments/math/mesh-edits/run.mjs [level, from 5 up]
 // Times are medians of CPU time on the main thread, so that other programs
 // running at the same time distort them less.
 import { connectivity, flip, meshEdits, meshMetric, sample } from 'kit/mesh'
 import { triangleMesh } from 'kit/mesh-fields'
-import { flipEdge } from '../../../kit/mesh/change.ts'
+import { flipCorners, flipEdge } from '../../../kit/mesh/change.ts'
 import { halfedgesOf } from '../../../kit/mesh/connectivity.ts'
 import { copy, faceList } from '../../../kit/mesh/halfedges.ts'
 import { keepIntegral } from '../../../kit/mesh/transfer.ts'
@@ -44,7 +44,10 @@ function together(start = C) {
 /** The same program with loose arrays, which the author must keep together. */
 function looseArrays() {
   const { x } = mesh.geometry(), heat = u.coefficients(), H = copy(halfedgesOf(C))
-  for (const h of chosen) keepIntegral(H, x, flipEdge(H, h))(heat)
+  for (const h of chosen) {
+    keepIntegral(H, x, flipCorners(H, h))(heat)
+    flipEdge(H, h)
+  }
   return triangleMesh({ x, faces: faceList(H) }).field(heat)
 }
 

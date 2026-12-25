@@ -1,10 +1,9 @@
 import { canFlip } from './connectivity.ts'
 import { link, opposite, outside, twin, type Halfedges } from './halfedges.ts'
 
-/** Replace the edge ab between triangles abc and bad by the other diagonal.
- * The triangles become cdb and dca and keep their numbers. The edge keeps its
- * number too, so h then runs from c to d. */
-export function flipEdge(H: Halfedges, h: number) {
+/** The triangles abc and bad on the two sides of h, which runs from a to b.
+ * Throws if the edge cannot be flipped. */
+export function flipCorners(H: Halfedges, h: number) {
   checkHalfedge(H, h)
   const t = twin(h)
   if (outside(H, h) || outside(H, t)) throw new RangeError('Cannot flip a boundary edge')
@@ -13,7 +12,18 @@ export function flipEdge(H: Halfedges, h: number) {
   const b = H.tail[t]!
   const c = opposite(H, h)
   const d = opposite(H, t)
-  const faces = [H.face[h]!, H.face[t]!] as const
+  return { a, b, c, d, faces: [H.face[h]!, H.face[t]!] as const }
+}
+
+export type Corners = ReturnType<typeof flipCorners>
+
+/** Replace the edge ab between triangles abc and bad by the other diagonal.
+ * The triangles become cdb and dca and keep their numbers. The edge keeps its
+ * number too, so h then runs from c to d. */
+export function flipEdge(H: Halfedges, h: number) {
+  const corners = flipCorners(H, h)
+  const { a, b, c, d, faces } = corners
+  const t = twin(h)
   const bc = H.next[h]!
   const ca = H.previous[h]!
   const ad = H.next[t]!
@@ -24,10 +34,8 @@ export function flipEdge(H: Halfedges, h: number) {
   H.tail[t] = d
   setTriangle(H, faces[0], [h, db, bc])
   setTriangle(H, faces[1], [t, ca, ad])
-  return { a, b, c, d, faces }
+  return corners
 }
-
-export type Flip = ReturnType<typeof flipEdge>
 
 /** Put a new vertex m on the edge ab, splitting the triangles beside it. The
  * vertex gets the next number, and everything else keeps its own. Halfedge h

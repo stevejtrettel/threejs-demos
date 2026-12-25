@@ -1,5 +1,5 @@
 import { triangleMesh, type MeshField } from 'kit/mesh-fields'
-import { flipEdge, splitEdge } from './change.ts'
+import { flipCorners, flipEdge, splitEdge } from './change.ts'
 import { halfedgesOf, walker, type Connectivity, type MeshConnectivity } from './connectivity.ts'
 import { copy, faceList } from './halfedges.ts'
 import { values } from './metric.ts'
@@ -35,10 +35,11 @@ export function meshEdits<C extends string = never, I extends string = never>(
     /** Replace the edge h by the other diagonal of its two triangles. The
      * edge keeps its number. Throws, and changes nothing, if it cannot. */
     flip(h: number) {
-      const change = flipEdge(H, h)
-      if (!conserved.size) return
-      const correct = keepIntegral(H, x, change)
-      for (const u of conserved.values()) correct(u)
+      if (conserved.size) {
+        const correct = keepIntegral(H, x, flipCorners(H, h))
+        for (const u of conserved.values()) correct(u)
+      }
+      flipEdge(H, h)
     },
     /** Put a new vertex at the midpoint of the edge h and return its number. */
     split(h: number) {

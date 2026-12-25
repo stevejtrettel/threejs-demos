@@ -10,15 +10,14 @@ export function flip(C: MeshConnectivity, h: number) {
   const before = C.mesh
   const { x } = before.geometry()
   const H = copy(halfedgesOf(C))
-  const change = flipEdge(H, h)
-  const { a, b, c, d, faces } = change
+  const corners = flipEdge(H, h)
+  const { a, b, c, d, faces } = corners
   const after = triangleMesh({ x, faces: faceList(H) })
-  const correct = keepIntegral(H, x, change)
 
   /** Keep the integral, by adding one number at the four corners. */
   function conserve(u: MeshField) {
     const values = valuesBefore(before, u)
-    correct(values)
+    keepIntegral(halfedgesOf(C), x, corners)(values)
     return after.field(values)
   }
   /** Carry a point to the new mesh, unless its triangle is gone. */

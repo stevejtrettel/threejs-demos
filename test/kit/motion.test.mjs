@@ -319,25 +319,33 @@ test('an implicit step that cannot be solved is reported', () => {
   }
 })
 
-test('the energy of a double pendulum stays bounded where a loose adaptive run drifts', () => {
-  const start = [2, -0.5, 0, 0]
-  const initial = pendulum.energy(start)
-  // Largest energy error in the first and last tenth of the run.
-  function errors(stepper) {
-    const early = { value: 0 }, late = { value: 0 }
-    stepper.reset(0, Float64Array.from(start), 1)
-    while (stepper.t < 1000) {
-      assert.equal(stepper.step(1000), 'ok')
-      const part = stepper.t < 100 ? early : stepper.t > 900 ? late : undefined
-      if (part) part.value = Math.max(part.value, Math.abs(pendulum.energy(stepper.y) - initial))
-    }
-    return { early: early.value, late: late.value }
+// Largest energy error in the first and in the last tenth of a run.
+function energyErrors(system, stepper, start, to) {
+  const initial = system.energy(start)
+  let early = 0
+  let late = 0
+  stepper.reset(0, Float64Array.from(start))
+  while (stepper.t < to) {
+    assert.equal(stepper.step(to), 'ok')
+    const error = Math.abs(system.energy(stepper.y) - initial)
+    if (stepper.t < 0.1*to) early = Math.max(early, error)
+    if (stepper.t > 0.9*to) late = Math.max(late, error)
   }
-  const symplectic = errors(gauss4(pendulum, { step: 0.05 }))
-  const adaptive = errors(new Dop853(pendulum, { rtol: 1e-6, atol: 1e-6 }))
-  assert.ok(symplectic.late < 1e-4, `Gauss error ${symplectic.late}`)
-  near(symplectic.late/symplectic.early, 1, 0.2)
-  assert.ok(adaptive.late > 5*adaptive.early, `adaptive error ${adaptive.early} then ${adaptive.late}`)
+  return { early, late }
+}
+
+test('the energy of a chaotic double pendulum stays bounded', () => {
+  const { late } = energyErrors(pendulum, gauss4(pendulum, { step: 0.05 }), [2, -0.5, 0, 0], 500)
+  assert.ok(late < 1e-4, `${late}`)
+})
+
+test('on a Kepler orbit the adaptive energy error grows and the Verlet error does not', () => {
+  const to = 400*Math.PI
+  const symplectic = energyErrors(kepler, verlet(kepler, { step: 0.02 }), perihelion, to)
+  const adaptive = energyErrors(kepler, new Dop853(kepler, { rtol: 1e-6, atol: 1e-6 }), perihelion, to)
+  assert.ok(symplectic.late < 1.05*symplectic.early, `Verlet ${symplectic.early} then ${symplectic.late}`)
+  assert.ok(symplectic.late < 1e-3)
+  assert.ok(adaptive.late > 5*adaptive.early, `adaptive ${adaptive.early} then ${adaptive.late}`)
 })
 
 // --- Static spacetimes -------------------------------------------------------

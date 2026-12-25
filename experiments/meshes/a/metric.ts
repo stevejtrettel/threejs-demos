@@ -1,7 +1,7 @@
 import type { MeshField, TriangleMesh } from 'kit/mesh-fields'
 import type { Vector } from 'kit/math/discrete'
 import { curvature as vertexCurvature } from '../common/curvature.ts'
-import { halfedges, type Halfedges } from '../common/halfedges.ts'
+import { halfedges } from '../common/halfedges.ts'
 import { assemble, type Assembly } from './assembly.ts'
 
 /** The metric a triangle mesh inherits from space, and the pairings it gives
@@ -9,7 +9,6 @@ import { assemble, type Assembly } from './assembly.ts'
 export interface MeshMetric {
   readonly mesh: TriangleMesh
   readonly area: number
-  readonly connectivity: Halfedges
   integral(u: MeshField): number
   /** ∫ uv, with one third of each triangle's area at each corner. */
   inner(u: MeshField, v: MeshField): number
@@ -25,7 +24,6 @@ export function meshMetric(mesh: TriangleMesh): MeshMetric {
   const g: MeshMetric = Object.freeze({
     mesh,
     area: S.area,
-    connectivity: S.connectivity,
     integral: (u: MeshField) => dot(S.mass, values(g, u)),
     inner(u: MeshField, v: MeshField) {
       const b = values(g, v)
@@ -66,7 +64,8 @@ export function sample(mesh: TriangleMesh, f: (x: number, y: number, z: number) 
 
 /** Gaussian curvature and the size of the mean curvature. */
 export function curvature(g: MeshMetric) {
-  if (g.connectivity.loops.length) throw new RangeError('Curvature needs a surface without boundary')
-  const { gaussian, mean } = vertexCurvature(assembly(g))
+  const S = assembly(g)
+  if (S.connectivity.loops.length) throw new RangeError('Curvature needs a surface without boundary')
+  const { gaussian, mean } = vertexCurvature(S)
   return { gaussian: g.mesh.field(gaussian), mean: g.mesh.field(mean) }
 }

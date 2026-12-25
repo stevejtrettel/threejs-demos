@@ -2,7 +2,8 @@ import type { Apply, Vector } from 'kit/math/discrete'
 import { edgeOf, type Halfedges } from '../common/halfedges.ts'
 import { cross, inner, point, subtract, type Triple } from '../common/triangle.ts'
 
-const sharpestAngle = 1e-13
+/** Twice the area over the longest side squared, for a triangle too thin to use. */
+const thinnest = 1e-13
 
 /** Linear finite elements on a triangle surface in R³, with or without
  * boundary. Boundary terms are left out, which is the Neumann condition. */
@@ -13,10 +14,9 @@ export function assemble(H: Halfedges, x: Vector, faces: Uint32Array) {
   const weights = new Float64Array(H.edges)
 
   for (let f = 0; f < H.triangles; f++) {
-    const { corners, normal, twiceArea } = triangle(f)
-    const [p, q, r] = corners.map(i => point(x, i)) as [Triple, Triple, Triple]
+    const { corners, points: [p, q, r], normal, twiceArea } = triangle(f)
     const longest = Math.max(squaredDistance(p, q), squaredDistance(q, r), squaredDistance(r, p))
-    if (!(twiceArea > sharpestAngle * longest)) throw new RangeError('Degenerate triangle ' + f)
+    if (!(twiceArea > thinnest * longest)) throw new RangeError('Degenerate triangle ' + f)
     if (!normal.every(Number.isFinite)) throw new RangeError('Triangle ' + f + ' is too large')
 
     // At each corner, dots[k] / twiceArea is the cotangent of its angle.
@@ -56,17 +56,18 @@ export function assemble(H: Halfedges, x: Vector, faces: Uint32Array) {
 
   function triangle(f: number) {
     const corners = [faces[3 * f]!, faces[3 * f + 1]!, faces[3 * f + 2]!] as const
-    const [p, q, r] = corners.map(i => point(x, i)) as [Triple, Triple, Triple]
+    const points = corners.map(i => point(x, i)) as [Triple, Triple, Triple]
+    const [p, q, r] = points
     const normal = cross(subtract(q, p), subtract(r, p))
-    return { corners, normal, twiceArea: Math.hypot(...normal) }
+    return { corners, points, normal, twiceArea: Math.hypot(...normal) }
   }
 
   /** The gradients of the three barycentric coordinates on triangle f. */
   function hatGradients(f: number) {
-    const { corners, normal, twiceArea } = triangle(f)
-    const gradients = corners.map((_, k) => {
-      const from = point(x, corners[(k + 1) % 3]!)
-      const to = point(x, corners[(k + 2) % 3]!)
+    const { corners, points, normal, twiceArea } = triangle(f)
+    const gradients = points.map((_, k) => {
+      const from = points[(k + 1) % 3]!
+      const to = points[(k + 2) % 3]!
       return cross(normal, subtract(to, from)).map(v => v / twiceArea ** 2)
     })
     return { corners, gradients, area: twiceArea / 2 }

@@ -119,3 +119,14 @@ test('edits that would break the surface are refused', () => {
   B.flip(H, B.find(H, 0, 2))
   assert.ok(B.find(H, 1, 3) !== undefined && B.find(H, 0, 2) === undefined)
 })
+
+test('many flips in place, then one new mesh, conserve the integral', () => {
+  const mesh = triangleMesh(example(1)), u = A.sample(mesh, (x, y, z) => 1 + x + y * z)
+  const { x, faces } = mesh.geometry(), values = u.coefficients()
+  const H = B.halfedges(mesh.vertices, faces)
+  for (let h = 0; h < 2 * H.edges; h += 22) B.conserve(B.flip(H, h), x, values)
+  const after = triangleMesh({ x, faces: B.triangles(H) })
+  const v = after.field(values)
+  assert.ok(largestGap(values, u.coefficients()) > 1e-3)
+  near(A.meshMetric(after).integral(v), A.meshMetric(mesh).integral(u), 1e-13)
+})

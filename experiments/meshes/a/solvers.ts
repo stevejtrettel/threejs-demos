@@ -50,8 +50,8 @@ export function distance(g: MeshMetric, source: number) {
 
 /** The harmonic function that agrees with u on the boundary. */
 export function harmonicExtension(g: MeshMetric, u: MeshField) {
-  const H = g.connectivity
-  return onMesh(g.mesh, extendHarmonically(assembly(g), v => onBoundary(H, v), values(g, u)))
+  const S = assembly(g)
+  return onMesh(g.mesh, extendHarmonically(S, v => onBoundary(S.connectivity, v), values(g, u)))
 }
 
 function onMesh(mesh: TriangleMesh, run: ArrayRun) {

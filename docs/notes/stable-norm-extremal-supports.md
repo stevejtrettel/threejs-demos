@@ -55,11 +55,18 @@ Prop. 3.1 / eq. (3.13). Also McShane–Rivin for the norm itself.
 
 Let `u, v` be **Farey neighbours** (`det(u,v)=+1`, orient so the mediant
 `m = u+v` lies in the gap between them). Write `xu=|t(u)|`, `xv=|t(v)|`. Define
-the **larger Fricke root** from the two traces alone:
+`x_m` as the **actual trace of `u+v`**, carried along by the Vieta recurrence:
 
 ```
-x_m = ( xu·xv + √( (xu·xv)² − 4·(xu² + xv²) ) ) / 2
+x_m = t(u+v) = xu·xv − t(u−v)
 ```
+
+Do not reconstruct it from `xu` and `xv` alone. They only narrow it to the two roots of
+`x² − xu·xv·x + (xu²+xv²) = 0`, which are `t(u+v)` and `t(u−v)`. An earlier version of this
+note took the larger root. That is wrong whenever `u+v` is the shorter of the two classes,
+as happens near the generators of a marking that is not reduced, and the "outer" polygon then
+cuts into `B`. Regression case: traces `(3, 6, 3)`, where the marked mediant `(2,1)` of
+`(1,0)` and `(1,1)` has trace `3·3 − 6 = 3` and the larger root gives `6`.
 
 and the two positive constants
 
@@ -111,6 +118,11 @@ take the convex hull of the covectors (as points), and for each hull edge
 det = w_a×w_b ;   vertex = ( (w_b.y − w_a.y)/det , (w_a.x − w_b.x)/det ).
 ```
 
+In floating point the dual vertex above loses its digits when the two lines are nearly
+parallel. To glue caps onto the inner hull, start at `P(u)` and walk along its own support
+line instead, by `s = (1 − μ·P(u))/(λ×μ)` in the direction `(−λ_y, λ_x)`, with `λ = λ_{u|v}` and
+`μ = λ_{v|u}`. Keep the result only if it lies between the directions of `u` and `v`.
+
 **Variants used in practice**
 - *extremal* — keep both extremal covectors per corner: the tightest polygon, it
   touches `B` at every corner `P(u)`.
@@ -128,15 +140,15 @@ function covector(u, v, cu, cv) {
 }
 
 // Two extremal one-sided support covectors of the Farey gap (u,v).
-// u,v carry {p, q, trace}. Returns {atU, atV} or null if degenerate.
+// u,v carry {p, q, trace}, and u.mediant is the trace of u+v when v is the next
+// direction around the circle. Returns {atU, atV} or null if degenerate.
 function gapSupports(u, v) {
   if (u.p * v.q - u.q * v.p < 0) [u, v] = [v, u];   // orient det(u,v)=+1
   const xu = Math.abs(u.trace), xv = Math.abs(v.trace);
   const su = Math.sqrt(xu * xu - 4), sv = Math.sqrt(xv * xv - 4);
   if (!(su > 0) || !(sv > 0)) return null;
-  const disc = (xu * xv) ** 2 - 4 * (xu * xu + xv * xv);
-  if (disc < 0) return null;
-  const xm = (xu * xv + Math.sqrt(disc)) / 2;        // larger Fricke root
+  const xm = Math.abs(u.mediant);                     // actual trace of u+v, never a guessed root
+  if (!Number.isFinite(xm)) return null;
   const A = (xm - xv * (xu - su) / 2) / su;           // (xm − xv·e^{−ℓu/2})/√(xu²−4)
   const B = (xm - xu * (xv - sv) / 2) / sv;
   if (!(A > 0) || !(B > 0)) return null;
@@ -163,14 +175,15 @@ function outerPolygon(normals /* Vec2[] */) {
 
 Driver: enumerate primitive directions out to radius `R` (with traces from the
 Vieta recurrence), sort by angle so cyclically-consecutive entries are Farey
-neighbours, call `gapSupports` on each consecutive pair, collect `atU, atV` (or
+neighbours, record the trace of each consecutive sum `u+v` (enumerating out to `2R`
+covers them), call `gapSupports` on each consecutive pair, collect `atU, atV` (or
 their per-corner average for *mid*), and feed them to `outerPolygon`.
 
 ## One-line summary
 
 The McShane–Rivin ball corner at slope `u` has two exact supporting lines
 `{λ·X=1}` fixed by `λ(u)=ℓu` and `λ(neighbour v)=2 ln A` with
-`A=(x_m − xv·e^{−ℓu/2})/√(xu²−4)` and `x_m` the larger root of
-`x² − xu·xv·x + (xu²+xv²)=0`; intersecting all such half-planes gives a rigorous
+`A=(x_m − xv·e^{−ℓu/2})/√(xu²−4)` and `x_m` the actual trace of
+`u+v`; intersecting all such half-planes gives a rigorous
 outer polygon (polar of the covector hull) whose area is an upper bound for the
 ball volume at any cutoff.

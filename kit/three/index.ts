@@ -9,3 +9,5 @@ export {mapTrail,trailDrawing,trailStyles,type TrailSource,type TrailStyle} from
 export { rods, type RodsOptions } from './rods.ts'
 export { edgeInk, meshDrawing, type MeshDrawingOptions, type MeshValues } from './mesh-drawing.ts'
 export { fieldColor, fieldSheet, type FieldColors } from './field.ts'
+export { boxes, disks, type Box, type Disk, type SolidOptions } from './boxes.ts'
+export { arrows, type Arrow, type ArrowsOptions } from './arrows.ts'

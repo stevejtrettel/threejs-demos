@@ -7,6 +7,7 @@ export {
 } from './marks.ts'
 export { graph, area, type RealFunction, type GraphOptions } from './graph.ts'
 export { line, vertical, horizontal } from './lines.ts'
+export { arrows, type Arrow, type ArrowsOptions } from './arrows.ts'
 export { contours, type PlaneFunction } from './contours.ts'
 export { axes, multiplesOfPi, type AxesOptions, type Tick, type Ticks } from './axes.ts'
 export type { Ink, LookChanges } from './look.ts'

@@ -28,6 +28,7 @@ Start with a mathematical task. Each guide uses public imports. The examples run
 | Solve a Poisson equation and move a sensor | [Prepared solves and reconstruction](../docs/library/field-sensor.md) | [Field and sensor](../demos/field-sensor/model.ts) |
 | Differentiate a return map or shoot a periodic orbit | [Flow API](math/functions/README.md#differentiate-an-ode-flow) · [Newton shooting walkthrough](../docs/library/shooting.md) | [Four flows](../experiments/math/flows/examples.ts) |
 | Continue a solution along a path | [Local branches and monodromy](math/continuation/README.md) | [Six-leg platform](../docs/library/monodromy.md) |
+| Mesh a surface given by an equation | [Implicit surfaces](math/implicit/README.md) | [Clebsch cubic](../demos/implicit-clebsch/model.ts) · [Barth sextic](../demos/barth-sextic/model.ts) |
 | Follow geodesics or a mechanical system in any dimension | [Motion](math/motion/README.md) | [Rays past a black hole](../demos/black-hole-rays/model.ts) · [Double pendulum](../demos/double-pendulum-methods/model.ts) |
 | Rotate, move rigidly or act on the hyperbolic plane | [Lie groups](math/lie/README.md) | [Tumbling body](../demos/tumbling-body/model.ts) · [Möbius maps](../demos/mobius-plane/model.ts) |
 | Compute with complex numbers or color a complex function | [Complex numbers](math/complex/README.md) | [Modulus plot](../demos/modulus-plot/main.ts) |

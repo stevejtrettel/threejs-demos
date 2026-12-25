@@ -18,7 +18,7 @@ Kept by the coordinating chat. Started 25 December 2026.
 | Round | Chats | State |
 | --- | --- | --- |
 | 1 · Build | Motion, meshes (two designs), implicit surfaces, special functions, Lie groups, World worklist, stable norms, repairs | Done |
-| 2 · Break | [A fresh chat](breaking.md) for motion, special functions, Lie groups, implicit surfaces and stable norms | Four merged. Implicit surfaces is still being reviewed |
+| 2 · Break | [A fresh chat](breaking.md) for motion, special functions, Lie groups, implicit surfaces and stable norms | Done, all five merged |
 | 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Running. The app runs five chats at once |
 | 4 · Break and build | Review the three above. Build [the demo page](demo-page.md), lattices and elliptic functions, projective curves, light paths | Waiting |
 | 5 · Use | Rebuild World scenes in batches, starting from the twenty in the [worklist](../world-worklist.md) | Waiting |
@@ -45,8 +45,10 @@ Steve approved these on 25 December: fix the stable norm bound. Stop at a crossi
   - Lie groups: every exponential against its Taylor series, to 1e-13, and the rigid body against Euler's equations, second order.
   - Special functions: Bessel functions against their integral, sums of inverse squares of zeros, and harmonics by Gauss quadrature.
   - Stable norms: traces of 348 words multiplied out in real matrices, to 1e-14, and polygons that bracket a finer one at every cutoff tried.
+- **Implicit surfaces.** Reviewed and read in full. Volumes of a quartic and a torus converge to the exact values at second order. A thin genus-two surface has total curvature −4π to 0.4%, comes out clean with χ = −2 when the finest spacing allows it, and reports 21 holes when it does not. The Barth sextic demo finds all 50 finite double points.
 
 ## Open questions about merged code
+
 
 - **Two kinds of complex number.** `kit/math/complex` has a finite number with methods. `kit/math/lie` has a pair [x, y] that may be ∞, which Möbius maps need. Both export the name `Complex`. Settle this before projective curves, which need both.
 - **Real spherical harmonics** leave out the Condon–Shortley sign, so degree 1 is x, y, z. The complex ones keep it.

@@ -34,7 +34,7 @@ The app runs at most five chats at once. At eleven the Mac reached a load of 141
 
 Steve approved these on 25 December: fix the stable norm bound. Stop at a crossing of motions. Require a key to zoom a figure in an article. Simple text labels for now, TeX later. Add arctangent to the formula language with its branch cut stated. When part of a page fails, the whole page stays at its last good inputs.
 
-Undo covers sliders. The demo page already does this by default, and one line in its `history.ts` decides it. The kit has one complex number, always finite. ∞ is a separate point of the sphere.
+A page changes as a whole: no part runs ahead of a slow calculation. Choosing among the eight looks waits for later. Undo covers sliders. The demo page already does this by default, and one line in its `history.ts` decides it. The kit has one complex number, always finite. ∞ is a separate point of the sphere.
 
 ## Merged
 

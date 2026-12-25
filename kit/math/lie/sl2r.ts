@@ -1,3 +1,4 @@
+import { complex } from '../complex/complex.ts'
 import { sinhSquared, type SL2C } from './sl2c.ts'
 import { sinc } from './triple.ts'
 
@@ -65,7 +66,7 @@ function log(g: SL2R): Matrix2 {
   checkSL2R(g)
   const [[a, b], [c, d]] = g
   const cosine = (a + d) / 2
-  const { value: [square], rounding } = sinhSquared(toSL2C(g))
+  const { value: { re: square }, rounding } = sinhSquared(toSL2C(g))
   if (cosine < 0 && square >= -rounding) {
     throw new RangeError(`A matrix of trace ${a + d} has no preferred logarithm in SL(2,R)`)
   }
@@ -85,8 +86,8 @@ function Ad(g: SL2R, X: Matrix2): Matrix2 {
 /** The same matrix with complex entries. */
 function toSL2C([[a, b], [c, d]]: SL2R): SL2C {
   return [
-    [[a, 0], [b, 0]],
-    [[c, 0], [d, 0]],
+    [complex(a), complex(b)],
+    [complex(c), complex(d)],
   ]
 }
 

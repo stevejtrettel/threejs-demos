@@ -1,4 +1,6 @@
-import { halfPlane, SL2R, type Complex } from 'kit/math/lie'
+import type { Pair } from 'kit/math'
+import { infinity, type SpherePoint } from 'kit/math/complex'
+import { halfPlane, SL2R } from 'kit/math/lie'
 import { lab, slider, tabs } from '../_shared/studies/lab.ts'
 import { plot } from '../_shared/studies/plot.ts'
 import { describe, examples, flowLine, geodesic, orbit, seeds, velocity } from './model.ts'
@@ -31,28 +33,33 @@ const lines = [
 let inDisk = false
 let time = 0
 
-/** Logical canvas coordinates of a point of the closed half-plane. */
-function place(z: Complex): Complex {
+/** Logical canvas coordinates of a point of the closed half-plane. Only the disk
+ * has a place for infinity. */
+function place(z: SpherePoint): Pair | undefined {
   if (inDisk) {
-    const [x, y] = halfPlane.toDisk(z)
-    return [320 + 295 * x, 320 - 295 * y]
+    const w = halfPlane.toDisk(z)
+    return [320 + 295 * w.re, 320 - 295 * w.im]
   }
-  return [320 + 71 * z[0], 520 - 71 * z[1]]
+  return z === infinity ? undefined : [320 + 71 * z.re, 520 - 71 * z.im]
 }
 
-function draw(points: readonly Complex[], color: string, width: number) {
+function draw(points: readonly SpherePoint[], color: string, width: number) {
   ctx.strokeStyle = color
   ctx.lineWidth = width
   ctx.beginPath()
-  // The canvas ignores coordinates that are not finite, such as those of infinity.
-  for (const z of points) ctx.lineTo(...place(z))
+  for (const z of points) {
+    const p = place(z)
+    if (p) ctx.lineTo(...p)
+  }
   ctx.stroke()
 }
 
-function dot(z: Complex, radius: number, color: string) {
+function dot(z: SpherePoint, radius: number, color: string) {
+  const p = place(z)
+  if (!p) return
   ctx.fillStyle = color
   ctx.beginPath()
-  ctx.arc(...place(z), radius, 0, 2 * Math.PI)
+  ctx.arc(...p, radius, 0, 2 * Math.PI)
   ctx.fill()
 }
 
@@ -68,8 +75,9 @@ function boundary() {
   ctx.stroke()
 }
 
-function show([x, y]: Complex) {
-  return x === Infinity ? '∞' : y === 0 ? x.toFixed(2) : `${x.toFixed(2)} + ${y.toFixed(2)}i`
+function show(z: SpherePoint) {
+  if (z === infinity) return z
+  return z.im === 0 ? z.re.toFixed(2) : `${z.re.toFixed(2)} + ${z.im.toFixed(2)}i`
 }
 
 function setExample(name: keyof typeof examples) {

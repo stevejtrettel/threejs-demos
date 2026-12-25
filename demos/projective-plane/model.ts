@@ -1,15 +1,12 @@
 // Boy's surface, after World/worlds/topology/boysSurface. The parametrization
 // is due to Robert Bryant and Robert Kusner.
 import { chart, curve, type Pair } from 'kit/math'
-import { formula, space, surfaceFromFormula, type Expr } from 'kit/math/functions'
+import { complexExpr, parts, type ComplexExpr } from 'kit/math/complex'
+import { formula, space, surfaceFromFormula } from 'kit/math/functions'
 
 const polar = space('radius and angle', 2)
 const xyz = space('space', 3)
 const turn = [0, 2*Math.PI] as const
-
-type Complex = readonly [Expr, Expr]
-const plus = ([a, b]: Complex, [c, d]: Complex): Complex => [a.add(c), b.add(d)]
-const times = ([a, b]: Complex, k: number): Complex => [a.mul(k), b.mul(k)]
 
 /**
  * The projective plane is the disk |z| ≤ 1 with z and -z joined when |z| = 1.
@@ -22,22 +19,19 @@ const times = ([a, b]: Complex, k: number): Complex => [a.mul(k), b.mul(k)]
  * the triple point. The surface is turned to stand on its axis of symmetry.
  */
 const boy = formula(polar, xyz, (r, angle) => {
-  const power = (n: number): Complex => {
-    let size = r
-    for (let k = 1; k < n; k++) size = size.mul(r)
-    return [size.mul(angle.mul(n).cos()), size.mul(angle.mul(n).sin())]
-  }
-  const one: Complex = [r.constant(1), r.constant(0)]
-  const [z, z3, z5, z6] = [power(1), power(3), power(5), power(6)]
-  const [a, b] = plus(plus(z6, times(z3, Math.sqrt(5))), times(one, -1))
+  const z = complexExpr(r.mul(angle.cos()), r.mul(angle.sin()))
+  const [a, b] = parts(z.pow(6).add(z.pow(3).mul(Math.sqrt(5))).sub(1))
   const length2 = a.square().add(b.square())
 
-  // Multiply everything by |D|², so that only the last step divides.
-  const real = ([x, y]: Complex) => x.mul(a).add(y.mul(b))
-  const imaginary = ([x, y]: Complex) => y.mul(a).sub(x.mul(b))
-  const g1 = imaginary(plus(z, times(z5, -1))).mul(-1.5)
-  const g2 = real(plus(z, z5)).mul(-1.5)
-  const g3 = imaginary(plus(one, z6)).sub(length2.mul(0.5))
+  // Multiply everything by |D|², so that only the last step divides. Then w/D
+  // becomes w times the conjugate of D, and the zeros of D cause no trouble.
+  function overD(w: ComplexExpr) {
+    const [x, y] = parts(w)
+    return { re: x.mul(a).add(y.mul(b)), im: y.mul(a).sub(x.mul(b)) }
+  }
+  const g1 = overD(z.sub(z.pow(5))).im.mul(-1.5)
+  const g2 = overD(z.add(z.pow(5))).re.mul(-1.5)
+  const g3 = overD(z.pow(6).add(1)).im.sub(length2.mul(0.5))
   const scale = length2.div(g1.square().add(g2.square()).add(g3.square()))
   return [g1.mul(scale), g3.mul(scale).mul(-1), g2.mul(scale)]
 })

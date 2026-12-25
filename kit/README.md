@@ -32,7 +32,7 @@ Start with a mathematical task. Each guide uses public imports. The examples run
 | Mesh a surface given by an equation | [Implicit surfaces](math/implicit/README.md) | [Clebsch cubic](../demos/implicit-clebsch/model.ts) · [Barth sextic](../demos/barth-sextic/model.ts) |
 | Follow geodesics or a mechanical system in any dimension | [Motion](math/motion/README.md) | [Rays past a black hole](../demos/black-hole-rays/model.ts) · [Double pendulum](../demos/double-pendulum-methods/model.ts) |
 | Rotate, move rigidly or act on the hyperbolic plane | [Lie groups](math/lie/README.md) | [Tumbling body](../demos/tumbling-body/model.ts) · [Möbius maps](../demos/mobius-plane/model.ts) |
-| Compute with complex numbers or color a complex function | [Complex numbers](math/complex/README.md) | [Modulus plot](../demos/modulus-plot/main.ts) |
+| Compute with complex numbers, put one in a formula, or color a complex function | [Complex numbers](math/complex/README.md) | [Modulus plot](../demos/modulus-plot/main.ts) |
 | Use Bessel functions, spherical harmonics or hydrogen orbitals | [Special functions](math/special/README.md) | [Drum](../demos/disk-modes/main.ts) · [Harmonics](../demos/sphere-harmonics/main.ts) |
 | Move a linkage of bars and joints, drag it, or measure the curvature of its poses | [Mechanisms](math/mechanisms/README.md) | [Geodesics of four rods](../demos/four-rod-geodesics/model.ts) · [Bricard's octahedron](../demos/bricard-octahedron/model.ts) |
 | Follow light among mirrors, glass and clouds, or find where a ray meets a surface | [Light paths](math/rays/README.md) · [Rods](three/rods.md) | [Two rays among mirrors](../demos/ray-chaos/model.ts) · [Rough glass](../demos/rough-glass/model.ts) · [A cloudy ball](../demos/cloudy-ball/model.ts) |

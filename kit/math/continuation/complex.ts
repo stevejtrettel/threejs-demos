@@ -1,63 +1,10 @@
-import { formula, space, type Expr, type Space, type Jet } from '../functions/index.ts'
+import { components, holomorphicVariable, type ComplexExpr } from '../complex/formula.ts'
+import { formula, space, type Space, type Jet } from '../functions/index.ts'
 import { family, type Branch, type BranchOptions, type Coordinates } from './family.ts'
 import type { Vector } from './rows.ts'
 
 type Plane = Space<2>
-type Arg = ComplexExpr | number | readonly [number, number]
-// Restrict symbolic authoring to holomorphic operations. The two real
-// components are exposed only to the adapter that emits ordinary formulas.
-export interface ComplexExpr {
-  add(other: Arg): ComplexExpr
-  sub(other: Arg): ComplexExpr
-  mul(other: Arg): ComplexExpr
-  pow(degree: number): ComplexExpr
-}
-class Symbolic implements ComplexExpr {
-  readonly parts: readonly [Expr, Expr]
-  constructor(x: Expr, y: Expr) {
-    this.parts = [x, y]
-  }
-  [Symbol.toPrimitive](): never {
-    throw new TypeError('Use complex expression methods')
-  }
-  pair(other: Arg): readonly [Expr, Expr] {
-    if (other instanceof Symbolic) return other.parts
-    const [x] = this.parts
-    if (typeof other === 'number') return [x.constant(other), x.constant(0)] as const
-    if (!Array.isArray(other) || other.length !== 2) throw new TypeError('Expected a complex scalar')
-    return [x.constant(other[0]), x.constant(other[1])] as const
-  }
-  add(other: Arg) {
-    const [x, y] = this.parts,
-      [a, b] = this.pair(other)
-    return new Symbolic(x.add(a), y.add(b))
-  }
-  sub(other: Arg) {
-    const [x, y] = this.parts,
-      [a, b] = this.pair(other)
-    return new Symbolic(x.sub(a), y.sub(b))
-  }
-  mul(other: Arg) {
-    const [x, y] = this.parts,
-      [a, b] = this.pair(other)
-    return new Symbolic(x.mul(a).sub(y.mul(b)), x.mul(b).add(y.mul(a)))
-  }
-  pow(degree: number): Symbolic {
-    if (!Number.isSafeInteger(degree) || degree < 0) throw new RangeError('Expected a nonnegative power')
-    if (degree === 0) return new Symbolic(this.parts[0].constant(1), this.parts[0].constant(0))
-    if (degree === 1) return this
-    const half = this.pow(Math.floor(degree / 2)),
-      square = half.mul(half)
-    return degree % 2 ? this.mul(square) : square
-  }
-}
-function parts(result: ComplexExpr) {
-  if (!(result instanceof Symbolic)) throw new TypeError('Expected a complex expression')
-  return result.parts
-}
-export function complexFormula(source: Plane, target: Plane, build: (z: ComplexExpr) => ComplexExpr) {
-  return formula(source, target, (x, y) => parts(build(new Symbolic(x, y))))
-}
+
 export interface ComplexBranch extends Branch {
   jet(order: number): Jet
 }
@@ -69,7 +16,7 @@ export function complexFamily(
 ) {
   const coords = space('root and parameter', 4)
   const equations = formula(coords, space('complex residual', 2), (x, y, u, v) =>
-    parts(build(new Symbolic(x, y), new Symbolic(u, v))),
+    components(build(holomorphicVariable(x, y), holomorphicVariable(u, v))),
   )
   const compiled = family(rootSpace, parameterSpace, equations, (local) => {
     const jet = (k: number) => complexJet(parameterSpace, rootSpace, local.base, local.series([1, 0], k))

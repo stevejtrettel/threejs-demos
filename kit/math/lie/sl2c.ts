@@ -1,4 +1,8 @@
-import { abs, add, type Complex, divide, mul as times, neg, one, scale, sqrt, sub, zero } from './complex.ts'
+import { complex, type Complex } from '../complex/complex.ts'
+import { cosh, sinh, sqrt } from '../complex/elementary.ts'
+
+const zero = complex(0)
+const one = complex(1)
 
 /** The rows of a complex 2×2 matrix. */
 export type ComplexMatrix2 = readonly [
@@ -11,52 +15,43 @@ export type SL2C = ComplexMatrix2
 
 /** Throws unless det g = 1, up to the rounding expected from entries this large. */
 export function checkSL2C([[a, b], [c, d]]: SL2C): void {
-  const ad = times(a, d)
-  const bc = times(b, c)
-  const det = sub(ad, bc)
-  if (!(abs(sub(det, one)) <= 1e-9 * (1 + abs(ad) + abs(bc)))) {
-    throw new RangeError(`Expected determinant 1, received ${det[0]} + ${det[1]}i`)
+  const ad = a.mul(d)
+  const bc = b.mul(c)
+  const det = ad.sub(bc)
+  if (!(det.sub(1).abs() <= 1e-9 * (1 + ad.abs() + bc.abs()))) {
+    throw new RangeError(`Expected determinant 1, received ${det.re} + ${det.im}i`)
   }
 }
 
 function mul([[a, b], [c, d]]: ComplexMatrix2, [[p, q], [r, s]]: ComplexMatrix2): ComplexMatrix2 {
   return [
-    [add(times(a, p), times(b, r)), add(times(a, q), times(b, s))],
-    [add(times(c, p), times(d, r)), add(times(c, q), times(d, s))],
+    [a.mul(p).add(b.mul(r)), a.mul(q).add(b.mul(s))],
+    [c.mul(p).add(d.mul(r)), c.mul(q).add(d.mul(s))],
   ]
 }
 
 function inverse([[a, b], [c, d]]: SL2C): SL2C {
-  return [[d, neg(b)], [neg(c), a]]
+  return [[d, b.neg()], [c.neg(), a]]
 }
 
 /** exp(X) = cosh(λ) + (sinh(λ)/λ) X with λ² = -det X, as in SL(2,R). */
 function exp(X: ComplexMatrix2, t = 1): SL2C {
   const [[a, b], [c, d]] = X
-  if (!(abs(add(a, d)) <= 1e-9 * (abs(a) + abs(b) + abs(c) + abs(d)))) {
+  if (!(a.add(d).abs() <= 1e-9 * (a.abs() + b.abs() + c.abs() + d.abs()))) {
     throw new RangeError('Expected a matrix of trace zero')
   }
-  const lambda = scale(t, sqrt(add(times(a, a), times(b, c))))
+  const lambda = sqrt(a.mul(a).add(b.mul(c))).mul(t)
   const cosine = cosh(lambda)
-  const sine = scale(t, abs(lambda) === 0 ? one : divide(sinh(lambda), lambda))
-  if (!Number.isFinite(abs(cosine) * abs(sine))) throw new RangeError('Overflow in the exponential')
-  const upper = times(sine, b)
-  const lower = times(sine, c)
-  const first = add(cosine, times(sine, a))
-  const last = sub(cosine, times(sine, a))
+  const sine = lambda.abs() === 0 ? complex(t) : sinh(lambda).div(lambda).mul(t)
+  const upper = sine.mul(b)
+  const lower = sine.mul(c)
+  const first = cosine.add(sine.mul(a))
+  const last = cosine.sub(sine.mul(a))
   // As in SL(2,R), the determinant gives the smaller entry accurately.
-  const larger = abs(first) > abs(last) ? first : last
-  if (abs(larger) <= 1) return [[first, upper], [lower, last]]
-  const smaller = divide(add(one, times(upper, lower)), larger)
+  const larger = first.abs() > last.abs() ? first : last
+  if (larger.abs() <= 1) return [[first, upper], [lower, last]]
+  const smaller = upper.mul(lower).add(1).div(larger)
   return larger === first ? [[first, upper], [lower, smaller]] : [[smaller, upper], [lower, last]]
-}
-
-function cosh([x, y]: Complex): Complex {
-  return [Math.cosh(x) * Math.cos(y), Math.sinh(x) * Math.sin(y)]
-}
-
-function sinh([x, y]: Complex): Complex {
-  return [Math.sinh(x) * Math.cos(y), Math.cosh(x) * Math.sin(y)]
 }
 
 /** sinh(λ)² for g with eigenvalues e^λ and e^-λ, and a bound for its rounding
@@ -64,15 +59,15 @@ function sinh([x, y]: Complex): Complex {
  * ((a - d)/2)² + bc, which keeps its digits near ±1, and (tr/2 - 1)(tr/2 + 1),
  * which keeps them when the entries are much larger than the trace. */
 export function sinhSquared([[a, b], [c, d]]: SL2C) {
-  const half = scale(0.5, sub(a, d))
-  const cosine = scale(0.5, add(a, d))
-  const diagonal = Math.max(abs(a), abs(d))
-  const entries = Math.max(diagonal, abs(b), abs(c))
-  const fromEntries = 1e-13 * entries * (abs(half) + abs(b) + abs(c))
-  const fromTrace = 1e-13 * (1 + diagonal * abs(cosine))
+  const half = a.sub(d).mul(0.5)
+  const cosine = a.add(d).mul(0.5)
+  const diagonal = Math.max(a.abs(), d.abs())
+  const entries = Math.max(diagonal, b.abs(), c.abs())
+  const fromEntries = 1e-13 * entries * (half.abs() + b.abs() + c.abs())
+  const fromTrace = 1e-13 * (1 + diagonal * cosine.abs())
   return fromEntries <= fromTrace
-    ? { value: add(times(half, half), times(b, c)), rounding: fromEntries }
-    : { value: times(sub(cosine, one), add(cosine, one)), rounding: fromTrace }
+    ? { value: half.mul(half).add(b.mul(c)), rounding: fromEntries }
+    : { value: cosine.sub(1).mul(cosine.add(1)), rounding: fromTrace }
 }
 
 /** The logarithm with eigenvalues ±λ, where |Im λ| ≤ π. It jumps where the trace
@@ -82,23 +77,23 @@ export function sinhSquared([[a, b], [c, d]]: SL2C) {
 function log(g: SL2C): ComplexMatrix2 {
   checkSL2C(g)
   const [[a, b], [c, d]] = g
-  const cosine = scale(0.5, add(a, d))
-  const half = scale(0.5, sub(a, d))
+  const cosine = a.add(d).mul(0.5)
+  const half = a.sub(d).mul(0.5)
   const { value: square, rounding } = sinhSquared(g)
-  if (cosine[0] < 0 && abs(square) <= rounding) {
+  if (cosine.re < 0 && square.abs() <= rounding) {
     throw new RangeError('A matrix of trace -2 has no preferred logarithm in SL(2,C)')
   }
   // Either root gives the same logarithm. This one does not cancel the cosine.
   const root = sqrt(square)
-  const sine = root[0] * cosine[0] + root[1] * cosine[1] < 0 ? neg(root) : root
+  const sine = root.re * cosine.re + root.im * cosine.im < 0 ? root.neg() : root
   // λ = log(cosine + sine) = log(1 + u), with cosine - 1 = sine² / (cosine + 1).
-  const above = cosine[0] > 0 ? divide(square, add(cosine, one)) : sub(cosine, one)
-  const [x, y] = add(sine, above)
-  const lambda: Complex = [Math.log1p(2 * x + x * x + y * y) / 2, Math.atan2(y, 1 + x)]
-  const s = abs(sine) === 0 ? one : divide(lambda, sine)
+  const above = cosine.re > 0 ? square.div(cosine.add(1)) : cosine.sub(1)
+  const { re: x, im: y } = sine.add(above)
+  const lambda = complex(Math.log1p(2 * x + x * x + y * y) / 2, Math.atan2(y, 1 + x))
+  const s = sine.abs() === 0 ? one : lambda.div(sine)
   return [
-    [times(s, half), times(s, b)],
-    [times(s, c), times(s, neg(half))],
+    [s.mul(half), s.mul(b)],
+    [s.mul(c), s.mul(half.neg())],
   ]
 }
 

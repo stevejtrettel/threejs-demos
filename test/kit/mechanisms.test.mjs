@@ -368,7 +368,7 @@ test('a parallelogram coasting to its flat pose stops there and says so', () => 
   const { pose } = run.at(run.t)
   assert.ok(pose[3] > 0 && pose[3] < 0.01)
   assert.equal(arm.inspect(pose).kind, 'regular')
-  assert.equal(arm.inspect(pose, 0.01).kind, 'crossing')
+  assert.equal(arm.inspect(pose, 0.05).kind, 'crossing')
   const flat = arm.inspect(Float64Array.of(0, 0, 1, 0, 3, 0, 2, 0))
   assert.equal(flat.kind, 'crossing')
   assert.equal(flat.rank, 2)
@@ -401,6 +401,27 @@ test('four rods folded flat are at a crossing, and nothing starts there', () => 
   assert.deepEqual([kind, rank, starts.length], ['crossing', 3, 3])
   assert.throws(() => dynamics(arm, { step: 0.01 }).launch(arm.start), SingularPose)
   assert.equal(drag(arm, arm.start, 1, [0, 1]).status, 'singular')
+})
+
+test('turning as a whole does not hide what the shape can do', () => {
+  // A rhombus drawn flat, with a pin at one corner, on one side, and nowhere.
+  const flat = { points: [[0, 0], [1, 0], [2, 0], [1, 0]], bars: [[0, 1], [1, 2], [2, 3], [3, 0]] }
+  for (const [pins, freedom] of [[[0, 1], 2], [[0], 3], [[], 5]]) {
+    const arm = mechanism({ ...flat, pins })
+    const { kind, motions: starts } = arm.inspect(arm.start)
+    assert.deepEqual([kind, starts.length], ['crossing', freedom])
+  }
+  for (const [kind, expected] of [['bricard', 'redundant'], ['locked', 'locked']]) {
+    const arm = mechanism({ ...octa(kind), pins: [] })
+    const found = arm.inspect(arm.start)
+    assert.deepEqual([found.kind, found.motions.length], [expected, 7])
+  }
+  // A rod with a joint on it, in line. The joint cannot leave the line, but the
+  // independent bars alone would let it, so swinging this is refused.
+  const inLine = mechanism({ points: [[0, 0], [1, 0], [2, 0]], pins: [0], bars: [[0, 1], [1, 2], [0, 2]] })
+  assert.equal(inLine.inspect(inLine.start).kind, 'locked')
+  const law = dynamics(inLine, { step: 0.01, gravity: [0, -1] })
+  assert.equal(law.run(law.launch(inLine.start), 1).status, 'locked')
 })
 
 test('eight coupled octahedra: 72 free coordinates, 78 bars of which 70 are independent', () => {

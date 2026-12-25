@@ -44,16 +44,17 @@ export function rigidity(skeleton: Skeleton, equations: BarEquations, pose: Vect
   }
 }
 
-/** Gram–Schmidt in the kinetic metric. The second pass removes the rounding
- * error of the first. */
+/** Gram–Schmidt in the kinetic metric. A vector that depends on the ones before
+ * it is dropped. The second pass removes the rounding error of the first. */
 export function orthonormal(metric: KineticMetric, vectors: readonly Vector[]) {
   const basis: Vector[] = []
   for (let v of vectors) {
+    const before = Math.sqrt(dot(metric.lower(v), v))
     for (let pass = 0; pass < 2; pass++) {
       for (const e of basis) v = add(v, -dot(metric.lower(e), v), e)
     }
     const length = Math.sqrt(dot(metric.lower(v), v))
-    basis.push(v.map(x => x/length))
+    if (length > 1e-8*before) basis.push(v.map(x => x/length))
   }
   return basis
 }

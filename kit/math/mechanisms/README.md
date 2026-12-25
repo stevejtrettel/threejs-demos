@@ -19,11 +19,12 @@ const run = law.run(law.launch(rods.start), 10)              // released from re
 run.status                                                   // 'ok'
 rods.joints(run.at(4.2).pose)                                // five points [x, y] at time 4.2
 
-drag(rods, rods.start, 2, [1, -1]).pose                      // bring joint 2 to (1, −1)
+const moved = drag(rods, rods.start, 2, [1.3, -1])           // bring joint 2 to (1.3, −1)
+moved.status                                                 // 'arrived', and moved.pose is the pose
 gaussCurvature(rods, rods.start)                             // the poses form a surface
 ```
 
-**A pose is one list of coordinates:** joint 0, then joint 1, and so on, pins included. A velocity has the same layout. Its entries at pins are ignored. `rods.joints(pose)` splits a pose into points.
+**A pose is one list of coordinates:** joint 0, then joint 1, and so on, pins included. A velocity has the same layout. Its entries at pins are ignored. `rods.joints(pose)` splits a pose into points. Poses, velocities and states are `Float64Array`s. Coordinate k of joint j is entry `d*j + k`, where the dimension d is 2 or 3, as many as the points have.
 
 ## Building one
 
@@ -33,14 +34,24 @@ gaussCurvature(rods, rods.start)                             // the poses form a
 - `rods.assemble(points)` corrects any other drawing. Use it to choose a different assembly of the same bars. It promises nothing about which nearby pose it finds.
 - `jointMass` (default 1) and `barMass` (default 0) are a number for all, or a list. A bar's mass is spread evenly along it.
 - Bars that cross are not joined, and pass through each other.
+- To mark a point on a bar, brace it with a joint **off the line**. Three joints in line with a bar between each pair do not work. That shape is `'locked'`, and a run refuses to move it. For the middle M of a rod from A to B, add a joint C to the side and use the bars AM, MB, AC, CB and MC.
+
+In space, rigid bodies need bracing in space too. A flat piece of triangles can fold.
 
 ## Motion
 
-`dynamics(mechanism, { step, gravity, damping, order })` describes the law. Gravity is an acceleration, zero by default. Then:
+`dynamics(mechanism, { step, gravity, damping, order })` describes the law. Only `step` is required. Gravity is an acceleration, zero by default, as is `damping`. The `order` is 2 or 4, by default 2. To choose a step, halve it and compare. Then:
 
 - `law.launch(pose, velocity, speed)` makes a state. It keeps the part of the velocity that the bars allow. Leave out the velocity to start at rest. Give a speed, measured in the kinetic metric, to rescale. **A state is a pose followed by its velocity**, not by momenta as in [`kit/math/motion`](../motion/README.md), and events see the same.
 - `law.run(state, time, { events, maxSteps })` follows it from time 0. Run backward with a negative time. Continue from `run.y`, the last state. In an animation, call `state = law.run(state, 1/60).y` on every frame, and look at `status`.
-- `law.energy(state)` is kinetic plus potential energy.
+- `law.energy(state)` is kinetic plus potential energy, so `law.energy(run.y) - law.energy(start)` is the error of an undamped run.
+
+```ts
+// Time the swings of joint 2 by its crossings of the line x = 1.5, moving right.
+const middle = { name: 'middle', g: (_t: number, state: Float64Array) => state[2*2]! - 1.5, direction: 1 as const }
+const swings = law.run(law.launch(rods.start, [0, 0, 1, 0, 1, 0, 1, 0, 0, 0]), 20, { events: [middle] })
+swings.events.map(event => event.t)
+```
 
 | `run.status` | Meaning |
 | --- | --- |
@@ -51,7 +62,7 @@ gaussCurvature(rods, rods.start)                             // the poses form a
 | `'tooManySteps'` | More than `maxSteps`, which is 100,000 by default |
 | `'stepTooSmall'` | The step is lost in rounding |
 
-In every case `run.t` and `run.y` are the last good time and state, and `run.at(t)` gives `{ pose, velocity }` up to there. At the end of each step the bars have their lengths to rounding. Between steps `at` uses a cubic, which misses them by about step⁴.
+In every case `run.t` and `run.y` are the last good time and state, and `run.at(t)` gives `{ pose, velocity, state }` up to there. `run.events` lists the events found. At the end of each step the bars have their lengths to rounding. Between steps `at` uses a cubic, which misses them by about step⁴.
 
 Without gravity or damping, motion is a **geodesic** on the space of poses with the kinetic metric. At speed 1, time is arc length.
 
@@ -69,7 +80,7 @@ Without gravity or damping, motion is a **geodesic** on the space of poses with 
 
 ## Singular poses
 
-Where the bars are dependent, two motions can cross, and the bars do not say which to follow. **The mechanism stops there and says so.** It never chooses for you. A run stops just before, with status `'singular'`. Anything started there throws `SingularPose`.
+Where the bars are dependent, two motions can cross, and the bars do not say which to follow. **The mechanism stops there and says so.** It never chooses for you. A run stops within a step of it, with status `'singular'`, and so does a drag. Launching from a singular pose throws `SingularPose`.
 
 ```ts
 const flat = mechanism({                                     // a parallelogram, lying flat
@@ -83,13 +94,15 @@ flat.inspect(flat.start).kind                                // 'crossing'
 | `'regular'` | Independent bars |
 | `'redundant'` | Dependent bars, but every motion keeps them all to second order. Motion works, and refuses if a bar would stretch after all. |
 | `'rigid'` | Nothing moves, even to first order |
-| `'locked'` | Joints can start to move, but nothing passes to second order. So it is rigid. |
-| `'crossing'` | The poses nearby form a quadratic cone |
-| `'undecided'` | Dependent bars, and this test cannot tell |
+| `'locked'` | The shape can start to change, but nothing passes to second order. So the shape is rigid. |
+| `'crossing'` | The shapes nearby form a quadratic cone |
+| `'undecided'` | Dependent bars, and this test cannot tell. Look for joints in line, or start from another pose. |
 
-`inspect` also returns the `rank`, the first-order `motions` and the self-`stresses`, one number for each bar. After a run stops, `inspect(pose, 0.01)` treats nearly dependent bars as dependent, and so describes the singular pose nearby.
+At a crossing, or where it cannot tell, the mechanism is refused.
 
-`mechanism.at(pose).margin` measures the distance from a singular pose. A single bar has 1. Below 0.001 a pose counts as singular. Margins shrink as bars are added, so with many bars you may need to lower `smallestMargin` in the options.
+`inspect` also returns the `rank`, the first-order `motions` and the self-`stresses`, one number for each bar. After a run stops, `inspect(pose, 0.05)` treats nearly dependent bars as dependent, and so describes the singular pose nearby. If it says `'regular'`, the run stopped too far away. Use a smaller step.
+
+`mechanism.at(pose).margin` measures the distance from a singular pose. A single bar has 1. Below `smallestMargin`, an option of `mechanism` that is 0.001 by default, a pose counts as singular, and `at` throws a `SingularPose` with the margin in it. Margins shrink as bars are added, so with many bars you may need to lower it.
 
 ## The space of poses
 
@@ -106,6 +119,6 @@ The matrix solved at each step has a row for each bar, and is mostly zeros when 
 
 ## Not here
 
-Joints moved by a motor, sliding joints, friction in hinges, collisions, and the ways out of a crossing.
+Joints moved by a motor, sliding joints, friction in hinges, collisions, the ways out of a crossing, and a locked shape tumbling as one body.
 
 [Tests](../../../test/kit/mechanisms.test.mjs) · Demos: [geodesics of four rods](../../../demos/four-rod-geodesics/model.ts) and [Bricard's octahedron](../../../demos/bricard-octahedron/model.ts)

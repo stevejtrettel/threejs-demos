@@ -33,7 +33,7 @@ export interface Motion extends Omit<Recording, 'status'> {
   halvings: number
   /** Pose and velocity at a time up to t. Between steps this is a cubic, which
    * misses the bar lengths by about step⁴. */
-  at(time: number): { pose: Vector, velocity: Vector }
+  at(time: number): { pose: Vector, velocity: Vector, state: Vector }
 }
 
 export interface Dynamics {
@@ -163,8 +163,8 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
         halvings,
         at(t) {
           if (!trajectory && t !== 0) throw new RangeError('The motion stopped where it began')
-          const reached = trajectory ? trajectory.evaluate(t) : y
-          return { pose: reached.slice(0, n), velocity: reached.slice(n) }
+          const state = trajectory ? trajectory.evaluate(t) : y.slice()
+          return { pose: state.slice(0, n), velocity: state.slice(n), state }
         },
       }
     },

@@ -56,7 +56,7 @@ I broke the code in seven places. Five breaks failed a test at once. Two did not
 
 A fresh subagent solved four new problems from the README on its first try. It still found real gaps: no rotation about i, the disk coordinate unnamed, and no way shown to get a top's energy. Those are fixed. Type-checking the README also caught an example that failed in TypeScript.
 
-FINALCHECKS
+All 511 kit tests pass: the 490 existing ones, unchanged, and 21 new ones. The three parts of `check:kit` pass.
 
 ## Left out
 

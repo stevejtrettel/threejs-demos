@@ -326,6 +326,14 @@ test('the disk action never leaves the closed disk', () => {
   }
 })
 
+test('the half-plane action keeps the boundary and the interior apart', () => {
+  for (let trial = 0; trial < 200; trial++) {
+    const g = SL2R.exp(randomReal(), 25)
+    assert.equal(halfPlane.act(g, [3 * random(), 0])[1], 0)
+    assert.ok(halfPlane.act(g, [3 * random(), 1e-20])[1] > 0)
+  }
+})
+
 test('SU(2) acts by rotations on the Riemann sphere and the ball', () => {
   for (let trial = 0; trial < 100; trial++) {
     const q = SU2.exp(randomVector(3))
@@ -395,6 +403,9 @@ test('classification and fixed points', () => {
     near(far * c, difference, 1e-11)
     near(close, -1 / difference, 1e-11)
   }
+
+  // The trace i has square -1, which is less than 0 but not less than -4.
+  assert.equal(classify([[[0, 1], [-1, 0]], [[1, 0], [0, 0]]]), 'loxodromic')
 
   const twisting = [[[1, 1], [0, 0]], [[0, 0], [-1, -1]]]
   const turning = [[[0, 1], [0, 0]], [[0, 0], [0, -1]]]

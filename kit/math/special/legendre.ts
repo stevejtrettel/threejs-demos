@@ -4,6 +4,7 @@ import { checkOrder, finite } from './orders.ts'
 /** The Legendre polynomial P_l(x), by Bonnet's recurrence, DLMF 14.10.3. */
 export function legendre(l: number, x: number) {
   checkOrder('degree', l, 0)
+  finite(x, 'legendre', l, x)
   let previous = 0
   let current = 1
   for (let k = 0; k < l; k++) {

@@ -4,6 +4,7 @@ import {
   associatedLegendre, besselJ, besselZero, hydrogenOrbital, hydrogenRadial, laguerre, legendre, normalizedLegendre,
   realSphericalHarmonic, sphericalHarmonic,
 } from '../../kit/math/special/index.ts'
+import { EvaluationError } from '../../kit/math/index.ts'
 import { modes, shape } from '../../demos/drum-modes/model.ts'
 
 function close(actual, expected, relative, message = '') {
@@ -207,6 +208,16 @@ test('Laguerre polynomials: GSL values and closed forms', () => {
   close(laguerre(7, 3, 0), factorial(10) / factorial(7) / factorial(3), 1e-15)
   assert.throws(() => laguerre(2, -1, 0), /α/)
   assert.throws(() => laguerre(200, 0, 1e6), /nonfinite/)
+})
+
+test('an argument that is not a number throws, even in degree 0', () => {
+  for (const bad of [NaN, Infinity]) {
+    for (const f of [
+      () => legendre(0, bad), () => laguerre(0, 0, bad), () => normalizedLegendre(0, 0, bad),
+      () => sphericalHarmonic(1, 0, 1, bad), () => realSphericalHarmonic(1, 0, 1, bad),
+      () => realSphericalHarmonic(1, 1, 1, bad),
+    ]) assert.throws(f, EvaluationError)
+  }
 })
 
 test('each function satisfies its differential equation', () => {

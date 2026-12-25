@@ -10,6 +10,7 @@ import { checkOrder, finite } from './orders.ts'
 export function laguerre(n: number, alpha: number, x: number) {
   checkOrder('degree', n, 0)
   if (!(alpha > -1 && Number.isFinite(alpha))) throw new RangeError('Expected a finite α > −1')
+  finite(x, 'laguerre', n, alpha, x)
   let previous = 0
   let current = 1
   for (let k = 0; k < n; k++) {

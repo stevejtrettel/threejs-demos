@@ -1,5 +1,6 @@
 import { complex } from '../complex/index.ts'
 import { normalizedLegendre } from './legendre.ts'
+import { finite } from './orders.ts'
 
 /**
  * The spherical harmonic Y_l^m(θ, φ), with θ measured from the north pole and
@@ -17,6 +18,7 @@ export function sphericalHarmonic(l: number, m: number, theta: number, phi: numb
  * Condon–Shortley sign: orders 1, −1 and 0 of degree 1 are √(3/4π) times x, y and z.
  */
 export function realSphericalHarmonic(l: number, m: number, theta: number, phi: number) {
+  finite(phi, 'realSphericalHarmonic', l, m, theta, phi)
   const size = normalizedLegendre(l, Math.abs(m), theta)
   if (m === 0) return size
   const sign = m % 2 === 0 ? 1 : -1

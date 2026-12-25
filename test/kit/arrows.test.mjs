@@ -86,29 +86,31 @@ test('a vector that is NaN throws, and the drawing stays as it was', () => {
 
 // In the plane
 
-const window = makeWindow({ x: [0, 10], y: [0, 100] }, 500, 500)   // 50 and 5 pixels per unit
+const window = makeWindow({ x: [0, 10], y: [0, 50] }, 500, 250)   // 50 and 5 pixels per unit
 const marks = (list, options) => resolve(flatArrows(list, options), window)
 const pixels = stroke => stroke.map(window.toPixel)
 
 test('flat arrows end at the point plus the vector, on axes of any scale', () => {
-  const [{ strokes }] = marks([[[2, 30], [4, 20]]])
-  near(strokes[0].flat(), [2, 30, 6, 50], 1e-9)
+  const [{ strokes }] = marks([[[2, 10], [4, 20]]])
+  near(strokes[0].flat(), [2, 10, 6, 30], 1e-9)
   const [left, tip, right] = pixels(strokes[1])
-  near(tip, window.toPixel([6, 50]), 1e-9)
+  near(tip, window.toPixel([6, 30]), 1e-9)
   // The head is symmetric on the screen, behind the tip.
   const back = [left, right].map(([u, v]) => [u - tip[0], v - tip[1]])
   back.forEach(b => near([Math.hypot(...b)], [7]))
   const along = [200/Math.hypot(200, 100), -100/Math.hypot(200, 100)]
   back.forEach(b => near([b[0]*along[0] + b[1]*along[1]], [-7*Math.cos(0.45)]))
+  const across = back.map(b => b[0]*along[1] - b[1]*along[0])
+  near([across[0] + across[1], Math.abs(across[0])], [0, 7*Math.sin(0.45)])
 })
 
 test('flat arrows of equal length are equal in pixels and point the way the vector does', () => {
-  const [{ strokes }] = marks([[[5, 50], [1e-9, 0]], [[5, 50], [0, -8]], [[5, 50], [1, 10]]], { length: 20, anchor: 'middle' })
+  const [{ strokes }] = marks([[[5, 25], [1e-9, 0]], [[5, 25], [0, -8]], [[5, 25], [1, 10]]], { length: 20, anchor: 'middle' })
   const ends = [0, 2, 4].map(i => pixels(strokes[i]).flat())
-  near(ends[0], [240, 250, 260, 250])
-  near(ends[1], [250, 240, 250, 260])
+  near(ends[0], [240, 125, 260, 125])
+  near(ends[1], [250, 115, 250, 135])
   const h = 10*Math.SQRT1_2
-  near(ends[2], [250 - h, 250 + h, 250 + h, 250 - h])
+  near(ends[2], [250 - h, 125 + h, 250 + h, 125 - h])
 })
 
 test('a flat zero vector is a dot, and a missing one is reported', () => {

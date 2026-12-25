@@ -61,8 +61,8 @@ export type Orbit = ReturnType<typeof orbit>
 /** Points of the closed curve, with more of them where the solution is fast. */
 export function outline({ at, period }: Orbit) {
   return refine([0, period], at, {
-    intervals: 100, maxSamples: 2000,
-    score: (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1])/0.03,
+    intervals: 100, maxSamples: 10_000,
+    score: (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1])/0.05,
   }).samples.map(({ value }) => value)
 }
 

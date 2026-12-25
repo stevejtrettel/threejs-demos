@@ -1,6 +1,7 @@
 import { arrows, axes, contours, curve, figure, graph, horizontal, label, points, vertical, type Pair, type Window } from 'kit/figure'
 import { figurePage } from '../_shared/figurePage'
 import { average, conserved, equilibrium, fieldOn, fitted, orbit, outline, velocity, type Orbit } from './model.ts'
+import './style.css'
 
 const SIZE = 5
 
@@ -83,7 +84,7 @@ function draw() {
     label('predators y', tops[1]!, { role: 'second' }),
   ])
   page.say(`H = ${conserved(rates(), now).toFixed(6)} at this moment and ${conserved(rates(), start).toFixed(6)} at the start. Period ${period.toFixed(3)}. ` +
-    `Average (${mean.map(t => t.toFixed(3)).join(', ')}), equilibrium (${rest.map(t => t.toFixed(3)).join(', ')}).`)
+    `Average (${mean.map(t => t.toFixed(4)).join(', ')}), equilibrium (${rest.map(t => t.toFixed(4)).join(', ')}).`)
 }
 
 /** The time at which there are most prey, or most predators, and how many. */

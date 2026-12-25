@@ -43,9 +43,10 @@ const drawings = {
 // Turn the model's z upward. Exchanging two coordinates would show its mirror image.
 const model = new Group().add(...Object.values(drawings))
 model.rotation.x = -Math.PI/2
-model.scale.setScalar(0.2)
+const SCALE = 0.18
+model.scale.setScalar(SCALE)
 const middle = (LAYOUT.gap + LAYOUT.block)/2
-model.position.set(-0.2*middle, 0, 0.2*middle)
+model.position.set(-SCALE*middle, 0, SCALE*middle)
 model.traverse(object => { object.castShadow = object.receiveShadow = true })
 stage.scene.add(model)
 

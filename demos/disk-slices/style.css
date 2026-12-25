@@ -13,7 +13,7 @@
 }
 @media (max-width: 930px), (max-aspect-ratio: 112/100) {
   .lab .settings {
-    top: calc(100dvh - 330px);
+    top: calc(100dvh - 342px);
   }
   .lab .settings section > .graph {
     display: block;

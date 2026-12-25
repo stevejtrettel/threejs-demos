@@ -48,7 +48,7 @@ const drawing = boxes(built.list, { color: k => built.colors[k]! })
 for (const part of drawing.children) part.castShadow = part.receiveShadow = true
 drawing.position.z = DEPTH*SUMS/2
 const model = new Group().add(drawing)
-model.scale.setScalar(0.6)
+model.scale.setScalar(0.55)
 stage.scene.add(model)
 
 const look = {

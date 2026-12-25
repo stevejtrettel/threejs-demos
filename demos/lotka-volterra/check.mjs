@@ -27,7 +27,7 @@ for (const [rates, start] of cases) {
   const gap = Math.hypot(end[0] - start[0], end[1] - start[1])
   // The curve that is drawn has no visible corners.
   const drawn = outline(solution)
-  assert.ok(drawn.every((p, i) => i === 0 || Math.hypot(p[0] - drawn[i - 1][0], p[1] - drawn[i - 1][1]) <= 0.03))
+  assert.ok(drawn.every((p, i) => i === 0 || Math.hypot(p[0] - drawn[i - 1][0], p[1] - drawn[i - 1][1]) <= 0.05))
   // Volterra's law: whatever the start, the average over a period is the equilibrium.
   const mean = average(solution), rest = equilibrium(rates)
   const miss = Math.hypot(mean[0] - rest[0], mean[1] - rest[1])

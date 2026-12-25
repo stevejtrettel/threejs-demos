@@ -120,7 +120,13 @@ test('a piece that cannot be drawn throws, and the drawing stays as it was', () 
 test('picking names the piece, and bounds follow an update', () => {
   const drawing = boxes(bars(6))
   const moved = bars(6).map(([p, q]) => [[p[0] + 100, 0, 0], [q[0] + 100, 1, q[2]]])
+  // Three.js keeps bounds once it has been asked for them.
+  new T.Box3().setFromObject(drawing)
+  new T.Raycaster(new T.Vector3(0, 0, 50), new T.Vector3(0, 0, -1)).intersectObject(drawing)
+  const { instanceMatrix, instanceColor } = drawing.children[0]
+  const versions = [instanceMatrix.version, instanceColor.version]
   drawing.update(moved)
+  assert.ok(instanceMatrix.version > versions[0] && instanceColor.version > versions[1], 'sent to the GPU')
   const caster = new T.Raycaster(new T.Vector3(104.5, 0.5, 50), new T.Vector3(0, 0, -1))
   assert.equal(caster.intersectObject(drawing)[0].instanceId, 4)
   const bounds = new T.Box3().setFromObject(drawing)

@@ -8,7 +8,9 @@ export type SampleRule = 'left' | 'midpoint' | 'right'
 export function partition([a, b]: Pair, n: number): Pair[] {
   if (!Number.isFinite(b - a)) throw new RangeError(`Expected a bounded interval, received ${a} to ${b}`)
   if (!(Number.isSafeInteger(n) && n > 0)) throw new RangeError(`Expected a positive number of parts, received ${n}`)
-  const edge = (i: number) => i === n ? b : a + (b - a)*(i/n)
+  // In this form the ends are exact, and an interval centered at 0 gets edges
+  // centered at 0, so that a midpoint that should be 0 is exactly 0.
+  const edge = (i: number) => a*((n - i)/n) + b*(i/n)
   return Array.from({ length: n }, (_, i): Pair => [edge(i), edge(i + 1)])
 }
 
@@ -22,7 +24,7 @@ export function samplePoint([left, right]: Pair, rule: SampleRule = 'midpoint') 
 }
 
 /** The sum of f(sample point)·width over the parts, which need not be equal.
- * If f is NaN at a sample point, so is the sum. */
+ * If f is NaN or infinite at a sample point, so is the sum. */
 export function riemannSum(f: (x: number) => number, parts: readonly Pair[], rule: SampleRule = 'midpoint') {
   return parts.reduce((sum, part) => sum + f(samplePoint(part, rule))*(part[1] - part[0]), 0)
 }

@@ -15,6 +15,13 @@ test('a partition shares its edges and ends exactly at the ends', () => {
   assert.throws(() => partition([0, Infinity], 3), RangeError)
 })
 
+test('a pole at the middle of a symmetric interval is found, not missed by rounding', () => {
+  for (let n = 1; n < 200; n += 2) {
+    assert.equal(samplePoint(partition([-1, 1], n)[(n - 1)/2]), 0)
+    assert.ok(!Number.isFinite(riemannSum(x => 1/x, partition([-Math.PI, Math.PI], n))))
+  }
+})
+
 test('sums of x² are the closed formulas', () => {
   const square = x => x*x
   for (const n of [1, 2, 10, 137]) {

@@ -1,0 +1,80 @@
+.demo-page {
+  --ink: #2a3238; --paper: #f7f5f0; --accent: #c2410c; --line: #2a323826;
+  height: 100dvh; padding: 24px 36px 18px;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 8px;
+  color: var(--ink); background: var(--paper); font: 15px/1.5 system-ui;
+}
+.demo-page, .demo-page * { box-sizing: border-box; }
+.demo-page header { display: grid; grid-template-columns: minmax(0, 70ch) auto; justify-content: space-between; align-items: start; gap: 0 24px; }
+.demo-page h1 { margin: 0; font: 400 32px/1.15 Georgia, serif; }
+.demo-page header p { grid-row: 2; margin: 6px 0 0; opacity: 0.75; }
+
+/* The line is always there, so that a message does not move the pictures. */
+.demo-page .problem { min-height: 24px; color: var(--accent); }
+
+.demo-page .pictures { display: flex; gap: 28px; min-height: 0; }
+.demo-page .flat { flex: 1 1 0; display: flex; gap: 28px; min-width: 0; min-height: 0; }
+.demo-page .flat:empty { display: none; }
+.demo-page .pictures:has(.space) .flat { flex-direction: column; gap: 10px; }
+.demo-page figure { flex: 1 1 0; margin: 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.demo-page figure > div { flex: 1; min-height: 0; position: relative; }
+.demo-page figure.chart > div { width: 100%; max-height: 460px; margin-block: auto; }
+.demo-page .pictures:has(.space) .chart > div { margin-block: 0; }
+/* A figure from the kit asks for 160 pixels. Here the page decides. */
+.demo-page figure.chart > div > div { min-height: 0 !important; }
+.demo-page .chart svg:focus:not(:focus-visible) { outline: none; }
+.demo-page figure canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.demo-page figcaption { font-size: 13px; opacity: 0.65; text-align: center; }
+.demo-page figcaption:empty { display: none; }
+
+.demo-page footer { display: flex; gap: 30px; align-items: start; border-top: 1px solid var(--line); padding-top: 14px; }
+.demo-page .controls { flex: 1; display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; }
+.demo-page .history { display: flex; gap: 6px; }
+.demo-page .control { display: flex; gap: 9px; align-items: center; }
+.demo-page input[type=range] { width: 190px; accent-color: var(--ink); }
+.demo-page input[type=text] { width: 210px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff8; font: italic 15px Georgia, serif; }
+.demo-page small { color: var(--accent); max-width: 30ch; }
+.demo-page small:empty { display: none; }
+.demo-page output, .demo-page strong { display: inline-block; font-variant-numeric: tabular-nums; }
+.demo-page .control :is(output, strong) { white-space: nowrap; }
+.demo-page output { min-width: 4ch; }
+.demo-page button { font: inherit; padding: 3px 12px; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; cursor: pointer; white-space: nowrap; }
+.demo-page button:hover { background: #0000000a; }
+.demo-page button:disabled { opacity: 0.35; cursor: default; }
+.demo-page .choice { display: flex; border: 1px solid var(--line); border-radius: 7px; padding: 2px; }
+.demo-page .choice button { border: none; padding: 1px 10px; border-radius: 5px; }
+.demo-page .choice button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+
+.demo-page dialog { max-width: min(62ch, 92vw); max-height: 86dvh; padding: 20px 30px 26px; border: 1px solid var(--line); border-radius: 10px; color: inherit; background: var(--paper); }
+.demo-page dialog::backdrop { background: #2a323855; }
+.demo-page dialog form { float: right; }
+.demo-page dialog h2 { margin: 0; font: 400 24px/1.3 Georgia, serif; }
+.demo-page dialog .formula { margin: 14px 0; text-align: center; font: italic 18px/1.7 Georgia, serif; }
+
+/* A control that asks for something the page cannot show. */
+.demo-page .unmet { color: var(--accent); }
+.demo-page .unmet input[type=range] { accent-color: var(--accent); }
+
+/* On a phone everything stands in one column that scrolls. The picture in space stays in view, so
+ * that what a slider does can be seen, and leaves an edge to scroll by. */
+@media (max-width: 800px) {
+  .demo-page { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 24px; overflow-y: auto; }
+  .demo-page > * { flex: none; }
+  .demo-page header { grid-template-columns: 1fr; justify-items: start; gap: 6px; }
+  .demo-page header p { grid-row: auto; margin: 0; }
+  .demo-page h1 { font-size: 26px; }
+  .demo-page .problem { order: 9; position: sticky; bottom: -24px; z-index: 2; margin: 0 -16px; padding: 6px 16px; min-height: 0; background: var(--paper); }
+  .demo-page .problem:empty { display: none; }
+  .demo-page .pictures { display: contents; }
+  .demo-page figure.space { order: 1; flex: none; height: 44dvh; position: sticky; top: -14px; z-index: 1; margin: 0 -16px; background: var(--paper); border-bottom: 1px solid var(--line); }
+  .demo-page .flat, .demo-page .pictures:has(.space) .flat { order: 2; flex: none; flex-direction: column; gap: 14px; }
+  .demo-page .flat > figure { flex: none; }
+  .demo-page figure.chart > div { flex: none; height: 240px; }
+  .demo-page footer { order: 3; flex-direction: column; gap: 16px; }
+  .demo-page .controls { width: 100%; flex-direction: column; align-items: stretch; gap: 14px; }
+  .demo-page .control { flex-wrap: wrap; }
+  .demo-page .control input { flex: 1; min-width: 150px; }
+  .demo-page button { padding: 8px 14px; }
+  .demo-page .choice { flex-wrap: wrap; }
+  .demo-page .choice button { padding: 6px 12px; }
+}

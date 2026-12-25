@@ -18,8 +18,8 @@ Kept by the coordinating chat. Started 25 December 2026.
 | Round | Chats | State |
 | --- | --- | --- |
 | 1 · Build | Motion, meshes (two designs), implicit surfaces, special functions, Lie groups, World worklist, stable norms, repairs | Done |
-| 2 · Break | [A fresh chat](breaking.md) for motion, special functions, Lie groups, implicit surfaces and stable norms | Running |
-| 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Next. The app runs five chats at once, so these start when the reviewers finish |
+| 2 · Break | [A fresh chat](breaking.md) for motion, special functions, Lie groups, implicit surfaces and stable norms | Four merged. Implicit surfaces is still being reviewed |
+| 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Running. The app runs five chats at once |
 | 4 · Break and build | Review the three above. Build [the demo page](demo-page.md), lattices and elliptic functions, projective curves, light paths | Waiting |
 | 5 · Use | Rebuild World scenes in batches, starting from the twenty in the [worklist](../world-worklist.md) | Waiting |
 
@@ -27,7 +27,7 @@ The worklist changed the order. World is held back mostly by drawing: a sheet th
 
 **Meshes are not merged.** Steve chooses between the two designs.
 
-Keep about eight chats running at most. At eleven the Mac reached a load of 141 on ten cores, mostly from parallel test suites.
+The app runs at most five chats at once. At eleven the Mac reached a load of 141 on ten cores, mostly from parallel test suites.
 
 ## Decided
 
@@ -40,3 +40,14 @@ Steve approved these on 25 December: fix the stable norm bound. Stop at a crossi
 - `693ffb3` The corrected outer stable norm polygon and note, checked against inner areas computed from explicit matrices.
 - `760d98e` Repairs to four demos and the angle operation. Read in full. The metric rechecked against differences at 4,000 points, half of them at or beside t = ±π/2, and the tiles recounted.
 - `52e4f6c` The World worklist. Documents only.
+- **Motion, Lie groups, complex and special functions, stable norms.** Each was attacked by a fresh chat, which fixed what it broke, and then read in full. All 648 kit tests pass together, and the nine new demos load and draw. Rechecked by other methods:
+  - Motion: Carter's constant in the Kerr spacetime, conserved to 1e-8 along an orbit and a light ray. The module knows nothing of it.
+  - Lie groups: every exponential against its Taylor series, to 1e-13, and the rigid body against Euler's equations, second order.
+  - Special functions: Bessel functions against their integral, sums of inverse squares of zeros, and harmonics by Gauss quadrature.
+  - Stable norms: traces of 348 words multiplied out in real matrices, to 1e-14, and polygons that bracket a finer one at every cutoff tried.
+
+## Open questions about merged code
+
+- **Two kinds of complex number.** `kit/math/complex` has a finite number with methods. `kit/math/lie` has a pair [x, y] that may be ∞, which Möbius maps need. Both export the name `Complex`. Settle this before projective curves, which need both.
+- **Real spherical harmonics** leave out the Condon–Shortley sign, so degree 1 is x, y, z. The complex ones keep it.
+- **The stable norm cutoff** counts from the shortest curves, so areas do not depend on the marking, but the polygon's vertices jump when the shortest curves change.

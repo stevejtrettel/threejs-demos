@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Dop853, chart, inducedMetric, solve } from 'kit/math'
+import { Dop853, chart, inducedMetric, record, solve } from 'kit/math'
 import { compose, evaluate, flow, formula, linearize, scalar, space, surfaceFromFormula } from 'kit/math/functions'
-import { diagonal, hamiltonianSystem, mechanicalSystem, metricOn, pullback } from 'kit/math/motion'
+import {
+  diagonal, gauss4, hamiltonianSystem, mechanicalSystem, metricOn, midpoint, pullback, verlet,
+} from 'kit/math/motion'
 
 function near(actual, expected, tolerance, message = '') {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${message} ${actual} vs ${expected}`)
@@ -226,4 +228,113 @@ test('variations of a geodesic on the unit 3-sphere grow like sin(s)', () => {
     const variation = shot.jacobian.transpose().data.slice(0, 3)
     near(Math.sqrt(at.inner(variation, variation)), Math.sin(s), 1e-8, `s=${s}`)
   }
+})
+
+// --- Fixed steps -------------------------------------------------------------
+
+// An eccentric Kepler orbit, starting at its nearest point. The period is 2π.
+const plane = space('x, y, and momenta', 4)
+const kepler = hamiltonianSystem(scalar(plane, (x, y, px, py) =>
+  px.square().add(py.square()).mul(0.5).sub(x.square().add(y.square()).sqrt().reciprocal())))
+const eccentricity = 0.5
+const perihelion = [1 - eccentricity, 0, 0, Math.sqrt((1 + eccentricity)/(1 - eccentricity))]
+
+const methods = { verlet, midpoint, gauss4 }
+const order = { verlet: 2, midpoint: 2, gauss4: 4 }
+
+function run(stepper, initial, to, more = {}) {
+  const result = record(stepper, initial, { from: 0, to, maxSteps: 1e7, ...more })
+  assert.equal(result.status, 'ok')
+  return result
+}
+
+for (const [name, method] of Object.entries(methods)) {
+  test(`${name} has its stated order on a Kepler orbit`, () => {
+    const error = steps => {
+      const { y } = run(method(kepler, { step: 2*Math.PI/steps }), perihelion, 2*Math.PI)
+      return Math.hypot(...y.map((x, i) => x - perihelion[i]))
+    }
+    near(Math.log2(error(800)/error(1600)), order[name], 0.1)
+  })
+
+  test(`${name} retraces its steps backward`, () => {
+    const stepper = method(kepler, { step: 0.02 })
+    const forward = run(stepper, perihelion, 20)
+    const back = record(stepper, forward.y, { from: 20, to: 0 })
+    close(back.y, perihelion, 1e-11)
+  })
+
+  test(`${name} samples between steps without changing them`, () => {
+    const options = { from: 0, to: 6 }
+    const stepper = method(kepler, { step: 0.01 })
+    const plain = solve(stepper, perihelion, options)
+    const sampled = record(stepper, perihelion, { ...options, sampleAt: [0.01, 1.234, 6] })
+    assert.deepEqual(sampled.y, plain.y)
+    close(sampled.trajectory.evaluate(1.234), [...sampled.values.slice(4, 8)], 0)
+    // A finer run supplies the reference for the interpolant.
+    const fine = run(method(kepler, { step: 0.0025 }), perihelion, 6).trajectory
+    close(sampled.trajectory.evaluate(1.234), [...fine.evaluate(1.234)], 1e-3)
+  })
+}
+
+test('steps stay on their lattice, and rewinding repeats one', () => {
+  const stepper = verlet(kepler, { step: 0.1 })
+  stepper.reset(0, Float64Array.from(perihelion))
+  for (let i = 0; i < 1000; i++) assert.equal(stepper.step(), 'ok')
+  assert.equal(stepper.t, 1000*0.1)
+  const after = stepper.y.slice()
+  stepper.rewind()
+  assert.equal(stepper.step(), 'ok')
+  assert.deepEqual(stepper.y, after)
+  assert.equal(stepper.t, 1000*0.1)
+
+  assert.equal(stepper.step(100.05), 'ok')
+  assert.equal(stepper.t, 100.05)
+  assert.equal(stepper.step(100.05), 'reachedLimit')
+  assert.equal(stepper.step(), 'ok')
+  near(stepper.t, 100.15, 1e-12)
+})
+
+test('events work on fixed steps', () => {
+  const stepper = gauss4(kepler, { step: 0.01 })
+  const crossing = { name: 'axis', g: (_t, y) => y[1], direction: -1 }
+  const { events } = run(stepper, perihelion, 8, { events: [crossing] })
+  assert.equal(events.length, 1)
+  near(events[0].t, Math.PI, 1e-6)
+  near(events[0].y[0], -1.5, 1e-6)
+})
+
+test('verlet refuses a Hamiltonian that does not separate', () => {
+  assert.throws(() => verlet(pendulum, { step: 0.01 }), /midpoint/)
+  assert.throws(() => midpoint(pendulum, { step: 0 }), /positive/)
+})
+
+test('an implicit step that cannot be solved is reported', () => {
+  const stiff = hamiltonianSystem(scalar(space('x, p', 2), (x, p) => x.square().mul(5000).add(p.square().mul(0.5))))
+  for (const method of [midpoint, gauss4]) {
+    const result = solve(method(stiff, { step: 1 }), [1, 0], { from: 0, to: 10 })
+    assert.equal(result.status, 'nonFinite')
+    assert.equal(result.t, 0)
+  }
+})
+
+test('the energy of a double pendulum stays bounded where a loose adaptive run drifts', () => {
+  const start = [2, -0.5, 0, 0]
+  const initial = pendulum.energy(start)
+  // Largest energy error in the first and last tenth of the run.
+  function errors(stepper) {
+    const early = { value: 0 }, late = { value: 0 }
+    stepper.reset(0, Float64Array.from(start), 1)
+    while (stepper.t < 1000) {
+      assert.equal(stepper.step(1000), 'ok')
+      const part = stepper.t < 100 ? early : stepper.t > 900 ? late : undefined
+      if (part) part.value = Math.max(part.value, Math.abs(pendulum.energy(stepper.y) - initial))
+    }
+    return { early: early.value, late: late.value }
+  }
+  const symplectic = errors(gauss4(pendulum, { step: 0.05 }))
+  const adaptive = errors(new Dop853(pendulum, { rtol: 1e-6, atol: 1e-6 }))
+  assert.ok(symplectic.late < 1e-4, `Gauss error ${symplectic.late}`)
+  near(symplectic.late/symplectic.early, 1, 0.2)
+  assert.ok(adaptive.late > 5*adaptive.early, `adaptive error ${adaptive.early} then ${adaptive.late}`)
 })

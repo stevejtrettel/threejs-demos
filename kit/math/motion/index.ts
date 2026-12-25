@@ -2,3 +2,6 @@ export { metricOn, pullback, diagonal, type MetricField, type InnerProduct } fro
 export { type Geodesic, type GeodesicOptions } from './geodesic.ts'
 export { hamiltonianSystem, type HamiltonianSystem } from './system.ts'
 export { mechanicalSystem } from './mechanical.ts'
+export { verlet } from './verlet.ts'
+export { midpoint, gauss4 } from './gauss.ts'
+export { type FixedStepOptions } from './fixed-step.ts'

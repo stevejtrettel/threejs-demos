@@ -17,6 +17,7 @@ test('implicit gradient includes the metric-changing shear', () => {
 })
 function solve(h, bend) {
   const mesh = surface(h, bend)
+  const { faces } = mesh.geometry()
   const r = compute(mesh, bend)
   assert.equal(r.chi, -2)
   assert.equal(r.genus, 2)
@@ -31,10 +32,10 @@ function solve(h, bend) {
     }
   // A shared edge has the same integer translation at both ends.
   const edges = new Map()
-  for (let i = 0; i < mesh.faces.length; i++) {
+  for (let i = 0; i < faces.length; i++) {
     const j = i % 3 === 2 ? i - 2 : i + 1
-    const a = mesh.faces[i],
-      b = mesh.faces[j]
+    const a = faces[i],
+      b = faces[j]
     const other = edges.get(b + ',' + a)
     if (!other) {
       edges.set(a + ',' + b, [i, j])

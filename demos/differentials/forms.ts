@@ -1,7 +1,8 @@
 import { frame } from '../harmonic-map/model.ts'
-import { Topology } from '../half-edge/topology.ts'
+import { connectivity } from 'kit/mesh'
+import type { TriangleMesh } from 'kit/mesh-fields'
 import { point } from '../ddg/mesh.ts'
-import type { Result } from '../genus-two/worker.ts'
+import type { compute } from '../genus-two/model.ts'
 import { type P, add, mul, abs, scale, neg } from './hyperbolic.ts'
 type V = [number, number, number]
 const cross = (a: P, b: P) => a[0] * b[1] - b[0] * a[1]
@@ -17,17 +18,19 @@ function sphere(a: P, b: P): V {
 }
 export const affine = (v: V): P => [v[0] / (1 - v[2]), v[1] / (1 - v[2])]
 export const fixed = [-1.35, -0.93, -0.31, 0.31, 0.93, 1.35]
-export function basis({ mesh, X, Y, coords }: Result) {
-  const top = new Topology(mesh.x.length / 3, mesh.faces)
+type Periods = Pick<ReturnType<typeof compute>, 'X' | 'Y' | 'coords'>
+export function basis({ mesh: surface, X, Y, coords }: Periods & { mesh: TriangleMesh }) {
+  const top = connectivity(surface)
+  const mesh = surface.geometry()
   const N: P[] = [],
     D: P[] = [],
-    values: V[] = Array.from({ length: top.V }, () => [0, 0, 0])
+    values: V[] = Array.from({ length: top.vertices }, () => [0, 0, 0])
   let anti = 0,
     energy = 0
-  for (let f = 0; f < top.F; f++) {
+  for (let f = 0; f < top.triangles; f++) {
     const { l, d, h } = frame(mesh, f)
-    const index = top.first[f]!,
-      edges = [index, top.next[index]!, top.prev[index]!]
+    const index = top.side(f, 0),
+      edges = [index, top.next(index), top.previous(index)]
     function omega(i: number, k: number): P {
       const j = 12 * f + 4 * k
       const a = coords[j + 2]!,
@@ -48,7 +51,7 @@ export function basis({ mesh, X, Y, coords }: Result) {
     // The common phase from rotating the tangent frame cancels on CP¹.
     const v = sphere(coeff[0]!, coeff[1]!)
     for (const e of edges) {
-      const a = values[top.tail[e]!]!
+      const a = values[top.tail(e)]!
       for (let k = 0; k < 3; k++) a[k]! += l * h * v[k]!
     }
   }
@@ -56,7 +59,7 @@ export function basis({ mesh, X, Y, coords }: Result) {
   const branch = fixed.map((x) => {
     let best = Infinity,
       id = 0
-    for (let i = 0; i < top.V; i++) {
+    for (let i = 0; i < top.vertices; i++) {
       const [a, b, c] = point(mesh.x, i),
         r = Math.hypot(x - a, b, c)
       if (r < best) {
@@ -66,7 +69,7 @@ export function basis({ mesh, X, Y, coords }: Result) {
     }
     return affine(map[id]!)
   })
-  return { top, N, D, map, branch, cr: Math.sqrt(anti / energy), mesh }
+  return { top, N, D, map, branch, cr: Math.sqrt(anti / energy), mesh, surface }
 }
 export type Basis = ReturnType<typeof basis>
 export function fiber({ top, map, mesh }: Basis, t: P) {
@@ -79,8 +82,9 @@ export function fiber({ top, map, mesh }: Basis, t: P) {
   ]
   const p = map.map((v): P => [dot(v, e), dot(v, b)])
   const hits: { position: V; sign: number }[] = []
-  for (const h of top.first) {
-    const ids = [top.tail[h]!, top.head(h), top.tail[top.prev[h]!]!]
+  for (let f = 0; f < top.triangles; f++) {
+    const h = top.side(f, 0)
+    const ids = [top.tail(h), top.head(h), top.tail(top.previous(h))]
     const [a, c, d] = ids.map((i) => p[i]!) as [P, P, P]
     const w = [cross(c, d), cross(d, a), cross(a, c)]
     const sum = w[0]! + w[1]! + w[2]!
@@ -98,34 +102,34 @@ export function developFlat({ top: t, N, D, mesh }: Basis, target: P) {
   const step = N.map((n, h) => scale(sub(n, mul(target, D[h]!)), 1 / Math.sqrt(1 + abs(target) ** 2)))
   const z: P[] = [],
     seen = new Set([0]),
-    queue = [t.first[0]!]
+    queue = [t.side(0, 0)]
   z[queue[0]!] = [0, 0]
-  const density = new Float64Array(t.V),
-    mass = new Float64Array(t.V)
+  const density = new Float64Array(t.vertices),
+    mass = new Float64Array(t.vertices)
   let flipped = 0
-  const angles = new Float64Array(t.V),
+  const angles = new Float64Array(t.vertices),
     bad = new Set<number>()
   for (const h of queue) {
-    const j = t.next[h]!,
-      k = t.prev[h]!
+    const j = t.next(h),
+      k = t.previous(h)
     z[j] = add(z[h]!, step[h]!)
     z[k] = sub(z[h]!, step[k]!)
     const area = cross(step[h]!, step[j]!)
-    const frame0 = frame(mesh, t.face[h]!)
+    const frame0 = frame(mesh, t.face(h)!)
     if (area <= 0) flipped++
     for (const e of [h, j, k]) {
-      const i = t.tail[e]!,
+      const i = t.tail(e),
         a = step[e]!,
-        b = neg(step[t.prev[e]!]!)
+        b = neg(step[t.previous(e)]!)
       if (area <= 0) bad.add(i)
       angles[i]! += Math.atan2(cross(a, b), a[0] * b[0] + a[1] * b[1])
       density[i]! += Math.abs(area)
       mass[i]! += frame0.h * frame0.l
-      const f = t.face[e ^ 1]!
+      const f = t.face(e ^ 1)!
       if (seen.has(f)) continue
       seen.add(f)
       queue.push(e ^ 1)
-      z[e ^ 1] = z[t.next[e]!]!
+      z[e ^ 1] = z[t.next(e)]!
     }
   }
   const cones: number[] = []
@@ -151,8 +155,8 @@ export function trace(
     p = start,
     stop = 'step limit'
   for (let n = 0; n < 3000; n++) {
-    const j = t.next[h]!,
-      k = t.prev[h]!
+    const j = t.next(h),
+      k = t.previous(h)
     if (cross(step[h]!, step[j]!) <= 0) {
       stop = 'fold'
       break
@@ -182,26 +186,26 @@ export function trace(
         u = cross(b, a) / cross(b, c)
       return [0, 1, 2].map(
         (i) =>
-          (1 - w - u) * mesh.x[3 * t.tail[h]! + i]! +
-          w * mesh.x[3 * t.tail[j]! + i]! +
-          u * mesh.x[3 * t.tail[k]! + i]!,
+          (1 - w - u) * mesh.x[3 * t.tail(h) + i]! +
+          w * mesh.x[3 * t.tail(j) + i]! +
+          u * mesh.x[3 * t.tail(k) + i]!,
       ) as V
     }
     if (!points.length) points.push(embed(p))
     points.push(embed(q))
     segments.push([p, q])
-    faces.push(t.face[h]!)
+    faces.push(t.face(h)!)
     travel += abs(sub(p, q))
     if (travel >= limit - 1e-10) {
       stop = 'length'
       break
     }
-    if (Math.min(abs(sub(q, z[exit]!)), abs(sub(q, z[t.next[exit]!]!))) < 1e-10) {
+    if (Math.min(abs(sub(q, z[exit]!)), abs(sub(q, z[t.next(exit)]!))) < 1e-10) {
       stop = 'vertex'
       break
     }
     h = exit ^ 1
-    p = add(z[h]!, sub(q, z[t.next[exit]!]!))
+    p = add(z[h]!, sub(q, z[t.next(exit)]!))
   }
   return { points, segments, faces, travel, stop }
 }
@@ -216,25 +220,25 @@ export function connection(b: Basis, flat: Flat) {
   const offsets: P[] = [],
     queue: number[] = [],
     ends: P[] = []
-  for (let h = 0; h < t.H; h++)
-    if (t.tail[h] === source) {
-      offsets[t.face[h]!] = neg(z[h]!)
+  for (let h = 0; h < 2 * t.edges; h++)
+    if (t.tail(h) === source) {
+      offsets[t.face(h)!] = neg(z[h]!)
       queue.push(h)
     }
   const starts = queue.slice()
   for (const h of queue) {
-    const offset = offsets[t.face[h]!]!
-    for (const e of [h, t.next[h]!, t.prev[h]!]) {
-      if (t.tail[e] === target) ends.push(add(offset, z[e]!))
-      const f = t.face[e ^ 1]!
+    const offset = offsets[t.face(h)!]!
+    for (const e of [h, t.next(h), t.previous(h)]) {
+      if (t.tail(e) === target) ends.push(add(offset, z[e]!))
+      const f = t.face(e ^ 1)!
       if (offsets[f]) continue
-      offsets[f] = add(offset, sub(z[t.next[e]!]!, z[e ^ 1]!))
+      offsets[f] = add(offset, sub(z[t.next(e)]!, z[e ^ 1]!))
       queue.push(e ^ 1)
     }
   }
   for (const d of ends.sort((a, b) => abs(a) - abs(b)))
     for (const h of starts) {
-      if (cross(step[h]!, d) <= 0 || cross(d, neg(step[t.prev[h]!]!)) <= 0) continue
+      if (cross(step[h]!, d) <= 0 || cross(d, neg(step[t.previous(h)]!)) <= 0) continue
       const path = trace(b, flat, h, z[h]!, Math.atan2(d[1], d[0]), abs(d))
       const end = path.points.at(-1),
         goal = point(b.mesh.x, target)

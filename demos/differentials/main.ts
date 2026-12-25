@@ -2,7 +2,8 @@ import '../_shared/equations/study.css'
 import '../harmonic-map/style.css'
 import './style.css'
 import * as T from 'three-study/webgpu'
-import { scene } from '../ddg/scene.ts'
+import { triangleMesh } from 'kit/mesh-fields'
+import { meshView } from '../_shared/studies/mesh-view.ts'
 import { basis, developFlat, fiber, trace, connection, fixed, type Basis } from './forms.ts'
 import { type P, add, scale } from './hyperbolic.ts'
 import { canonical, development, tiling, radius } from './plots.ts'
@@ -48,14 +49,10 @@ let study: Study | undefined,
   branch = -1
 let face = 0,
   weights = [0.31, 0.33, 0.36]
-const view = await scene(canvases[0]!, (_, f, p) => {
+const view = await meshView(canvases[0]!, (p) => {
   if (!b) return
-  const pos = view.mesh.geometry.getAttribute('position')
-  const corner = (j: number) => new T.Vector3().fromBufferAttribute(pos, 3 * f + j)
-  const w = T.Triangle.getBarycoord(p, corner(0), corner(1), corner(2), new T.Vector3())
-  if (!w) return
-  face = f
-  weights = w.toArray()
+  face = p.face
+  weights = [...p.weights]
   update()
 })
 view.camera.position.set(0.3, -2.5, 6)
@@ -131,10 +128,10 @@ function update() {
   else hits.forEach((hit) => mark(hit.position, 0xff3877, 0.044))
   canonical(mapCanvas, b, target)
   el('parameter').textContent = 't = ' + complex(target)
-  const h = t.first[face]!,
-    corners = [h, t.next[h]!, t.prev[h]!]
+  const h = t.side(face, 0),
+    corners = [h, t.next(h), t.previous(h)]
   const probe = [0, 1, 2].map((j) =>
-    corners.reduce((s, e, k) => s + weights[k]! * mesh.x[3 * t.tail[e]! + j]!, 0),
+    corners.reduce((s, e, k) => s + weights[k]! * mesh.x[3 * t.tail(e) + j]!, 0),
   )
   mark(probe, 0xffffff, 0.025)
   const start = (z: P[]) => corners.reduce<P>((s, e, k) => add(s, scale(z[e]!, weights[k]!)), [0, 0])
@@ -170,21 +167,22 @@ function update() {
       : 'Cyan cuts · Overlaps allowed'
     if (control('leaves').checked)
       for (let i = 0; i < 80; i++) {
-        const k = t.first[Math.floor((i * t.F) / 80)]!,
-          p = scale(add(flat.z[k]!, add(flat.z[t.next[k]!]!, flat.z[t.prev[k]!]!)), 1 / 3)
+        const k = t.side(Math.floor((i * t.triangles) / 80), 0),
+          p = scale(add(flat.z[k]!, add(flat.z[t.next(k)]!, flat.z[t.previous(k)]!)), 1 / 3)
         const a = angle + ((i % 2) * Math.PI) / 2
         for (const theta of [a, a + Math.PI])
           stroke(trace(b, flat, k, p, theta, 0.08).points, i % 2 ? 0xd8fff6 : 0xffc55c)
       }
     paths.forEach((p, i) => stroke(p.points, i ? 0xfff5d4 : 0xffa023, 1.5))
     if (saddle) stroke(saddle.points, 0xff468b, 2)
-    for (const e of t.first) {
+    for (let f = 0; f < t.triangles; f++) {
+      const e = t.side(f, 0)
       const [x, y] = flat.step[e]!,
-        [a, c] = flat.step[t.next[e]!]!
+        [a, c] = flat.step[t.next(e)]!
       if (x * c - y * a <= 0)
         mark(
           [0, 1, 2].map((j) =>
-            [e, t.next[e]!, t.prev[e]!].reduce((s, k) => s + mesh.x[3 * t.tail[k]! + j]! / 3, 0),
+            [e, t.next(e), t.previous(e)].reduce((s, k) => s + mesh.x[3 * t.tail(k) + j]! / 3, 0),
           ),
           0xff2211,
           0.023,
@@ -209,11 +207,7 @@ function update() {
   }
   const lo = Math.min(...field),
     hi = Math.max(...field)
-  view.show(
-    mesh,
-    field.map((v) => (v - lo) / (hi - lo)),
-    -1,
-  )
+  view.show(b.surface, { vertex: { scalar: field.map((v) => (v - lo) / (hi - lo)) } })
   view.render()
 }
 let worker: Worker | undefined
@@ -229,11 +223,11 @@ function solve() {
       return
     }
     study = data
-    b = basis(data)
+    b = basis({ ...data, mesh: triangleMesh(data.mesh) })
     face = 0
     branch = -1
     let max = -Infinity
-    for (let i = 0; i < b.top.F; i++) {
+    for (let i = 0; i < b.top.triangles; i++) {
       const j = data.mesh.faces[i * 3]! * 3,
         x = data.mesh.x[j]!,
         y = data.mesh.x[j + 1]!,

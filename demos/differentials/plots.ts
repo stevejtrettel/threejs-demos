@@ -99,15 +99,16 @@ export function development(
     a = Math.min(...y),
     c = Math.max(...y)
   const { path, dot } = plot(canvas, 0.54 * Math.max(r - l, c - a), [(l + r) / 2, (a + c) / 2])
-  for (const h of t.first) {
-    path([z[h]!, z[t.next[h]!]!, z[t.prev[h]!]!], '#9edcf833', 0.44, '#27babb19')
+  for (let f = 0; f < t.triangles; f++) {
+    const h = t.side(f, 0)
+    path([z[h]!, z[t.next(h)]!, z[t.previous(h)]!], '#9edcf833', 0.44, '#27babb19')
   }
-  for (let h = 0; h < t.H; h++) {
-    if (abs(add(z[h]!, neg(z[t.next[h ^ 1]!]!))) > 1e-7) path([z[h]!, z[t.next[h]!]!], '#89dbec', 1)
+  for (let h = 0; h < 2 * t.edges; h++) {
+    if (abs(add(z[h]!, neg(z[t.next(h ^ 1)]!))) > 1e-7) path([z[h]!, z[t.next(h)]!], '#89dbec', 1)
   }
   paths.forEach((p, i) => p.segments.forEach((s) => path(s, i ? '#fff1bf' : '#ffad43', 2.2)))
   saddle?.segments.forEach((s) => path(s, '#ff5c93', 3))
-  for (let h = 0; h < t.H; h++) if (f.cones.includes(t.tail[h]!)) dot(z[h]!, '#ff5c93')
+  for (let h = 0; h < 2 * t.edges; h++) if (f.cones.includes(t.tail(h))) dot(z[h]!, '#ff5c93')
 }
 function arc(a: P, b: P) {
   const q = div(add(b, neg(a)), add([1, 0], neg(mul([a[0], -a[1]], b))))

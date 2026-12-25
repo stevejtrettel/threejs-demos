@@ -1,32 +1,34 @@
-import { length, type Mesh } from '../ddg/mesh.ts'
-import { cg } from '../ddg/fields.ts'
-import { Topology } from '../half-edge/topology.ts'
+import { kernels } from 'kit/math/discrete'
+import { connectivity } from 'kit/mesh'
+import type { TriangleMesh } from 'kit/mesh-fields'
+import { length } from '../ddg/mesh.ts'
 
 // Scale sinh(l/2) on a fixed triangulation. The input Euclidean lengths
 // are the limiting small-scale data. The target angles live in H².
-export function uniformize(mesh: Mesh) {
-  const t = new Topology(mesh.x.length / 3, mesh.faces)
-  if (t.boundary.length || t.chi >= 0)
+export function uniformize(mesh: TriangleMesh) {
+  const t = connectivity(mesh)
+  const { x: xyz } = mesh.geometry()
+  if (t.loops().length || t.euler >= 0)
     throw Error('Expected a closed negative Euler characteristic mesh')
   const base = Float64Array.from(
-    { length: t.E },
-    (_, e) => length(mesh.x, t.tail[2 * e]!, t.head(2 * e)) / 2,
+    { length: t.edges },
+    (_, e) => length(xyz, t.tail(2 * e), t.head(2 * e)) / 2,
   )
-  const u = new Float64Array(t.V),
-    angle = new Float64Array(t.H),
-    L = new Float64Array(t.E)
-  const K = new Float64Array(t.V),
-    diag = new Float64Array(t.V),
-    off = new Float64Array(t.H)
+  const u = new Float64Array(t.vertices),
+    angle = new Float64Array(2 * t.edges),
+    L = new Float64Array(t.edges)
+  const K = new Float64Array(t.vertices),
+    diag = new Float64Array(t.vertices),
+    off = new Float64Array(2 * t.edges)
   function evaluate() {
     K.fill(2 * Math.PI)
     diag.fill(0)
-    for (let e = 0; e < t.E; e++)
-      L[e] = 2 * Math.asinh(base[e]! * Math.exp(0.5 * (u[t.tail[2 * e]!]! + u[t.head(2 * e)]!)))
-    for (let h = 0; h < t.H; h++) {
-      const i = t.tail[h]!,
-        a = L[t.next[h]! >> 1]!,
-        b = L[t.prev[h]! >> 1]!,
+    for (let e = 0; e < t.edges; e++)
+      L[e] = 2 * Math.asinh(base[e]! * Math.exp(0.5 * (u[t.tail(2 * e)]! + u[t.head(2 * e)]!)))
+    for (let h = 0; h < 2 * t.edges; h++) {
+      const i = t.tail(h),
+        a = L[t.next(h) >> 1]!,
+        b = L[t.previous(h) >> 1]!,
         c = L[h >> 1]!,
         s = (a + b + c) / 2
       if (!(s > Math.max(a, b, c))) return Infinity
@@ -56,23 +58,18 @@ export function uniformize(mesh: Mesh) {
     steps = 0
   if (!Number.isFinite(norm)) throw Error('Invalid starting lengths')
   while (norm > 1e-9 && steps < 20) {
-    const { x, error } = cg(
-      (v, out) => {
-        for (let i = 0; i < t.V; i++) out[i] = diag[i]! * v[i]!
-        for (let h = 0; h < t.H; h += 2) {
-          const a = t.tail[h]!,
-            b = t.tail[h + 1]!,
-            w = off[h]! + off[h + 1]!
-          out[a]! += w * v[b]!
-          out[b]! += w * v[a]!
-        }
-      },
-      diag,
-      K,
-      1e-9,
-      2000,
-    )
-    if (error > 1e-7) throw Error('Newton system failed')
+    const newton = kernels.jacobi((v, out) => {
+      for (let i = 0; i < t.vertices; i++) out[i] = diag[i]! * v[i]!
+      for (let h = 0; h < 2 * t.edges; h += 2) {
+        const a = t.tail(h),
+          b = t.head(h),
+          w = off[h]! + off[h + 1]!
+        out[a]! += w * v[b]!
+        out[b]! += w * v[a]!
+      }
+    }, diag)
+    const { x, status } = newton.solve(K, 1e-9, 2000)
+    if (status !== 'converged') throw Error('Newton system failed')
     const old = u.slice()
     let ok = false
     for (let alpha = 1; alpha > 1e-7; alpha /= 2) {
@@ -88,7 +85,7 @@ export function uniformize(mesh: Mesh) {
     steps++
   }
   if (!(norm <= 1e-9)) throw Error('Unresolved angle defects')
-  const area = Math.PI * t.F - angle.reduce((a, b) => a + b, 0)
+  const area = Math.PI * t.triangles - angle.reduce((a, b) => a + b, 0)
   return { u, L, angle, norm, steps, area }
 }
 export type P = [number, number]
@@ -110,35 +107,35 @@ export function compose(g: Motion, f: Motion): Motion {
   const r = unit(shift(neg(b), apply(g, apply(f, [0.5, 0]))))
   return { a: origin, b, r }
 }
-export function develop(mesh: Mesh, { angle, L }: ReturnType<typeof uniformize>) {
-  const t = new Topology(mesh.x.length / 3, mesh.faces)
+export function develop(mesh: TriangleMesh, { angle, L }: ReturnType<typeof uniformize>) {
+  const t = connectivity(mesh)
   const z: P[] = [],
-    queue = [t.first[0]!],
+    queue = [t.side(0, 0)],
     seen = new Set([0])
   z[queue[0]!] = origin
-  z[t.next[queue[0]!]!] = [Math.tanh(L[queue[0]! >> 1]! / 2), 0]
+  z[t.next(queue[0]!)] = [Math.tanh(L[queue[0]! >> 1]! / 2), 0]
   for (const h of queue) {
     const a = z[h]!,
-      b = z[t.next[h]!]!,
-      k = t.prev[h]!
+      b = z[t.next(h)]!,
+      k = t.previous(h)
     const r = unit(shift(neg(a), b))
     z[k] = shift(a, mul(r, scale([Math.cos(angle[h]!), Math.sin(angle[h]!)], Math.tanh(L[k >> 1]! / 2))))
-    for (const e of [h, t.next[h]!, k]) {
+    for (const e of [h, t.next(h), k]) {
       const twin = e ^ 1,
-        f = t.face[twin]!
+        f = t.face(twin)!
       if (seen.has(f)) continue
       seen.add(f)
       queue.push(twin)
-      z[twin] = z[t.next[e]!]!
-      z[t.next[twin]!] = z[e]!
+      z[twin] = z[t.next(e)]!
+      z[t.next(twin)] = z[e]!
     }
   }
   const generators: Motion[] = []
-  for (let h = 0; h < t.H; h++) {
+  for (let h = 0; h < 2 * t.edges; h++) {
     const a = z[h]!,
-      b = z[t.next[h ^ 1]!]!
+      b = z[t.next(h ^ 1)]!
     if (abs(add(a, neg(b))) < 1e-8) continue
-    const r = unit(div(shift(neg(b), z[h ^ 1]!), shift(neg(a), z[t.next[h]!]!)))
+    const r = unit(div(shift(neg(b), z[h ^ 1]!), shift(neg(a), z[t.next(h)]!)))
     const g = { a, b, r },
       p = apply(g, origin)
     if (!generators.some((m) => abs(add(apply(m, origin), neg(p))) < 1e-7)) generators.push(g)

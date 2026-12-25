@@ -37,8 +37,8 @@ test('two flat cones, a saddle connection and translated straight-line flow', ()
   const saddle = connection(b, flat)
   assert.ok(saddle.travel > 0.27 && saddle.travel < 0.29)
   const { top } = b
-  const h = top.first[0]
-  const p = [0, 1].map((j) => (flat.z[h][j] + flat.z[top.next[h]][j] + flat.z[top.prev[h]][j]) / 3)
+  const h = top.side(0, 0)
+  const p = [0, 1].map((j) => (flat.z[h][j] + flat.z[top.next(h)][j] + flat.z[top.previous(h)][j]) / 3)
   const angle = 0.41
   const path = trace(b, flat, h, p, angle, 2)
   assert.equal(path.stop, 'length')
@@ -50,7 +50,7 @@ test('two flat cones, a saddle connection and translated straight-line flow', ()
   assert.equal(connection(b, folded), undefined)
 })
 test('uniformization flattens angle defects and recovers side pairings on both metrics', () => {
-  for (const mesh of [b.mesh, surface(0.05, 0.55)]) {
+  for (const mesh of [b.surface, surface(0.05, 0.55)]) {
     const metric = uniformize(mesh)
     assert.ok(metric.norm < 1e-9)
     assert.ok(Math.abs(metric.area - 4 * Math.PI) < 1e-7)

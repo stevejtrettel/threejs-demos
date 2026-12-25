@@ -1,4 +1,5 @@
-import { torus, type Mesh } from '../ddg/mesh.ts'
+import { triangleMesh, type TriangleMesh } from 'kit/mesh-fields'
+import { torus } from '../ddg/mesh.ts'
 import { grow, type System } from '../atlas/solve.ts'
 import { triangulate } from '../atlas/mesh.ts'
 import { model, project } from '../pinkall/model.ts'
@@ -28,23 +29,26 @@ export const implicit: System = ([x = 0, y = 0, z = 0]) => {
     ],
   ]
 }
-export function example(id: number, n: number): { mesh: Mesh; reference: Period | null } {
-  if (id === 0) return { mesh: torus(n), reference: [0, Math.sqrt(0.9 ** 2 - 0.38 ** 2) / 0.38] }
+export function example(id: number, n: number): { mesh: TriangleMesh; reference: Period | null } {
+  if (id === 0) return { mesh: triangleMesh(torus(n)), reference: [0, Math.sqrt(0.9 ** 2 - 0.38 ** 2) / 0.38] }
   if (id === 3) {
     const spacing = 1.8 / n
     const { charts, limited } = grow(implicit, [R + r / Math.sqrt(1 + twist), 0, 0], spacing, 60000)
     if (limited) throw Error('Mesh budget exhausted')
     const { faces } = triangulate(implicit, charts, spacing)
     return {
-      mesh: { x: Float64Array.from(charts.flatMap((c) => c.p)), faces: Uint32Array.from(faces.flat()) },
+      mesh: triangleMesh({
+        x: Float64Array.from(charts.flatMap((c) => c.p)),
+        faces: Uint32Array.from(faces.flat()),
+      }),
       reference: null,
     }
   }
   const hopf = id === 1 ? model(0, 3, 0) : model(0.31, 3, 0.23)
-  const mesh = torus(n)
+  const { x, faces } = torus(n)
   for (let j = 0; j < n; j++) {
     const row = hopf.fiber(j / n)
-    for (let i = 0; i < 2 * n; i++) mesh.x.set(project(row.lift(i / (2 * n)), 0), 3 * (j * 2 * n + i))
+    for (let i = 0; i < 2 * n; i++) x.set(project(row.lift(i / (2 * n)), 0), 3 * (j * 2 * n + i))
   }
-  return { mesh, reference: reducePeriod(hopf.modulus).tau }
+  return { mesh: triangleMesh({ x, faces }), reference: reducePeriod(hopf.modulus).tau }
 }

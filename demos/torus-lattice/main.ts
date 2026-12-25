@@ -15,7 +15,9 @@ import {
   color,
   mix,
 } from 'three-study/tsl'
-import { scene } from '../ddg/scene.ts'
+import { edgeInk } from 'kit/three/mesh-drawing'
+import { triangleMesh } from 'kit/mesh-fields'
+import { meshView } from '../_shared/studies/mesh-view.ts'
 import { diagram, windings, type Pair } from './diagram.ts'
 import type { Result } from './worker.ts'
 document.title = 'Conformal tori'
@@ -47,17 +49,10 @@ let result: Result | undefined,
   at: Pair = [0.21, 0.38],
   route = windings[2]!
 const mod = (x: number) => x - Math.floor(x)
-const viewer = await scene(canvas[0]!, (_, f, p) => {
+const viewer = await meshView(canvas[0]!, ({ face, weights }) => {
   if (!result) return
-  const pos = viewer.mesh.geometry.getAttribute('position')
-  const corner = (i: number) => new T.Vector3().fromBufferAttribute(pos, 3 * f + i)
-  const w = T.Triangle.getBarycoord(p, corner(0), corner(1), corner(2), new T.Vector3())
-  if (!w) return
-  move(
-    [0, 1].map((j) =>
-      [0, 1, 2].reduce((a, i) => a + w.getComponent(i) * result!.coords[6 * f + 2 * i + j]!, 0),
-    ) as Pair,
-  )
+  const { coords } = result
+  move([0, 1].map((j) => weights.reduce((a, w, i) => a + w * coords[6 * face + 2 * i + j]!, 0)) as Pair)
 })
 const draw = diagram(canvas[1]!, move)
 const tau = uniform(new T.Vector2()),
@@ -77,9 +72,6 @@ const flat = (x: typeof local) => length(vec2(x.x.add(tau.x.mul(x.y)), x.y.mul(t
 const radius = flat(local)
 const aa = fwidth(radius).max(0.00001)
 const disk = smoothstep(aa.mul(-0.5).add(0.033), aa.mul(0.5).add(0.033), radius).oneMinus()
-const b = attribute('bary', 'vec3'),
-  pixel = b.div(fwidth(b).max(0.00001))
-const edge = smoothstep(0.1, 1, min(pixel.x, min(pixel.y, pixel.z))).oneMinus()
 const delta = uv.sub(cursor),
   phase = delta.y.mul(direction.x).sub(delta.x.mul(direction.y))
 const loop = smoothstep(
@@ -89,9 +81,10 @@ const loop = smoothstep(
 ).oneMinus()
 const dot = flat(center(delta))
 const base = mix(color('#17485c'), color('#81f9db'), mix(grid, disk, disks))
-const pattern = mix(mix(base, color('#04172a'), wire.mul(edge)), color('#ffb33e'), loop)
-viewer.mesh.material.colorNode = mix(pattern, color('#ff2662'), smoothstep(0.018, 0.025, dot).oneMinus())
-viewer.mesh.material.roughness = 0.43
+const material = new T.MeshStandardNodeMaterial({ side: T.DoubleSide, roughness: 0.43 })
+const pattern = mix(mix(base, color('#04172a'), wire.mul(edgeInk(1))), color('#ffb33e'), loop)
+material.colorNode = mix(pattern, color('#ff2662'), smoothstep(0.018, 0.025, dot).oneMinus())
+viewer.mesh.material = material
 function move(p: Pair) {
   at = [mod(p[0]), mod(p[1])]
   render()
@@ -120,8 +113,7 @@ function show(data: Result) {
   let r = 0
   for (let i = 0; i < x.length; i += 3) r = Math.max(r, v.fromArray(x, i).distanceTo(center))
   for (let i = 0; i < x.length; i++) x[i] = ((x[i]! - center.getComponent(i % 3)) * 1.3) / r
-  viewer.show({ x, faces: mesh.faces }, new Float64Array(x.length / 3), -1)
-  viewer.mesh.geometry.setAttribute('periods', new T.Float32BufferAttribute(coords, 2))
+  viewer.show(triangleMesh({ x, faces: mesh.faces }), { corner: { periods: coords } })
   tau.value.set(...data.tau)
   rows.value = Math.round(8 * data.tau[1])
   const stats = {

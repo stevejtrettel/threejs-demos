@@ -111,6 +111,7 @@ Near a regular pose, the poses form a surface of some dimension with the kinetic
 - `motions(mechanism, pose)` is an orthonormal basis of its tangent space.
 - `gaussCurvature(mechanism, pose)` needs two degrees of freedom. `sectionalCurvature(mechanism, pose, v, w)` works for any two or more.
 - `secondForm(mechanism, pose, v, w)` is its second fundamental form. `secondForm(…, v, v)` is the acceleration of free motion.
+- Curvature throws for a velocity that stretches a bar, and `Locked` at a locked pose. Project other velocities first.
 - `mechanism.inner(v, w)` is the metric, and `mechanism.at(pose).project(v)` the allowed part of a velocity.
 
 ## Large mechanisms

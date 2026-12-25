@@ -3,7 +3,7 @@ import test from 'node:test'
 import { Dop853, matrix, record } from 'kit/math'
 import { formula, scalar, space } from 'kit/math/functions'
 import {
-  SingularPose, drag, dynamics, gaussCurvature, mechanism, motions, secondForm, sectionalCurvature,
+  Locked, SingularPose, drag, dynamics, gaussCurvature, mechanism, motions, secondForm, sectionalCurvature,
 } from 'kit/math/mechanisms'
 import { mechanicalSystem, pullback } from 'kit/math/motion'
 import { sparseCholesky } from '../../kit/math/mechanisms/cholesky.ts'
@@ -597,6 +597,29 @@ test('sectional curvature depends only on the plane', () => {
   near(sectionalCurvature(arm, arm.start, p, q), sectionalCurvature(arm, arm.start, v, w), 1e-11)
   assert.throws(() => gaussCurvature(arm, arm.start), /not 3/)
   assert.throws(() => sectionalCurvature(arm, arm.start, v, v), /independent/)
+})
+
+test('the curvature of a double pendulum, by hand', () => {
+  // With unit masses and bars the metric is 2 da² + 2 cos(a − b) da db + db².
+  // Its curvature is c/(2 − c²)², where c = cos(a − b), by Brioschi's formula.
+  for (const bend of [0.3, 1.2, 2.5]) {
+    const arm = pendulum([1, 1], [0.4 + bend, 0.4])
+    const c = cos(bend)
+    near(gaussCurvature(arm, arm.start), c/(2 - c*c)**2, 1e-14)
+  }
+})
+
+test('curvature is refused where it would mean nothing', () => {
+  // Velocities that stretch a bar are not tangent to the space of poses.
+  const arm = pendulum([1, 1], [0.7, 0.4])
+  const v = Float64Array.of(0, 0, 1, 0, 0, 0)
+  const w = Float64Array.of(0, 0, 0, 1, 0, 1)
+  assert.throws(() => sectionalCurvature(arm, arm.start, v, w), /bars allow/)
+  assert.throws(() => secondForm(arm, arm.start, v, v), /bars allow/)
+  // A rod with a joint on it, in line. To first order it has two motions.
+  const inLine = mechanism({ points: [[0, 0], [1, 0], [2, 0]], pins: [0], bars: [[0, 1], [1, 2], [0, 2]] })
+  assert.equal(motions(inLine, inLine.start).length, 2)
+  assert.throws(() => gaussCurvature(inLine, inLine.start), Locked)
 })
 
 /** Total curvature of the poses of four rods, averaged over lengths R of the last

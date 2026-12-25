@@ -76,6 +76,9 @@ test('small results keep their digits', () => {
   const z = complex(1e-12, 1e-13)
   for (const f of [sin, tan, asin, atan, sinh, tanh]) close(f(z), z)
   close(log(complex(1 + 2 ** -40, 0)), Math.log1p(2 ** -40))
+  // Rounding |1 + 10⁻⁵i| first would spoil half the digits of its logarithm.
+  const real = log(complex(1, 1e-5)).re
+  assert.ok(Math.abs(real - Math.log1p(1e-10) / 2) < 1e-25)
   close(acos(complex(1 - 2 ** -40, 0)), 2 * Math.asin(Math.sqrt(2 ** -41)))
   close(tan(complex(1, 800)), I)
   close(tan(complex(1, -800)), I.neg())
@@ -105,7 +108,9 @@ test('each cut takes its stated value and jumps on the other side', () => {
 test('the sign of a computed zero cannot change a branch', () => {
   const minusOne = complex(1).neg()
   const conjugate = complex(-1).conj()
-  assert.deepEqual(minusOne, conjugate)
+  assert.deepEqual(minusOne, complex(-1))
+  assert.deepEqual(conjugate, complex(-1))
+  assert.equal(log(minusOne).im, Math.PI)
   assert.deepEqual(sqrt(minusOne), I)
   assert.deepEqual(sqrt(conjugate), I)
 })

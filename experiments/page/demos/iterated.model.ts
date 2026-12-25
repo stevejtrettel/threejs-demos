@@ -7,6 +7,15 @@ export interface Region {
   readonly y: Interval
 }
 
+/** The same function, except that it says where it has no value. */
+export function defined(f: PlaneFunction): PlaneFunction {
+  return (x, y) => {
+    const z = f(x, y)
+    if (Number.isFinite(z)) return z
+    throw new RangeError(`f(x, y) has no value at (${+x.toFixed(3)}, ${+y.toFixed(3)})`)
+  }
+}
+
 /** The other variable. */
 export const other = (name: Name): Name => name === 'x' ? 'y' : 'x'
 

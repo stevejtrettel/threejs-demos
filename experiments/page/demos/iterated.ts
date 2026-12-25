@@ -2,17 +2,18 @@ import { area, axes, graph, horizontal, label, points, region as inside, vertica
 import { surface } from 'kit/math'
 import { balls, cord, mesh, paint, sheet } from '../web/marks.ts'
 import { page } from '../web/page.ts'
-import { other, pointAt, simpson, sliceArea, volume, wall, type Interval, type Name, type Region } from './iterated.model.ts'
+import { defined, other, pointAt, simpson, sliceArea, volume, wall, type Interval, type Name, type Region } from './iterated.model.ts'
 
 const p = page({
   title: 'Volume by slices',
   about: 'Drag the slice. Its area is a height in the last chart, and the shaded area there is the volume swept so far. Integrate in the other order and the total agrees.',
 })
-const f = p.formula('f(x, y) =', 'sin(2x) sin(2y) + 1.5', ['x', 'y'])
+const typed = p.formula('f(x, y) =', 'sin(2x) sin(2y) + 1.5', ['x', 'y'])
 const held = p.choice('Slice at constant', ['x', 'y'] as const)
 const part = p.slider('Slice', { min: 0, max: 1, step: 0.01, value: 0.4 })
 const region = p.state('region', [], (): Region => ({ x: [1, 2.5], y: [0, 4] }))
 
+const f = p.step('f', [typed], defined)
 const position = p.step('position', [region, held, part], (region, held, part) => {
   const [a, b] = region[held]
   return a + part*(b - a)

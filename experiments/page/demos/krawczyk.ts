@@ -55,7 +55,7 @@ p.readout('‖I − Y·DG(X)‖', [test], ({ contraction }) => contraction.toFix
 p.readout('Proved for r in', [provedFor], ({ min, max }) => min && max ? `[${min.toExponential(1)}, ${max.toExponential(1)}]` : null)
 
 const strip = p.chart({
-  x: [LEAST, 0], y: [0, 1], zoom: false, share: 1,
+  x: [LEAST, 0], y: [0, 1], zoom: false, height: 180,
   caption: 'Every radius for this center. A green one proves the root. Drag the line',
 })
 const space = await p.space({ radius: 1.2, from: [3, -1.2, 1.6], caption: 'Magnified 8 times. Drag the dark center' })

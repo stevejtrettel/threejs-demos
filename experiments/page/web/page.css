@@ -27,7 +27,7 @@
 .demo-page input[type=text] { width: 210px; padding: 3px 8px; border: 1px solid #0003; border-radius: 5px; background: #fff8; font: italic 15px Georgia, serif; }
 .demo-page small { color: var(--accent); max-width: 30ch; }
 .demo-page small:empty { display: none; }
-.demo-page output, .demo-page strong { font-variant-numeric: tabular-nums; }
+.demo-page output, .demo-page strong { display: inline-block; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .demo-page output { min-width: 4ch; }
 .demo-page button { font: inherit; padding: 3px 12px; border: 1px solid #0003; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
 .demo-page button:disabled { opacity: 0.35; cursor: default; }

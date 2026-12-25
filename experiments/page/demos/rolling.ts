@@ -20,7 +20,7 @@ p.button('Roll to the ghost', () => trip.change(trip => rollTo(trip, trip.home, 
 p.readout('Turned by', [trip], trip => `${(turned(trip)*180/Math.PI).toFixed(1)}°`)
 p.readout('Distance from the ghost', [trip], ({ contact, home }) => distance(contact, home).toFixed(3))
 
-const space = await p.space({ radius: 1.6, from: [3, 2, 2], caption: 'Drag the ball' })
+const space = await p.space({ radius: 1.3, from: [3, 2, 2], caption: 'Drag the ball' })
 
 const globe = paint('#5f7f95', { roughness: 0.6 })
 const quarters = paint('white', { roughness: 0.3 })

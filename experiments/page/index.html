@@ -3,8 +3,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>Demo page</title>
-<style>html, body { margin: 0; height: 100%; }</style>
+<style>
+  html, body { margin: 0; height: 100%; }
+  .loading { margin: 24px 36px; font: 18px Georgia, serif; opacity: 0.6; }
+  body:has(.demo-page) .loading { display: none; }
+</style>
 <body>
+<p class="loading">Loading…</p>
 <script type="module">
 // ?demo=rolling opens demos/rolling.ts. Without a name, list them all.
 const demos = import.meta.glob(['./demos/*.ts', '!./demos/*.model.ts'])

@@ -28,6 +28,14 @@ export type Controls = ReturnType<typeof makeControls>
 export function makeControls(model: Model, bar: HTMLElement, report: (error: unknown) => void) {
   const refreshers: (() => void)[] = []
 
+  /** Keep words from pushing the page about: their place may grow and never shrinks. */
+  function steady(element: HTMLElement) {
+    let widest = 0
+    refreshers.push(() => {
+      const width = element.offsetWidth
+      if (width > widest) element.style.minWidth = `${widest = width}px`
+    })
+  }
   function labeled(label: string, ...parts: HTMLElement[]) {
     const row = document.createElement('label')
     const name = document.createElement('span')
@@ -61,6 +69,7 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
     Object.assign(input, { type: 'range', min, max, step })
     const output = document.createElement('output')
     const row = labeled(label, input, output)
+    steady(output)
     following(input, value, () => {
       const x = input.valueAsNumber
       return present => write(present, x)
@@ -170,6 +179,7 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
     readout<const I extends readonly Known<any>[]>(label: string, inputs: I, rule: (...inputs: Values<I>) => string | number | null) {
       const output = document.createElement('strong')
       labeled(label, output)
+      steady(output)
       const checked = (...values: Values<I>) => {
         const words = rule(...values)
         if (/\b(NaN|Infinity)\b/.test(String(words))) throw new RangeError(`the words are “${words}”`)

@@ -132,6 +132,7 @@ export function page({ title, about = '', undoSliders = true, host = document.bo
     chart(options: ChartOptions) {
       const { panel: figure, place } = panel(options.caption ?? '', options.share ?? 1)
       figure.classList.add('chart')
+      if (options.height) place.style.maxHeight = `${options.height}px`
       const chart = makeChart(model, place, options, report)
       views.push(chart)
       return chart

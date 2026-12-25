@@ -8,6 +8,8 @@ export interface ChartOptions extends FigureOptions {
   caption?: string
   /** Its share of the width, next to the other pictures. 1 by default. */
   share?: number
+  /** Height in pixels. By default the room there is, up to 460. */
+  height?: number
 }
 
 export type Chart = ReturnType<typeof makeChart>

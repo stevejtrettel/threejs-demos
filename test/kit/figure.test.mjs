@@ -157,6 +157,14 @@ test('oscillation too fast for the pixels is not drawn as a slower wave', () => 
   }
 })
 
+test('the ends of a graph or an area may come in either order, and NaN is refused', () => {
+  const loop = options => area(Math.sin, options)(square).loops
+  assert.equal(loop({ from: 3, to: 0 }).length, 1)
+  assert.deepEqual(loop({ from: 3, to: 0 }), loop({ from: 0, to: 3 }))
+  assert.deepEqual(strokes(Math.sin, { from: 2, to: -1 }), strokes(Math.sin, { from: -1, to: 2 }))
+  assert.throws(() => loop({ from: 0, to: NaN }), /ends/)
+})
+
 // Lines and contours
 
 test('whole lines reach the edges of the window', () => {

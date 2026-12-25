@@ -4,7 +4,7 @@ import type { Pair, Window } from './window.ts'
 export type RealFunction = (x: number) => number
 
 export interface GraphOptions {
-  /** Ends of the interval to draw. The window's edges by default. */
+  /** Ends of the interval to draw, in either order. The window's edges by default. */
   from?: number
   to?: number
   /** Places to sample exactly. A feature narrower than two pixels can be missed without one. */
@@ -80,8 +80,10 @@ const SPLIT = 2*Math.sqrt(5) - 4
  * the interval has shrunk to rounding error and the values still differ, the pen lifts, so a
  * steep stroke in the picture means that values in between were found. */
 export function sampleGraph(f: RealFunction, window: Window, options: GraphOptions = {}) {
-  const from = Math.max(options.from ?? -Infinity, window.x[0])
-  const to = Math.min(options.to ?? Infinity, window.x[1])
+  const ends = [options.from ?? -Infinity, options.to ?? Infinity] as const
+  if (ends.some(Number.isNaN)) throw new RangeError(`A graph cannot have the ends ${ends.join(' and ')}`)
+  const from = Math.max(Math.min(...ends), window.x[0])
+  const to = Math.min(Math.max(...ends), window.x[1])
   const strokes: Pair[][] = []
   let stroke: Pair[] = []
   let missing: number | undefined

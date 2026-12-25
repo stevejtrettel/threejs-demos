@@ -4,6 +4,8 @@ export { sine } from './sine.ts'
 
 import { iteration } from './iteration.ts'
 export { dot, iteration, relative } from './iteration.ts'
+export { jacobi } from './jacobi.ts'
+export { lowest, type BlockSettings, type BlockStep } from './block.ts'
 
 export function iterationPlan(g: Grid, A: Apply, inverse: {apply:Apply, bytes:number} | null, direct = false) {
   const { length, n } = g

@@ -70,6 +70,7 @@ The solvers return a run. `requireComplete(run)` gives the field, or throws and 
 - **`backwardEulerHeat({ dt })`** solves ∂u/∂t = Δu. Prepare it once and solve for as many initial fields as you like. No heat crosses a boundary, so ∫ u is constant.
 - **`harmonicExtension(g, u)`** keeps u on the boundary and makes it harmonic inside. The values of u inside do not matter. Every piece of the surface needs a boundary.
 - **`distance(g, vertex)`** is the distance along the surface from a vertex, by the heat method. It is approximate, even on a flat mesh. On the unit sphere the RMS error is 0.022 with 642 vertices and 0.012 with 2,562.
+- **`eigenfunctions(g, { count })`** finds the lowest positive eigenvalues of −Δ and their functions. More [below](#eigenfunctions).
 - **`curvature(g)`** gives fields `gaussian` and `mean` on a surface without boundary. `mean` is the size of the mean curvature, without a sign.
 
 ```ts
@@ -81,6 +82,25 @@ const k = meshMetric(piece)
 const x = requireComplete(harmonicExtension(k, sample(piece, x => x)))
 k.dirichlet(x, x)                                         // the least energy with this rim
 ```
+
+## Eigenfunctions
+
+```ts
+import { eigenfunctions } from 'kit/mesh'
+
+const run = eigenfunctions(g, { count: 6 })
+for (const { eigenvalue, field } of requireComplete(run)) {
+  g.dirichlet(field, field)       // the eigenvalue again
+}
+```
+
+- The functions are orthonormal for `g.inner`, lowest first. The constants have eigenvalue 0 and are left out, one for each piece of the surface.
+- **At a boundary** functions are free by default (Neumann). With `boundary: 'zero'` they vanish there (Dirichlet), like a drum.
+- **Repeated eigenvalues are ordinary on symmetric surfaces.** The functions you get are some orthonormal basis of the space, picked by the mesh. Compare whole spaces, not single functions. A mesh with less symmetry than the surface splits a repeated eigenvalue slightly: on a sphere with 642 vertices the seven copies of 12 come out between 11.827 and 11.834.
+- **Do not stop in the middle of one.** `run.report.next` is roughly the eigenvalue after the last. If the two agree, raise `count`.
+- A small residual shows that each pair is right. It cannot prove that no lower one was missed.
+
+The error in an eigenvalue falls by four when the edges are halved, and grows with the eigenvalue. Fifteen functions take 0.3 s with 642 vertices and about 9 s with 10,242, so use a worker for a fine mesh. If the solver does not finish, `run.kind` is `'failed'`.
 
 ## Walk around
 
@@ -153,6 +173,6 @@ At 40,962 vertices, 100 flips took 6 ms this way and about 4 s one mesh at a tim
 - Triangles thinner than about 10⁻¹³ of their length are refused. A cut that passes extremely close to a vertex can make one. Move the cut a little.
 - Heat and harmonic functions are solved to a tolerance relative to the whole mesh. If one piece is a million times smaller than the rest, or its values are, its answer can be wrong with no warning. Solve such pieces separately.
 - Two surfaces that cross each other are not noticed.
-- Not here yet: removing vertices, eigenfunctions, moving vertices, and lengths given without positions. [`demos/half-edge`](../../demos/half-edge/topology.ts), [`demos/spectrum`](../../demos/spectrum/main.ts) and [`demos/intrinsic-mesh`](../../demos/intrinsic-mesh/model.ts) have them.
+- Not here yet: removing vertices, moving vertices, and lengths given without positions. [`demos/half-edge`](../../demos/half-edge/topology.ts) and [`demos/intrinsic-mesh`](../../demos/intrinsic-mesh/model.ts) have them.
 
-Examples: [heat on a sphere](../../demos/sphere-heat/model.ts) and [one flip in it](../../demos/sphere-heat/edit.ts) · [flattening a cap](../../demos/harmonic-cap/model.ts), a surface with boundary. Checks: `node --test test/kit/mesh.test.mjs test/kit/mesh-edits.test.mjs`.
+Examples: [heat on a sphere](../../demos/sphere-heat/model.ts) and [one flip in it](../../demos/sphere-heat/edit.ts) · [flattening a cap](../../demos/harmonic-cap/model.ts), a surface with boundary. Checks: `node --test test/kit/mesh.test.mjs test/kit/mesh-edits.test.mjs test/kit/mesh-eigenfunctions.test.mjs`.

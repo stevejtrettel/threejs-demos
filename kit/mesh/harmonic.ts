@@ -1,7 +1,6 @@
-import type { Apply, Vector } from 'kit/math/discrete'
+import { kernels, type Apply, type Vector } from 'kit/math/discrete'
 import type { MeshField } from 'kit/mesh-fields'
 import { onBoundary, reaches } from './halfedges.ts'
-import { jacobi } from './jacobi.ts'
 import { assembly, values, type MeshMetric } from './metric.ts'
 
 /** The harmonic function that agrees with u on the boundary. The values of u
@@ -27,7 +26,7 @@ export function harmonicExtension(g: MeshMetric, u: MeshField) {
     stiffness(w, out)
     clearBoundary(out)
   }
-  const { x: w, status, ...report } = jacobi(inside, diagonal).solve(load, 1e-11)
+  const { x: w, status, ...report } = kernels.jacobi(inside, diagonal).solve(load, 1e-11)
   if (status !== 'converged') return { kind: 'failed' as const, reason: status, report }
   return { kind: 'complete' as const, solution: g.mesh.field(rim.map((v, i) => v + w[i]!)), report }
 }

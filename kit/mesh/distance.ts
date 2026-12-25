@@ -1,7 +1,6 @@
-import type { Apply } from 'kit/math/discrete'
+import { kernels, type Apply } from 'kit/math/discrete'
 import type { Assembly } from './assembly.ts'
 import { reaches } from './halfedges.ts'
-import { jacobi } from './jacobi.ts'
 import { assembly, type MeshMetric } from './metric.ts'
 
 /** Distance along the surface from one vertex, by the heat method of Crane,
@@ -32,7 +31,7 @@ export function distance(g: MeshMetric, source: number) {
     for (let i = 0; i < n; i++) mean += u[i]! * S.mass[i]! / S.area
     for (let i = 0; i < n; i++) out[i]! += mean * S.mass[i]! / S.area
   }
-  const { x, status, ...report } = jacobi(pinned, S.diagonal).solve(S.adjoint(X), 1e-10)
+  const { x, status, ...report } = kernels.jacobi(pinned, S.diagonal).solve(S.adjoint(X), 1e-10)
   if (status !== 'converged') return { kind: 'failed' as const, reason: status, report }
   const offset = x[source]!
   return { kind: 'complete' as const, solution: g.mesh.field(x.map(u => u - offset)), report }
@@ -54,7 +53,7 @@ function shortHeat(S: Assembly, source: number) {
     S.stiffness(u, out)
     for (let i = 0; i < n; i++) out[i] = S.mass[i]! * u[i]! + time * out[i]!
   }
-  const plan = jacobi(step, diagonal)
+  const plan = kernels.jacobi(step, diagonal)
   const solution = new Float64Array(n)
   const remaining = new Float64Array(n)
   remaining[source] = 1

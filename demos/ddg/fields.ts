@@ -1,7 +1,7 @@
 import type { Surface } from './mesh.ts'
 import { dot } from '../laplacian/solve.ts'
 import type { Vector, Apply } from '../laplacian/grid.ts'
-import { lowest } from '../spectrum/block.ts'
+import { kernels } from 'kit/math/discrete'
 
 // Diagonal preconditioning. Check convergence against a fresh matrix product.
 export function cg(A: Apply, diag: Vector, b: Vector, tol = 1e-11, limit = 1000, resolveTail = false) {
@@ -136,7 +136,7 @@ export function harmonics(s: Surface, count = 8) {
     project(x)
     return x
   })
-  const result = lowest(A, B, init, { count, tolerance: 1e-7, limit: 60 })
+  const result = kernels.lowest(A, B, init, { count, tolerance: 1e-7, limit: 60 })
   return result.vectors.map((v) => {
     const u = v.map((x, i) => x / d[i]!)
     s.stiffness(u, tmp)

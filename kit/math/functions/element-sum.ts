@@ -1,6 +1,7 @@
 import { valueAndGradient, type Formula, type Space } from './formula.ts'
 import type { NumericalMap } from './maps.ts'
-import { makeJet, seededTaylor } from './taylor.ts'
+import { makeJet } from './jet.ts'
+import { seededTaylor } from './taylor.ts'
 import { emitFailure, emitNodes, compile, type Kernel } from './execute.ts'
 
 // Build-time transformation for sums over indexed elements. One scalar

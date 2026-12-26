@@ -1,7 +1,8 @@
 // Common boundary for an ordinary numerical kernel, a model with a custom
 // differential, and a formula. All buffers use Float64 chart coordinates.
 import { compose as composeFormula, type Formula, type Space } from './formula.ts'
-import { pushJet, type Jet } from './taylor.ts'
+import type { Jet } from './jet.ts'
+import { pushJet } from './push-jet.ts'
 import { compile, compileLinearization, type Kernel } from './execute.ts'
 
 export interface Local {

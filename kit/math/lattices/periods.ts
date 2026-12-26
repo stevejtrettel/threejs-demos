@@ -31,8 +31,8 @@ export function periodLattice(g2: Scalar, g3: Scalar): Lattice {
 function cubicRoots(g2: Complex, g3: Complex): Triangle {
   const discriminant = g2.pow(3).sub(g3.pow(2).mul(27))
   const size = g2.abs() ** 3 + 27 * g3.abs() ** 2
-  // Rounding could hide a double root.
-  if (discriminant.abs() <= 1e-14 * size) {
+  // Rounding could hide a double root. Below 10⁻²⁹⁰ these numbers lose digits to underflow.
+  if (size < 1e-290 || discriminant.abs() <= 1e-14 * size) {
     throw new EvaluationError('outside', 'periodLattice', g2.re, g2.im, g3.re, g3.im)
   }
   const root = sqrt(discriminant.div(-27))

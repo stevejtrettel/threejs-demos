@@ -345,6 +345,7 @@ test('poles, singular curves and impossible periods are errors', () => {
   assert.throws(() => E.parameter([complex(0), complex(0), complex(0)]), /point of the curve/)
   assert.throws(() => periodLattice(3, 1), EvaluationError)
   assert.throws(() => periodLattice(0, 0), EvaluationError)
+  assert.throws(() => periodLattice(1e-105, 0), EvaluationError)
   assert.throws(() => kleinJ(complex(0.3, 0)), EvaluationError)
   assert.throws(() => kleinJ(complex(0, 500)), EvaluationError)
   // A surface over the half-plane has a hole there, and is not stopped by it.

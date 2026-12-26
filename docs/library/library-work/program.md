@@ -22,7 +22,7 @@ Kept by the coordinating chat. Started 25 December 2026.
 | 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Done, all three merged |
 | 4 · Build and use | [The demo page](demo-page.md), [light paths](light-paths.md), [World scenes](world-scenes.md), batch one | World batch one and light paths merged. The page goes on in round 5 |
 | 5 · Rebuild and extend | The demo page with the five World scenes on it. Older mesh demos on `kit/mesh`, with eigenfunctions. Bars, slices and arrows. Lattices and elliptic functions. A reading survey of the linkage, black hole and oscillator demos | Done, all merged |
-| 6 · One system | [A proposal](one-system.md) for making the parts one library, then ten new graphics made from its guide alone | Steve agreed on 26 December. Steps 1 to 5 done, the test under way |
+| 6 · One system | [A proposal](one-system.md) for making the parts one library, then ten new graphics made from its guide alone | Steve agreed on 26 December. Done, and tested with [ten new graphics](reports/ten-graphics.md) |
 
 **What the program is for.** Steve, 26 December: a beautiful engine that can make all his graphics, easy for him and for agents, guided by the mathematics he uses. Old demos are evidence of what it must do. They are not a list to rebuild.
 

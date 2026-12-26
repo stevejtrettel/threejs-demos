@@ -1,13 +1,7 @@
 export { levelSet } from './implicit.ts'
-export { liftPath, type LiftSample } from './transport.ts'
+export { liftPath, type TrackingOptions } from './transport.ts'
+export type { LiftSample } from './track.ts'
+export { implicitFamily } from './family.ts'
 export { complexFamily, type ComplexBranch } from './complex.ts'
 export { monodromy } from './orbit.ts'
-export {
-  implicitFamily,
-  type Branch,
-  type BranchOptions,
-  type RootCorrection,
-  type Coordinates,
-  type TrackingOptions,
-  type Transport,
-} from './family.ts'
+export type { Branch, BranchOptions, RootCorrection, Coordinates, Transport } from './branch.ts'

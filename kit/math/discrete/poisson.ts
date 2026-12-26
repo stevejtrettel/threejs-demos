@@ -1,3 +1,4 @@
+import { complete, failed } from '../results.ts'
 import { dot, iterationPlan, sine } from './kernels.ts'
 import type { Grid, Apply } from './grid.ts'
 import {
@@ -150,12 +151,13 @@ function method(name: Method, settings: Settings) {
         if (!data || b.operator !== operator)
           throw new TypeError('Load and preparation have different operators')
         solves++
-        const { x, residual, iterations, status } = solver.solve(data, tolerance, limit)
-        const report = { method: name, tolerance, iterations, residual, status }
-        if (status !== 'converged') return { kind: 'failed' as const, reason: status, report }
+        const run = solver.solve(data, tolerance, limit)
+        const { x, residual, iterations } = run
+        const report = { method: name, tolerance, iterations, residual }
+        if (run.kind === 'failed') return { ...failed(run.reason), report }
         const solution = own(operator.grid, x.slice())
         solvedBy.set(solution, operator)
-        return { kind: 'complete' as const, solution, report }
+        return { ...complete, solution, report }
       }
       return {
         operator,

@@ -1,4 +1,4 @@
-import { curve, Dop853, planarThreeBody, record, type Trajectory } from 'kit/math'
+import { curve, Dop853, planarThreeBody, record, type Trajectory, requireComplete } from 'kit/math'
 
 // Simó's figure eight on the collinear section. Units and initial data
 // from choreographies@c93885a, src/sections/figure-eight.ts.
@@ -13,8 +13,9 @@ export function orbit() {
   const a = 5 / (18 * (kinetic + 0.5))
   const start = [-a, 0, a, 0, 0, 0, -vx / 2, -vy / 2, -vx / 2, -vy / 2, vx, vy]
   const solver = new Dop853(problem.system, { rtol: 1e-13, atol: 1e-13 })
-  const run = record(solver, start, { from: 0, to: period, events: [problem.syzygy] })
-  if (run.status !== 'ok' || !run.trajectory) throw new Error('Could not record figure eight')
+  const run = requireComplete(
+    record(solver, start, { from: 0, to: period, events: [problem.syzygy] }),
+  )
   const motion = run.trajectory
   const closure = Math.max(...start.map((v, i) => Math.abs(v - run.y[i]!)))
   if (closure > 1e-9) throw new Error('Orbit does not close')

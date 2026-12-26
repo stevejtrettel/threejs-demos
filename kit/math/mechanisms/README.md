@@ -27,11 +27,11 @@ const rods = mechanism({
 
 const law = dynamics(rods, { step: 0.01, gravity: [0, -1] })
 const run = law.run(law.launch(rods.start), 10) // released from rest, for time 10
-run.status // 'ok'
+run.kind // 'complete'
 rods.joints(run.at(4.2).pose) // five points [x, y] at time 4.2
 
 const moved = drag(rods, rods.start, 2, [1.3, -1]) // bring joint 2 to (1.3, −1)
-moved.status // 'arrived', and moved.pose is the pose
+moved.kind // 'complete': the joint is there, and moved.pose is the pose
 gaussCurvature(rods, rods.start) // the poses form a surface
 ```
 
@@ -71,14 +71,14 @@ const swings = law.run(law.launch(rods.start, [0, 0, 1, 0, 1, 0, 1, 0, 0, 0]), 2
 swings.events.map(event => event.t)
 ```
 
-| `run.status`     | Meaning                                                                         |
-| ---------------- | ------------------------------------------------------------------------------- |
-| `'ok'`           | It reached the time asked for                                                   |
-| `'event'`        | A terminal [event](../motion/README.md#running-and-reading-a-system) stopped it |
-| `'singular'`     | The bars became dependent. See [below](#singular-poses).                        |
-| `'locked'`       | A bar would have to stretch                                                     |
-| `'tooManySteps'` | More steps than `maxSteps`, 100,000 by default, or more halvings than that      |
-| `'stepTooSmall'` | The step is lost in rounding                                                    |
+A run is `'complete'` if it reached the time asked for, or a terminal [event](../motion/README.md#running-and-reading-a-system) before it, `run.endedBy`. Otherwise it is `'partial'`, or `'failed'` if it never moved, for one of these reasons:
+
+| `run.reason`     | Meaning                                                                    |
+| ---------------- | -------------------------------------------------------------------------- |
+| `'singular'`     | The bars became dependent. See [below](#singular-poses).                   |
+| `'locked'`       | A bar would have to stretch                                                |
+| `'tooManySteps'` | More steps than `maxSteps`, 100,000 by default, or more halvings than that |
+| `'stepTooSmall'` | The step is lost in rounding                                               |
 
 In every case `run.t` and `run.y` are the last good time and state, and `run.at(t)` gives `{ pose, velocity, state }` up to there. `run.events` lists the events found. At the end of each step the bars have their lengths to rounding. Between steps `run.at` uses a cubic, which misses them by about step⁴. That is fine for drawing. To drag or measure curvature from such a pose, correct it first with `rods.assemble(rods.joints(pose))`. The last state `run.y` needs no correction, even where an event stopped the run.
 

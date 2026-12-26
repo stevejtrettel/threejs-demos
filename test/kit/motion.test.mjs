@@ -142,7 +142,7 @@ test('geodesics of the 3-sphere are great circles', () => {
     v.map(x => x / speed),
     6,
   )
-  assert.equal(ray.status, 'ok')
+  assert.equal(ray.kind, 'complete')
   for (let s = 0; s <= 6; s += 0.25) {
     const exact = start.value.map(
       (x, i) => Math.cos(s) * x + (Math.sin(s) * start.push(v)[i]) / speed,
@@ -186,7 +186,7 @@ test('light bends around a black hole by the known amount', () => {
     events: [hits],
     tolerance: 1e-13,
   })
-  assert.equal(light.status, 'event')
+  assert.ok(light.endedBy)
   // A straight line at distance b would sweep the angle π − 2 asin(b/far).
   const deflection = light.y[3] - (Math.PI - 2 * Math.asin(b / far))
   near(deflection, series(b), 1e-9)
@@ -227,21 +227,21 @@ test('a change of coordinates carries light through the horizon', () => {
   const fall = known.geodesic(from, [Math.sqrt(1.5), 0, 0, 0], 20, {
     events: [{ name: 'inside', g: (_s, y) => y[1] - 1, terminal: true }],
   })
-  assert.equal(fall.status, 'event')
+  assert.ok(fall.endedBy)
   near(fall.t, cycloid(Math.acos(2 / 6 - 1)), 1e-8)
 })
 
-test('a geodesic that leaves its coordinates stops with a status', () => {
+test('a geodesic that leaves its coordinates stops with a reason', () => {
   // The vertical line x = 0 of the half plane, with z replaced by z = √w.
   const chartOfHalf = space('x, w', 2)
   const g = metricOn(chartOfHalf, (_x, w) => diagonal(1, w.sqrt().reciprocal().square().mul(0.25)))
   const ray = g.geodesic([0, 1], [0, -2], 2)
-  assert.notEqual(ray.status, 'ok')
+  assert.notEqual(ray.kind, 'complete')
   near(ray.t, 1, 1e-4)
   near(ray.at(0.5).point[1], 0.25, 1e-9)
 })
 
-test('a velocity too large for a number ends a run with a status', () => {
+test('a velocity too large for a number ends a run with a reason', () => {
   // At r = 1e-155 the angular velocity p/r² overflows.
   const polar = metricOn(space('r, phi', 2), r => diagonal(1, r.square()))
   const system = mechanicalSystem(polar)
@@ -249,8 +249,8 @@ test('a velocity too large for a number ends a run with a status', () => {
     gauss4(system, { step: 0.1 }),
     new Dop853(system, { rtol: 1e-8, atol: 1e-8 }),
   ]) {
-    const { status, t } = record(stepper, [1e-155, 0, 1, 0.1], { from: 0, to: 1 })
-    assert.notEqual(status, 'ok')
+    const { kind, t } = record(stepper, [1e-155, 0, 1, 0.1], { from: 0, to: 1 })
+    assert.notEqual(kind, 'complete')
     assert.equal(t, 0)
   }
 })
@@ -364,7 +364,7 @@ const order = { verlet: 2, midpoint: 2, gauss4: 4 }
 
 function run(stepper, initial, to, more = {}) {
   const result = record(stepper, initial, { from: 0, to, maxSteps: 1e7, ...more })
-  assert.equal(result.status, 'ok')
+  assert.equal(result.kind, 'complete')
   return result
 }
 
@@ -424,11 +424,11 @@ test('steps stay on their lattice, and rewinding repeats one', () => {
 
 test('a step too small to change the time is reported', () => {
   for (const method of [verlet, gauss4]) {
-    const { status } = integrate(method(kepler, { step: 0.5 }), perihelion, {
+    const { reason } = integrate(method(kepler, { step: 0.5 }), perihelion, {
       from: 1e17,
       to: 1e17 + 1000,
     })
-    assert.equal(status, 'stepTooSmall')
+    assert.equal(reason, 'stepTooSmall')
   }
 })
 
@@ -452,7 +452,7 @@ test('an implicit step that cannot be solved is reported', () => {
   )
   for (const method of [midpoint, gauss4]) {
     const result = integrate(method(stiff, { step: 1 }), [1, 0], { from: 0, to: 10 })
-    assert.equal(result.status, 'nonFinite')
+    assert.equal(result.reason, 'nonFinite')
     assert.equal(result.t, 0)
   }
 })
@@ -466,8 +466,8 @@ test('implicit steps are solved to rounding for states of any size', () => {
   for (const method of [midpoint, gauss4]) {
     for (const size of [1, 1e-6, 1e-12]) {
       const start = [size, 0.005 * size]
-      const { status, y } = integrate(method(uneven, { step: 0.1 }), start, { from: 0, to: 100 })
-      assert.equal(status, 'ok')
+      const { kind, y } = integrate(method(uneven, { step: 0.1 }), start, { from: 0, to: 100 })
+      assert.equal(kind, 'complete')
       near(uneven.energy(y) / uneven.energy(start), 1, 1e-12, `${method.name}, size ${size}`)
     }
   }
@@ -479,7 +479,7 @@ test('an implicit step that diverges is reported for a small state too', () => {
   )
   for (const method of [midpoint, gauss4]) {
     const result = integrate(method(oscillator, { step: 4 }), [1e-13, 0], { from: 0, to: 40 })
-    assert.equal(result.status, 'nonFinite')
+    assert.equal(result.reason, 'nonFinite')
     assert.equal(result.t, 0)
   }
 })
@@ -573,13 +573,13 @@ test('light follows geodesics of the optical metric, with time as arc length', (
   }
 })
 
-test('light aimed into the hole stops at the horizon with a status', () => {
+test('light aimed into the hole stops at the horizon with a reason', () => {
   const x = [15, 0, 0]
   const ray = blackHole.metric.geodesic([0, ...x], blackHole.light(x, [-1, 0, 0]), 20, {
     maxSteps: 500,
   })
   // Radially r = 15 − s in the affine parameter, so the horizon r = 2 is at s = 13.
-  assert.equal(ray.status, 'tooManySteps')
+  assert.equal(ray.reason, 'tooManySteps')
   assert.ok(ray.t < 13)
   near(ray.t, 13, 1e-3)
 })
@@ -593,8 +593,8 @@ test('a ray that cannot leave its coordinates runs up to their edge at any toler
   for (const r of [3, 4, 6, 10.3]) {
     for (const tolerance of [1e-3, 1e-6]) {
       const ray = g.geodesic([r, 0], [2 / r - 1, 0], 100, { tolerance })
-      assert.notEqual(ray.status, 'ok')
-      near(ray.at(ray.t).point[0], 2, 1e-9, `r=${r}, tolerance ${tolerance}, ${ray.status}`)
+      assert.notEqual(ray.kind, 'complete')
+      near(ray.at(ray.t).point[0], 2, 1e-9, `r=${r}, tolerance ${tolerance}, ${ray.reason}`)
     }
   }
 })
@@ -614,7 +614,7 @@ test('light agrees with the equation x″ = −3M |x × x′|² x/r⁵ used in W
   const ray = blackHole.metric.geodesic([0, ...x], blackHole.light(x, direction), 5, { tolerance })
   const solver = new Dop853(impulse, { rtol: tolerance, atol: tolerance })
   const reference = record(solver, [...x, ...direction], { from: 0, to: 5 }).trajectory
-  assert.equal(ray.status, 'ok')
+  assert.equal(ray.kind, 'complete')
   for (const s of [1, 2, 3, 4, 5]) {
     close(ray.at(s).point.slice(1), [...reference.evaluate(s).slice(0, 3)], 1e-7, `s=${s}`)
   }

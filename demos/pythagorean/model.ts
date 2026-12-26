@@ -1,4 +1,11 @@
-import { planarThreeBody, RegularizedStepper, record, refine, type Trajectory } from 'kit/math'
+import {
+  planarThreeBody,
+  RegularizedStepper,
+  record,
+  refine,
+  type Trajectory,
+  requireComplete,
+} from 'kit/math'
 
 export const start = [1, 3, -2, -1, 1, -1, 0, 0, 0, 0, 0, 0] as const
 export const problem = planarThreeBody([3, 4, 5])
@@ -91,8 +98,7 @@ function trails(path: Trajectory, passes: Pass[]) {
         return score
       },
     })
-    if (!result.converged) throw new Error('Trail refinement exhausted its budget')
-    samples.push(...result.samples.slice(1))
+    samples.push(...requireComplete(result).samples.slice(1))
   }
   return samples
 }
@@ -114,14 +120,13 @@ export function fall(tolerance = 1e-13) {
   })
   // Same convention as trajectory queries at an exact step boundary.
   const chartAt = (t: number) => legs.find(l => l.to >= t)?.pair ?? null
-  if (run.status !== 'ok' || !run.trajectory) throw new Error('Integration stopped at ' + run.t)
+  const { trajectory: motion } = requireComplete(run)
   const passes = run.events
     .map(({ name, t, y }) => {
       const pair = pairs[Number(name)]!
       return { t, pair, d: distance(y, pair) }
     })
     .filter(p => p.d < 0.3)
-  const motion = run.trajectory
   const clock = playback(passes)
   const samples = trails(motion, passes).map(({ parameter: t, value: q }) => ({
     t,

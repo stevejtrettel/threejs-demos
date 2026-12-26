@@ -1,17 +1,21 @@
+import { complete, type Outcome } from '../results.ts'
 import { add, dot, largest, type Vector } from './equations.ts'
 import type { Mechanism } from './mechanism.ts'
 import { Locked, SingularPose, type RegularPose } from './pose.ts'
 
-export interface Dragged {
+/** Why a joint stopped short of its target.
+ * - `edge`: no small motion brings it closer.
+ * - `singular`: the way leads to a pose where the bars are dependent.
+ * - `locked`: some bar would have to stretch.
+ * - `unfinished`: still getting closer when the steps ran out. */
+export type DragStop = 'edge' | 'singular' | 'locked' | 'unfinished'
+
+/** Complete if the joint is at the target, and otherwise partial: the pose is a
+ * good one, closer to the target. */
+export type Dragged = Outcome<DragStop> & {
   pose: Vector
   /** The distance left between the joint and the target. */
   gap: number
-  /** - `arrived`: the joint is at the target.
-   * - `edge`: no small motion brings it closer.
-   * - `singular`: the way leads to a pose where the bars are dependent.
-   * - `locked`: some bar would have to stretch.
-   * - `unfinished`: still getting closer when the steps ran out. */
-  status: 'arrived' | 'edge' | 'singular' | 'locked' | 'unfinished'
 }
 
 /** Take hold of a joint and bring it toward a point, through poses.
@@ -48,14 +52,18 @@ export function drag(
   const size = (x: Vector) => Math.sqrt(dot(x, x))
 
   let pull = pullAt(pose)
-  const finish = (status: Dragged['status']): Dragged => ({ pose, gap: size(pull), status })
+  const finish = (reason?: DragStop): Dragged => ({
+    ...(reason ? { kind: 'partial', reason } : complete),
+    pose,
+    gap: size(pull),
+  })
   let radius = reach / travel
   try {
     let here = arm.at(pose)
     for (let steps = 0; steps < maxSteps; steps++) {
       const gap = size(pull)
       // The gap is only as exact as the coordinates it comes from.
-      if (gap <= Math.max(1e-12 * reach, 1e-14 * largest(pose))) return finish('arrived')
+      if (gap <= Math.max(1e-12 * reach, 1e-14 * largest(pose))) return finish()
       const downhill = here.project(metric.raise(pull))
       const slope = Math.sqrt(Math.max(0, dot(pull, downhill)))
       const balanced = slope <= 1e-8 * gap * travel

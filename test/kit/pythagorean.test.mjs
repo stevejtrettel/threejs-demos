@@ -93,7 +93,7 @@ for (const sign of [1, -1])
     const from = 3,
       to = from + sign * 5
     const saved = record(s, moving, { from, to })
-    assert.equal(saved.status, 'ok')
+    assert.equal(saved.kind, 'complete')
     assert.ok(s.switches >= 4)
     const expected = []
     s.reset(from, moving, sign)
@@ -125,7 +125,7 @@ test('inside a regularized leg, land, rewind and stop at an event in physical ti
     to: 3,
     events: [{ name: 'pass', g: x => x - t, terminal: true }],
   })
-  assert.equal(stopped.status, 'event')
+  assert.ok(stopped.endedBy)
   assert.deepEqual(s.lastChart, [1, 2])
   assert.equal(stopped.trajectory.reached, t)
   assert.throws(() => stopped.trajectory.evaluate(t + 1e-7), EvaluationError)
@@ -145,7 +145,7 @@ test('an isolated head-on pair separates again with labels preserved', () => {
   const s = new RegularizedStepper(p, opts)
   const y = Float64Array.of(-0.5, 0, 0.5, 0, 0, 2, 0, 0, 0, 0, 0, 0)
   const result = record(s, y, { from: 0, to: 2 })
-  assert.equal(result.status, 'ok')
+  assert.equal(result.kind, 'complete')
   assert.ok(s.switches >= 2)
   near(p.energy(result.y), p.energy(y), 1e-10)
   for (const t of [0.1, 0.6, 0.9, 1.1, 1.9]) {

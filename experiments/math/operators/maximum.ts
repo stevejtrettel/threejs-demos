@@ -169,7 +169,7 @@ export function fifthMaximum({ hmax = 0.12, horizon = 120, tol = 2e-12 } = {}) {
       )
       integrations++
       const fixed = integrate(stepper, initial, { from: 0, to: arc.time })
-      if (fixed.status !== 'ok') throw new Error('Unresolved variational solve: ' + fixed.status)
+      if (fixed.kind !== 'complete') throw new Error('Unresolved variational solve: ' + fixed.reason)
 
       // X(h,tau) is the solution at speed s+h and time T+T'h+tau. Determine
       // each time degree from dX/dtau=field(X), retaining mixed terms.

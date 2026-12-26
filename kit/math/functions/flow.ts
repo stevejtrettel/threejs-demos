@@ -223,9 +223,8 @@ export function flow(field: MathMap, options: FlowOptions = {}) {
   function endpoint(to: number, stop?: ReturnType<typeof section>) {
     const settings = { from, to, maxSteps, events: stop ? [stop.event] : [] }
     function checked<T extends Solution>(result: T) {
-      if (result.status === 'ok' && stop) throw new RangeError('Section crossing not found')
-      if (result.status !== (stop ? 'event' : 'ok'))
-        throw new RangeError('Flow failed: ' + result.status)
+      if (result.kind !== 'complete') throw new RangeError('Flow failed: ' + result.reason)
+      if (stop && !result.endedBy) throw new RangeError('Section crossing not found')
       for (const v of result.y) finite(v)
       return result
     }

@@ -184,7 +184,7 @@ function integration(run, dimension) {
   const stepper = new Dop853({ dimension, rhs: (_, x, out) => run(x, out) }, { atol: 1e-12, rtol: 1e-12 })
   return (x, out) => {
     const solution = integrate(stepper, x, { from: 0, to: 1 })
-    if (solution.status !== 'ok') throw new Error(solution.status)
+    if (solution.kind !== 'complete') throw new Error(solution.reason)
     out.set(solution.y)
   }
 }

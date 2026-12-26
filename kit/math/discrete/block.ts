@@ -1,3 +1,4 @@
+import { complete, failed } from '../results.ts'
 import type { Apply, Vector } from './grid.ts'
 import { dot } from './iteration.ts'
 
@@ -127,15 +128,14 @@ export function lowest(A: Apply, correct: Apply, initial: Vector[], settings: Bl
   let next: number | undefined
   let corrections = 0
   let products = 0
-  function result(status: 'converged' | 'limit' | 'breakdown') {
+  function result(stop?: 'limit' | 'breakdown') {
     return {
+      ...(stop ? failed(stop) : complete),
       vectors: current.slice(0, count),
       history,
       corrections,
       products,
       next,
-      status,
-      converged: status === 'converged',
     }
   }
 
@@ -184,7 +184,7 @@ export function lowest(A: Apply, correct: Apply, initial: Vector[], settings: Bl
     }
     history.push(step)
     progress?.(step)
-    if (step.errors.every(e => e <= tolerance)) return result('converged')
+    if (step.errors.every(e => e <= tolerance)) return result()
     if (iteration === limit || !corrected.length) return result('limit')
     basis = vectors
     for (const v of [...corrected, ...directions]) append(basis, v, project)

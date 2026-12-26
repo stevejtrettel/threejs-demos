@@ -172,7 +172,7 @@ The field must extend past the visible rectangle so that internal Runge–Kutta 
 For $x''=-x$, start at rest at $x=1$. Request the state at integer times and find every crossing of $x=0$ along the way.
 
 ```ts
-import { Dop853, integrate } from 'kit/math'
+import { Dop853, integrate, requireComplete } from 'kit/math'
 
 const oscillator = new Dop853(
   {
@@ -185,20 +185,21 @@ const oscillator = new Dop853(
   { rtol: 1e-12, atol: 1e-12 },
 )
 
-const run = integrate(oscillator, [1, 0], {
-  from: 0,
-  to: 2 * Math.PI,
-  sampleAt: [0, 1, 2, 3, 4, 5, 6],
-  events: [
-    {
-      name: 'axis',
-      g: (_t, y) => y[0]!,
-      slope: (_t, y) => y[1]!,
-    },
-  ],
-})
+const run = requireComplete(
+  integrate(oscillator, [1, 0], {
+    from: 0,
+    to: 2 * Math.PI,
+    sampleAt: [0, 1, 2, 3, 4, 5, 6],
+    events: [
+      {
+        name: 'axis',
+        g: (_t, y) => y[0]!,
+        slope: (_t, y) => y[1]!,
+      },
+    ],
+  }),
+)
 
-if (run.status !== 'ok') throw new Error(run.status)
 const crossings = run.events.map(e => [e.t, e.direction]) // [π/2, −1], [3π/2, +1]
 ```
 
@@ -208,36 +209,34 @@ Use `direction: 1` or `-1` on an event to select rising or falling crossings alo
 
 ## Differentiate a solution
 
-The [flow map](math/functions/README.md#differentiate-an-ode-flow) evolves initial conditions and their first variations with DOP853. Both fixed times and section crossings work with `linearize`, `compose` and `prepareSystem`. Use [shootDirection](math/functions/README.md#record-one-direction) for one seed and retain its fixed-time variation alongside the state. The [shooting examples](../experiments/math/flows/examples.ts) include a closed geodesic and a van der Pol cycle. Run `npm run dev` and open `/demos/moving-apocenter/` to compare a fixed-time observation with the fifth apocenter of a Kepler orbit.
+The [flow map](math/functions/README.md#differentiate-an-ode-flow) evolves initial conditions and their first variations with DOP853. Both fixed times and section crossings work with `linearize`, `compose` and `systemFromFormula`. Use [shootDirection](math/functions/README.md#record-one-direction) for one seed and retain its fixed-time variation alongside the state. The [shooting examples](../experiments/math/flows/examples.ts) include a closed geodesic and a van der Pol cycle. Run `npm run dev` and open `/demos/moving-apocenter/` to compare a fixed-time observation with the fifth apocenter of a Kepler orbit.
 
 ## Replay a solution
 
 Use `record` with the same oscillator to ask for new times after the run.
 
 ```ts
-import { record } from 'kit/math'
+import { record, requireComplete } from 'kit/math'
 
-const saved = record(oscillator, [1, 0], { from: 0, to: 2 * Math.PI })
-if (saved.status !== 'ok' || !saved.trajectory) throw new Error('Incomplete period')
-const path = saved.trajectory
+const run = record(oscillator, [1, 0], { from: 0, to: 2 * Math.PI })
+const path = requireComplete(run).trajectory
 const state = new Float64Array(path.dimension)
 path.evaluateInto(state, 4.7)
 const earlier = path.evaluate(0.2)
 ```
 
-`evaluate` returns a fresh state. `evaluateInto` writes into your buffer. Both work after you reuse the solver. Check the status even if a trajectory exists. A failed integration can retain a valid prefix, and a run that never advances has no trajectory. See [the recording contract](../docs/library/trajectory/README.md) and [the figure eight](../docs/library/figure-eight.md) for storage costs and playback.
+`evaluate` returns a fresh state. `evaluateInto` writes into your buffer. Both work after you reuse the solver. A `partial` run keeps the path up to where it stopped, and a run that never advances has none. `requireComplete` throws for both. See [the recording contract](../docs/library/trajectory/README.md) and [the figure eight](../docs/library/figure-eight.md) for storage costs and playback.
 
 ## Follow a close pair
 
 ```ts
-import { planarThreeBody, RegularizedStepper, record } from 'kit/math'
+import { planarThreeBody, RegularizedStepper, record, requireComplete } from 'kit/math'
 
 const gravity = planarThreeBody([3, 4, 5])
 const solver = new RegularizedStepper(gravity, { rtol: 1e-13, atol: 1e-13 })
 const release = [1, 3, -2, -1, 1, -1, 0, 0, 0, 0, 0, 0]
-const run = record(solver, release, { from: 0, to: 20 })
-if (run.status !== 'ok' || !run.trajectory) throw new Error('Incomplete fall')
-const atTen = run.trajectory.evaluate(10)
+const { trajectory } = requireComplete(record(solver, release, { from: 0, to: 20 }))
+const atTen = trajectory.evaluate(10)
 ```
 
 The public state always uses three planar positions followed by three planar velocities. The solver changes coordinates for isolated close pairs. It leaves triple collisions unresolved. See [Free fall](../docs/library/pythagorean.md) for the clocks, limits and numerical checks.
@@ -266,12 +265,12 @@ const result = refine([0, 1], t => spiral.evaluate(t), {
   intervals: 8,
   maxSamples: 1024,
   score(p, q, a, b) {
-    const chord = Math.hypot(p.x - q.x, p.y - q.y)
+    const chord = Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!)
     return Math.max(chord / 0.05, (b - a) * 48)
   },
 })
 const points = result.samples.map(s => s.value)
-if (!result.converged) console.table(result.unresolved)
+if (result.kind === 'partial') console.table(result.unresolved)
 ```
 
 Each score compares two generated values at parameters `a` and `b`. A score of 1 or less accepts the gap. Divide each measurement by its tolerance and take the maximum to enforce several criteria. Return `Infinity` to prioritize a change of branch. For a family of trajectories, return the entire trajectory from the generator and compare positions along both paths. See [the light cone](../docs/library/light-cone.md) for a worked example.

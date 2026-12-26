@@ -281,7 +281,7 @@ test('integrate state and one variation with a fused emitted field, check fresh 
     v = initial.map((_, i) => Math.sin(i))
   function end(system, x) {
     const s = integrate(new Dop853(system, { atol: 1e-12, rtol: 1e-12 }), x, { from: 0, to: 1 })
-    assert.equal(s.status, 'ok')
+    assert.equal(s.kind, 'complete')
     return s.y
   }
   const final = end({ dimension: 24, rhs: (_, x, out) => run(x, out) }, [...initial, ...v])

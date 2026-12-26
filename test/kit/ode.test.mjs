@@ -72,7 +72,7 @@ test('dense sampling and events leave integration unchanged and results survive 
     sampleAt,
     events: [{ name: 'axis', g: (_, y) => y[0], slope: (_, y) => y[1] }],
   })
-  assert.equal(run.status, 'ok')
+  assert.equal(run.kind, 'complete')
   const bare = integrate(stepper, initial, { from: 0, to: 10 })
   assert.deepEqual(run.y, bare.y)
   assert.equal(run.stats.accepted, bare.stats.accepted)
@@ -163,7 +163,7 @@ test('terminal events trim both samples and later events, retaining ties in decl
       { name: 'early', g: t => t - 0.8, direction: -1 },
     ],
   })
-  assert.equal(run.status, 'event')
+  assert.ok(run.endedBy)
   assert.equal(run.t, 0.3)
   assert.deepEqual([...run.times], [1, 0.7, 0.3, 0.3])
   assert.deepEqual([...run.values], [9, 9, 9, 9])
@@ -189,7 +189,7 @@ test('time-dependent RHS, descending samples, empty intervals and failures', () 
     sampleAt: [1, 0.75, 0.5, 0],
     maxSteps: 1,
   })
-  assert.equal(run.status, 'tooManySteps')
+  assert.equal(run.reason, 'tooManySteps')
   assert.equal(run.t, 0.5)
   assert.equal(run.values.length, 3)
   run.times.forEach((t, i) => near(run.values[i], t * t))
@@ -203,7 +203,7 @@ test('time-dependent RHS, descending samples, empty intervals and failures', () 
     },
   })
   const bad = integrate(broken, [4], { from: 0, to: 1, initialStep: 0.5, sampleAt: [0, 0.5] })
-  assert.equal(bad.status, 'nonFinite')
+  assert.equal(bad.reason, 'nonFinite')
   assert.equal(bad.t, 0)
   assert.deepEqual([...bad.values], [4])
   assert.equal(bad.y[0], 4)
@@ -227,7 +227,7 @@ test('reject invalid requests and nonfinite event evaluations', () => {
 })
 
 test('the public example locates both axis crossings between requested times', () => {
-  assert.equal(example.status, 'ok')
+  assert.equal(example.kind, 'complete')
   assert.equal(example.events.length, 2)
   near(example.events[0].t, Math.PI / 2)
   near(example.events[1].t, (3 * Math.PI) / 2)
@@ -268,7 +268,7 @@ test('a planar figure eight returns through six syzygies with only two output sa
     sampleAt: [0, period],
     events: [{ name: 'collinear', g: area }],
   })
-  assert.equal(run.status, 'ok')
+  assert.equal(run.kind, 'complete')
   assert.equal(run.events.length, 6)
   near(run.events[5].t, period)
   for (let i = 0; i < 12; i++) near(run.values[12 + i], initial[i])

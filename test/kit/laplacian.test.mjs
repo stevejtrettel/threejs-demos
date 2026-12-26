@@ -58,11 +58,11 @@ for (const hole of [false, true]) {
         if (hole && method === 'Sine inverse') continue
         const s = plan(g, method),
           r = s.solve(b)
-        assert.equal(r.status, 'converged')
+        assert.equal(r.kind, 'complete')
         assert.ok(relative(r.x, exact) < 1e-6)
         const point = problem(g, 'point').b
         const green = s.solve(point)
-        assert.equal(green.status, 'converged')
+        assert.equal(green.kind, 'complete')
         ref ??= green.x.slice()
         assert.ok(relative(green.x, ref) < 1e-6)
         for (const i of g.excluded) assert.equal(green.x[i], 0)
@@ -77,7 +77,7 @@ test('multigrid keeps iteration counts bounded in the refinement study', () => {
       const g = grid(n, hole),
         b = problem(g, 'manufactured').b
       const r = plan(g, hole ? 'Masked V-cycle CG' : 'V-cycle CG').solve(b)
-      assert.equal(r.status, 'converged')
+      assert.equal(r.kind, 'complete')
       assert.ok(r.iterations <= (hole ? 16 : 10))
     }
 })
@@ -88,7 +88,7 @@ test('reject incompatible domains and report iteration limits', () => {
   assert.throws(() => plan(g, 'Sine inverse'))
   const s = plan(g, 'Stencil CG'),
     b = problem(g, 'uniform').b
-  assert.equal(s.solve(b, 1e-10, 1).status, 'limit')
+  assert.equal(s.solve(b, 1e-10, 1).reason, 'limit')
   b[g.excluded[0]] = 1
   assert.throws(() => s.solve(b))
 })
@@ -102,11 +102,11 @@ test('R5: scale before squaring and reject overlapping previous solutions before
       const rhs = b.map(v => scale * v)
       if (name !== 'Sine inverse') {
         const stopped = p.solve(rhs, 1e-12, 0)
-        assert.equal(stopped.status, 'limit')
+        assert.equal(stopped.reason, 'limit')
         assert.equal(stopped.residual, 1)
       }
-      const { x, status, residual } = p.solve(rhs, 1e-12)
-      assert.equal(status, 'converged')
+      const { x, kind, residual } = p.solve(rhs, 1e-12)
+      assert.equal(kind, 'complete')
       const r = new Float64Array(g.length)
       g.apply(x, r)
       const actual = Math.hypot(...r.map((v, i) => v - rhs[i])) / Math.hypot(...rhs)

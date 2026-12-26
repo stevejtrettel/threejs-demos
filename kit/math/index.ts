@@ -1,3 +1,4 @@
+export { complete, failed, requireComplete, type Outcome } from './results.ts'
 export { interval, chart, EvaluationError } from './domain.ts'
 export type { Pair, Triple, Range, Interval, Chart, Problem } from './domain.ts'
 export {
@@ -28,6 +29,7 @@ export {
   integrate,
   record,
   type Solution,
+  type StopReason,
   type IntegrateOptions,
   type Recording,
 } from './integrate/integrate.ts'

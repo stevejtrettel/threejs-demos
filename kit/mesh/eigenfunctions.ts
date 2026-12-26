@@ -1,3 +1,4 @@
+import { complete, failed } from 'kit/math'
 import { kernels, type Apply, type Vector } from 'kit/math/discrete'
 import type { MeshField } from 'kit/mesh-fields'
 import { fan, head, onBoundary, type Halfedges } from './halfedges.ts'
@@ -87,18 +88,14 @@ export function eigenfunctions(g: MeshMetric, options: EigenOptions) {
     return Math.sqrt(above / below)
   }
 
-  const { vectors, history, status, next } = kernels.lowest(
-    symmetric,
-    correct,
-    startingBlock(block, n),
-    {
-      count,
-      tolerance,
-      limit: maxIterations,
-      measure,
-      project: restrict,
-    },
-  )
+  const run = kernels.lowest(symmetric, correct, startingBlock(block, n), {
+    count,
+    tolerance,
+    limit: maxIterations,
+    measure,
+    project: restrict,
+  })
+  const { vectors, history, next } = run
   const last = history.at(-1)
   const report = {
     iterations: history.length - 1,
@@ -108,12 +105,12 @@ export function eigenfunctions(g: MeshMetric, options: EigenOptions) {
      * repeated eigenvalue has been cut in the middle. */
     next,
   }
-  if (status !== 'converged') return { kind: 'failed' as const, reason: status, report }
+  if (run.kind === 'failed') return { ...failed(run.reason), report }
   const solution: Eigenfunction[] = vectors.map((v, k) => ({
     eigenvalue: last!.values[k]!,
     field: g.mesh.field(v.map((value, i) => value / root[i]!)),
   }))
-  return { kind: 'complete' as const, solution, report }
+  return { ...complete, solution, report }
 }
 
 /** The pieces of the surface where nothing is held, so that a constant on the

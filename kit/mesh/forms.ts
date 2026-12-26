@@ -1,3 +1,4 @@
+import { complete, failed } from 'kit/math'
 import { reaches } from './halfedges.ts'
 import { assembly, type MeshMetric } from './metric.ts'
 import { solveUpToConstant } from './poisson.ts'
@@ -29,11 +30,13 @@ export function harmonicForm(g: MeshMetric, form: Float64Array) {
     load[H.tail[2 * e]!]! += flow
     load[H.tail[2 * e + 1]!]! -= flow
   }
-  const { x: f, status, ...report } = solveUpToConstant(S, load, 1e-11)
-  if (status !== 'converged') return { kind: 'failed' as const, reason: status, report }
+  const run = solveUpToConstant(S, load, 1e-11)
+  const { x: f, residual, iterations } = run
+  const report = { residual, iterations }
+  if (run.kind === 'failed') return { ...failed(run.reason), report }
   const harmonic = form.map((z, e) => z + f[H.tail[2 * e + 1]!]! - f[H.tail[2 * e]!]!)
   return {
-    kind: 'complete' as const,
+    ...complete,
     solution: { form: harmonic, potential: g.mesh.field(f) },
     report,
   }

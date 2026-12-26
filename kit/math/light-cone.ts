@@ -145,7 +145,7 @@ export function mpLightCone(holes: readonly MPHole[], event: Pair, options: Cone
   }
   const distance = (a: Float64Array, b: Float64Array) =>
     Math.max(span(a, b, time / steps), span(b, a, time / steps))
-  const { samples, unresolved, converged } = refine([0, tau], trace, {
+  const { samples, unresolved, ...outcome } = refine([0, tau], trace, {
     periodic: true,
     intervals: initialRays,
     maxSamples: maxRays,
@@ -170,6 +170,6 @@ export function mpLightCone(holes: readonly MPHole[], event: Pair, options: Cone
       values[k + 2] = a[3 * j + 2]!
     }
   }
-  return { values, angles, rays, steps, time, worstGap, unresolved, converged }
+  return { ...outcome, values, angles, rays, steps, time, worstGap, unresolved }
 }
 export type LightCone = ReturnType<typeof mpLightCone>

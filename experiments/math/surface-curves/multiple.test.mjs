@@ -8,7 +8,7 @@ test('four sections from zero agree with single shooting by continuation', () =>
   const reference = branch().at(-1)
   const g = torusMetric(D, 0.3)
   const result = multipleShooting(g, [[0,0],[0,0],[0,0],[0,0]])
-  assert.equal(result.status, 'converged')
+  assert.equal(result.kind, 'complete')
   assert.equal(result.evaluation.jacobian.rows, 8)
   const { arcs } = result.evaluation
   assert.ok(Math.abs(arcs.reduce((s,a) => s + a.length, 0) - reference.length) < 1e-10)

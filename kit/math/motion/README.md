@@ -21,7 +21,7 @@ const pendulum = mechanicalSystem(pullback(bobs), height)
 const release = pendulum.state([2, -0.5], [0, 0]) // two angles, and their velocities
 const run = record(gauss4(pendulum, { step: 0.05 }), release, { from: 0, to: 100 })
 
-run.status // 'ok'
+run.kind // 'complete'
 const [a, b] = run.trajectory!.evaluate(12.34) // the angles at time 12.34
 pendulum.energy(run.y) - pendulum.energy(release) // below 1e-4 in size
 ```
@@ -57,7 +57,7 @@ ray.at(3) // point [tanh 3, 0, 1/cosh 3], and velocity
 
 - Options are `tolerance` (default 10⁻¹⁰), `maxStep`, `maxSteps` (default 10,000) and `events`. The solver is DOP853.
 
-**A geodesic can stop early.** Check `ray.status`. It is `'ok'` at the requested end and `'event'` at a terminal event. Where the coordinates break down, it is `'stepTooSmall'`, `'tooManyRejections'` or `'tooManySteps'`. In every case `ray.t` is the parameter reached, and `ray.at(s)` works up to there. The one exception is a point so close to the edge that rounding destroys the velocity. Then `at` throws, and `ray.trajectory.evaluate(s)` still gives the position and momenta. A single coordinate patch is all this module knows about. It never changes charts, so end a geodesic before the edge of its patch with an event:
+**A geodesic can stop early.** `ray.kind` is `'complete'` at the requested end, and also at a terminal event, which is then `ray.endedBy`. Where the coordinates break down it is `'partial'`, and `ray.reason` is `'stepTooSmall'`, `'tooManyRejections'` or `'tooManySteps'`. `requireComplete(ray)` returns a complete one and throws for any other. In every case `ray.t` is the parameter reached, and `ray.at(s)` works up to there. The one exception is a point so close to the edge that rounding destroys the velocity. Then `at` throws, and `ray.trajectory.evaluate(s)` still gives the position and momenta. A single coordinate patch is all this module knows about. It never changes charts, so end a geodesic before the edge of its patch with an event:
 
 ```ts
 const stopped = hyperbolic.geodesic([0, 0, 1], [1, 0, 0], 3, {
@@ -97,7 +97,8 @@ const orbit = record(verlet(kepler, { step: 0.01 }), [1, 0, 0, 1.2], { from: 0, 
 
 | Result            | Meaning                                                                                                           |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `status`          | `'ok'` at `to`, `'event'` at a terminal event, otherwise the reason for stopping early                            |
+| `kind`, `reason`  | `'complete'` at `to` or at a terminal event. Otherwise `'partial'` or `'failed'`, with the reason                 |
+| `endedBy`         | The terminal event, if one ended the run                                                                          |
 | `t`, `y`          | The last time and state                                                                                           |
 | `trajectory`      | `trajectory.evaluate(t)` is the state at any time up to `t`. Only from `record`, and absent if no step was taken. |
 | `times`, `values` | States at the times in `sampleAt`, one after another                                                              |

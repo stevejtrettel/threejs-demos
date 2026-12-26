@@ -1,3 +1,4 @@
+import { complete, failed } from 'kit/math'
 import { kernels, type Apply } from 'kit/math/discrete'
 import { triangleMesh, type TriangleMesh } from 'kit/mesh-fields'
 import { anglesAndAreas } from './curvature.ts'
@@ -35,9 +36,9 @@ export function meanCurvatureStep(g: MeshMetric, dt: number, { extrapolate = tru
     const { sides } = measure(x, faces, f)
     const { sides: turned } = measure(combined, faces, f)
     if (sides.some((side, k) => dot(side, turned[k]!) < 0))
-      return { kind: 'failed' as const, reason: 'time step too large', report }
+      return { ...failed('time step too large'), report }
   }
-  return { kind: 'complete' as const, solution: triangleMesh({ x: combined, faces }), report }
+  return { ...complete, solution: triangleMesh({ x: combined, faces }), report }
 }
 
 type Run =
@@ -66,11 +67,11 @@ function step(g: MeshMetric, dt: number): Run {
       load,
     )
     for (let i = 0; i < n; i++) load[i] = -dt * load[i]!
-    const { x: moved, status, residual, iterations } = plan.solve(load, 1e-11)
-    report.residual = Math.max(report.residual, residual)
-    report.iterations += iterations
-    if (status !== 'converged') return { kind: 'failed', reason: status, report }
-    for (let i = 0; i < n; i++) next[3 * i + axis]! += moved[i]!
+    const run = plan.solve(load, 1e-11)
+    report.residual = Math.max(report.residual, run.residual)
+    report.iterations += run.iterations
+    if (run.kind === 'failed') return { ...failed(run.reason), report }
+    for (let i = 0; i < n; i++) next[3 * i + axis]! += run.x[i]!
   }
-  return { kind: 'complete', solution: triangleMesh({ x: next, faces }), report }
+  return { ...complete, solution: triangleMesh({ x: next, faces }), report }
 }

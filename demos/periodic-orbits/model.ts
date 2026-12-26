@@ -1,4 +1,4 @@
-import { Dop853, integrate } from 'kit/math'
+import { Dop853, integrate, requireComplete } from 'kit/math'
 import { trace, type System, type Row } from '../_shared/equations/branch.ts'
 
 export function initial(z: number[]) {
@@ -46,7 +46,7 @@ export function shoot(z: number[], variations = true, tol = 2e-12) {
     maxSteps: 600,
   })
   const s = run.y
-  if (run.status !== 'event' || s[2]! < 1e-6) return null
+  if (!run.endedBy || s[2]! < 1e-6) return null
   const flow = new Float64Array(y.length)
   rhs(0, s, flow)
   // Differentiate x(T(z),z)=0. Every column includes the shift in return time.
@@ -99,7 +99,7 @@ export function replay({ z, period }: Orbit) {
     to: period,
     sampleAt: Array.from({ length: 401 }, (_, i) => period * (i / 400)),
   })
-  if (s.status !== 'ok') throw Error('Orbit replay failed')
+  requireComplete(s)
   return { closure: Math.hypot(...start.map((v, i) => v - s.y[i]!)), values: s.values }
 }
 export function returns(z: number[], duration = 300) {

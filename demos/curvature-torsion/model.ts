@@ -1,6 +1,6 @@
 // The space curve with a given curvature and torsion, after
 // World/worlds/geometry/curvature-torsion.
-import { curve, Dop853, record, type Triple } from 'kit/math'
+import { curve, Dop853, record, type Triple, requireComplete } from 'kit/math'
 
 export type RealFunction = (s: number) => number
 
@@ -34,9 +34,7 @@ export function spaceCurve(curvature: RealFunction, torsion: RealFunction, reach
   const start = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]
 
   function half(to: number) {
-    const { status, trajectory } = record(solver, start, { from: 0, to })
-    if (status !== 'ok' || !trajectory) throw new Error(`The calculation stopped early: ${status}`)
-    return trajectory
+    return requireComplete(record(solver, start, { from: 0, to })).trajectory
   }
   const forward = half(reach)
   const backward = half(-reach)

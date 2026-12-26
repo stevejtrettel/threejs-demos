@@ -48,7 +48,8 @@ export function hopfTorus(loop: SphereLoop, phaseNear = 0) {
     { atol: 1e-12, rtol: 1e-12, hmax: 1 / 64 },
   )
   const result = record(solver, [...initial, 0], { from: 0, to: 1 })
-  if (result.status !== 'ok' || !result.trajectory) throw new Error('Hopf lift: ' + result.status)
+  if (result.kind !== 'complete' || !result.trajectory)
+    throw new Error('Hopf lift: ' + result.reason)
   const path = result.trajectory,
     q = result.y,
     length = q[4]!

@@ -137,7 +137,7 @@ import { formula, systemFromFormula, space } from 'kit/math/functions'
 const plane = space('xy', 2)
 const f = formula(plane, plane, (x, y) => [x.square().add(y.square()).sub(5), x.sub(y).sub(1)])
 const result = newton(systemFromFormula(f), [1, 0])
-if (result.status !== 'converged') throw new Error(result.status)
+if (result.kind === 'failed') throw new Error(result.reason)
 const solution = result.x // near (2, 1)
 const J = result.evaluation.jacobian // at the accepted point
 ```
@@ -164,7 +164,7 @@ const point = correctLevelSet(constraints, query)
 
 All three return `x`, the accepted `evaluation`, `residual`, its Euclidean norm `error`, accepted `iterations`, callback `evaluations`, `rejected` trials and `invalidTrials`. A trial outside the chart can throw `EvaluationError` to request a shorter or more regularized step. Errors at the initial point, on unguarded full steps and unclassified callback exceptions propagate.
 
-`converged` means `error ≤ tolerance` (default 10⁻¹⁰). Fitting also reports the undamped QR `rank` and `gradientNorm` = ‖Jᵀr‖. The status `stationary` means the gradient norm reached `gradientTolerance` (default 10⁻¹⁰) while the residual exceeded tolerance. Even a maximum can pass this test. The default iteration limit for fitting is 64. Tolerances are absolute, damping is isotropic and all coordinates use Euclidean units. Scale residuals and variables to the problem.
+A result is `complete` if `error ≤ tolerance` (default 10⁻¹⁰), and otherwise `failed` with a `reason`. `requireComplete(result)` throws for a failure. Fitting also reports the undamped QR `rank` and `gradientNorm` = ‖Jᵀr‖. A fit is also complete, with `exact: false`, where the gradient norm reached `gradientTolerance` (default 10⁻¹⁰) while the residual exceeded tolerance. Even a maximum can pass this test. The default iteration limit for fitting is 64. Tolerances are absolute, damping is isotropic and all coordinates use Euclidean units. Scale residuals and variables to the problem.
 
 Run `node experiments/math/nonlinear/run.mjs` for [all three comparisons](../../../experiments/math/nonlinear/examples.ts). In the [ellipse sketch](../../../demos/ellipse-projection/main.ts), each full correction is normal to the current level curve. The nearest point instead solves a scalar multiplier equation for an exterior query. At (4, 2) the endpoint distances are 2.22370 and 2.03063. Run `npm run dev` and open `/demos/ellipse-projection/` to move the query.
 

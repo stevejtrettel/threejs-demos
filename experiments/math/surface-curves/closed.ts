@@ -58,7 +58,7 @@ export function segment(g: Metric, initial: Pair, from: number, to: number, tol 
     },
   }, { rtol: tol, atol: tol })
   const run = record(stepper, [...initial, 0, 1, 0, 0, 1], { from, to })
-  if (run.status !== 'ok' || !run.trajectory) throw new Error(run.status)
+  if (run.kind !== 'complete' || !run.trajectory) throw new Error(run.reason)
   const end: Pair = [run.y[0]!, run.y[1]!]
   return { end, derivative: run.y.slice(3), length: run.y[2]!, trajectory: run.trajectory }
 }
@@ -78,7 +78,7 @@ export function correct(g: Metric, guess: Pair) {
     const jacobian = Matrix.view(shot.derivative, 2, 2).sub(identity)
     return { residual: shot.residual, jacobian, shot }
   }, guess, { maxIterations: 8, minRcond: 1e-12 })
-  if (result.status !== 'converged') throw new Error('Shooting correction: ' + result.status)
+  if (result.kind !== 'complete') throw new Error('Shooting correction: ' + result.reason)
   const { shot } = result.evaluation
   return { ...shot, curve: baseCurve(g, shot.trajectory), iterations: result.iterations }
 }

@@ -1,3 +1,4 @@
+import { complete, failed } from '../results.ts'
 import { Matrix } from './matrix.ts'
 import { system, type SystemEvaluation } from './system.ts'
 import { finite, Vector, type VectorInput } from './vector.ts'
@@ -40,7 +41,8 @@ function reduction(r: Vector, s: Vector, norm: number) {
 }
 
 /** Locally minimize ½||r||² for a square or tall residual map.
- * Stationarity alone does not establish a minimum. All coordinates use
+ * A complete fit is `exact` if the residual vanished, and otherwise a point where
+ * the gradient does. Stationarity alone does not establish a minimum. All coordinates use
  * Euclidean units. Each evaluation should own its result buffers. */
 export function nonlinearLeastSquares<T extends SystemEvaluation>(
   evaluate: (x: Float64Array) => T,
@@ -80,14 +82,13 @@ export function nonlinearLeastSquares<T extends SystemEvaluation>(
       rejected,
       ...model.counts(),
     })
-    if (error <= tolerance) return { ...result(), status: 'converged' as const }
-    if (gradientNorm <= gradientTolerance) return { ...result(), status: 'stationary' as const }
-    if (iterations === maxIterations) return { ...result(), status: 'limit' as const }
+    if (error <= tolerance) return { ...result(), ...complete, exact: true }
+    if (gradientNorm <= gradientTolerance) return { ...result(), ...complete, exact: false }
+    if (iterations === maxIterations) return { ...result(), ...failed('limit') }
 
     if (!lm) {
       const next = x.sub(factor.solve(residual))
-      if (next.data.every((v, i) => v === x.data[i]))
-        return { ...result(), status: 'stalled' as const }
+      if (next.data.every((v, i) => v === x.data[i])) return { ...result(), ...failed('stalled') }
       current = model.at(next)
       continue
     }
@@ -96,8 +97,7 @@ export function nonlinearLeastSquares<T extends SystemEvaluation>(
     for (let i = 0; ; i++) {
       const step = regularized(J, residual, finite(mu))
       const next = x.add(step)
-      if (next.data.every((v, j) => v === x.data[j]))
-        return { ...result(), status: 'stalled' as const }
+      if (next.data.every((v, j) => v === x.data[j])) return { ...result(), ...failed('stalled') }
       const change = J.mul(step)
       // Predicted reduction is ||Jp||² + 2 mu² ||p||² by the LM normal equation.
       const predicted = (change.norm() / error) ** 2 + 2 * ((mu * step.norm()) / error) ** 2
@@ -112,7 +112,7 @@ export function nonlinearLeastSquares<T extends SystemEvaluation>(
         }
       }
       rejected++
-      if (i === maxRetries) return { ...result(), status: 'no-progress' as const }
+      if (i === maxRetries) return { ...result(), ...failed('no-progress') }
       mu *= 2
     }
   }

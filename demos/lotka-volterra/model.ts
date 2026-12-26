@@ -1,5 +1,13 @@
 // Predators and prey, after World/worlds/ode/vectorField2DPlotter.
-import { Dop853, partition, record, refine, samplePoint, type Pair } from 'kit/math'
+import {
+  Dop853,
+  partition,
+  record,
+  refine,
+  samplePoint,
+  type Pair,
+  requireComplete,
+} from 'kit/math'
 import type { Arrow } from 'kit/figure'
 
 /**
@@ -53,14 +61,15 @@ export function orbit(rates: Rates, start: Pair) {
   // once. Solutions run counterclockwise, and come back across their own ray
   // from its right side to its left.
   const side = (u: number, v: number) => du * (v - v0) - dv * (u - u0)
-  const { status, trajectory, t } = record(solver, [u0, v0], {
+  const run = record(solver, [u0, v0], {
     from: 0,
     to: 1000,
     events: [
       { name: 'once around', g: (_t, w) => side(w[0]!, w[1]!), direction: 1, terminal: true },
     ],
   })
-  if (status !== 'event' || !trajectory) throw new Error(`The solution did not close: ${status}`)
+  const { trajectory, t, endedBy } = requireComplete(run)
+  if (!endedBy) throw new Error('The solution did not close')
   return {
     period: t,
     at(time: number): Pair {

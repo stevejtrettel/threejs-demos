@@ -29,7 +29,7 @@ export function path(I: Interval, rule: Rule, D?: Chart) {
   const c = D ? chartCurve(I, D, value) : curve(I, value)
   function point(t: number): Pair {
     const p = c.evaluate(t)
-    return [p.x, p.y]
+    return p
   }
   function derivatives(t: number, order: 1 | 2) {
     if (!I.contains(t)) throw new RangeError('Outside curve interval')

@@ -80,7 +80,7 @@ test('an event trims the domain without stretching the polynomial', () => {
     events: [{ name: 'stop', g: t => t - 0.4, terminal: true }],
   }
   const result = record(s, [1, 0], opts)
-  assert.equal(result.status, 'event')
+  assert.ok(result.endedBy)
   const path = result.trajectory
   assert.equal(path.domain.a, 0.4)
   assert.deepEqual(path.evaluate(0.4), result.events[0].y)
@@ -94,7 +94,7 @@ test('a failed run owns only accepted steps, a single point has no curve', () =>
   const s = new Dop853(oscillator, fixed)
   const options = { from: 0, to: 1, initialStep: 0.125 }
   const run = record(s, [0, 1], { ...options, maxSteps: 3 })
-  assert.equal(run.status, 'tooManySteps')
+  assert.equal(run.reason, 'tooManySteps')
   assert.equal(run.trajectory.reached, 0.375)
   assert.deepEqual(run.trajectory.evaluate(0.375), run.y)
   assert.equal(record(s, [0, 1], { ...options, maxSteps: 0 }).trajectory, undefined)
@@ -128,7 +128,7 @@ test('a nonfinite dense-only stage cannot produce a successful recording', () =>
     fixed,
   )
   const options = { from: 0, to: 1, initialStep: 1 }
-  assert.equal(integrate(s, [0], options).status, 'ok')
+  assert.equal(integrate(s, [0], options).kind, 'complete')
   assert.throws(
     () => record(s, [0], options),
     e => e instanceof EvaluationError && e.problem.kind === 'nonfinite',

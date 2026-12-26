@@ -1,7 +1,7 @@
 // Periodic motions in which three equal masses follow one curve, after
 // World/worlds/dynam-sys/choreography. The orbits are Carles Simó's, listed at
 // https://analyticphysics.com/Gravitational%20Choreographies/
-import { Dop853, planarThreeBody, record, type Pair } from 'kit/math'
+import { Dop853, planarThreeBody, record, type Pair, requireComplete } from 'kit/math'
 
 export interface Orbit {
   /** Position in the table, from 1. */
@@ -53,8 +53,7 @@ const solver = new Dop853(gravity.system, { rtol: 1e-13, atol: 1e-13 })
  */
 export function dance({ start, delay }: Orbit) {
   const half = delay / 2
-  const { status, trajectory } = record(solver, start, { from: 0, to: half })
-  if (status !== 'ok' || !trajectory) throw new Error(`The calculation stopped early: ${status}`)
+  const { trajectory } = requireComplete(record(solver, start, { from: 0, to: half }))
 
   // At time h the first mass is the mirror image of the one behind it, and the
   // one ahead is on the axis.

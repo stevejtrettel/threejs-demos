@@ -83,7 +83,7 @@ test('crossing count filters direction, skips the start and respects travel orde
       occurrence: 2,
     })
     const run = end.record([0, 2])
-    assert.equal(run.status, 'event')
+    assert.ok(run.endedBy)
     assert.equal(run.events.length, 1)
     near(run.t, sign * 2 * tau)
     near(run.trajectory.reached, run.t)

@@ -56,8 +56,9 @@ export function conformal(mesh: Mesh) {
     }
     for (const i of [a, b, a + n, b + n]) out[i] = x[i]!
   }
-  const { x, residual, status } = kernels.jacobi(apply, diag).solve(rhs, 1e-10, 2500)
-  if (status !== 'converged') throw Error('Conformal solve stalled. Try a smaller patch.')
+  const run = kernels.jacobi(apply, diag).solve(rhs, 1e-10, 2500)
+  if (run.kind === 'failed') throw Error('Conformal solve stalled. Try a smaller patch.')
+  const { x, residual } = run
   const u = x.slice(0, n),
     v = x.slice(n)
   u[a] = -1

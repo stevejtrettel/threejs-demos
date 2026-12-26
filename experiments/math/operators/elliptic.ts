@@ -149,7 +149,7 @@ export function square(n: number, options: { tolerance?: number; limit?: number 
       const result = solver.solve(b, tolerance, limit)
       iterations += result.iterations
       worstResidual = Math.max(result.residual, worstResidual)
-      if (result.status !== 'converged') throw new Error('Unresolved elliptic solve: ' + result.status)
+      if (result.kind !== 'complete') throw new Error('Unresolved elliptic solve: ' + result.reason)
       // The CG workspace is borrowed. Every returned field owns its coefficients.
       return result.x.slice()
     }

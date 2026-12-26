@@ -1,3 +1,4 @@
+import { requireComplete } from 'kit/math'
 import { kernels } from 'kit/math/discrete'
 import { connectivity } from 'kit/mesh'
 import type { TriangleMesh } from 'kit/mesh-fields'
@@ -70,8 +71,7 @@ export function uniformize(mesh: TriangleMesh) {
         out[b]! += w * v[a]!
       }
     }, diag)
-    const { x, status } = newton.solve(K, 1e-9, 2000)
-    if (status !== 'converged') throw Error('Newton system failed')
+    const { x } = requireComplete(newton.solve(K, 1e-9, 2000))
     const old = u.slice()
     let ok = false
     for (let alpha = 1; alpha > 1e-7; alpha /= 2) {

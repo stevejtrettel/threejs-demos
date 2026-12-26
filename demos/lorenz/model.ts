@@ -1,4 +1,4 @@
-import { Dop853, integrate } from 'kit/math'
+import { Dop853, integrate, requireComplete } from 'kit/math'
 
 export const dt = 0.005
 
@@ -34,7 +34,5 @@ export function reference(initial: number[], rho: number, time: number) {
     },
     { atol: 1e-12, rtol: 1e-12 },
   )
-  const result = integrate(solver, initial, { from: 0, to: time })
-  if (result.status !== 'ok') throw new Error(result.status)
-  return result.y
+  return requireComplete(integrate(solver, initial, { from: 0, to: time })).y
 }

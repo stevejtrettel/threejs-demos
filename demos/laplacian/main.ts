@@ -82,7 +82,7 @@ function start() {
       r.error?.toExponential(1) ?? '—',
     ])
       tr.insertCell().textContent = s
-    if (r.status !== 'converged') button.textContent += ' · ' + r.status
+    if (r.reason) button.textContent += ' · ' + r.reason
     if (body.rows.length === 1) field(r, tr)
   }
   w.postMessage({ n, hole, source })

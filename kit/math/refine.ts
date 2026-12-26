@@ -1,4 +1,5 @@
 import { asInterval, type Range } from './domain.ts'
+import { complete, type Outcome } from './results.ts'
 
 // Worst-first refinement adapted from lightfall@59a6d4b, src/lightcone/adaptive.ts.
 // Each point is generated once and kept. The score only reads the two ends.
@@ -117,5 +118,8 @@ export function refine<T>(
   }
   samples.sort((p, q) => p.parameter - q.parameter)
   unresolved.sort((p, q) => p.a - q.a)
-  return { samples, unresolved, converged: unresolved.length === 0 }
+  const outcome: Outcome<'unresolved'> = unresolved.length
+    ? { kind: 'partial', reason: 'unresolved' }
+    : complete
+  return { ...outcome, samples, unresolved }
 }

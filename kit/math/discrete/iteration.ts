@@ -1,3 +1,4 @@
+import { complete, failed } from '../results.ts'
 import type { Apply, Vector } from './grid.ts'
 
 export function dot(a: Vector, b: Vector) {
@@ -81,7 +82,7 @@ export function iteration(
     x.fill(0)
     const norm = dot(b, b)
     let iterations = 0,
-      status: 'limit' | 'breakdown' | 'precision' | 'converged' = 'limit'
+      reason: 'limit' | 'breakdown' | 'precision' = 'limit'
     if (direct) inverse!.apply(b, x)
     else if (norm > 0) {
       r.set(b)
@@ -90,7 +91,7 @@ export function iteration(
         precondition(r, z)
         const next = dot(r, z)
         if (!(next > 0 && Number.isFinite(next))) {
-          status = 'breakdown'
+          reason = 'breakdown'
           break
         }
         if (!rho) p.set(z)
@@ -102,7 +103,7 @@ export function iteration(
         A(p, q)
         const denom = dot(p, q)
         if (!(denom > 0 && Number.isFinite(denom))) {
-          status = 'breakdown'
+          reason = 'breakdown'
           break
         }
         const alpha = rho / denom
@@ -126,10 +127,10 @@ export function iteration(
     if (scale !== 1) for (let i = 0; i < length; i++) x[i] = x[i]! * scale
     verify(x, q)
     const residual = relative(q, load)
-    if (residual <= tol) status = 'converged'
-    else if (!Number.isFinite(residual)) status = 'breakdown'
-    else if (direct || (status === 'limit' && iterations < limit)) status = 'precision'
-    return { x, residual, iterations, status }
+    if (residual <= tol) return { x, residual, iterations, ...complete }
+    if (!Number.isFinite(residual)) reason = 'breakdown'
+    else if (direct || (reason === 'limit' && iterations < limit)) reason = 'precision'
+    return { x, residual, iterations, ...failed(reason) }
   }
   const bytes =
     x.byteLength +

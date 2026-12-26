@@ -1,7 +1,8 @@
 import type { OdeEvent } from '../integrate/events.ts'
-import { record, type Recording } from '../integrate/integrate.ts'
+import { record, type Recording, type StopReason } from '../integrate/integrate.ts'
 import type { OdeSystem } from '../integrate/types.ts'
 import { fixedStepper } from '../motion/fixed-step.ts'
+import { complete, type Outcome } from '../results.ts'
 import { dot, type Vector } from './equations.ts'
 import type { Mechanism } from './mechanism.ts'
 import { Locked, SingularPose, type RegularPose } from './pose.ts'
@@ -23,19 +24,18 @@ export interface RunOptions {
   maxSteps?: number
 }
 
-export interface Motion extends Omit<Recording, 'status'> {
-  /** 'ok' at the requested time and 'event' at a terminal event. 'singular' where
-   * the bars become dependent, and 'locked' where one would have to stretch.
-   * Then t and y are the last good time and state. */
-  status: 'ok' | 'event' | 'singular' | 'locked' | 'tooManySteps' | 'stepTooSmall'
-  /** How often a step was cut in half, to be sure of the way or near a singular
-   * pose. At 0 every step had the size asked for. */
-  halvings: number
-  /** Pose and velocity at a time up to t. Between steps this is a cubic, which
-   * misses the bar lengths by about step⁴. Drawing does not mind, but at() and
-   * drag() can refuse such a pose. Pass it through assemble() first. */
-  at(time: number): { pose: Vector; velocity: Vector; state: Vector }
-}
+/** A run can also stop where the bars become dependent, `singular`, or where one
+ * would have to stretch, `locked`. Then t and y are the last good time and state. */
+export type Motion = Omit<Recording, 'kind' | 'reason'> &
+  Outcome<StopReason | 'singular' | 'locked'> & {
+    /** How often a step was cut in half, to be sure of the way or near a singular
+     * pose. At 0 every step had the size asked for. */
+    halvings: number
+    /** Pose and velocity at a time up to t. Between steps this is a cubic, which
+     * misses the bar lengths by about step⁴. Drawing does not mind, but at() and
+     * drag() can refuse such a pose. Pass it through assemble() first. */
+    at(time: number): { pose: Vector; velocity: Vector; state: Vector }
+  }
 
 export interface Dynamics {
   /** The state at a pose, with the part of the velocity that the bars allow. Give
@@ -191,21 +191,25 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
     run(state, time, { events = [], maxSteps = 100_000 } = {}) {
       const { stepper, report } = stepperForRun(maxSteps)
       const run = record(stepper, state, { from: 0, to: time, events, maxSteps })
-      const { status, trajectory } = run
-      const y = status === 'event' ? settle(run.y) : run.y
-      if (status === 'nonFinite' && !report.stopped)
+      const { trajectory } = run
+      const outcome: Outcome<StopReason | 'singular' | 'locked'> =
+        run.kind === 'complete'
+          ? complete
+          : { kind: run.kind, reason: report.stopped ?? run.reason }
+      const y = run.endedBy ? settle(run.y) : run.y
+      if (run.reason === 'nonFinite' && !report.stopped)
         throw new RangeError('The motion left the range of the numbers')
       return {
         ...run,
         y,
-        status: report.stopped ?? (status as Motion['status']),
+        ...outcome,
         halvings: report.halvings,
         at(t) {
           if (!trajectory && t !== 0) throw new RangeError('The motion stopped where it began')
           const state = trajectory && t !== run.t ? trajectory.evaluate(t) : y.slice()
           return { pose: state.slice(0, n), velocity: state.slice(n), state }
         },
-      }
+      } as Motion // the outcome replaces that of the recording
     },
 
     energy(state) {

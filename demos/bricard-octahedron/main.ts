@@ -104,9 +104,9 @@ grab(canvas, view, {
   move(object, point) {
     const joint = drawing.joints.indexOf(object as (typeof drawing.joints)[number])
     const { x, y, z } = world.worldToLocal(point.clone())
-    const { pose, status } = drag(model.body, state.slice(0, 18), joint, [x, y, z])
+    const { pose, reason = 'arrived' } = drag(model.body, state.slice(0, 18), joint, [x, y, z])
     state = model.law.launch(pose)
-    note = status === 'edge' && model.kind === 'locked' ? messages.locked : messages[status]
+    note = reason === 'edge' && model.kind === 'locked' ? messages.locked : messages[reason]
     page.invalidate()
   },
   release() {
@@ -136,7 +136,7 @@ restart()
 page.start(seconds => {
   if (seconds > 0 && !holding) {
     const run = model.law.run(state, page.value('speed') * seconds)
-    if (run.status === 'ok') {
+    if (run.kind === 'complete') {
       state = run.y
       // Beads close enough to touch.
       for (let n = 1; n <= 6; n++) {
@@ -144,7 +144,7 @@ page.start(seconds => {
         free.forEach((i, k) => trails[k]!.add(points[i]!))
       }
     } else {
-      note = run.status === 'locked' ? messages.locked : messages.singular
+      note = run.reason === 'locked' ? messages.locked : messages.singular
       page.toggle(false)
     }
   }

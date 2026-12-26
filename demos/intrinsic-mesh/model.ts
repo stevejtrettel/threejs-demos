@@ -1,3 +1,4 @@
+import { requireComplete } from 'kit/math'
 import { kernels } from 'kit/math/discrete'
 import { length, sphere, torus, type Mesh } from '../ddg/mesh.ts'
 import type { Vector } from '../laplacian/grid.ts'
@@ -278,8 +279,7 @@ export function transfer(mesh: Intrinsic, values: Vector) {
       for (const i of ids) y[i] = y[i]! + (area / 12) * (s + x[i]!)
     }
   }
-  const { x: projected, status } = kernels.jacobi(mass, diag).solve(rhs, 1e-12)
-  if (status !== 'converged') throw Error('Projection failed')
+  const { x: projected } = requireComplete(kernels.jacobi(mass, diag).solve(rhs, 1e-12))
   function compare(target: Vector) {
     let squared = 0,
       drift = 0

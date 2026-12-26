@@ -1,3 +1,4 @@
+import { complete, failed } from 'kit/math'
 import { kernels, type Apply } from 'kit/math/discrete'
 import type { MeshField } from 'kit/mesh-fields'
 import { assembly, values, type MeshMetric } from './metric.ts'
@@ -53,16 +54,16 @@ export function backwardEulerHeat(options: {
           for (let i = 0; i < n; i++) {
             load[i] = mass[i]! * u[i]!
             if (!Number.isFinite(load[i]) || (load[i] === 0 && u[i] !== 0))
-              return { kind: 'failed' as const, reason: 'unrepresentable mass load', report }
+              return { ...failed('unrepresentable mass load'), report }
           }
-          const { x, status, iterations, residual } = plan.solve(load, tolerance, maxIterations)
-          report.iterations += iterations
-          report.maxResidual = Math.max(report.maxResidual, residual)
-          if (status !== 'converged') return { kind: 'failed' as const, reason: status, report }
-          u = x
+          const run = plan.solve(load, tolerance, maxIterations)
+          report.iterations += run.iterations
+          report.maxResidual = Math.max(report.maxResidual, run.residual)
+          if (run.kind === 'failed') return { ...failed(run.reason), report }
+          u = run.x
           report.completed++
         }
-        return { kind: 'complete' as const, solution: mesh.field(u), report }
+        return { ...complete, solution: mesh.field(u), report }
       }
       return { metric, dt, workspaceBytes: plan.bytes + load.byteLength, solve }
     },

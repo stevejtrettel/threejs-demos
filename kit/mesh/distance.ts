@@ -1,3 +1,4 @@
+import { complete, failed } from 'kit/math'
 import { kernels, type Apply } from 'kit/math/discrete'
 import type { Assembly } from './assembly.ts'
 import { reaches } from './halfedges.ts'
@@ -25,10 +26,12 @@ export function distance(g: MeshMetric, source: number) {
     for (let j = k; j < k + 3; j++) X[j] = -X[j]! / size
   }
 
-  const { x, status, ...report } = solveUpToConstant(S, S.adjoint(X), 1e-10)
-  if (status !== 'converged') return { kind: 'failed' as const, reason: status, report }
+  const run = solveUpToConstant(S, S.adjoint(X), 1e-10)
+  const { x, residual, iterations } = run
+  const report = { residual, iterations }
+  if (run.kind === 'failed') return { ...failed(run.reason), report }
   const offset = x[source]!
-  return { kind: 'complete' as const, solution: g.mesh.field(x.map(u => u - offset)), report }
+  return { ...complete, solution: g.mesh.field(x.map(u => u - offset)), report }
 }
 
 /** One backward Euler step from a unit of heat at the source, for a time of
@@ -53,10 +56,10 @@ function shortHeat(S: Assembly, source: number) {
   remaining[source] = 1
   const report = { residual: 1, iterations: 0 }
   for (let round = 0; round < 40; round++) {
-    const { x, status, iterations } = plan.solve(remaining, 1e-10)
-    report.iterations += iterations
-    if (status !== 'converged') return { kind: 'failed' as const, reason: status, report }
-    for (let i = 0; i < n; i++) solution[i]! += x[i]!
+    const run = plan.solve(remaining, 1e-10)
+    report.iterations += run.iterations
+    if (run.kind === 'failed') return { ...failed(run.reason), report }
+    for (let i = 0; i < n; i++) solution[i]! += run.x[i]!
     step(solution, remaining)
     report.residual = 0
     for (let i = 0; i < n; i++) {
@@ -64,9 +67,9 @@ function shortHeat(S: Assembly, source: number) {
       const size = Math.abs(diagonal[i]! * solution[i]!)
       report.residual = Math.max(report.residual, size ? Math.abs(remaining[i]!) / size : Infinity)
     }
-    if (report.residual <= 1e-8) return { kind: 'complete' as const, solution, report }
+    if (report.residual <= 1e-8) return { ...complete, solution, report }
   }
-  return { kind: 'failed' as const, reason: 'heat too small far from the source' as const, report }
+  return { ...failed('heat too small far from the source'), report }
 }
 
 function meanEdge({ connectivity: H, x }: Assembly) {

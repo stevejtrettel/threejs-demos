@@ -19,7 +19,7 @@ export function* compare({ n, hole, source }: Request, slow = false) {
       result = solver.solve(b)
       times.push(performance.now() - t)
     }
-    const { x, residual, iterations, status } = result
+    const { x, residual, iterations, reason } = result
     yield {
       method,
       active: g.active,
@@ -29,7 +29,7 @@ export function* compare({ n, hole, source }: Request, slow = false) {
       bytes: solver.bytes,
       residual,
       error: exact ? relative(x, exact) : null,
-      status,
+      reason,
       x,
     }
   }

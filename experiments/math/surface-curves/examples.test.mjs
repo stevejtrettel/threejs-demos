@@ -13,9 +13,9 @@ for (const run of [unbound, owned, shared]) {
     const { trace, k, length, turn, ray, second } = run()
     const r = Math.sqrt(15)/4
     const p = trace.evaluate(Math.PI/2)
-    close(p.x, 0)
-    close(p.y, r)
-    close(p.z, 1/4)
+    close(p[0], 0)
+    close(p[1], r)
+    close(p[2], 1/4)
     close(k, 1/Math.sqrt(15))
     close(length, tau*r)
     close(turn, -Math.PI/2)

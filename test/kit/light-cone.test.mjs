@@ -8,7 +8,7 @@ const near = (x, y, tol = 1e-9) => assert.ok(Math.abs(x - y) < tol, x + ' vs ' +
 
 test('flat cone is a translated circle at every time with affine length t', () => {
   const data = mpLightCone([], [-1, 2], { ...base, maxRays: 1024 })
-  assert.ok(data.converged && data.worstGap <= base.edgeTol)
+  assert.ok(data.kind === 'complete' && data.worstGap <= base.edgeTol)
   for (let j = 0; j <= data.steps; j++)
     for (let i = 0; i < data.rays; i++) {
       const t = (j / data.steps) * data.time,

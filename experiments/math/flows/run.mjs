@@ -3,7 +3,7 @@ import { torusReturn, kepler, vanDerPol, vanDerPolReturn, henonHeiles } from './
 
 const torus = torusReturn(0.03)
 const closed = torus.orbit
-console.log('Torus', { status:closed.status, initial:[...closed.x], closure:closed.error,
+console.log('Torus', { outcome:closed.reason ?? closed.kind, initial:[...closed.x], closure:closed.error,
   determinant:closed.evaluation.DP.det(), length:torus.end.record(closed.x.data).y[2] })
 
 const speed = 1.1, a = 1/(2-speed**2)
@@ -23,7 +23,7 @@ console.log('Fifth apocenter', { time:peak.t, dt:peak.timeVariation,
 const { orbit } = vanDerPol()
 const { shot, multiplier } = orbit.evaluation
 const replay = vanDerPolReturn(.04,1e-13).record(orbit.x.data)
-console.log('Van der Pol', { status:orbit.status, speed:orbit.x.get(0), period:shot.t,
+console.log('Van der Pol', { outcome:orbit.reason ?? orbit.kind, speed:orbit.x.get(0), period:shot.t,
   integrations:orbit.evaluations, rejectedTrials:orbit.rejected, acceptedShot:work(shot),
   closure:orbit.error, multiplier, fromDivergence:Math.exp(shot.value[2]),
   replayPeriodDifference:replay.t-shot.t, replayClosure:replay.y[1]-orbit.x.get(0),

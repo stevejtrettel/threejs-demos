@@ -1,3 +1,4 @@
+import { requireComplete } from 'kit/math'
 import { grid, type Grid, type Vector, type Apply } from '../laplacian/grid.ts'
 import { plan, dot } from '../laplacian/solve.ts'
 import { hierarchy } from '../laplacian/multigrid.ts'
@@ -65,8 +66,7 @@ export function spectrum(opts: Options, progress?: (s: Step) => void, g = grid(o
     for (let i = 0; i < r.length; i++) tmp[i] = scale[i]! * r[i]!
     if (cycle) cycle.apply(tmp, out)
     else {
-      const result = solver!.solve(tmp, 1e-8)
-      if (result.status !== 'converged') throw Error('Inner solve failed')
+      const result = requireComplete(solver!.solve(tmp, 1e-8))
       inner += result.iterations
       out.set(result.x)
     }
@@ -115,7 +115,7 @@ export function spectrum(opts: Options, progress?: (s: Step) => void, g = grid(o
   })
   return {
     ...result,
-    converged: result.converged && modes.every(m => m.error <= tolerance),
+    converged: result.kind === 'complete' && modes.every(m => m.error <= tolerance),
     inner,
     modes,
     active: g.active,

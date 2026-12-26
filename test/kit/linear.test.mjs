@@ -132,7 +132,7 @@ test('invalid shapes, storage, arithmetic and solver input fail explicitly', () 
 })
 
 test('Newton consumes the existing row-major AD Jacobian and retains accepted evaluation', () => {
-  assert.equal(root.status, 'converged')
+  assert.equal(root.kind, 'complete')
   near(root.x.sub([2, 1]).norm(), 0, 1e-10)
   near(root.evaluation.jacobian.get(0, 1), 2, 1e-10)
   let calls = 0
@@ -145,7 +145,7 @@ test('Newton consumes the existing row-major AD Jacobian and retains accepted ev
     }),
     [1],
   )
-  assert.equal(result.status, 'converged')
+  assert.equal(result.kind, 'complete')
   assert.equal(calls, result.iterations + 1)
   assert.equal(result.evaluation.value, result.x.get(0))
   near(result.x.get(0), Math.SQRT2, 1e-10)
@@ -159,7 +159,7 @@ test('Newton distinguishes singular, ill-conditioned, stagnant and exhausted ste
         [1, 0],
         [0, 0],
       ]),
-    ).status,
+    ).reason,
     'singular',
   )
   assert.equal(
@@ -169,11 +169,11 @@ test('Newton distinguishes singular, ill-conditioned, stagnant and exhausted ste
         [0, 1e-14],
       ]),
       { minRcond: 1e-12 },
-    ).status,
+    ).reason,
     'ill-conditioned',
   )
-  assert.equal(run(Matrix.identity(2), { maxIterations: 2 }).status, 'limit')
-  assert.equal(newton(() => ({ residual: [1], jacobian: matrix([[1]]) }), [1e30]).status, 'stalled')
+  assert.equal(run(Matrix.identity(2), { maxIterations: 2 }).reason, 'limit')
+  assert.equal(newton(() => ({ residual: [1], jacobian: matrix([[1]]) }), [1e30]).reason, 'stalled')
   assert.throws(() => run(new Matrix(2, 3)), /square/)
   assert.throws(() => run(Matrix.identity(2), { tolerance: NaN }), /options/)
 })

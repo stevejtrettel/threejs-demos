@@ -8,9 +8,9 @@ import {
 import type { Tangent } from '../functions/based.ts'
 import { Dop853, type Dop853Options } from '../integrate/dop853.ts'
 import type { OdeEvent } from '../integrate/events.ts'
-import { record } from '../integrate/integrate.ts'
+import { record, type StopReason } from '../integrate/integrate.ts'
 import type { Trajectory } from '../integrate/trajectory.ts'
-import type { OdeSystem, StepStats, StepStatus } from '../integrate/types.ts'
+import type { OdeSystem, StepStats } from '../integrate/types.ts'
 import { chartPath } from '../metric.ts'
 
 /** Symmetric part of a chart connection in the order uu, uv, vv.
@@ -120,7 +120,7 @@ function solution(problem: GeodesicProblem, trajectory: Trajectory) {
   return { trajectory, curve: { ...curve, coordinateSpace: problem.coordinateSpace } }
 }
 
-type Stop = Exclude<StepStatus, 'ok' | 'reachedLimit'> | 'tooManySteps' | 'event' | EvaluationError
+type Stop = StopReason | 'event' | EvaluationError
 type Report = {
   method: 'DOP853'
   requested: Pair
@@ -157,16 +157,17 @@ export function dop853(options: Dop853Options & { maxSteps?: number }) {
         const run = record(stepper, initial, { from, to, maxSteps, events: exits(problem) })
         report.stats = run.stats
         if (run.events.length) report.edge = run.events[0]!.name
-        if (run.status === 'ok' || (run.status === 'event' && run.t === to)) {
+        if (run.kind === 'complete' && run.t === to) {
           if (!run.trajectory) throw new Error('Missing geodesic trajectory')
           return { kind: 'complete', solution: solution(problem, run.trajectory), report }
         }
-        if (!run.trajectory) return { kind: 'failed', reason: run.status, report }
+        if (!run.trajectory) return { kind: 'failed', reason: run.reason ?? 'event', report }
         return {
           kind: 'partial',
           prefix: solution(problem, run.trajectory),
           coverage: [from, run.t],
-          reason: run.status,
+          // Leaving the bounds ends the path before the requested time.
+          reason: run.reason ?? 'event',
           report,
         }
       } catch (error) {
@@ -186,9 +187,4 @@ export function solve<P, R>(problem: P, method: { solve(problem: P): R }): R {
   return method.solve(problem)
 }
 
-export function requireComplete<S>(
-  run: { kind: 'complete'; solution: S } | { kind: 'partial' | 'failed'; reason: unknown },
-): S {
-  if (run.kind === 'complete') return run.solution
-  throw new Error('Incomplete calculation: ' + String(run.reason), { cause: run })
-}
+export { requireComplete } from '../results.ts'

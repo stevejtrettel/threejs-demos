@@ -45,7 +45,7 @@ class RecordableDop853 extends Dop853 {
  * curve, so a unit vector gives arc length and a null vector gives a light ray.
  *
  * It can end early, at a terminal event or where the coordinates break down.
- * Check status, and t for the parameter reached.
+ * Check kind and endedBy, and t for the parameter reached.
  *
  * The flow is the Hamiltonian system of g without a potential. */
 export function geodesic(
@@ -63,7 +63,7 @@ export function geodesic(
   const solver = new RecordableDop853(flow, { rtol: tolerance, atol: tolerance, hmax: maxStep })
   const run = record(solver, start, { from: 0, to, events, maxSteps })
   const { trajectory } = run
-  if (!trajectory) throw new Error('Geodesic could not start: ' + run.status)
+  if (!trajectory) throw new Error('Geodesic could not start: ' + run.reason)
   return {
     ...run,
     trajectory,

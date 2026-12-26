@@ -275,7 +275,7 @@ test('a double pendulum moves as it does in angles', () => {
   const law = dynamics(arm, { step: 0.005, gravity: [0, -1], order: 4 })
   const start = law.launch(arm.start)
   const run = law.run(start, 5)
-  assert.equal(run.status, 'ok')
+  assert.equal(run.kind, 'complete')
   const expected = [0, 0, sin(a), -cos(a), sin(a) + sin(b), -cos(a) - cos(b)]
   assert.ok(apart(run.at(5).pose, expected) < 1e-7)
   near(law.energy(start), system.energy([2.1, -0.5, 0, 0]), 1e-14)
@@ -333,7 +333,7 @@ test('damping slows free motion along the same path', () => {
 /** The largest energy error in each fourth of a run. */
 function energyErrors(law, start, step, time) {
   const run = law.run(start, time)
-  assert.equal(run.status, 'ok')
+  assert.equal(run.kind, 'complete')
   const worst = [0, 0, 0, 0]
   const steps = Math.round(time / step)
   for (let i = 0; i < steps; i++) {
@@ -369,7 +369,7 @@ test('one law can follow a second motion in the middle of a first', () => {
   const start = law.launch(arm.start, push(arm), 1)
   const lookAhead = { name: 'look ahead', g: (_t, state) => law.run(state, 0.1).y[4] - 1.5 }
   const run = law.run(start, 1, { events: [lookAhead] })
-  assert.equal(run.status, 'ok')
+  assert.equal(run.kind, 'complete')
   assert.deepEqual(run.y, law.run(start, 1).y)
 })
 
@@ -377,7 +377,7 @@ test('a speed far too large for the step gives up instead of halving forever', (
   const arm = fourRods(3)
   const law = dynamics(arm, { step: 0.1 })
   const run = law.run(law.launch(arm.start, push(arm), 1e5), 1, { maxSteps: 2000 })
-  assert.equal(run.status, 'tooManySteps')
+  assert.equal(run.reason, 'tooManySteps')
   assert.deepEqual(run.y.slice(0, 10), arm.start)
 })
 
@@ -390,12 +390,12 @@ test('a run that an event stops can be continued', () => {
     const middle = along(law.run(start, 0.77).y)
     const stop = { name: 'stop', g: (_t, state) => along(state) - middle, terminal: true }
     const run = law.run(start, 2, { events: [stop] })
-    assert.equal(run.status, 'event')
+    assert.ok(run.endedBy)
     // Interpolation alone misses the bars by about 10⁻⁷ here.
     assert.ok(arm.residual(run.y.slice(0, n)) < 1e-14)
     assert.ok(arm.residual(run.at(run.t).pose) < 1e-14)
     assert.ok(apart(run.y, run.events[0].y) < 1e-5)
-    assert.equal(law.run(run.y, 0.5).status, 'ok')
+    assert.equal(law.run(run.y, 0.5).kind, 'complete')
   }
 })
 
@@ -419,7 +419,7 @@ test('without pins, momentum and angular momentum are conserved', () => {
     })
   }
   const run = law.run(start, 20)
-  assert.equal(run.status, 'ok')
+  assert.equal(run.kind, 'complete')
   assert.ok(apart(momenta(run.y), momenta(start)) < 1e-12)
   // It flexes as it tumbles: the distance between opposite corners changes.
   const diagonal = pose => hypot(...[0, 1, 2].map(k => pose[k] - pose[9 + k]))
@@ -445,7 +445,7 @@ test('Bricard’s octahedron flexes all the way around a closed curve', () => {
     direction: 1,
   }
   const run = law.run(start, 24, { events: [passed] })
-  assert.equal(run.status, 'ok')
+  assert.equal(run.kind, 'complete')
   const back = run.events.find(({ y }) => apart(y.subarray(0, 18), arm.start) < 1e-6)
   near(back.t, 23.826, 2e-3) // speed 1, so this is the length of the curve
   // At the ends of steps all 12 bars have their lengths, though only 8 are solved for.
@@ -457,7 +457,7 @@ test('a pose is not called singular while other bars would serve', () => {
   // the eight chosen at the start fall below that.
   const arm = mechanism(octa('bricard'), { smallestMargin: 0.0734 })
   const law = dynamics(arm, { step: 0.02 })
-  assert.equal(law.run(law.launch(arm.start, push(arm), 1), 24).status, 'ok')
+  assert.equal(law.run(law.launch(arm.start, push(arm), 1), 24).kind, 'complete')
 })
 
 test('the locked octahedron can start to move, and refuses', () => {
@@ -468,7 +468,7 @@ test('the locked octahedron can start to move, and refuses', () => {
   assert.equal(stresses.length, 1)
   const law = dynamics(arm, { step: 0.01, gravity: [0, 0, -1] })
   const run = law.run(law.launch(arm.start, push(arm), 1), 1)
-  assert.equal(run.status, 'locked')
+  assert.equal(run.reason, 'locked')
   assert.equal(run.t, 0)
   for (const joint of [3, 4, 5]) {
     for (const target of [
@@ -539,7 +539,7 @@ test('a parallelogram coasting to its flat pose stops there and says so', () => 
   const arm = parallelogram(1)
   const law = dynamics(arm, { step: 0.01 })
   const run = law.run(law.launch(arm.start, [0, 0, 0, -1, 0, -1, 0, 0], 1), 5)
-  assert.equal(run.status, 'singular')
+  assert.equal(run.reason, 'singular')
   const { pose } = run.at(run.t)
   assert.ok(pose[3] > 0 && pose[3] < 0.01)
   assert.equal(arm.inspect(pose).kind, 'regular')
@@ -549,7 +549,7 @@ test('a parallelogram coasting to its flat pose stops there and says so', () => 
   assert.equal(flat.rank, 2)
   assert.equal(flat.motions.length, 2)
   // A run from the last good state stops at once, and still answers.
-  assert.equal(law.run(run.y, 0.1).status, 'singular')
+  assert.equal(law.run(run.y, 0.1).reason, 'singular')
 })
 
 test('no launch ever takes a parallelogram through its flat pose', () => {
@@ -558,12 +558,12 @@ test('no launch ever takes a parallelogram through its flat pose', () => {
   for (let i = 0; i < 40; i++) {
     const law = dynamics(arm, { step: 0.005 + 0.03 * random(), gravity: [0, -random()] })
     const run = law.run(law.launch(arm.start, [0, 0, sin(1), -cos(1), 0, 0, 0, 0], 2 + random()), 8)
-    assert.equal(run.status, 'singular')
+    assert.equal(run.reason, 'singular')
   }
   // With the coupler slightly short there is no singular pose, and it goes through.
   const near = parallelogram(1, 1.95)
   const law = dynamics(near, { step: 0.01 })
-  assert.equal(law.run(law.launch(near.start, [0, 0, 0, -1, 0, -1, 0, 0], 1), 3).status, 'ok')
+  assert.equal(law.run(law.launch(near.start, [0, 0, 0, -1, 0, -1, 0, 0], 1), 3).kind, 'complete')
 })
 
 test('four rods folded flat are at a crossing, and nothing starts there', () => {
@@ -586,7 +586,7 @@ test('four rods folded flat are at a crossing, and nothing starts there', () => 
   const { kind, rank, motions: starts } = arm.inspect(arm.start)
   assert.deepEqual([kind, rank, starts.length], ['crossing', 3, 3])
   assert.throws(() => dynamics(arm, { step: 0.01 }).launch(arm.start), SingularPose)
-  assert.equal(drag(arm, arm.start, 1, [0, 1]).status, 'singular')
+  assert.equal(drag(arm, arm.start, 1, [0, 1]).reason, 'singular')
 })
 
 test('the straight line of Peaucellier, up to the poses where his linkage folds flat', () => {
@@ -617,7 +617,7 @@ test('the straight line of Peaucellier, up to the poses where his linkage folds 
     const run = law.run(law.launch(arm.start, arm.inspect(arm.start).motions[0], 1), time)
     for (let k = 0; k <= 100; k++) near(run.at((run.t * k) / 100).pose[10], 3.375, 1e-7)
     // |OP| falls to 1.5, where A and B meet.
-    assert.equal(run.status, 'singular')
+    assert.equal(run.reason, 'singular')
     near(hypot(run.y[4], run.y[5]), 1.5, 1e-3)
   }
   // There two bars depend on the others, which is more than the test can settle.
@@ -676,7 +676,7 @@ test('turning as a whole does not hide what the shape can do', () => {
   })
   assert.equal(inLine.inspect(inLine.start).kind, 'locked')
   const law = dynamics(inLine, { step: 0.01, gravity: [0, -1] })
-  assert.equal(law.run(law.launch(inLine.start), 1).status, 'locked')
+  assert.equal(law.run(law.launch(inLine.start), 1).reason, 'locked')
 })
 
 test('the kind of a pose does not depend on the unit of length or the origin', () => {
@@ -708,7 +708,7 @@ test('eight coupled octahedra: 72 free coordinates, 78 bars of which 70 are inde
   assert.deepEqual([kind, rank, starts.length], ['redundant', 70, 2])
   const law = dynamics(arm, { step: 0.01, gravity: [0, 0, -1] })
   const run = law.run(law.launch(arm.start), 0.5)
-  assert.equal(run.status, 'ok')
+  assert.equal(run.kind, 'complete')
   assert.ok(arm.residual(run.y.subarray(0, arm.start.length)) < 1e-12)
 })
 
@@ -723,7 +723,7 @@ test('two bars are dragged to the nearest point they reach', () => {
     const angle = 2 * PI * random()
     const distance = 3 * random()
     const moved = drag(arm, pose, 2, [distance * cos(angle), distance * sin(angle)])
-    near(moved.gap, Math.max(0, distance - 1.6, 0.4 - distance), 1e-9, moved.status)
+    near(moved.gap, Math.max(0, distance - 1.6, 0.4 - distance), 1e-9, moved.reason)
     if (random() < 0.5) pose = moved.pose
   }
 })
@@ -743,7 +743,7 @@ test('a drag far from the origin still arrives', () => {
       ],
     })
     const moved = drag(arm, arm.start, 2, [far + 0.5, 1])
-    assert.equal(moved.status, 'arrived')
+    assert.equal(moved.kind, 'complete')
     assert.ok(moved.gap <= 1e-12 + 1e-14 * far)
   }
 })
@@ -768,14 +768,14 @@ test('no step of a drag takes the joint farther away', () => {
 test('a joint pulled straight against its bars bends out of the way', () => {
   // The pull is balanced here, but not at the nearest point.
   const hanging = pendulum([1], [0])
-  assert.equal(drag(hanging, hanging.start, 1, [0, 1]).status, 'arrived')
+  assert.equal(drag(hanging, hanging.start, 1, [0, 1]).kind, 'complete')
   near(drag(hanging, hanging.start, 1, [0, 5]).gap, 4, 1e-12)
   const straight = pendulum([1, 1], [PI / 2, PI / 2])
-  assert.equal(drag(straight, straight.start, 2, [1.2, 0]).status, 'arrived')
-  assert.equal(drag(straight, straight.start, 2, [-1.2, 0]).status, 'arrived')
+  assert.equal(drag(straight, straight.start, 2, [1.2, 0]).kind, 'complete')
+  assert.equal(drag(straight, straight.start, 2, [-1.2, 0]).kind, 'complete')
   // Pulled outward it is as near as it can be, and stays.
   const outward = drag(straight, straight.start, 2, [5, 0])
-  assert.deepEqual([outward.status, outward.pose], ['edge', straight.start])
+  assert.deepEqual([outward.reason, outward.pose], ['edge', straight.start])
 })
 
 test('dragging never changes branch, and correcting straight to the target does', () => {
@@ -789,7 +789,7 @@ test('dragging never changes branch, and correcting straight to the target does'
     const drawing = crankRocker.joints(pose)
     drawing[joint] = target
     const moved = drag(crankRocker, pose, joint, target)
-    assert.notEqual(moved.status, 'unfinished')
+    assert.notEqual(moved.reason, 'unfinished')
     pose = moved.pose
     assert.equal(loopOf(pose), loop)
     try {
@@ -804,9 +804,9 @@ test('dragging never changes branch, and correcting straight to the target does'
 test('a parallelogram cannot be dragged through its flat pose, and can be dragged back', () => {
   const arm = parallelogram(1)
   const down = drag(arm, arm.start, 1, [cos(-1), sin(-1)])
-  assert.equal(down.status, 'singular')
+  assert.equal(down.reason, 'singular')
   assert.ok(down.pose[3] > 0)
-  assert.equal(drag(arm, down.pose, 1, [cos(1), sin(1)]).status, 'arrived')
+  assert.equal(drag(arm, down.pose, 1, [cos(1), sin(1)]).kind, 'complete')
 })
 
 test('the longest step allowed is joined to its start by poses that are not singular', () => {

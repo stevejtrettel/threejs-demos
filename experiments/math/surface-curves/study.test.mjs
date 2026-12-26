@@ -26,7 +26,7 @@ test('off-diagonal length agrees with chords of the reference immersion', () => 
     let p = last.evaluate(0), sum = 0
     for (let i = 1; i <= n; i++) {
       const q = last.evaluate(2*Math.PI*(i/n))
-      sum += Math.hypot(q.x-p.x, q.y-p.y, q.z-p.z)
+      sum += Math.hypot(q[0]-p[0], q[1]-p[1], q[2]-p[2])
       p = q
     }
     return sum

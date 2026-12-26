@@ -13,7 +13,7 @@ test('AD geodesic return map reproduces the handwritten variational ODE', () => 
   for (const epsilon of [0,.03]) {
     const ref = correct(torusMetric(D,epsilon),[0,0])
     const {orbit,end} = torusReturn(epsilon)
-    assert.equal(orbit.status,'converged')
+    assert.equal(orbit.kind, 'complete')
     near(orbit.x.sub(ref.initial).norm(),0,1e-11)
     const DP = orbit.evaluation.DP
     near(DP.det(),1,1e-8)
@@ -91,7 +91,7 @@ test('the fifth apocenter and its variation share one recording of the selected 
 
 test('shoot a van der Pol cycle and check its multiplier via integrated divergence', () => {
   const {orbit,end} = vanDerPol()
-  assert.equal(orbit.status,'converged')
+  assert.equal(orbit.kind, 'complete')
   const {shot,multiplier} = orbit.evaluation
   near(shot.value[0],0,1e-11)
   near(shot.value[1],orbit.x.get(0),1e-11)

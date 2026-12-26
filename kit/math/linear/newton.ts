@@ -1,3 +1,4 @@
+import { complete, failed } from '../results.ts'
 import { system, type SystemEvaluation } from './system.ts'
 import { Vector, type VectorInput } from './vector.ts'
 import type { RankOptions } from './qr.ts'
@@ -69,27 +70,25 @@ function correct<T extends SystemEvaluation>(
     const { x, evaluation, residual, error } = current
     const J = evaluation.jacobian
     const result = () => ({ ...current, iterations, rejected, ...model.counts() })
-    if (error <= tolerance) return { ...result(), status: 'converged' as const }
-    if (iterations === maxIterations) return { ...result(), status: 'limit' as const }
+    if (error <= tolerance) return { ...result(), ...complete }
+    if (iterations === maxIterations) return { ...result(), ...failed('limit') }
     let step: Vector
     if (levelSet) {
       const factor = J.qr(options)
-      if (factor.rank < J.rows)
-        return { ...result(), status: 'singular' as const, rank: factor.rank }
+      if (factor.rank < J.rows) return { ...result(), ...failed('singular'), rank: factor.rank }
       step = factor.solve(residual)
     } else {
       const factor = J.lu()
-      if (factor.zeroPivot !== undefined) return { ...result(), status: 'singular' as const }
+      if (factor.zeroPivot !== undefined) return { ...result(), ...failed('singular') }
       if (minRcond > 0 && factor.rcond1() < minRcond) {
-        return { ...result(), status: 'ill-conditioned' as const, rcond: factor.rcond1() }
+        return { ...result(), ...failed('ill-conditioned'), rcond: factor.rcond1() }
       }
       step = factor.solve(residual)
     }
     for (let i = 0; ; i++) {
       const alpha = 2 ** -i
       const next = x.sub(step.scale(alpha))
-      if (next.data.every((v, j) => v === x.data[j]))
-        return { ...result(), status: 'stalled' as const }
+      if (next.data.every((v, j) => v === x.data[j])) return { ...result(), ...failed('stalled') }
       if (!backtracking) {
         current = model.at(next)
         break
@@ -101,7 +100,7 @@ function correct<T extends SystemEvaluation>(
         break
       }
       rejected++
-      if (i === maxBacktracks) return { ...result(), status: 'line-search-failed' as const }
+      if (i === maxBacktracks) return { ...result(), ...failed('line-search-failed') }
     }
   }
 }

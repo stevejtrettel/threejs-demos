@@ -139,7 +139,7 @@ restart()
 page.start(seconds => {
   if (seconds > 0 && !holding) {
     const run = model.law.run(state, 1.2 * seconds)
-    if (run.status !== 'ok') page.toggle(false)
+    if (run.kind !== 'complete') page.toggle(false)
     // Beads close enough to touch.
     for (let k = 1; k <= 4; k++) {
       trail.add(sphereAt(model.arm.joints(run.at(run.t * (k / 4)).pose), model.L))

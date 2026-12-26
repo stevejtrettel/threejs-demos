@@ -13,7 +13,7 @@ test('interpreted and standalone formulas classify the same invalid Newton trial
       return { residual, jacobian: matrix([[1 / x[0]]]) }
     }
     const result = newton(system, [3], { backtracking: true })
-    assert.equal(result.status, 'converged')
+    assert.equal(result.kind, 'complete')
     assert.equal(result.invalidTrials, 1)
     assert.ok(Math.abs(result.x.get(0) - 1) < 1e-10)
     assert.throws(
@@ -40,7 +40,7 @@ test('a full Newton step can leave the chart while a shorter trial succeeds', ()
       calls++
       return F(x)
     }
-    assert.equal(run.status, 'converged')
+    assert.equal(run.kind, 'complete')
     assert.equal(calls, run.evaluations)
     assert.equal(run.evaluations, run.iterations + 1 + run.rejected)
     assert.ok(run.rejected >= run.invalidTrials && run.invalidTrials > 0)
@@ -61,7 +61,7 @@ test('failed searches retain the last accepted evaluation', () => {
     newton(F, [0.01], { backtracking: true, maxBacktracks: 0 }),
     nonlinearLeastSquares(F, [0.01], { maxRetries: 0 }),
   ]) {
-    assert.ok(['line-search-failed', 'no-progress'].includes(run.status))
+    assert.ok(['line-search-failed', 'no-progress'].includes(run.reason))
     assert.equal(run.x.get(0), 0.01)
     assert.equal(run.evaluation.original, 0.01)
     assert.equal(run.iterations, 0)
@@ -73,7 +73,7 @@ test('failed searches retain the last accepted evaluation', () => {
 test('a stationary point can be a strict maximum of the least-squares objective', () => {
   const F = ([x]) => ({ residual: [x * x - 1, 1], jacobian: matrix([[2 * x], [0]]) })
   const fit = nonlinearLeastSquares(F, [0])
-  assert.equal(fit.status, 'stationary')
+  assert.deepEqual([fit.kind, fit.exact], ['complete', false])
   assert.equal(fit.rank, 0)
   assert.ok(fit.error > 1)
   assert.equal(fit.gradientNorm, 0)
@@ -89,7 +89,7 @@ test('rank-deficient inconsistent linear data agree with the SVD fit', () => {
   const F = x => ({ residual: A.mul(x).sub(b), jacobian: A })
   for (const method of ['gauss-newton', 'levenberg-marquardt']) {
     const fit = nonlinearLeastSquares(F, [0, 0], { method })
-    assert.equal(fit.status, 'stationary')
+    assert.deepEqual([fit.kind, fit.exact], ['complete', false])
     assert.equal(fit.rank, 1)
     assert.ok(fit.x.sub(A.svd().solve(b)).norm() < 1e-9)
   }
@@ -99,7 +99,7 @@ test('regular level correction preserves the kernel component on an affine plane
   const J = matrix([[1, 2, 3]])
   const F = x => ({ residual: J.mul(x).sub([2]), jacobian: J })
   const run = correctLevelSet(F, [4, 1, 0])
-  assert.equal(run.status, 'converged')
+  assert.equal(run.kind, 'complete')
   assert.equal(run.iterations, 1)
   assert.ok(run.x.sub([4 - 4 / 14, 1 - 8 / 14, -12 / 14]).norm() < 1e-12)
   const bad = correctLevelSet(
@@ -112,7 +112,7 @@ test('regular level correction preserves the kernel component on an affine plane
     }),
     [0, 0, 0],
   )
-  assert.equal(bad.status, 'singular')
+  assert.equal(bad.reason, 'singular')
   assert.equal(bad.rank, 1)
 })
 

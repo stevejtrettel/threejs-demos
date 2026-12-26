@@ -9,7 +9,7 @@ test('a spiral receives more samples on its outer turns and keeps every evaluati
   ])
   const calls = []
   const score = (p, q, a, b) => Math.max(Math.hypot(p[0] - q[0], p[1] - q[1]) / 0.05, (b - a) * 48)
-  const { samples, converged } = refine(
+  const { samples, kind } = refine(
     interval(0, 1),
     t => {
       calls.push(t)
@@ -17,7 +17,7 @@ test('a spiral receives more samples on its outer turns and keeps every evaluati
     },
     { intervals: 8, maxSamples: 1024, score },
   )
-  assert.ok(converged)
+  assert.equal(kind, 'complete')
   assert.deepEqual(
     samples.map(s => s.parameter),
     calls.sort((a, b) => a - b),
@@ -49,7 +49,7 @@ test('allocate the last evaluation to the worst gap and report the rest', () => 
       [0.75, 1, 'budget'],
     ],
   )
-  assert.ok(!result.converged)
+  assert.equal(result.kind, 'partial')
 })
 
 test('periodic seam reuses the first value and can be bisected to a width limit', () => {

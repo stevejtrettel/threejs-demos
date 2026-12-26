@@ -1,5 +1,5 @@
 // Steepest descent on a graph, after World/worlds/geodesic-program/gradientDescentSingle.
-import { chart, Dop853, record, type Pair, type Triple } from 'kit/math'
+import { chart, Dop853, record, type Pair, type Triple, requireComplete } from 'kit/math'
 import {
   formula,
   compile,
@@ -77,10 +77,8 @@ export function landscape(height: Height, a: number, b: number) {
         { name: 'edge', g: (_t, p) => inside(p), direction: -1, terminal: true },
       ],
     })
-    if (run.status !== 'event' && run.status !== 'ok')
-      throw new Error(`The descent stopped early: ${run.status}`)
-    const { trajectory, t: time } = run
-    if (!trajectory) return still
+    if (!run.trajectory) return still
+    const { trajectory, t: time } = requireComplete(run)
     return {
       time,
       at(t: number): Pair {

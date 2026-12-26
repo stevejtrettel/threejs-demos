@@ -230,7 +230,7 @@ function integrate(run, dimension) {
   const stepper = new Dop853({ dimension, rhs: (_, p, out) => run(p, out) }, { atol: 1e-12, rtol: 1e-12 })
   return (p, out) => {
     const solution = integrate(stepper, p, { from: 0, to: 3 * Math.PI })
-    if (solution.status !== 'ok') throw new Error(solution.status)
+    if (solution.kind !== 'complete') throw new Error(solution.reason)
     out.set(solution.y)
   }
 }

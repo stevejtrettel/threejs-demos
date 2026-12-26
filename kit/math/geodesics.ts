@@ -67,7 +67,7 @@ export function arcLength(
     accuracy,
   )
   const result = integrate(stepper, [0], { from: a, to: b })
-  if (result.status !== 'ok') throw new Error('Length integration: ' + result.status)
+  if (result.kind !== 'complete') throw new Error('Length integration: ' + result.reason)
   return result.y[0]!
 }
 
@@ -100,8 +100,8 @@ function integrateGuide(
     accuracy,
   )
   const result = record(stepper, [0, 0], { from: a, to: b })
-  if (result.status !== 'ok' || !result.trajectory)
-    throw new Error('Guide integration: ' + result.status)
+  if (result.kind !== 'complete' || !result.trajectory)
+    throw new Error('Guide integration: ' + result.reason)
   const path = result.trajectory,
     length = result.y[0]!
   return { length, turn: result.y[1]!, trajectory: path }
@@ -218,8 +218,8 @@ export function geodesic(
   }
   events.push({ name: 'focus', g: (_s, y) => y[3]!, slope: (_s, y) => y[4]! })
   const result = record(solver(system, options), initial, { from: 0, to: distance, events })
-  if (!result.trajectory || (result.status !== 'ok' && result.status !== 'event'))
-    throw new Error('Geodesic integration: ' + result.status)
+  if (!result.trajectory || result.kind !== 'complete')
+    throw new Error('Geodesic integration: ' + result.reason)
   return {
     trajectory: result.trajectory,
     length: result.t,

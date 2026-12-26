@@ -1,3 +1,4 @@
+import { complete, failed } from 'kit/math'
 import { kernels, type Apply, type Vector } from 'kit/math/discrete'
 import type { MeshField } from 'kit/mesh-fields'
 import { onBoundary, reaches } from './halfedges.ts'
@@ -42,7 +43,9 @@ export function harmonicExtension(
     stiffness(w, out)
     clearBoundary(out)
   }
-  const { x: w, status, ...report } = kernels.jacobi(inside, diagonal).solve(load, 1e-11)
-  if (status !== 'converged') return { kind: 'failed' as const, reason: status, report }
-  return { kind: 'complete' as const, solution: g.mesh.field(rim.map((v, i) => v + w[i]!)), report }
+  const run = kernels.jacobi(inside, diagonal).solve(load, 1e-11)
+  const { x: w, residual, iterations } = run
+  const report = { residual, iterations }
+  if (run.kind === 'failed') return { ...failed(run.reason), report }
+  return { ...complete, solution: g.mesh.field(rim.map((v, i) => v + w[i]!)), report }
 }

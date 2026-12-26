@@ -1,4 +1,5 @@
 import type { Stepper, StepStats, StepStatus } from './types.ts'
+import type { Outcome } from '../results.ts'
 import { watch, type Crossing, type OdeEvent } from './events.ts'
 import {
   trajectory,
@@ -19,8 +20,13 @@ export interface IntegrateOptions {
   maxSteps?: number
 }
 
-export interface Solution {
-  status: Exclude<StepStatus, 'reachedLimit'> | 'event' | 'tooManySteps'
+export type StopReason = Exclude<StepStatus, 'ok' | 'reachedLimit'> | 'tooManySteps'
+
+/** Complete at the requested time, or at a terminal event before it. Otherwise
+ * partial, or failed if it could not take one step. */
+export type Solution = Outcome<StopReason> & {
+  /** The terminal event that ended the run, if one did. */
+  endedBy?: Crossing
   /** Final reported time and state, including an early stop or the last good step. */
   t: number
   y: Float64Array
@@ -44,12 +50,12 @@ export function integrate(
   return advance(stepper, initial, options)
 }
 
-export interface Recording extends Solution {
+export type Recording = Solution & {
   /** Available when a nonzero interval was covered, including partial runs. */
   readonly trajectory?: Trajectory
 }
 
-/** Like solve, with random access to the attained interval after the run. */
+/** Like integrate, with random access to the attained interval after the run. */
 export function record(
   stepper: RecordingStepper,
   initial: readonly number[] | Float64Array,
@@ -110,9 +116,15 @@ function advance(
       row++
     }
   }
-  function finish(status: Solution['status'], t = stepper.t, y = stepper.y): Solution {
+  function outcome(reason: StopReason | undefined): Outcome<StopReason> {
+    if (!reason) return { kind: 'complete' }
+    return { kind: stepper.t === from ? 'failed' : 'partial', reason }
+  }
+  function finish(reason?: StopReason, end?: Crossing): Solution {
+    const { t, y } = end ?? stepper
     return {
-      status,
+      ...outcome(reason),
+      ...(end && { endedBy: end }),
       t,
       y: y.slice(),
       stats: { ...stepper.stats },
@@ -145,12 +157,12 @@ function advance(
       if (stop) {
         recordThrough(stop.t)
         if (stop.t !== start) capture?.(stop.t)
-        return finish('event', stop.t, stop.y)
+        return finish(undefined, stop)
       }
       hits.length = 0
     }
     recordThrough(stepper.t)
     capture?.(stepper.t)
   }
-  return finish('ok')
+  return finish()
 }

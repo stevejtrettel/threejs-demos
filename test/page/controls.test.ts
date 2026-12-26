@@ -31,6 +31,17 @@ function setup() {
   return { model, controls, input }
 }
 
+test('A slider reaches its greatest value although its steps round past it', () => {
+  const { controls, input } = setup()
+  const angle = controls.slider('angle', { min: 0, max: 2*Math.PI, value: 1 })
+  const { max, step } = input()
+  assert.ok(200*step > 2*Math.PI)
+  assert.ok(200*step <= max)
+  input().valueAsNumber = 200*step
+  input().send('input', 'change')
+  assert.equal(angle.value, 2*Math.PI)
+})
+
 test('An arrow key that is held down is one undo', () => {
   const { model, controls, input } = setup()
   const n = controls.slider('n', { min: 0, max: 10, value: 0 })

@@ -98,13 +98,15 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
     const digits = Math.max(0, Math.min(8, -Math.floor(Math.log10(step) + 1e-9)))
     const format = range.format ?? (x => x.toFixed(digits))
     const input = document.createElement('input')
-    Object.assign(input, { type: 'range', min, max, step })
+    // Rounding can put the last step just past the end, where the browser would not go. Reaching a
+    // little further lets it, and the value is brought back below.
+    Object.assign(input, { type: 'range', min, max: max + 1e-6*step, step })
     const output = document.createElement('output')
     const row = labeled(label, input, output)
     steady(output)
     markUnmet(row, value)
     following(input, value, () => {
-      const x = input.valueAsNumber
+      const x = Math.min(max, input.valueAsNumber)
       return present => write(present, x)
     })
     refreshers.push(() => {

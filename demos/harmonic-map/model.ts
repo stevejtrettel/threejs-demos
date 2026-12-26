@@ -1,6 +1,7 @@
-import { Topology } from '../half-edge/topology.ts'
+import { connectivity, harmonicExtension, meshMetric, type MeshConnectivity } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
+import { requireComplete } from 'kit/math/problems'
 import { length, type Mesh } from '../ddg/mesh.ts'
-import { cg } from '../ddg/fields.ts'
 
 export type Shape = 'cap' | 'saddle' | 'waves' | 'plane'
 const tau = 2 * Math.PI
@@ -50,19 +51,16 @@ export function frame(mesh: Mesh, f: number) {
   if (!(l > 0 && h > 1e-12 * m)) throw Error('Degenerate source triangle')
   return { a, b, c, l, d, h }
 }
-export function circle(mesh: Mesh, top: Topology, warp = 0) {
+// Send the rim to the unit circle by arc length.
+export function circle(C: MeshConnectivity, warp = 0) {
   if (Math.abs(warp) >= 1) throw Error('Boundary speed must be positive')
-  const rim: number[] = []
-  let e = top.boundary[0]!
-  do {
-    rim.push(top.tail[e]!)
-    e = top.prev[e]!
-  } while (e !== top.boundary[0])
+  const { x } = C.mesh.geometry()
+  const rim = C.loops()[0]!
   const anchor = rim.indexOf(Math.min(...rim))
   const ids = rim.slice(anchor).concat(rim.slice(0, anchor))
-  const ds = ids.map((i, j) => length(mesh.x, i, ids[(j + 1) % ids.length]!))
+  const ds = ids.map((i, j) => length(x, i, ids[(j + 1) % ids.length]!))
   const perimeter = ds.reduce((a, b) => a + b, 0)
-  const u = new Float64Array(top.V),
+  const u = new Float64Array(C.vertices),
     v = u.slice()
   let s = 0
   ids.forEach((i, j) => {
@@ -75,63 +73,29 @@ export function circle(mesh: Mesh, top: Topology, warp = 0) {
   return { u, v }
 }
 export type Chart = { u: Float64Array; v: Float64Array }
+export function chartPoint(
+  { mesh, chart }: { mesh: Mesh; chart: Chart },
+  { face, weights }: { face: number; weights: readonly number[] },
+) {
+  const at = (values: Float64Array) => weights.reduce((sum, w, k) => sum + w * values[mesh.faces[3 * face + k]!]!, 0)
+  return [at(chart.u), at(chart.v)] as const
+}
+// Uniform weights average neighboring vertices and ignore the metric.
 export function harmonic(mesh: Mesh, uniform = false, warp = 0) {
-  const top = new Topology(mesh.x.length / 3, mesh.faces)
-  if (top.boundary.length !== 1 || top.chi !== 1) throw Error('Expected a disk with one rim')
-  const weights = new Float64Array(top.E)
-  if (uniform) weights.fill(1)
-  else
-    for (let f = 0; f < top.F; f++) {
-      const { l, d, h } = frame(mesh, f)
-      const e = top.first[f]!
-      for (const [index, cot] of [
-        [e, (h * h + d * (d - l)) / (l * h)],
-        [top.next[e]!, d / h],
-        [top.prev[e]!, (l - d) / h],
-      ] as const)
-        weights[index >> 1]! += cot / 2
-    }
-  const fixed = circle(mesh, top, warp)
-  const free = new Int32Array(top.V).fill(-1)
-  let n = 0
-  for (let i = 0; i < top.V; i++) if (!top.onBoundary(i)) free[i] = n++
-  const diag = new Float64Array(n),
-    bu = diag.slice(),
-    bv = diag.slice()
-  const rows: number[] = [],
-    cols: number[] = [],
-    values: number[] = []
-  // Eliminate the fixed degrees of freedom, preserving symmetry for CG.
-  for (let e = 0; e < top.H; e++) {
-    const i = free[top.tail[e]!]!,
-      j = top.tail[e ^ 1]!,
-      w = weights[e >> 1]!
-    if (i < 0) continue
-    diag[i]! += w
-    if (free[j]! < 0) {
-      bu[i]! += w * fixed.u[j]!
-      bv[i]! += w * fixed.v[j]!
-    } else {
-      rows.push(i)
-      cols.push(free[j]!)
-      values.push(w)
-    }
+  const surface = triangleMesh(mesh)
+  const C = connectivity(surface)
+  if (C.loops().length !== 1 || C.euler !== 1) throw Error('Expected a disk with one rim')
+  const g = meshMetric(surface)
+  const rim = circle(C, warp)
+  const options = uniform ? { weights: new Float64Array(C.edges).fill(1) } : {}
+  const runs = [rim.u, rim.v].map((values) => harmonicExtension(g, surface.field(values), options))
+  const [u, v] = runs.map((run) => requireComplete(run).coefficients()) as [Float64Array, Float64Array]
+  return {
+    u,
+    v,
+    residual: Math.max(...runs.map((run) => run.report.residual)),
+    iterations: Math.max(...runs.map((run) => run.report.iterations)),
   }
-  const apply = (x: Float64Array, y: Float64Array) => {
-    for (let i = 0; i < n; i++) y[i] = diag[i]! * x[i]!
-    for (let k = 0; k < rows.length; k++) y[rows[k]!]! -= values[k]! * x[cols[k]!]!
-  }
-  const a = cg(apply, diag, bu),
-    b = cg(apply, diag, bv)
-  const residual = Math.max(a.error, b.error)
-  if (!(residual < 1e-9)) throw Error('Dirichlet solve did not converge')
-  free.forEach((j, i) => {
-    if (j >= 0) {
-      fixed.u[i] = a.x[j]!
-      fixed.v[i] = b.x[j]!
-    }
-  })
-  return { ...fixed, residual, iterations: Math.max(a.steps, b.steps) }
 }
 export function distortion(mesh: Mesh, chart: Chart) {
   const count = mesh.faces.length / 3,

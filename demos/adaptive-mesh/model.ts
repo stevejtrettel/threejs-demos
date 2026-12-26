@@ -1,6 +1,6 @@
+import { connectivity, meshEdits, type Connectivity } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
 import { sphere, torus } from '../ddg/mesh.ts'
-import { Topology, twin } from '../half-edge/topology.ts'
-import { EdgeLengths, relocate, type Change } from '../half-edge/changes.ts'
 
 type P = [number, number, number]
 const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -35,26 +35,28 @@ export function focus(angle: number, ring: boolean): P {
 const upper = 4 / 3,
   lower = 0.68
 export class Adaptive {
-  readonly m: Topology
-  readonly metric: EdgeLengths
+  readonly work: ReturnType<typeof meshEdits>
+  /** The surface as it is now. */
+  readonly C: Connectivity
   readonly ring: boolean
-  x: Float64Array
-  signal: Float64Array
-  goal: Float64Array
+  // One number per vertex, moved along with the vertices.
+  signal: number[]
+  goal: number[]
   center: P = [0, 0, 0]
   contrast = 0
   counts = { split: 0, contract: 0, flip: 0, moved: 0 }
   constructor(ring: boolean) {
     this.ring = ring
-    const seed = ring ? torus(14) : sphere(3)
-    this.m = new Topology(seed.x.length / 3, seed.faces)
-    this.x = seed.x
-    this.signal = Float64Array.from({ length: this.m.V }, (_, i) => sample(this.point(i)))
-    this.goal = new Float64Array(this.m.V)
-    this.metric = new EdgeLengths(this.m, this.x)
+    this.work = meshEdits(connectivity(triangleMesh(ring ? torus(14) : sphere(3))))
+    this.C = this.work.connectivity
+    this.signal = Array.from({ length: this.C.vertices }, (_, i) => sample(this.point(i)))
+    this.goal = this.signal.map(() => 0)
   }
   point(i: number): P {
-    return [this.x[3 * i]!, this.x[3 * i + 1]!, this.x[3 * i + 2]!]
+    return this.work.position(i)
+  }
+  private length(h: number) {
+    return norm(sub(this.point(this.C.tail(h)), this.point(this.C.head(h))))
   }
   private size(p: P) {
     const diff = sub(p, this.center)
@@ -76,74 +78,53 @@ export class Adaptive {
       t = sub(c, a)
     return (2 * Math.sqrt(3) * length) / (dot(u, u) + dot(v, v) + dot(t, t))
   }
-  private record(c: Change) {
-    this.metric.update(c, this.x)
-    this.counts[c.kind]++
-  }
   private split(h: number) {
-    const m = this.m,
-      a = m.tail[h]!,
-      b = m.head(h),
+    const { C } = this,
+      a = C.tail(h),
+      b = C.head(h),
       p = this.point(a),
       q = this.point(b)
     const middle = project(midpoint(p, q), this.ring)
-    for (const k of [h, twin(h)]) {
-      const c = this.point(m.tail[m.prev[k]!]!),
+    for (const k of [h, C.twin(h)]) {
+      const c = this.point(C.opposite(k)!),
         n = this.normal(p, q, c)
       if (Math.min(this.quality(p, middle, c, n), this.quality(middle, q, c, n)) < 0.12) return
     }
-    const change = m.split(h)
-    if (m.V > this.signal.length) {
-      const cap = Math.ceil(1.5 * m.V)
-      const grow = (v: Float64Array, n: number) => {
-        const out = new Float64Array(n)
-        out.set(v)
-        return out
-      }
-      this.signal = grow(this.signal, cap)
-      this.goal = grow(this.goal, cap)
-      this.x = grow(this.x, 3 * cap)
-    }
-    this.x.set(middle, change.vertex * 3)
-    this.goal[change.vertex] = this.size(middle)
-    this.signal[change.vertex] = (this.signal[a]! + this.signal[b]!) / 2
-    this.record(change)
+    this.work.move(this.work.split(h), middle)
+    this.goal.push(this.size(middle))
+    this.signal.push((this.signal[a]! + this.signal[b]!) / 2)
+    this.counts.split++
   }
   private contract(h: number) {
-    const m = this.m,
-      a = m.tail[h]!,
-      b = m.head(h),
+    const { C } = this,
+      a = C.tail(h),
+      b = C.head(h),
       p = this.point(a),
       q = this.point(b)
-    for (const k of m.ring(a)) {
-      const i = m.head(k),
-        j = m.tail[m.prev[k]!]!
+    for (const k of C.fan(a)) {
+      const i = C.head(k),
+        j = C.opposite(k)!
       if (i === b || j === b) continue
       const u = this.point(i),
         v = this.point(j)
       if (this.ratio(b, i, norm(sub(q, u))) > upper) return false
       if (this.quality(q, u, v, this.normal(p, u, v)) < 0.42) return false
     }
-    let change
-    try {
-      change = m.contract(h)
-    } catch (error) {
-      if (error instanceof Error && error.message.startsWith('Link')) return false
-      throw error
+    if (!C.contractible(h)) return false
+    const { moved } = this.work.contract(h)
+    for (const values of [this.signal, this.goal]) {
+      if (moved) values[moved.to] = values[moved.from]!
+      values.pop()
     }
-    relocate(change, 'vertex', this.x, 3)
-    relocate(change, 'vertex', this.signal)
-    relocate(change, 'vertex', this.goal)
-    this.record(change)
+    this.counts.contract++
     return true
   }
   private improve(h: number) {
-    const m = this.m,
-      t = twin(h),
-      a = m.tail[h]!,
-      b = m.head(h),
-      c = m.tail[m.prev[h]!]!,
-      d = m.tail[m.prev[t]!]!
+    const { C: surface } = this,
+      a = surface.tail(h),
+      b = surface.head(h),
+      c = surface.opposite(h)!,
+      d = surface.opposite(surface.twin(h))!
     const A = this.point(a),
       B = this.point(b),
       C = this.point(c),
@@ -154,17 +135,18 @@ export class Adaptive {
     if (size > upper || size < lower) return
     const before = Math.min(this.quality(A, B, C, n), this.quality(B, A, D, l))
     const after = Math.min(this.quality(C, D, B, n), this.quality(D, C, A, l))
-    if (after > before + 0.01 && m.find(c, d) < 0) this.record(m.flip(h))
+    if (after <= before + 0.01 || !surface.flippable(h)) return
+    this.work.flip(h)
+    this.counts.flip++
   }
   // A damped centroid move projected to the smooth reference. Evaluate
   // the old scalar in a containing wedge of the projected vertex fan.
   private relax(i: number) {
-    const m = this.m,
+    const { C } = this,
       p = this.point(i)
-    const adjacent = Array.from(m.ring(i), (h) => m.head(h))
+    const adjacent = C.fan(i).map((h) => this.point(C.head(h)))
     const center: P = [0, 0, 0]
-    for (const v of adjacent)
-      for (let k = 0; k < 3; k++) center[k] = center[k]! + this.x[3 * v + k]! / adjacent.length
+    for (const v of adjacent) for (let k = 0; k < 3; k++) center[k] = center[k]! + v[k]! / adjacent.length
     const q = project(midpoint(p, center), this.ring)
     const delta = sub(q, p)
     if (norm(delta) < 0.025 * this.goal[i]!) return
@@ -173,9 +155,9 @@ export class Adaptive {
     let before = 1,
       after = 1,
       value: number | undefined
-    for (const h of m.ring(i)) {
-      const a = m.head(h),
-        b = m.tail[m.prev[h]!]!
+    for (const h of C.fan(i)) {
+      const a = C.head(h),
+        b = C.opposite(h)!
       const A = this.point(a),
         B = this.point(b),
         normal = this.normal(p, A, B)
@@ -189,10 +171,9 @@ export class Adaptive {
         value = (1 - u - v) * this.signal[i]! + u * this.signal[a]! + v * this.signal[b]!
     }
     if (value === undefined || after <= before + 0.005) return
-    this.x.set(q, 3 * i)
+    this.work.move(i, q)
     this.signal[i] = value
     this.goal[i] = this.size(q)
-    this.metric.moved(i, this.x)
     this.counts.moved++
   }
   adapt(angle: number, contrast = 0.78, passes = 3, smooth = true) {
@@ -205,53 +186,50 @@ export class Adaptive {
       throw Error('Invalid adaptation parameters')
     this.center = focus(angle, this.ring)
     this.contrast = contrast
-    const m = this.m
+    const { C } = this
     this.counts = { split: 0, contract: 0, flip: 0, moved: 0 }
-    for (let i = 0; i < m.V; i++) this.goal[i] = this.size(this.point(i))
+    for (let i = 0; i < C.vertices; i++) this.goal[i] = this.size(this.point(i))
     for (let pass = 0; pass < passes; pass++) {
-      const lengths = this.metric.lengths
-      const long: number[] = []
-      for (let e = 0; e < m.E; e++)
-        if (this.ratio(m.tail[2 * e]!, m.tail[2 * e + 1]!, lengths[e]!) > upper) long.push(e)
-      long.sort((a, b) => lengths[b]! - lengths[a]!)
-      for (const e of long) this.split(2 * e)
-      // A removal can swap another edge into this slot. Read the live
-      // prefix again and process the replacement before advancing.
-      const live = this.metric.lengths
-      for (let e = 0; e < m.E;) {
+      const long: { e: number; length: number }[] = []
+      for (let e = 0; e < C.edges; e++) {
+        const length = this.length(2 * e)
+        if (this.ratio(C.tail(2 * e), C.head(2 * e), length) > upper) long.push({ e, length })
+      }
+      long.sort((a, b) => b.length - a.length)
+      for (const { e } of long) this.split(2 * e)
+      // A removal can move another edge into this number. Look again before
+      // going on to the next.
+      for (let e = 0; e < C.edges;) {
         const h = 2 * e
         if (
-          this.ratio(m.tail[h]!, m.head(h), live[e]!) < lower &&
-          (this.contract(h) || this.contract(twin(h)))
+          this.ratio(C.tail(h), C.head(h), this.length(h)) < lower &&
+          (this.contract(h) || this.contract(C.twin(h)))
         )
           continue
         e++
       }
-      for (let h = 0; h < m.H; h += 2) this.improve(h)
-      if (smooth) for (let i = 0; i < m.V; i++) this.relax(i)
+      for (let h = 0; h < 2 * C.edges; h += 2) this.improve(h)
+      if (smooth) for (let i = 0; i < C.vertices; i++) this.relax(i)
     }
-    m.validate()
     return this.snapshot()
   }
   snapshot() {
-    const m = this.m
-    const x = this.x.slice(0, 3 * m.V),
-      faces = m.indices()
-    const field = this.signal.slice(0, m.V),
-      goal = this.goal.slice(0, m.V)
+    const { C } = this
+    const { x, faces } = this.work.finish().mesh.geometry()
+    const field = Float64Array.from(this.signal),
+      goal = Float64Array.from(this.goal)
     const exact = field.map((_, i) => sample(this.point(i)))
     const error = field.map((v, i) => Math.abs(v - exact[i]!))
     let minAngle = 180,
       within = 0
-    const lengths = this.metric.lengths
-    for (let i = 0; i < m.E; i++) {
-      const ratio = this.ratio(m.tail[2 * i]!, m.tail[2 * i + 1]!, lengths[i]!)
+    for (let h = 0; h < 2 * C.edges; h += 2) {
+      const ratio = this.ratio(C.tail(h), C.head(h), this.length(h))
       if (ratio >= lower && ratio <= upper) within++
     }
-    for (let h = 0; h < m.H; h++) {
-      const a = this.point(m.tail[h]!),
-        u = sub(this.point(m.head(h)), a),
-        v = sub(this.point(m.tail[m.prev[h]!]!), a)
+    for (let h = 0; h < 2 * C.edges; h++) {
+      const a = this.point(C.tail(h)),
+        u = sub(this.point(C.head(h)), a),
+        v = sub(this.point(C.opposite(h)!), a)
       minAngle = Math.min(minAngle, (Math.atan2(norm(cross(u, v)), dot(u, v)) * 180) / Math.PI)
     }
     return {
@@ -262,7 +240,7 @@ export class Adaptive {
       exact,
       error,
       minAngle,
-      within: within / m.E,
+      within: within / C.edges,
       counts: { ...this.counts },
       center: this.center,
     }

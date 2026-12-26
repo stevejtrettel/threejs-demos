@@ -1,6 +1,5 @@
-import type { Apply } from 'kit/math/discrete'
+import { kernels, type Apply } from 'kit/math/discrete'
 import type { MeshField } from 'kit/mesh-fields'
-import { jacobi } from './jacobi.ts'
 import { assembly, values, type MeshMetric } from './metric.ts'
 
 /** Solve ∂u/∂t = Δu by backward Euler, with no heat crossing the boundary.
@@ -21,7 +20,7 @@ export function backwardEulerHeat(options: { dt: number, tolerance?: number, max
         stiffness(v, out)
         for (let i = 0; i < n; i++) out[i] = mass[i]! * v[i]! + dt * out[i]!
       }
-      const plan = jacobi(shifted, diagonal.map((k, i) => mass[i]! + dt * k))
+      const plan = kernels.jacobi(shifted, diagonal.map((k, i) => mass[i]! + dt * k))
       const load = new Float64Array(n)
 
       function solve({ initial, steps }: { initial: MeshField, steps: number }) {

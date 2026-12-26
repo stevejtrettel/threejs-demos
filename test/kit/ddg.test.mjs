@@ -158,7 +158,7 @@ test('mixed dual cells partition area and reduce curvature spikes on the sphere'
 test('flow converges toward the shrinking sphere under time refinement', () => {
   const s = assemble(sphere(3))
   function error(steps, extrapolate) {
-    const { x } = flow(s, 0.16, steps, extrapolate).at(-1)
+    const { x } = flow(s.mesh, 0.16, steps, extrapolate).at(-1)
     return Math.max(...s.mass.map((_, i) =>
       Math.abs(Math.hypot(x[3 * i], x[3 * i + 1], x[3 * i + 2]) - 0.6)))
   }
@@ -170,7 +170,7 @@ test('flow converges toward the shrinking sphere under time refinement', () => {
 
 test('torus flow decreases area and preserves connectivity over the study interval', () => {
   const s = assemble(torus(16))
-  const frames = flow(s, 0.045)
+  const frames = flow(s.mesh, 0.045)
   for (const [j, f] of frames.entries()) {
     if (j) assert.ok(f.area < frames[j - 1].area)
     assert.ok(f.error < 1e-9)

@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import { cut, ball } from 'kit/geometry'
 import { kernels } from 'kit/math/discrete'
 import { prepare, requireComplete, solve } from 'kit/math/problems'
-import { backwardEulerHeat, connectivity, curvature, distance, harmonicExtension, meshMetric, sample } from 'kit/mesh'
+import {
+  backwardEulerHeat, connectivity, curvature, distance, edgeWeights, harmonicExtension, harmonicForm, meanCurvatureStep,
+  meshMetric, sample,
+} from 'kit/mesh'
 import { triangleMesh } from 'kit/mesh-fields'
 import { assemble, sphere, torus } from '../../demos/ddg/mesh.ts'
 import { distance as oldDistance } from '../../demos/ddg/fields.ts'
@@ -11,7 +14,7 @@ import { example } from '../../demos/half-edge/examples.ts'
 import { adjacency, distances } from '../../demos/half-edge/operators.ts'
 import { Topology } from '../../demos/half-edge/topology.ts'
 import { capChart, stereographicGap } from '../../demos/harmonic-cap/model.ts'
-import { disk, harmonic } from '../../demos/harmonic-map/model.ts'
+import { disk } from '../../demos/harmonic-map/model.ts'
 
 const { relative } = kernels
 const wave = n => Float64Array.from({ length: n }, (_, i) => Math.sin(13 * i))
@@ -237,13 +240,11 @@ test('the harmonic chart of a cap has the published errors', () => {
   for (const [rings, published] of [[8, 1.00e-3], [16, 2.55e-4], [32, 6.40e-5]]) {
     const { x, faces } = disk('cap', rings)
     const g = meshMetric(triangleMesh({ x, faces }))
-    const old = harmonic({ x, faces })
     const [u, v] = [0, 1].map(axis => {
       // Junk inside must not matter.
       const rim = sample(g.mesh, (...p) => p[2] > 1e-9 ? 7 : p[axis])
       return requireComplete(harmonicExtension(g, rim)).coefficients()
     })
-    assert.ok(relative(u, old.u) < 1e-8 && relative(v, old.v) < 1e-8)
     const gaps = u.map((_, i) => {
       const height = 1 + x[3 * i + 2]
       return Math.hypot(u[i] - x[3 * i] / height, v[i] - x[3 * i + 1] / height)
@@ -263,6 +264,72 @@ test('a cap cut from a sphere flattens by stereographic projection', () => {
   assert.ok(last.gap < 5e-4)
   // Any other way around the rim costs energy.
   assert.ok(capChart(3, -0.3, 0.3).energy > capChart(3, -0.3, 0).energy + 0.05)
+})
+
+test('equal weights average the neighbors and ignore the shape', () => {
+  const { x, faces } = disk('waves', 6)
+  const g = meshMetric(triangleMesh({ x, faces })), C = connectivity(g.mesh)
+  const weights = new Float64Array(C.edges).fill(3)
+  const rim = sample(g.mesh, (x, y) => x * x - y)
+  const u = requireComplete(harmonicExtension(g, rim, { weights }))
+  const stretched = meshMetric(triangleMesh({ x: x.map((v, i) => i % 3 ? v : 5 * v), faces }))
+  const again = requireComplete(harmonicExtension(stretched, stretched.mesh.field(rim.coefficients()), { weights }))
+  for (let v = 0; v < C.vertices; v++) {
+    const around = C.fan(v).map(h => u.at(C.head(h)))
+    near(u.at(v), C.onBoundary(v) ? rim.at(v) : around.reduce((a, b) => a + b) / around.length, 1e-10)
+    near(again.at(v), u.at(v), 1e-10)
+  }
+  // The weights of the surface itself give the usual answer back, and the energy.
+  const w = edgeWeights(g), own = requireComplete(harmonicExtension(g, rim))
+  const energy = w.reduce((sum, w, e) => sum + w * (own.at(C.head(2 * e)) - own.at(C.tail(2 * e))) ** 2, 0)
+  near(energy / g.dirichlet(own, own), 1, 1e-12)
+  for (const bad of [new Float64Array(3).fill(1), new Float64Array(C.edges)])
+    assert.throws(() => harmonicExtension(g, rim, { weights: bad }), /weight/)
+})
+
+test('the harmonic form around a flat torus is constant, with the same periods', () => {
+  // Folded into a square, so that every triangle is flat. See mesh-eigenfunctions.test.mjs.
+  const n = 12, fold = i => Math.min(i, n - i) / n
+  const x = [], faces = [], id = (i, j) => (j % n) * n + (i % n)
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    x.push(fold(i), fold(j), 0)
+    faces.push(id(i, j), id(i + 1, j), id(i + 1, j + 1), id(i, j), id(i + 1, j + 1), id(i, j + 1))
+  }
+  const g = meshMetric(triangleMesh({ x: Float64Array.from(x), faces: Uint32Array.from(faces) }))
+  const C = connectivity(g.mesh)
+  const step = (a, b) => ((b % n) - (a % n) + n) % n === 1 ? 1 : ((a % n) - (b % n) + n) % n === 1 ? -1 : 0
+  const bumpy = v => Math.sin(7 * v)
+  const jump = (a, b) => step(a, b) === 1 && b % n === 0 ? 1 : step(a, b) === -1 && a % n === 0 ? -1 : 0
+  const start = Float64Array.from({ length: C.edges }, (_, e) => {
+    const [a, b] = [C.tail(2 * e), C.head(2 * e)]
+    return jump(a, b) + bumpy(b) - bumpy(a)
+  })
+  const { form, potential } = requireComplete(harmonicForm(g, start))
+  form.forEach((z, e) => {
+    const [a, b] = [C.tail(2 * e), C.head(2 * e)]
+    near(z, step(a, b) / n, 1e-9)
+    near(z, start[e] + potential.at(b) - potential.at(a), 1e-14)
+  })
+  start[0] += 1
+  assert.throws(() => harmonicForm(g, start), /not closed/)
+  assert.throws(() => harmonicForm(g, new Float64Array(3)), /per edge/)
+})
+
+test('mean curvature flow shrinks a sphere on time, at second order', () => {
+  const run = (steps, options) => {
+    let g = meshMetric(triangleMesh(sphere(3)))
+    for (let k = 0; k < steps; k++) g = meshMetric(requireComplete(meanCurvatureStep(g, 0.16 / steps, options)))
+    return Math.abs(Math.sqrt(g.area / meshMetric(triangleMesh(sphere(3))).area) - 0.6)
+  }
+  const once = run(12), fine = run(24)
+  assert.ok(fine < 0.0005 && fine < 0.3 * once)
+  assert.ok(fine < 0.1 * run(24, { extrapolate: false }))
+  // This sphere is gone at time 1/4. A step far past that must not pass.
+  const late = meanCurvatureStep(meshMetric(triangleMesh(sphere(2))), 1)
+  assert.equal(late.kind, 'failed')
+  assert.match(late.reason, /too large/)
+  assert.throws(() => meanCurvatureStep(meshMetric(triangleMesh(disk('cap', 3))), 0.1), /without boundary/)
+  assert.throws(() => meanCurvatureStep(meshMetric(triangleMesh(sphere(1))), 0), /time step/)
 })
 
 test('questions with no single answer are refused', () => {

@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { sphere, torus, point } from '../../demos/ddg/mesh.ts'
 import { Topology } from '../../demos/half-edge/topology.ts'
+import { connectivity } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
 import { disk, distortion, harmonic } from '../../demos/harmonic-map/model.ts'
 import { surfaces, dot } from '../../demos/surface-paths/geometry.ts'
 import { neighborhood } from '../../demos/surface-charts/patch.ts'
@@ -15,8 +17,8 @@ import {
 
 test('Disk growth preserves connectivity and local indices when a ball reaches around a torus', () => {
   const m = torus(12),
-    top = new Topology(m.x.length / 3, m.faces)
-  const { patch, vertices, faces, skipped } = neighborhood(m, top, 0, 2)
+    top = connectivity(triangleMesh(m))
+  const { patch, vertices, faces, skipped } = neighborhood(top, 0, 2)
   const disk = new Topology(vertices.length, patch.faces)
   assert.equal(disk.chi, 1)
   assert.equal(disk.boundary.length, 1)
@@ -25,7 +27,7 @@ test('Disk growth preserves connectivity and local indices when a ball reaches a
   patch.faces.forEach((i, k) =>
     assert.equal(vertices[i], m.faces[3 * faces[Math.floor(k / 3)] + (k % 3)]),
   )
-  assert.throws(() => neighborhood(m, top, 0, 0.001), /radius/)
+  assert.throws(() => neighborhood(top, 0, 0.001), /radius/)
 })
 test('Free-boundary least squares recovers a planar similarity', () => {
   const m = disk('plane', 10)
@@ -39,8 +41,8 @@ test('Free-boundary least squares recovers a planar similarity', () => {
 })
 test('A hemisphere can turn past the tangent plane while the spherical log remains regular', () => {
   const m = sphere(2),
-    t = new Topology(m.x.length / 3, m.faces)
-  const { patch } = neighborhood(m, t, 0, 2.1)
+    t = connectivity(triangleMesh(m))
+  const { patch } = neighborhood(t, 0, 2.1)
   const p = point(patch.x, 0)
   const projected = tangent(patch, surfaces[1])
   assert.ok(distortion(patch, projected).flips > 0)

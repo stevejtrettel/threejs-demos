@@ -18,7 +18,7 @@ function solve(s: Surface, { shape, view, source, amount, full }: Request): Data
   if (view === 'Distance') return { field: distance(s, source, amount) }
   if (view === 'Heat')
     return { field: diffuse(s, impulse(s, source), 0.004 * 2 ** (amount / 8), 8, full) }
-  if (view === 'Mean curvature flow') return { evolution: flow(s, shape ? 0.045 : 0.16) }
+  if (view === 'Mean curvature flow') return { evolution: flow(s.mesh, shape ? 0.045 : 0.16) }
   if (view === 'Modes' || view === 'Reconstruction') return { modes: harmonics(s) }
   const ref = target(s),
     goal = lengths(s, ref)

@@ -20,8 +20,8 @@ import {
 import { fan, at, disk, transport, through, ray } from './flow.ts'
 import { unfold, crossings } from './front.ts'
 import { metricRay, torusMetric, torusPoint } from './metric.ts'
-import { type Mesh } from '../ddg/mesh.ts'
-import { Topology } from '../half-edge/topology.ts'
+import type { MeshConnectivity } from 'kit/mesh'
+import type { Mesh } from '../ddg/mesh.ts'
 
 export type Options = {
   mode: number
@@ -49,7 +49,7 @@ const fmt = (x: number) => x.toFixed(4)
 const deg = (a: number) => ((a * 360) / tau).toFixed(2) + '°'
 let cachedNetwork:
   { s: Surface; p: V; length: number; count: number; result: ReturnType<typeof network> } | undefined
-export function study(s: Surface, mesh: Mesh, m: Topology, o: Options): Drawing {
+export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): Drawing {
   const { mode, face, length, angle, count, compare } = o
   const d: Drawing = { paths: [], dots: [], stats: {}, note: '' }
   const path = (points: V[], color = 0, width = 0.005) => {
@@ -131,7 +131,7 @@ export function study(s: Surface, mesh: Mesh, m: Topology, o: Options): Drawing 
     d.stats['Reached length'] = rays.filter((r) => !r.clipped).length + ' / ' + count
     d.note = 'Gold rays follow the smooth equation. White marks the selected heading.'
     if (compare) {
-      const poly = unfold(mesh, m, face, heading, length)
+      const poly = unfold(C, face, heading, length)
       path(poly.path, 2, 0.006)
       dotAt(poly.path.at(-1)!, 2)
       dotAt(main.states.at(-1)!.p, 3)
@@ -172,7 +172,7 @@ export function study(s: Surface, mesh: Mesh, m: Topology, o: Options): Drawing 
     const chosen: V[] = [p]
     // Far apart samples keep the line field legible, even on folded surfaces.
     for (let i = 0; i < 500 && chosen.length < count; i++) {
-      const a = center(Math.floor(((i * 0.61803398875 + 0.43) % 1) * m.F))
+      const a = center(Math.floor(((i * 0.61803398875 + 0.43) % 1) * C.triangles))
       if (asym && shape(s, a).K >= 0) continue
       if (chosen.every((b) => distance(a, b) > 0.22)) chosen.push(a)
     }

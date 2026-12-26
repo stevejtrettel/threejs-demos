@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { grid } from '../../demos/laplacian/grid.ts'
 import { dot } from '../../demos/laplacian/solve.ts'
-import { lowest } from '../../demos/spectrum/block.ts'
+import { kernels } from 'kit/math/discrete'
 import { mass, exact, spectrum, splitting } from '../../demos/spectrum/model.ts'
 import { modes, shape, n as oldN } from '../../demos/drum-modes/model.ts'
 const options = { n: 32, count: 6, method: 'One V-cycle', hole: false, weighted: false }
@@ -80,7 +80,7 @@ test('iteration limits and dependent initial vectors are visible', () => {
   assert.equal(r.history.length, 2)
   const apply = (v, y) => y.set(v),
     x = Float64Array.of(1, 0)
-  assert.throws(() => lowest(apply, apply, [x, x], { count: 1, tolerance: 1e-7, limit: 5 }), /Dependent/)
+  assert.throws(() => kernels.lowest(apply, apply, [x, x], { count: 1, tolerance: 1e-7, limit: 5 }), /Dependent/)
 })
 test('the derivative of a doublet is basis independent and predicts the split modes', () => {
   const opts = { ...options, tolerance: 1e-9 }

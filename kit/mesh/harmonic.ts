@@ -1,13 +1,21 @@
-import type { Apply, Vector } from 'kit/math/discrete'
+import { kernels, type Apply, type Vector } from 'kit/math/discrete'
 import type { MeshField } from 'kit/mesh-fields'
 import { onBoundary, reaches } from './halfedges.ts'
-import { jacobi } from './jacobi.ts'
+import { edgeLaplacian } from './laplacian.ts'
 import { assembly, values, type MeshMetric } from './metric.ts'
 
 /** The harmonic function that agrees with u on the boundary. The values of u
- * inside are ignored. */
-export function harmonicExtension(g: MeshMetric, u: MeshField) {
-  const { connectivity: H, diagonal, stiffness } = assembly(g)
+ * inside are ignored.
+ *
+ * With `weights`, one positive number per edge, the value at each vertex inside
+ * is instead the weighted average of its neighbors. Equal weights ignore the
+ * shape of the surface and see only its connectivity, after Tutte (1963). */
+export function harmonicExtension(g: MeshMetric, u: MeshField, { weights }: { weights?: Float64Array } = {}) {
+  const S = assembly(g)
+  const H = S.connectivity
+  if (weights && !(weights.length === H.edges && weights.every(w => w > 0 && w < Infinity)))
+    throw new RangeError('Expected one positive weight per edge')
+  const { diagonal, stiffness } = weights ? edgeLaplacian(H, weights) : S
   const n = g.mesh.vertices
   const boundary = Array.from({ length: n }, (_, v) => v).filter(v => onBoundary(H, v))
   // On a closed piece any constant would do, so there is no one answer.
@@ -27,7 +35,7 @@ export function harmonicExtension(g: MeshMetric, u: MeshField) {
     stiffness(w, out)
     clearBoundary(out)
   }
-  const { x: w, status, ...report } = jacobi(inside, diagonal).solve(load, 1e-11)
+  const { x: w, status, ...report } = kernels.jacobi(inside, diagonal).solve(load, 1e-11)
   if (status !== 'converged') return { kind: 'failed' as const, reason: status, report }
   return { kind: 'complete' as const, solution: g.mesh.field(rim.map((v, i) => v + w[i]!)), report }
 }

@@ -28,7 +28,7 @@ export function curvature(g: MeshMetric) {
 /** The angle defect at each vertex and the area nearest to it. An obtuse
  * triangle does not contain its circumcenter, so half of it goes to the obtuse
  * corner and a quarter to each of the others. */
-function anglesAndAreas(x: Float64Array, faces: Uint32Array, vertices: number) {
+export function anglesAndAreas(x: Float64Array, faces: Uint32Array, vertices: number) {
   const defect = new Float64Array(vertices).fill(2 * Math.PI)
   const near = new Float64Array(vertices)
   for (let f = 0; f < faces.length / 3; f++) {

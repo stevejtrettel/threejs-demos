@@ -24,6 +24,8 @@ Start with a mathematical task. Each guide uses public imports. The examples run
 | Find a root, fit noisy data or return to a level set | [Choosing a nonlinear solver](math/linear/README.md#choose-a-nonlinear-solve) | [Three Jacobian shapes](../experiments/math/nonlinear/examples.ts) |
 | Integrate an ODE, locate an event or replay a trajectory | [Integration](#solve-an-ode-and-find-crossings) · [Recording](#replay-a-solution) | [Oscillator](../test/kit/types/oscillator.ts) |
 | Solve on a triangle mesh, walk around it or edit it | [Meshes](mesh/README.md) · [Heat on a sphere](../docs/library/sphere-heat.md) | [Heat flow](../demos/sphere-heat/model.ts) · [One flip](../demos/sphere-heat/edit.ts) · [Flattening a cap](../demos/harmonic-cap/model.ts) |
+| Find eigenfunctions, harmonic functions or harmonic forms on a surface | [Meshes](mesh/README.md#eigenfunctions) | [Conformal tori](../demos/torus-lattice/periods.ts) · [Periods of a double torus](../demos/genus-two/model.ts) |
+| Remesh a surface as it changes | [Many edits](mesh/README.md#change-many-edges) | [Adaptive meshes](../demos/adaptive-mesh/model.ts) |
 | Draw a computed mesh with your own material | [Mesh drawings](three/mesh-drawing.md) | [Flattening a cap](../demos/harmonic-cap/main.ts) |
 | Save vertex fields and draw them without the solver | [Mesh files](#save-and-read-vertex-fields) | [Save](../demos/sphere-heat/save.mjs) · [Replay](../demos/sphere-heat-replay/main.ts) |
 | Differentiate a finite stable norm area | [Marked slopes and support estimates](../docs/library/stable-area.md) | [Fixed-fan comparison](../demos/stable-area/study.ts) |

@@ -2,8 +2,10 @@ import '../_shared/equations/study.css'
 import '../harmonic-map/style.css'
 import './style.css'
 import * as T from 'three-study/webgpu'
-import { attribute, uniform, fract, smoothstep, abs, min, fwidth, color, mix } from 'three-study/tsl'
-import { scene } from '../ddg/scene.ts'
+import { attribute, uniform, fract, smoothstep, abs, fwidth, color, mix } from 'three-study/tsl'
+import { edgeInk } from 'kit/three/mesh-drawing'
+import { triangleMesh, type MeshPoint } from 'kit/mesh-fields'
+import { dot, meshView } from '../_shared/studies/mesh-view.ts'
 import type { Result } from './worker.ts'
 document.title = 'Genus two · Periods'
 document.body.innerHTML = `<main>
@@ -35,31 +37,24 @@ const status = document.querySelector('[role=status]')!
 const plots = document.querySelectorAll<HTMLCanvasElement>('.plot canvas')
 const mod = (x: number) => x - Math.floor(x)
 let result: Result | undefined
-const marker = new T.Mesh(
-  new T.SphereGeometry(0.034, 24, 16),
-  new T.MeshBasicNodeMaterial({ color: 0xff4689 }),
-)
-function probe(f: number, w: T.Vector3, p: T.Vector3) {
-  marker.position.copy(p)
+const marker = dot(0.034, 0xff4689)
+function probe(p: MeshPoint) {
+  marker.position.set(...p.mesh.position(p))
   const coord = (j: number) =>
-    mod([0, 1, 2].reduce((a, i) => a + w.getComponent(i) * result!.coords[12 * f + 4 * i + j]!, 0))
+    mod(p.weights.reduce((a, w, i) => a + w * result!.coords[12 * p.face + 4 * i + j]!, 0))
   plots.forEach((canvas, j) => {
     const u = coord(j),
       v = coord(j + 2),
-      dot = canvas.nextElementSibling as HTMLElement
-    dot.style.left = u * 100 + '%'
-    dot.style.bottom = v * 100 + '%'
+      pin = canvas.nextElementSibling as HTMLElement
+    pin.style.left = u * 100 + '%'
+    pin.style.bottom = v * 100 + '%'
     document.querySelectorAll('.read')[j]!.textContent =
       (j ? 'u₂, v₂' : 'u₁, v₁') + ' · ' + u.toFixed(3) + ', ' + v.toFixed(3)
   })
   viewer.render()
 }
-const viewer = await scene(document.querySelector('canvas')!, (_, f, p) => {
-  if (!result) return
-  const pos = viewer.mesh.geometry.getAttribute('position')
-  const corner = (i: number) => new T.Vector3().fromBufferAttribute(pos, 3 * f + i)
-  const w = T.Triangle.getBarycoord(p, corner(0), corner(1), corner(2), new T.Vector3())
-  if (w) probe(f, w, p)
+const viewer = await meshView(document.querySelector('canvas')!, (p) => {
+  if (result) probe(p)
 })
 viewer.camera.position.set(0.25, -2.8, 6)
 viewer.camera.lookAt(0, 0, 0)
@@ -77,9 +72,6 @@ function line(x: typeof a) {
     .oneMinus()
     .mul(smoothstep(0.00001, 0.0002, width))
 }
-const bary = attribute('bary', 'vec3'),
-  px = bary.div(fwidth(bary).max(0.00001))
-const edges = smoothstep(0.1, 1, min(px.x, min(px.y, px.z))).oneMinus()
 const base = mix(
   color('#284079'),
   color('#148b97'),
@@ -89,11 +81,13 @@ const base = mix(
     .mul(0.5)
     .add(0.5),
 )
-viewer.mesh.material.colorNode = mix(
+const material = new T.MeshStandardNodeMaterial({ side: T.DoubleSide, roughness: 0.65 })
+material.colorNode = mix(
   mix(mix(base, color('#86ffdc'), line(a)), color('#ffe1a2'), line(b)),
   color('#081631'),
-  edges.mul(wire),
+  edgeInk(1).mul(wire),
 )
+viewer.mesh.material = material
 // Draw translated copies of each lifted triangle that cross the square's seams.
 function draw(canvas: HTMLCanvasElement, j: number) {
   const c = canvas.getContext('2d')!,
@@ -132,8 +126,8 @@ function solve() {
     }
     result = data
     const { X, Y, mesh, closure, residual, defect } = data
-    viewer.show(mesh, new Float64Array(mesh.x.length / 3), -1)
-    viewer.mesh.geometry.setAttribute('periods', new T.Float32BufferAttribute(data.coords, 4))
+    const surface = triangleMesh(mesh)
+    viewer.show(surface, { corner: { periods: data.coords } })
     el('data').style.opacity = '1'
     status.textContent = ''
     el('matrix').innerHTML = X.flat()
@@ -153,16 +147,12 @@ function solve() {
       .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
       .join('')
     plots.forEach(draw)
-    const pos = viewer.mesh.geometry.getAttribute('position')
+    const { x, faces } = mesh
+    const score = (k: number) => x[3 * faces[k]! + 2]! - 0.4 * x[3 * faces[k]! + 1]!
     let k = 0
-    for (let i = 1; i < pos.count; i++)
-      if (pos.getZ(i) - 0.4 * pos.getY(i) > pos.getZ(k) - 0.4 * pos.getY(k)) k = i
+    for (let i = 1; i < faces.length; i++) if (score(i) > score(k)) k = i
     marker.visible = true
-    probe(
-      Math.floor(k / 3),
-      new T.Vector3().setComponent(k % 3, 1),
-      new T.Vector3().fromBufferAttribute(pos, k),
-    )
+    probe(surface.point(Math.floor(k / 3), k % 3 === 0 ? [1, 0, 0] : k % 3 === 1 ? [0, 1, 0] : [0, 0, 1]))
   }
   worker.postMessage({ h: +select('step').value, bend: +select('shape').value })
 }

@@ -1,5 +1,6 @@
-import type { Apply, Vector } from 'kit/math/discrete'
+import type { Vector } from 'kit/math/discrete'
 import type { Halfedges } from './halfedges.ts'
+import { edgeLaplacian } from './laplacian.ts'
 import { cross, inner, measure } from './triangle.ts'
 
 /** Twice the area over the longest side squared, for a triangle too thin to use. */
@@ -28,26 +29,11 @@ export function assemble(H: Halfedges, x: Vector, faces: Uint32Array) {
     }
   }
 
-  const diagonal = new Float64Array(H.vertices)
-  for (let e = 0; e < H.edges; e++) {
-    diagonal[H.tail[2 * e]!]! += weights[e]!
-    diagonal[H.tail[2 * e + 1]!]! += weights[e]!
-  }
+  // The pairing of Ku with v is the integral of ∇u · ∇v.
+  const { diagonal, stiffness } = edgeLaplacian(H, weights)
   const area = mass.reduce((sum, m) => sum + m, 0)
   if (!(Number.isFinite(area) && mass.every(m => m > 0) && diagonal.every(d => d > 0 && Number.isFinite(d))))
     throw new RangeError('Invalid surface metric')
-
-  /** Ku, where the pairing of Ku with v is the integral of ∇u · ∇v. */
-  const stiffness: Apply = (u, out) => {
-    out.fill(0)
-    for (let e = 0; e < weights.length; e++) {
-      const i = H.tail[2 * e]!
-      const j = H.tail[2 * e + 1]!
-      const flow = weights[e]! * (u[i]! - u[j]!)
-      out[i]! += flow
-      out[j]! -= flow
-    }
-  }
 
   /** The gradients of the three barycentric coordinates on triangle f. */
   function hatGradients(f: number) {

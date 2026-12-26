@@ -1,8 +1,8 @@
 import '../_shared/equations/study.css'
 import '../ddg/style.css'
 import './style.css'
-import * as T from 'three-study/webgpu'
-import { scene } from '../ddg/scene.ts'
+import { triangleMesh } from 'kit/mesh-fields'
+import { dot, meshView } from '../_shared/studies/mesh-view.ts'
 import type { Frame } from './worker.ts'
 
 document.title = 'Adaptive remeshing'
@@ -30,11 +30,8 @@ const input = (id: string) => el(id) as HTMLInputElement
 const index = (id: string) => (el(id) as HTMLSelectElement).selectedIndex
 const slider = input('amount'),
   play = el('play') as HTMLButtonElement
-let viewer: Awaited<ReturnType<typeof scene>>
-const marker = new T.Mesh(
-  new T.SphereGeometry(0.032, 24, 16),
-  new T.MeshBasicNodeMaterial({ color: 0xffdc75 }),
-)
+let viewer: Awaited<ReturnType<typeof meshView>>
+const marker = dot(0.032, 0xffdc75)
 let frames: Frame[] = [],
   worker: Worker | undefined,
   animation = 0
@@ -76,13 +73,10 @@ function draw() {
     v = [f.goal, f.field, f.exact, f.error][k]!
   const high = k === 0 ? 0.24 : k === 3 ? 0.2 : 1
   const low = k === 0 ? 0.04 : 0
-  viewer.show(
-    f,
-    v.map((a) => Math.max(0, Math.min(1, (a - low) / (high - low)))),
-    -1,
-  )
+  const scalar = v.map((a) => Math.max(0, Math.min(1, (a - low) / (high - low))))
+  viewer.show(triangleMesh(f), { vertex: { scalar } })
   marker.position.fromArray(f.center)
-  viewer.style(input('wire').checked, false, 0)
+  viewer.style({ edges: input('wire').checked })
   document.querySelector('output')!.textContent = j * 10 + '° of travel'
   el('stats').textContent = f.goal.length + ' vertices · ' + f.faces.length / 3 + ' triangles'
   const c = f.counts
@@ -130,7 +124,7 @@ el('why').onclick = () => {
   document.querySelector('dialog')!.showModal()
 }
 slider.disabled = play.disabled = true
-scene(document.querySelector('canvas')!, () => {})
+meshView(document.querySelector('canvas')!)
   .then((v) => {
     viewer = v
     v.world.add(marker)

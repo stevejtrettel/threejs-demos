@@ -10,6 +10,8 @@ export interface MeshValues {
   /** An array with 1 to 4 numbers for each corner of each triangle, in the
    * order of the face list. These may jump across an edge. */
   corner?: Readonly<Record<string, Float64Array>>
+  /** An array with 1 to 4 numbers per triangle, constant on each. */
+  triangle?: Readonly<Record<string, Float64Array>>
 }
 
 export interface MeshDrawingOptions extends MeshValues {
@@ -90,7 +92,7 @@ function meshGeometry(mesh: TriangleMesh, values: MeshValues, normals: boolean) 
 }
 
 /** Check every value before the caller changes anything. */
-function valueAttributes(mesh: TriangleMesh, { vertex = {}, corner = {} }: MeshValues) {
+function valueAttributes(mesh: TriangleMesh, { vertex = {}, corner = {}, triangle = {} }: MeshValues) {
   const { faces } = mesh.geometry()
   const attributes = new Map<string, T.BufferAttribute>()
   function add(name: string, attribute: T.BufferAttribute) {
@@ -105,6 +107,10 @@ function valueAttributes(mesh: TriangleMesh, { vertex = {}, corner = {} }: MeshV
   }
   for (const [name, data] of Object.entries(corner)) {
     add(name, new T.BufferAttribute(float32(data), sizeOf(name, data, faces.length)))
+  }
+  const owners = faces.map((_, k) => Math.floor(k / 3))
+  for (const [name, data] of Object.entries(triangle)) {
+    add(name, atCorners(float32(data), owners, sizeOf(name, data, mesh.triangles)))
   }
   return attributes
 }
@@ -127,11 +133,11 @@ function replace(geometry: T.BufferGeometry, name: string, next: T.BufferAttribu
   else geometry.setAttribute(name, next)
 }
 
-/** Copy values at the vertices to every corner that uses them. */
-function atCorners(values: Float32Array, faces: Uint32Array, size: number) {
-  const result = new Float32Array(size * faces.length)
-  for (let k = 0; k < faces.length; k++) {
-    for (let j = 0; j < size; j++) result[size * k + j] = values[size * faces[k]! + j]!
+/** Give corner k the values numbered owners[k]. */
+function atCorners(values: Float32Array, owners: Uint32Array, size: number) {
+  const result = new Float32Array(size * owners.length)
+  for (let k = 0; k < owners.length; k++) {
+    for (let j = 0; j < size; j++) result[size * k + j] = values[size * owners[k]! + j]!
   }
   return new T.BufferAttribute(result, size)
 }

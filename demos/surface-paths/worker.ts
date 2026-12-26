@@ -1,5 +1,6 @@
 import { sphere, torus, type Mesh } from '../ddg/mesh.ts'
-import { Topology } from '../half-edge/topology.ts'
+import { connectivity } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
 import { solve } from '../clebsch/model.ts'
 import { surfaces, radii, shape, distance, type V } from './geometry.ts'
 import { study, type Options } from './study.ts'
@@ -10,16 +11,16 @@ export function prepare(id: number) {
     id === 0 ? torus(48) : id < 3 ? sphere(4) : id === 3 ? solve(4, 0.04) : solve(5, 0.05)
   const { x, faces } = mesh
   if (id === 2) for (let i = 0; i < x.length; i++) x[i] = x[i]! * radii[i % 3]!
-  const m = new Topology(x.length / 3, faces)
-  const scalar = new Float64Array(m.V)
-  for (let i = 0; i < m.V; i++) {
+  const C = connectivity(triangleMesh({ x, faces }))
+  const scalar = new Float64Array(C.vertices)
+  for (let i = 0; i < C.vertices; i++) {
     const K = shape(s, Array.from(x.subarray(3 * i, 3 * i + 3))).K
     scalar[i] = 0.37 + 0.23 * Math.tanh(K / [2, 2, 2, 6, 35][id]!)
   }
   function closest(target: V, negative = false) {
     let best = Infinity,
       face = 0
-    for (let i = 0; i < m.F; i++) {
+    for (let i = 0; i < C.triangles; i++) {
       const a = faces[3 * i]!,
         p = Array.from(x.subarray(a * 3, a * 3 + 3))
       const d = distance(p, target)
@@ -39,7 +40,7 @@ export function prepare(id: number) {
   ][id]!
   return {
     s,
-    m,
+    C,
     mesh: { x, faces },
     scalar,
     face: closest(target),
@@ -52,7 +53,7 @@ self.onmessage = ({ data: request }: MessageEvent<{ id: number } | Options>) => 
       data = prepare(request.id)
       const { mesh, scalar, face, negative } = data
       self.postMessage({ mesh, scalar, face, negative })
-    } else self.postMessage(study(data.s, data.mesh, data.m, request))
+    } else self.postMessage(study(data.s, data.mesh, data.C, request))
   } catch (e) {
     self.postMessage(String(e))
   }

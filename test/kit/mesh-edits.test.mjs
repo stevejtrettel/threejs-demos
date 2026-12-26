@@ -132,6 +132,107 @@ test('a long run of edits agrees with the half-edge study', () => {
   }
 })
 
+/** Every boundary loop, starting from its smallest vertex. */
+function rims(C) {
+  return C.loops().map(loop => {
+    const k = loop.indexOf(Math.min(...loop))
+    return [...loop.slice(k), ...loop.slice(0, k)]
+  }).sort((a, b) => a[0] - b[0])
+}
+
+test('contractions agree with the half-edge study, number by number', () => {
+  for (const shape of [0, 1, 2, 3]) {
+    const mesh = triangleMesh(example(shape))
+    // A field equal to a coordinate must stay equal to it, through every renumbering.
+    const work = meshEdits(connectivity(mesh), { interpolate: { height: sample(mesh, (x, y, z) => z) } })
+    const reference = new Topology(mesh.vertices, mesh.geometry().faces)
+    const { connectivity: C } = work, pick = random(7911)
+    let contracted = 0, refused = 0
+    for (let k = 0; k < 300; k++) {
+      const h = pick(2 * C.edges)
+      if (k % 4 === 0) {
+        reference.split(h)
+        work.split(h)
+        continue
+      }
+      if (k % 4 === 1) {
+        if (!C.flippable(h)) continue
+        reference.flip(h)
+        work.flip(h)
+        continue
+      }
+      let change
+      try { change = reference.contract(h) } catch {}
+      assert.equal(C.contractible(h), change !== undefined)
+      if (!change) {
+        const before = work.finish()
+        assert.throws(() => work.contract(h), /Cannot contract/)
+        assert.deepEqual(work.finish().mesh.geometry(), before.mesh.geometry())
+        refused++
+        continue
+      }
+      assert.deepEqual(work.contract(h), { vertex: change.survivor, moved: change.vertex ?? undefined })
+      contracted++
+      for (let e = 0; e < 2 * C.edges; e++) {
+        assert.equal(C.tail(e), reference.tail[e])
+        assert.equal(C.next(e), reference.next[e])
+        assert.equal(C.face(e), reference.face[e] < 0 ? undefined : reference.face[e])
+      }
+    }
+    assert.ok(contracted > 20 && refused > 0, contracted + ', ' + refused)
+    const { mesh: after, fields } = work.finish()
+    assert.deepEqual(after.geometry().faces, reference.indices())
+    assert.equal(connectivity(after).loops().length, reference.boundary.length)
+    assert.deepEqual(rims(C), rims(connectivity(after)))
+    const now = after.geometry().x
+    assert.ok(fields.height.coefficients().every((z, v) => z === now[3 * v + 2]))
+  }
+})
+
+test('edges that hold the surface together cannot be contracted', () => {
+  const x = Float64Array.from({ length: 12 }, (_, i) => Math.cos(i * i))
+  const refuse = (faces, a, b, reason) => {
+    const C = connectivity(triangleMesh({ x: x.slice(0, 3 * (Math.max(...faces) + 1)), faces: Uint32Array.from(faces) }))
+    const work = meshEdits(C), h = C.find(a, b)
+    assert.equal(C.contractible(h), false)
+    assert.throws(() => work.contract(h), reason)
+  }
+  refuse([0, 1, 2, 1, 0, 3, 2, 1, 3, 0, 2, 3], 0, 1, /tetrahedron/)
+  refuse([0, 1, 2], 0, 1, /three edges/)
+  // Two triangles glued along an edge that joins two places on the rim.
+  refuse([0, 1, 2, 0, 2, 3], 0, 2, /two parts of the boundary/)
+  // A triangle with a vertex inside. The middle cannot swallow the rim.
+  refuse([0, 1, 3, 1, 2, 3, 2, 0, 3], 0, 3, /pull the boundary inside/)
+})
+
+test('contracting and moving carry the integral, and moving puts a vertex exactly there', () => {
+  for (const shape of [0, 1]) {
+    const start = triangleMesh(example(shape)), heat = sample(start, f)
+    const work = meshEdits(connectivity(start), { conserve: { heat }, interpolate: { kept: heat } })
+    const { connectivity: C } = work, pick = random(23)
+    let contracted = 0
+    for (let k = 0; k < 40; k++) {
+      const h = pick(2 * C.edges), v = pick(C.vertices)
+      const place = work.position(v).map((p, i) => p + 0.02 * Math.sin(k + i))
+      work.move(v, place)
+      assert.deepEqual(work.position(v), place)
+      if (C.contractible(h)) {
+        const head = work.position(C.head(h))
+        const { vertex } = work.contract(h)
+        assert.deepEqual(work.position(vertex), head)
+        contracted++
+      }
+      if (k % 10 === 9) near(integral(work.finish().fields.heat), integral(heat), 1e-11)
+    }
+    assert.ok(contracted > 10)
+    const { fields } = work.finish()
+    assert.ok(Math.abs(integral(fields.kept) - integral(heat)) > 1e-3)
+    assert.throws(() => work.move(0, [0, NaN, 0]), /position/)
+    assert.throws(() => work.move(C.vertices, [0, 0, 0]), /vertex/)
+    assert.throws(() => work.contract(-1), /halfedge/)
+  }
+})
+
 test('many edits carry each field its own way and give the single edits in a row', () => {
   const start = triangleMesh(example(1))
   const heat = sample(start, f), height = sample(start, (x, y, z) => z)
@@ -196,6 +297,11 @@ test('a flip that leaves no area to hold the integral is refused and changes not
   const edit = flip(C, h)
   assert.throws(() => edit.conserve(heat), /no area/)
   assert.deepEqual(edit.interpolate(heat).coefficients(), heat.coefficients())
+
+  // Rounding may leave a trace of area. That cannot hold the integral either.
+  const nearly = triangleMesh({ x: x.with(9, 1e-16).with(10, 1 + 1e-15), faces: Uint32Array.of(0, 1, 2, 1, 0, 3) })
+  const almost = meshEdits(connectivity(nearly), { conserve: { heat: sample(nearly, x => 1 + x) } })
+  assert.throws(() => almost.flip(h), /no area/)
 
   // With no area before or after, there is no integral to lose.
   const line = triangleMesh({ x: x.map((v, i) => i % 3 ? 0 : i), faces: Uint32Array.of(0, 1, 2, 1, 0, 3) })

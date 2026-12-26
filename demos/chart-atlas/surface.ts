@@ -1,17 +1,17 @@
 import * as T from 'three-study/webgpu'
 import { attribute } from 'three-study/tsl'
-import { scene } from '../ddg/scene.ts'
+import { triangleMesh } from 'kit/mesh-fields'
+import { dot, meshView, nearestVertex } from '../_shared/studies/mesh-view.ts'
 import type { Mesh } from '../ddg/mesh.ts'
 import type { Anchor, Segment, XY } from './transition.ts'
 import type { Pair } from './worker.ts'
 import { colors } from './plane.ts'
 export async function surface(canvas: HTMLCanvasElement, pick: (i: number) => void) {
-  const viewer = await scene(canvas, pick)
-  viewer.mesh.material.colorNode = attribute('region', 'vec3')
-  const pin = new T.Mesh(
-    new T.SphereGeometry(0.035, 16, 12),
-    new T.MeshBasicMaterial({ color: '#ff366d' }),
-  )
+  const viewer = await meshView(canvas, (p) => pick(nearestVertex(p)))
+  const paint = new T.MeshStandardNodeMaterial({ side: T.DoubleSide, roughness: 0.65 })
+  paint.colorNode = attribute<'vec3'>('region', 'vec3')
+  viewer.mesh.material = paint
+  const pin = dot(0.035, '#ff366d')
   viewer.world.add(pin)
   pin.visible = false
   const ink = new T.MeshBasicMaterial({ color: '#ff2860' }),
@@ -44,18 +44,17 @@ export async function surface(canvas: HTMLCanvasElement, pick: (i: number) => vo
       : [...new Set([...a.keys(), ...b.keys()])]
     shown = new Set(ids)
     const faces = new Uint32Array(3 * ids.length)
-    const rgb = new T.BufferAttribute(new Float32Array(9 * ids.length), 3)
+    const rgb = new Float64Array(3 * ids.length)
     const palette = ['#384b6a', ...colors].map((c) => new T.Color(c))
     const box = new T.Box3()
     const normal = new T.Vector3()
     ids.forEach((f, j) => {
       const region = Number(a.has(f)) + 2 * Number(b.has(f))
-      const color = palette[region]!
+      palette[region]!.toArray(rgb, 3 * j)
       for (let k = 0; k < 3; k++) {
         const i = mesh.faces[3 * f + k]!
         faces[3 * j + k] = i
         box.expandByPoint(vertex(i))
-        rgb.setXYZ(3 * j + k, color.r, color.g, color.b)
       }
       if (region === 3) {
         const p = vertex(faces[3 * j]!)
@@ -71,8 +70,7 @@ export async function surface(canvas: HTMLCanvasElement, pick: (i: number) => vo
     for (const i of faces) r = Math.max(r, vertex(i).distanceTo(offset))
     scale = 1.29 / r
     const x = mesh.x.map((v, i) => (v - offset.getComponent(i % 3)) * scale)
-    viewer.show({ x, faces }, new Float64Array(x.length / 3), -1)
-    viewer.mesh.geometry.setAttribute('region', rgb)
+    viewer.show(triangleMesh({ x, faces }), { triangle: { region: rgb } })
     if (orient && !whole && normal.lengthSq() > 1e-10) {
       viewer.camera.position.copy(
         normal

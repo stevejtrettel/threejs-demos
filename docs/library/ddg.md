@@ -6,7 +6,7 @@ Open `/demos/ddg/`. Try **Direct fit** on the medium sphere, then switch between
 
 ## Operators worth keeping separate
 
-The [mesh calculation](../../demos/ddg/mesh.ts) assumes one closed, connected, oriented triangular surface. Check face area, paired opposite edges, connectivity and vertex links. A torus has shared indices across both seams. In the [renderer](../../demos/ddg/scene.ts), duplicate triangle corners for barycentric shader attributes only after computing shared normals. Keep this distinction when bringing in sheets and cuts from the [geometry plan](geometry.md). The smooth level sets in PathTracerWGPU are a useful independent comparison for later work.
+The [mesh calculation](../../demos/ddg/mesh.ts) assumes one closed, connected, oriented triangular surface. Check face area, paired opposite edges, connectivity and vertex links. A torus has shared indices across both seams. In the [renderer](../../demos/_shared/studies/mesh-view.ts), duplicate triangle corners for barycentric shader attributes only after computing shared normals. Keep this distinction when bringing in sheets and cuts from the [geometry plan](geometry.md). The smooth level sets in PathTracerWGPU are a useful independent comparison for later work.
 
 For a scalar at each vertex, G gives the constant gradient on each face in ambient coordinates. Each opposite oriented edge crossed on the left by the face unit normal gives a barycentric gradient after division by twice the area. Write W for face areas repeated across vector components. The independently assembled positive stiffness K uses one half of the sum of opposite cotangents per edge. Verify K = GᵀWG on arbitrary fields. Signed weights on obtuse triangles need care in diffusion even though this energy is nonnegative.
 
@@ -18,7 +18,7 @@ The [field experiments](../../demos/ddg/fields.ts) use a unit point load in the 
 
 Unit sphere, vertex zero, c = 2. RMS great-circle errors at 42, 162, 642 and 2,562 vertices were 0.0989, 0.0448, 0.0219 and 0.0116 radians. Picking a different vertex changes these numbers.
 
-The [block eigensolver](spectrum.md) operates on M⁻¹ᐟ² K M⁻¹ᐟ² with the constant direction √M 1 projected away. Approximate (K + M)⁻¹ corrections use CG. Check every returned mode in the original equation and test mass orthogonality. The first two positive spherical clusters approach 2 and 6 with multiplicities three and five. Reconstruction keeps the center of mass plus projections of each coordinate onto the selected modes. Cutting through a repeated cluster is basis dependent. Shader displacement changes the view only.
+The [block eigensolver](spectrum.md) operates on M⁻¹ᐟ² K M⁻¹ᐟ² with the constant direction √M 1 projected away. Rough solves with K + σM, for σ = 4π divided by the area, correct the residuals. The [kit](../../kit/mesh/README.md#eigenfunctions) does this. Check every returned mode in the original equation and test mass orthogonality. The first two positive spherical clusters approach 2 and 6 with multiplicities three and five. Reconstruction keeps the center of mass plus projections of each coordinate onto the selected modes. Cutting through a repeated cluster is basis dependent. Shader displacement changes the view only.
 
 ## Recovering the metric
 

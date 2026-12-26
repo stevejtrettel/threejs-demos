@@ -1,5 +1,6 @@
 import '../_shared/equations/study.css'
 import './style.css'
+import { chartPoint } from './model.ts'
 import { view, grid, wire } from './view.ts'
 import type { Result } from './worker.ts'
 
@@ -34,13 +35,15 @@ const status = document.querySelector('[role=status]')!
 el('why').onclick = () => document.querySelector('dialog')!.showModal()
 const panels = await Promise.all(
   Array.from(document.querySelectorAll('canvas'), (c, i) =>
-    view(c, i === 1, (a, w, uv) => {
-      for (const panel of panels) panel.mark(a, w)
+    view(c, i === 1, (p) => {
+      if (!latest) return
+      for (const panel of panels) panel.mark(p)
+      const [u, v] = chartPoint(latest, p)
       el('guide').textContent =
         'Selected (u, v) = (' +
-        uv.x.toFixed(4) +
+        u.toFixed(4) +
         ', ' +
-        uv.y.toFixed(4) +
+        v.toFixed(4) +
         '). Rotate the surface if the point is hidden.'
     }),
   ),

@@ -1,7 +1,9 @@
 import '../_shared/equations/study.css'
 import '../harmonic-map/style.css'
 import './style.css'
-import { scene } from '../ddg/scene.ts'
+import { triangleMesh, type TriangleMesh } from 'kit/mesh-fields'
+import { dot, meshView, nearestVertex } from '../_shared/studies/mesh-view.ts'
+import { chartPoint } from '../harmonic-map/model.ts'
 import { view, grid, wire } from '../harmonic-map/view.ts'
 import type { Base, Result, Request } from './worker.ts'
 document.title = 'Surface charts'
@@ -32,21 +34,26 @@ let worker: Worker,
   current: Result | undefined,
   center = 0,
   serial = 0
-const locator = await scene(canvases[0]!, (i) => {
+const locator = await meshView(canvases[0]!, (p) => {
   if (base) {
-    center = i
+    center = nearestVertex(p)
     request()
   }
 })
+const marker = dot(0.035, 0xffffee)
+locator.world.add(marker)
+let surface: TriangleMesh
 const panels = await Promise.all(
   [1, 2].map((i) =>
-    view(canvases[i]!, i === 2, (a, w, uv) => {
-      for (const panel of panels) panel.mark(a, w)
+    view(canvases[i]!, i === 2, (p) => {
+      if (!current) return
+      for (const panel of panels) panel.mark(p)
+      const [u, v] = chartPoint(current, p)
       el('guide').textContent =
         'Matched chart point (' +
-        uv.x.toFixed(3) +
+        u.toFixed(3) +
         ', ' +
-        uv.y.toFixed(3) +
+        v.toFixed(3) +
         '). Rotate the patch if hidden.'
     }),
   ),
@@ -74,7 +81,8 @@ function show(data: Result) {
   status.textContent = ''
   const scalar = new Float64Array(base!.mesh.x.length / 3).fill(0.03)
   for (const i of data.vertices) scalar[i] = 0.59
-  locator.show(base!.mesh, scalar, data.center)
+  locator.show(surface, { vertex: { scalar } })
+  marker.position.fromArray(base!.mesh.x, 3 * data.center)
   locator.render()
   for (const panel of panels) panel.clear()
   const m = data.metrics
@@ -163,6 +171,7 @@ function load() {
     }
     if (!('chart' in data)) {
       base = data
+      surface = triangleMesh(base.mesh)
       reset()
       return
     }

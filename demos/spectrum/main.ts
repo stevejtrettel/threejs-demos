@@ -1,7 +1,6 @@
 import '../_shared/equations/study.css'
 import './style.css'
-import { exact, splitting, methods, type Options, type spectrum } from './model.ts'
-import type { Step } from './block.ts'
+import { exact, splitting, methods, type Options, type Step, type spectrum } from './model.ts'
 document.title = 'Low modes · Discrete Laplacian'
 document.body.innerHTML = `<main>
 <header><a href="../laplacian/">← Laplacian solves</a><a href="../ddg/">Mesh geometry →</a><button id="why">The mathematics</button><a href="../drum-modes/">Strike a drum →</a></header>

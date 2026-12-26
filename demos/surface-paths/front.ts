@@ -1,5 +1,7 @@
 import { type V, sub, shift, dot, cross, norm, unit } from './geometry.ts'
 import { type Ray, at } from './flow.ts'
+import type { MeshConnectivity } from 'kit/mesh'
+import { point } from '../ddg/mesh.ts'
 
 // Intersect ray i with the moving strip between rays j and j+1 at equal
 // time. Solve for the time and angular fractions by local least squares.
@@ -79,30 +81,28 @@ export function crossings(rays: Ray[], tolerance = 0.002) {
 
 // Unfold adjacent faces about each crossed edge. At a vertex the straight
 // continuation is ambiguous. Stop rather than choosing a face arbitrarily.
-import { Topology, twin } from '../half-edge/topology.ts'
-import { point, type Mesh } from '../ddg/mesh.ts'
-export function unfold(mesh: Mesh, m: Topology, face: number, v: V, length: number) {
-  const pos = (k: number) => point(mesh.x, m.tail[k]!)
-  const first = m.first[face]!
-  let h = first
+export function unfold(C: MeshConnectivity, face: number, v: V, length: number) {
+  const { x: xyz } = C.mesh.geometry()
+  const pos = (h: number) => point(xyz, C.tail(h))
+  let h = C.side(face, 0)
   const a = pos(h),
-    b = pos(m.next[h]!),
-    c = pos(m.prev[h]!)
+    b = pos(C.next(h)),
+    c = pos(C.previous(h))
   let p = a.map((x, i) => (x + b[i]! + c[i]!) / 3)
   const path: V[] = [p]
   let entry = -1
   for (let it = 0; it < 5000; it++) {
-    const A = pos(h),
-      B = pos(m.next[h]!),
-      C = pos(m.prev[h]!)
-    const n = unit(cross(sub(B, A), sub(C, A)))
+    const p0 = pos(h),
+      p1 = pos(C.next(h)),
+      p2 = pos(C.previous(h))
+    const n = unit(cross(sub(p1, p0), sub(p2, p0)))
     v = unit(shift(v, n, -dot(n, v)))
     let best = Infinity,
       exit = -1,
       other = Infinity
-    for (const k of m.cycle(h)) {
+    for (const k of [h, C.next(h), C.previous(h)]) {
       if (k === entry) continue
-      const inward = cross(n, sub(pos(twin(k)), pos(k)))
+      const inward = cross(n, sub(pos(C.twin(k)), pos(k)))
       const rate = dot(inward, v)
       if (rate >= -1e-13) continue
       const t = dot(inward, sub(pos(k), p)) / rate
@@ -121,10 +121,10 @@ export function unfold(mesh: Mesh, m: Topology, face: number, v: V, length: numb
     path.push(p)
     if (other - best < 1e-9) return { path, reason: 'vertex' }
     length -= best
-    h = entry = twin(exit)
-    if (m.exterior(h)) return { path, reason: 'rim' }
+    h = entry = C.twin(exit)
+    if (C.face(h) === undefined) return { path, reason: 'rim' }
     const edge = unit(sub(pos(exit), pos(h)))
-    const nextNormal = unit(cross(edge, sub(pos(m.prev[h]!), pos(h))))
+    const nextNormal = unit(cross(edge, sub(pos(C.previous(h)), pos(h))))
     const along = dot(edge, v)
     v = shift(
       edge.map((x) => x * along),

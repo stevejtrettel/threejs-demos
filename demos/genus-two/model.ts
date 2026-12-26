@@ -1,8 +1,8 @@
 import { grow, type System } from '../atlas/solve.ts'
 import { triangulate } from '../atlas/mesh.ts'
-import { point, type Mesh } from '../ddg/mesh.ts'
-import { Topology } from '../half-edge/topology.ts'
-import { harmonicProjection } from '../torus-lattice/periods.ts'
+import { along, project } from '../torus-lattice/periods.ts'
+import { connectivity, edgeWeights, meshMetric } from 'kit/mesh'
+import { triangleMesh, type TriangleMesh } from 'kit/mesh-fields'
 
 const R = 1.35,
   S = 0.84,
@@ -32,12 +32,15 @@ export function equation(bend: number): System {
     return [[w * w - k * A * b * c, [grad(1, 0), grad(0, 1), 2 * w]]]
   }
 }
-export function surface(h: number, bend: number): Mesh {
+export function surface(h: number, bend: number): TriangleMesh {
   const system = equation(bend)
   const { charts, limited } = grow(system, [R, 0, 0], h, 65000)
   if (limited) throw Error('Mesh budget exhausted')
   const { faces } = triangulate(system, charts, h)
-  return { x: Float64Array.from(charts.flatMap((c) => c.p)), faces: Uint32Array.from(faces.flat()) }
+  return triangleMesh({
+    x: Float64Array.from(charts.flatMap((c) => c.p)),
+    faces: Uint32Array.from(faces.flat()),
+  })
 }
 
 type Mat = number[][]
@@ -82,72 +85,61 @@ export function compatible(G: Mat) {
   )
   return { X, Y, defect, H }
 }
-export function compute(mesh: Mesh, bend: number) {
-  const top = new Topology(mesh.x.length / 3, mesh.faces)
-  if (top.chi !== -2 || top.boundary.length) throw Error('Expected a closed genus-two surface')
-  const { weights, project } = harmonicProjection(mesh, top)
+export function compute(mesh: TriangleMesh, bend: number) {
+  const C = connectivity(mesh)
+  if (C.euler !== -2 || C.loops().length) throw Error('Expected a closed genus-two surface')
+  const { x: xyz } = mesh.geometry()
+  const sides = Array.from({ length: C.triangles }, (_, f) => [C.side(f, 0), C.side(f, 1), C.side(f, 2)] as const)
   // Integral jumps of four circle-valued functions. Each jump can be
   // changed by an exact cochain without affecting the projected periods.
   const seeds = [0, 1, 2, 3].map((i) => {
-    const phase = Float64Array.from({ length: top.V }, (_, j) => {
-      const [x, y, z] = point(mesh.x, j),
+    const phase = Float64Array.from({ length: C.vertices }, (_, j) => {
+      const [x, y, z] = xyz.subarray(3 * j, 3 * j + 3) as unknown as [number, number, number],
         u = x + (i % 2 ? -d : d)
       return (
         (i < 2 ? Math.atan2(y, u) : Math.atan2(z - bend * x * y, u * u + y * y - r * r - 0.13)) /
         (2 * Math.PI)
       )
     })
-    return Float64Array.from(
-      { length: top.H },
-      (_, h) => -Math.round(phase[top.head(h)]! - phase[top.tail[h]!]!),
-    )
+    return Float64Array.from({ length: C.edges }, (_, e) => {
+      const turn = phase[C.head(2 * e)]! - phase[C.tail(2 * e)]!
+      if (Math.abs(turn) === 0.5) throw Error('Ambiguous half-turn. Refine the mesh.')
+      return -Math.round(turn)
+    })
   })
   for (const z of seeds)
-    for (let h = 0; h < top.H; h += 2) {
-      if (z[h]! !== -z[h + 1]!) throw Error('Ambiguous half-turn. Refine the mesh.')
-    }
-  for (const z of seeds)
-    for (const h of top.first) {
-      if (z[h]! + z[top.next[h]!]! + z[top.prev[h]!]! !== 0)
-        throw Error('Unresolved marking. Refine the mesh.')
-    }
+    for (const [h, j, k] of sides)
+      if (along(z, h) + along(z, j) + along(z, k) !== 0) throw Error('Unresolved marking. Refine the mesh.')
   function pair(i: number, j: number) {
-    let area = 0
     const u = seeds[i]!,
       v = seeds[j]!
-    for (const h of top.first) {
-      const k = top.next[h]!
-      area += (u[h]! * v[k]! - v[h]! * u[k]!) / 2
-    }
-    return area
+    return sides.reduce((area, [h, k]) => area + (along(u, h) * along(v, k) - along(v, h) * along(u, k)) / 2, 0)
   }
   for (let i = 0; i < 2; i++) if (pair(i, i + 2) < 0) seeds[i + 2] = seeds[i + 2]!.map((x) => -x)
   const pairing = matrix(4, pair)
   if (pairing.some((row, i) => row.some((v, j) => v !== Number(j === i + 2) - Number(i === j + 2))))
     throw Error('Marking failed symplectic check')
-  const forms = seeds.map(project)
+  const g = meshMetric(mesh),
+    weights = edgeWeights(g)
+  const forms = seeds.map((z) => project(g, z))
   const G = matrix(4, (i, j) =>
-    weights.reduce((s, w, e) => s + w * forms[i]!.h[2 * e]! * forms[j]!.h[2 * e]!, 0),
+    weights.reduce((s, w, e) => s + w * forms[i]!.form[e]! * forms[j]!.form[e]!, 0),
   )
   const { X, Y, defect, H } = compatible(G)
-  const coords = new Float64Array(mesh.faces.length * 4)
+  const coords = new Float64Array(12 * C.triangles)
   let closure = 0
-  for (let f = 0; f < top.F; f++) {
-    const h = top.first[f]!,
-      j = top.next[h]!,
-      k = top.prev[h]!
-    forms.forEach(({ h: z, x }, i) => {
-      const p = x[top.tail[h]!]!,
+  for (const [f, [h, j, k]] of sides.entries())
+    forms.forEach(({ form: z, potential }, i) => {
+      const p = potential[C.tail(h)]!,
         o = 12 * f + i
       coords[o] = p - Math.floor(p)
-      coords[o + 4] = coords[o]! + z[h]!
-      coords[o + 8] = coords[o]! - z[k]!
-      closure = Math.max(closure, Math.abs(z[h]! + z[j]! + z[k]!))
+      coords[o + 4] = coords[o]! + along(z, h)
+      coords[o + 8] = coords[o]! - along(z, k)
+      closure = Math.max(closure, Math.abs(along(z, h) + along(z, j) + along(z, k)))
     })
-  }
   return {
-    chi: top.chi,
-    genus: 1 - top.chi / 2,
+    chi: C.euler,
+    genus: 1 - C.euler / 2,
     X,
     Y,
     H,

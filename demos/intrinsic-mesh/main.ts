@@ -1,7 +1,10 @@
 import '../_shared/equations/study.css'
 import '../ddg/style.css'
 import './style.css'
-import { scene } from '../ddg/scene.ts'
+import * as T from 'three-study/webgpu'
+import { attribute, color, fwidth, min, mix, smoothstep, uniform } from 'three-study/tsl'
+import { triangleMesh } from 'kit/mesh-fields'
+import { meshView, scalarColor } from '../_shared/studies/mesh-view.ts'
 import { example, field, Intrinsic, transfer } from './model.ts'
 import { length } from '../ddg/mesh.ts'
 
@@ -32,7 +35,23 @@ const input = (id: string) => el(id) as HTMLInputElement
 const index = (id: string) => (el(id) as HTMLSelectElement).selectedIndex
 const slider = input('amount')
 const play = el('play') as HTMLButtonElement
-let viewer: Awaited<ReturnType<typeof scene>>
+let viewer: Awaited<ReturnType<typeof meshView>>
+// Each corner of the common subdivision has weights in both triangulations.
+// Lines where a weight vanishes are the edges of that triangulation.
+function edges(name: string) {
+  const w = attribute<'vec3'>(name, 'vec3'),
+    pixels = w.div(fwidth(w).max(0.000001))
+  return smoothstep(0.1, 1, min(pixels.x, pixels.y, pixels.z)).oneMinus()
+}
+const now = uniform(0),
+  old = uniform(0),
+  lines = uniform(0)
+const material = new T.MeshStandardNodeMaterial({ side: T.DoubleSide, roughness: 0.65 })
+material.colorNode = mix(
+  mix(scalarColor(lines), color('#0c1933'), edges('now').mul(now)),
+  color('#fff4cc'),
+  edges('old').mul(old),
+)
 let initial: Intrinsic, values: Float64Array, base: ReturnType<Intrinsic['stats']>
 let animation = 0
 function stop() {
@@ -63,13 +82,13 @@ function draw() {
   const size = 3 * parts.length
   const x = new Float64Array(3 * size),
     scalar = new Float64Array(size)
-  const old = new Float32Array(x.length),
-    now = new Float32Array(x.length)
+  const before = new Float64Array(x.length),
+    after = new Float64Array(x.length)
   let j = 0
   for (const { source, ids, corners } of parts) {
     for (const p of corners) {
-      old.set(p.old, 3 * j)
-      now.set(p.now, 3 * j)
+      before.set(p.old, 3 * j)
+      after.set(p.now, 3 * j)
       for (let k = 0; k < 3; k++) {
         const a = source[k]!
         scalar[j] = scalar[j]! + (mode === 0 ? p.old[k]! * values[a]! : p.now[k]! * target[ids[k]!]!)
@@ -79,7 +98,7 @@ function draw() {
     }
   }
   const faces = Uint32Array.from({ length: size }, (_, i) => i)
-  viewer.show({ x, faces }, scalar, -1, { old, now })
+  viewer.show(triangleMesh({ x, faces }), { vertex: { scalar }, corner: { old: before, now: after } })
   style()
   function row(name: string, a: number, b: number, suffix = '') {
     return '<dt>' + name + '</dt><dd>' + a + suffix + ' → ' + b + suffix + '</dd>'
@@ -101,7 +120,10 @@ function draw() {
   }
 }
 function style() {
-  viewer?.style(input('now').checked, input('lines').checked, 0, input('old').checked)
+  now.value = input('now').checked ? 0.75 : 0
+  old.value = input('old').checked ? 0.7 : 0
+  lines.value = input('lines').checked ? 0.8 : 0
+  viewer?.render()
 }
 play.onclick = () => {
   if (animation) return stop()
@@ -141,9 +163,10 @@ el('why').onclick = () => {
   document.querySelector('dialog')!.showModal()
 }
 play.disabled = slider.disabled = true
-scene(document.querySelector('canvas')!, () => {}, true)
+meshView(document.querySelector('canvas')!)
   .then((v) => {
     viewer = v
+    viewer.mesh.material = material
     play.disabled = slider.disabled = false
     reset()
   })

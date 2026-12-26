@@ -5,7 +5,8 @@ import { gyroid, gyroidCurvature, shell } from './gyroid.ts'
 import { repair } from './repair.ts'
 import type { Pair, V as Point } from '../intersection/trace.ts'
 import type { Face } from '../atlas/mesh.ts'
-import { Topology } from '../half-edge/topology.ts'
+import { connectivity } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
 import { atlas, radius, field, gradient, equation, type Raw } from './cubic.ts'
 import { grid, cross } from './grid.ts'
 
@@ -75,8 +76,9 @@ export function solve(method: number, res: number) {
   const { points, faces } = method === 2 ? repair(pair, raw, res) : raw
   if (method >= 3) faces.sort((a, b) => Math.max(...a) - Math.max(...b))
   const indices = new Uint32Array(faces.flat())
-  const mesh = new Topology(points.length, indices)
-  const loops = Array.from(mesh.boundary, (h) => Array.from(mesh.cycle(h), (k) => mesh.tail[k]!))
+  const x = new Float64Array(points.flat())
+  const C = connectivity(triangleMesh({ x, faces: indices }))
+  const loops = C.loops()
   let rimError = 0
   for (const loop of loops)
     for (const i of loop) rimError = Math.max(rimError, Math.abs(Math.hypot(...points[i]!) - radius))
@@ -94,28 +96,21 @@ export function solve(method: number, res: number) {
       chordError = Math.max(chordError, Math.hypot(...shift(mid, project(pair, mid), -1)))
     }
   let components = 0
-  const seen = new Uint8Array(mesh.V)
-  for (let i = 0; i < mesh.V; i++)
-    if (!seen[i]) {
-      components++
-      const stack = [i]
-      seen[i] = 1
-      while (stack.length)
-        for (const h of mesh.ring(stack.pop()!)) {
-          const j = mesh.head(h)
-          if (!seen[j]) {
-            seen[j] = 1
-            stack.push(j)
-          }
-        }
-    }
+  const seen = new Set<number>()
+  for (let i = 0; i < C.vertices; i++) {
+    if (seen.has(i)) continue
+    components++
+    const reached = new Set([i])
+    for (const j of reached) for (const h of C.fan(j)) reached.add(C.head(h))
+    for (const j of reached) seen.add(j)
+  }
   const scores = new Float32Array(faces.length)
   const errors = new Float32Array(faces.length)
   // A centroid can sit exactly on a saddle while its edges depart from it.
-  const edgeErrors = new Float64Array(mesh.E)
-  for (let i = 0; i < mesh.E; i++) {
-    const a = points[mesh.tail[2 * i]!]!,
-      b = points[mesh.head(2 * i)]!
+  const edgeErrors = new Float64Array(C.edges)
+  for (let i = 0; i < C.edges; i++) {
+    const a = points[C.tail(2 * i)]!,
+      b = points[C.head(2 * i)]!
     const [f, g] = system(shift(a, shift(b, a, -1), 0.5))[0]!
     edgeErrors[i] = Math.abs(f) / Math.sqrt(dot(g, g))
   }
@@ -137,13 +132,7 @@ export function solve(method: number, res: number) {
     if (dot(normal, g) < 0) negative++
     const quality = (4 * Math.sqrt(3) * weight) / (dot(u, u) + dot(v, v) + dot(w, w))
     const d = Math.abs(f) / Math.sqrt(dot(g, g))
-    const k0 = mesh.first[index]!
-    const peak = Math.max(
-      d,
-      edgeErrors[k0 >> 1]!,
-      edgeErrors[mesh.next[k0]! >> 1]!,
-      edgeErrors[mesh.prev[k0]! >> 1]!,
-    )
+    const peak = Math.max(d, ...[0, 1, 2].map((k) => edgeErrors[C.side(index, k) >> 1]!))
     worst = Math.max(worst, peak)
     errors[index] = peak
     scores[index] = quality
@@ -152,7 +141,7 @@ export function solve(method: number, res: number) {
     error += (weight * f * f) / dot(g, g)
   }
   return {
-    x: new Float64Array(points.flat()),
+    x,
     faces: indices,
     scores,
     worst,
@@ -160,14 +149,14 @@ export function solve(method: number, res: number) {
     curvature: Float32Array.from(points, closed ? gyroidCurvature : curvature),
     loops,
     components,
-    chi: mesh.chi,
+    chi: C.euler,
     rimError,
     chordError,
     shortest,
     longest,
     area,
     rms: Math.sqrt(error / area),
-    poor: poor / mesh.F,
+    poor: poor / C.triangles,
     flipped: negative,
     ms: performance.now() - start,
   }

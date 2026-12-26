@@ -49,6 +49,17 @@ test('vertex values take fields and arrays, and corner values may jump', () => {
   assert.equal(drawing.material, material)
 })
 
+test('triangle values are the same at all three corners', () => {
+  const paint = Float64Array.from({ length: 2 * mesh.triangles }, (_, k) => k)
+  const drawing = meshDrawing(mesh, { material, triangle: { paint } })
+  const attribute = drawing.geometry.getAttribute('paint')
+  for (let k = 0; k < faces.length; k++) {
+    const f = Math.floor(k / 3)
+    assert.deepEqual([attribute.getX(k), attribute.getY(k)], [2 * f, 2 * f + 1])
+  }
+  assert.throws(() => drawing.show(mesh, { triangle: { paint: new Float64Array(faces.length + 1) } }), /1 to 4/)
+})
+
 test('new values reuse the surface, and a new mesh replaces it', () => {
   const u = sample(mesh, x => x)
   const drawing = meshDrawing(mesh, { material, vertex: { u, v: u } })

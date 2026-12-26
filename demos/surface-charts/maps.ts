@@ -1,6 +1,7 @@
+import { kernels } from 'kit/math/discrete'
+import { connectivity } from 'kit/mesh'
+import { triangleMesh } from 'kit/mesh-fields'
 import { type Mesh, point } from '../ddg/mesh.ts'
-import { cg } from '../ddg/fields.ts'
-import { Topology } from '../half-edge/topology.ts'
 import { frame, type Chart } from '../harmonic-map/model.ts'
 import { type Surface, shape, sub, dot, cross, distance } from '../surface-paths/geometry.ts'
 import { shooter } from '../surface-paths/maxwell.ts'
@@ -8,22 +9,17 @@ import { shooter } from '../surface-paths/maxwell.ts'
 // Least-squares conformal map. Each face supplies the two Cauchy–Riemann
 // residuals in its own orthonormal frame. Eliminate two pinned vertices.
 export function conformal(mesh: Mesh) {
-  const top = new Topology(mesh.x.length / 3, mesh.faces)
-  if (top.chi !== 1 || top.boundary.length !== 1) throw Error('Expected a disk')
-  const rim: number[] = []
-  let e = top.boundary[0]!
-  do {
-    rim.push(top.tail[e]!)
-    e = top.next[e]!
-  } while (e !== top.boundary[0])
+  const C = connectivity(triangleMesh(mesh))
+  if (C.euler !== 1 || C.loops().length !== 1) throw Error('Expected a disk')
+  const rim = C.loops()[0]!.reverse()
   const a = rim[0]!,
     b = rim[Math.floor(rim.length / 2)]!
-  const n = top.V,
+  const n = C.vertices,
     diag = new Float64Array(2 * n),
     rhs = diag.slice()
   const indices: number[] = [],
     coeff: number[] = []
-  for (let f = 0; f < top.F; f++) {
+  for (let f = 0; f < C.triangles; f++) {
     const t = frame(mesh, f),
       scale = Math.sqrt((t.l * t.h) / 2)
     const x = [-1 / t.l, 1 / t.l, 0],
@@ -60,13 +56,13 @@ export function conformal(mesh: Mesh) {
     }
     for (const i of [a, b, a + n, b + n]) out[i] = x[i]!
   }
-  const solve = cg(apply, diag, rhs, 1e-10, 2500)
-  if (!(solve.error < 1e-8)) throw Error('Conformal solve stalled. Try a smaller patch.')
-  const u = solve.x.slice(0, n),
-    v = solve.x.slice(n)
+  const { x, residual, status } = kernels.jacobi(apply, diag).solve(rhs, 1e-10, 2500)
+  if (status !== 'converged') throw Error('Conformal solve stalled. Try a smaller patch.')
+  const u = x.slice(0, n),
+    v = x.slice(n)
   u[a] = -1
   u[b] = 1
-  return { u, v, pins: [a, b], residual: solve.error }
+  return { u, v, pins: [a, b], residual }
 }
 function basis(mesh: Mesh, s: Surface) {
   const p = point(mesh.x, 0),
@@ -93,7 +89,7 @@ export function logarithm(mesh: Mesh, s: Surface, radius: number) {
   const { p, q, sign } = basis(mesh, s),
     shoot = shooter(s, p)
   const n = mesh.x.length / 3,
-    top = new Topology(n, mesh.faces)
+    C = connectivity(triangleMesh(mesh))
   const u = new Float64Array(n),
     v = u.slice(),
     valid = new Uint8Array(n)
@@ -103,12 +99,10 @@ export function logarithm(mesh: Mesh, s: Surface, radius: number) {
     const target = point(mesh.x, i),
       r = sub(target, p)
     const seeds: [number, number][] = []
-    let h = top.outgoing[i]!
-    do {
-      const j = top.head(h)
+    for (const h of C.fan(i)) {
+      const j = C.head(h)
       if (j && valid[j]) seeds.push([Math.atan2(sign * v[j]!, u[j]!), Math.hypot(u[j]!, v[j]!)])
-      h = top.rotate(h)
-    } while (h !== top.outgoing[i])
+    }
     seeds.push([Math.atan2(dot(q.f, r), dot(q.e, r)), distance(p, target)])
     for (let [a, t] of seeds) {
       for (let k = 0; k < 10; k++) {
@@ -146,20 +140,16 @@ export function normalize({ u, v }: Chart) {
 // Strict crossings of nonadjacent rim edges. Tangencies and coincidences
 // need separate predicates, so zero crossings is only a diagnostic.
 export function rimCrossings(mesh: Mesh, { u, v }: Chart) {
-  const top = new Topology(u.length, mesh.faces)
-  const edges: number[] = []
-  for (let h = 0; h < top.H; h++) if (top.exterior(h)) edges.push(h)
+  const C = connectivity(triangleMesh(mesh))
+  const edges: [number, number][] = []
+  for (let h = 0; h < 2 * C.edges; h++) if (C.face(h) === undefined) edges.push([C.tail(h), C.head(h)])
   const side = (a: number, b: number, c: number) =>
     (u[b]! - u[a]!) * (v[c]! - v[a]!) - (v[b]! - v[a]!) * (u[c]! - u[a]!)
   let count = 0
   for (let i = 0; i < edges.length; i++) {
-    const e = edges[i]!,
-      a = top.tail[e]!,
-      b = top.head(e)
+    const [a, b] = edges[i]!
     for (let j = 0; j < i; j++) {
-      const h = edges[j]!,
-        c = top.tail[h]!,
-        d = top.head(h)
+      const [c, d] = edges[j]!
       if (a === c || a === d || b === c || b === d) continue
       if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) count++
     }

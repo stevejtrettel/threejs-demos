@@ -1,7 +1,9 @@
 import { grid, type Grid, type Vector, type Apply } from '../laplacian/grid.ts'
 import { plan, dot } from '../laplacian/solve.ts'
 import { hierarchy } from '../laplacian/multigrid.ts'
-import { lowest, type Step } from './block.ts'
+import { kernels } from 'kit/math/discrete'
+
+export type Step = kernels.BlockStep
 export const methods = ['One V-cycle', 'Inverse solve', 'Unpreconditioned'] as const
 export type Options = {
   n: number
@@ -86,7 +88,7 @@ export function spectrum(opts: Options, progress?: (s: Step) => void, g = grid(o
     }
     return Math.sqrt(a / b)
   }
-  const { vectors, ...result } = lowest(A, B, initial, {
+  const { vectors, ...result } = kernels.lowest(A, B, initial, {
     count,
     limit,
     tolerance,

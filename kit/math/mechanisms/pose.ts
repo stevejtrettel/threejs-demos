@@ -7,7 +7,9 @@ import type { KineticMetric } from './kinetic.ts'
 export class SingularPose extends RangeError {
   readonly margin: number
   constructor(margin: number) {
-    super('Singular pose: the bars are not independent here, so they do not say how the mechanism continues')
+    super(
+      'Singular pose: the bars are not independent here, so they do not say how the mechanism continues',
+    )
     this.margin = margin
   }
 }
@@ -39,7 +41,7 @@ export interface RegularPose {
   /** Take the allowed part of a displacement and correct it to end on a pose,
    * without passing a singular pose or changing branch. Undefined when it is
    * too long to be sure of that. Throws Locked. */
-  move(z: Vector): { pose: Vector, displacement: Vector } | undefined
+  move(z: Vector): { pose: Vector; displacement: Vector } | undefined
   /** For at(): the bars in use. */
   readonly selection: Selection
 }
@@ -64,13 +66,19 @@ export interface PoseSolverOptions {
  * depends only on the masses. It is zero unless the bars share a joint or have
  * mass, so A is sparse for a large mechanism of light bars. */
 export function poseSolver(
-  { dimension, pinned, bars }: Skeleton, equations: BarEquations, metric: KineticMetric,
+  { dimension, pinned, bars }: Skeleton,
+  equations: BarEquations,
+  metric: KineticMetric,
   { rank, order, smallestMargin }: PoseSolverOptions,
 ) {
   const { inverse } = metric
   const count = bars.length
-  const coupling = bars.map(({ a, b }) => Float64Array.from(bars, ({ a: c, b: d }) =>
-    inverse(a, c) - inverse(a, d) - inverse(b, c) + inverse(b, d)))
+  const coupling = bars.map(({ a, b }) =>
+    Float64Array.from(
+      bars,
+      ({ a: c, b: d }) => inverse(a, c) - inverse(a, d) - inverse(b, c) + inverse(b, d),
+    ),
+  )
 
   // The largest a single bar alone could make √A, which sets the scale of margins.
   const reference = Math.sqrt(Math.max(...coupling.map((row, e) => row[e]!)))
@@ -78,26 +86,28 @@ export function poseSolver(
   // |D²c(v, w)| ≤ bend |v||w| in the kinetic norm. For one bar
   // |vₐ − v_b| ≤ √coupling(e, e) |v|. Over all bars Σ|wₐ − w_b|² ≤ λ|w|², where
   // λ is the largest eigenvalue of the coupling, at most its largest row sum.
-  const oneBar = Math.max(...bars.map(({ length }, e) => Math.sqrt(coupling[e]![e]!)/length))
+  const oneBar = Math.max(...bars.map(({ length }, e) => Math.sqrt(coupling[e]![e]!) / length))
   const allBars = Math.max(...coupling.map(row => row.reduce((sum, x) => sum + Math.abs(x), 0)))
-  const bend = oneBar*Math.sqrt(allBars)
+  const bend = oneBar * Math.sqrt(allBars)
 
   function select(chosen: readonly number[]): Selection {
     const factor = sparseCholesky(chosen.length, (i, j) => coupling[chosen[i]!]![chosen[j]!] !== 0)
     return { bars: chosen, factor, margin: 0 }
   }
   const everyBar = select(bars.map((_, e) => e))
-  const choose = (pose: Vector) => rank === count ? everyBar : select(order(pose).slice(0, rank))
+  const choose = (pose: Vector) => (rank === count ? everyBar : select(order(pose).slice(0, rank)))
 
   function factorAt(u: Vector, { bars: chosen, factor }: Selection) {
     const factors = factor((i, j) => {
       const e = chosen[i]!
       const f = chosen[j]!
-      return coupling[e]![f]!*equations.dotAt(u, e, u, f)
+      return coupling[e]![f]! * equations.dotAt(u, e, u, f)
     })
     // 1/√tr(A⁻¹) is at most the square root of the least eigenvalue of A.
-    const sigma = factors ? 1/Math.sqrt(factors.traceOfInverseTimes((i, j) => Number(i === j))) : 0
-    return { factors, sigma, margin: sigma/reference }
+    const sigma = factors
+      ? 1 / Math.sqrt(factors.traceOfInverseTimes((i, j) => Number(i === j)))
+      : 0
+    return { factors, sigma, margin: sigma / reference }
   }
 
   /** Factor the equations at a pose. Give the last pose visited, if there is
@@ -108,7 +118,7 @@ export function poseSolver(
     let found = factorAt(u, selection)
     if (!last) {
       selection = { ...selection, margin: found.margin }
-    } else if (rank < count && !(found.margin >= Math.max(selection.margin/2, smallestMargin))) {
+    } else if (rank < count && !(found.margin >= Math.max(selection.margin / 2, smallestMargin))) {
       const other = choose(pose)
       const better = factorAt(u, other)
       if (better.margin > found.margin) {
@@ -132,11 +142,12 @@ export function poseSolver(
     const undo = (b: Vector) => metric.raise(equations.forces(u, balance(b)))
 
     function project(v: ArrayLike<number>) {
-      if (v.length !== pose.length) throw new RangeError(`Expected ${pose.length} components, ${dimension} for each joint`)
+      if (v.length !== pose.length)
+        throw new RangeError(`Expected ${pose.length} components, ${dimension} for each joint`)
       const free = new Float64Array(v)
       for (let i = 0; i < free.length; i++) {
         if (!Number.isFinite(free[i])) throw new RangeError('Expected finite components')
-        if (pinned[Math.floor(i/dimension)]) free[i] = 0
+        if (pinned[Math.floor(i / dimension)]) free[i] = 0
       }
       return add(free, -1, undo(equations.stretch(u, free)))
     }
@@ -144,14 +155,19 @@ export function poseSolver(
     function canMove(x: Vector) {
       // How far the bars turn, and how long the first correction will be.
       const du = equations.directions(x)
-      const turn = Math.sqrt(Math.max(0, factors!.traceOfInverseTimes((i, j) => {
-        const e = chosen[i]!
-        const f = chosen[j]!
-        return coupling[e]![f]!*equations.dotAt(du, e, du, f)
-      })))
+      const turn = Math.sqrt(
+        Math.max(
+          0,
+          factors!.traceOfInverseTimes((i, j) => {
+            const e = chosen[i]!
+            const f = chosen[j]!
+            return coupling[e]![f]! * equations.dotAt(du, e, du, f)
+          }),
+        ),
+      )
       const c = equations.second(x, x)
-      const correction = Math.sqrt(Math.max(0, dot(c, balance(c))))/2
-      return turn < 1/2 && (1 - turn)**2 >= 4*correction*bend/sigma
+      const correction = Math.sqrt(Math.max(0, dot(c, balance(c)))) / 2
+      return turn < 1 / 2 && (1 - turn) ** 2 >= (4 * correction * bend) / sigma
     }
 
     function move(z: Vector) {
@@ -165,8 +181,8 @@ export function poseSolver(
         const errors = equations.errors(next)
         const error = Math.max(...chosen.map(e => Math.abs(errors[e]!)))
         // Correct until rounding stops the errors from shrinking.
-        if (error === 0 || (error > previous/2 && error < 1e-12*scale)) {
-          const stretched = errors.findIndex(c => Math.abs(c) > 1e-9*scale)
+        if (error === 0 || (error > previous / 2 && error < 1e-12 * scale)) {
+          const stretched = errors.findIndex(c => Math.abs(c) > 1e-9 * scale)
           if (stretched >= 0) throw new Locked(bars[stretched]!.index)
           return { pose: next, displacement: x }
         }

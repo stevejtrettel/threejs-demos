@@ -20,7 +20,12 @@ const REACH = 4
  */
 export function theta(tau: Complex, characteristics: Pair = [0, 0]) {
   const periods = checkPeriods(complex(1), tau)
-  const { tau: reduced, periods: [denominator], matrix: [, [c]], shifts } = reduceBasis(periods)
+  const {
+    tau: reduced,
+    periods: [denominator],
+    matrix: [, [c]],
+    shifts,
+  } = reduceBasis(periods)
   const { a, b, factor } = transform(tau, characteristics, shifts)
   const curvature = complex(-c).div(denominator)
 
@@ -33,7 +38,10 @@ export function theta(tau: Complex, characteristics: Pair = [0, 0]) {
     let sum = complex(0)
     for (let n = middle - REACH; n <= middle + REACH; n++) {
       const k = n + a
-      const exponent = reduced.mul(k * k).add(u.add(b).mul(2 * k)).add(growth)
+      const exponent = reduced
+        .mul(k * k)
+        .add(u.add(b).mul(2 * k))
+        .add(growth)
       sum = sum.add(exp(exponent.mul(I).mul(Math.PI)))
     }
     return sum.mul(factor)
@@ -48,7 +56,7 @@ function transform(tau: Complex, [a, b]: Pair, shifts: readonly number[]) {
   let factor = complex(1)
   for (const [step, n] of shifts.entries()) {
     // θ[a, b](z, τ + n) = e^{−πi n a(a+1)} θ[a, b + n(a + ½)](z, τ).
-    factor = factor.mul(turn(-n * a * (a + 1) / 2))
+    factor = factor.mul(turn((-n * a * (a + 1)) / 2))
     b += n * (a + 0.5)
     second = second.sub(first.mul(n))
     // θ[a, b + 1] = e^{2πia} θ[a, b].

@@ -12,7 +12,7 @@ test('Confining potential and gyroid have consistent first and second derivative
     const [, g] = gyroid(p)[0],
       H = gyroidHessian(p)
     for (let i = 0; i < 3; i++) {
-      const sample = (t) => gyroid(p.map((x, j) => (i === j ? x + t : x)))[0]
+      const sample = t => gyroid(p.map((x, j) => (i === j ? x + t : x)))[0]
       const [a, u] = sample(1e-6),
         [b, v] = sample(-1e-6)
       assert.ok(Math.abs((a - b) / 2e-6 - g[i]) < 1e-7)

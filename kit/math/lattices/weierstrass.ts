@@ -43,10 +43,14 @@ export interface Weierstrass {
 }
 
 export function weierstrass(L: Lattice): Weierstrass {
-  const { periods: [w1], tau, matrix: [[a, b], [c, d]] } = L.reduced
+  const {
+    periods: [w1],
+    tau,
+    matrix: [[a, b], [c, d]],
+  } = L.reduced
   const { E2, E4, E6, Delta } = modularForms(tau)
-  const g2 = E4.mul(4 * PI ** 4 / 3).div(w1.pow(4))
-  const g3 = E6.mul(8 * PI ** 6 / 27).div(w1.pow(6))
+  const g2 = E4.mul((4 * PI ** 4) / 3).div(w1.pow(4))
+  const g3 = E6.mul((8 * PI ** 6) / 27).div(w1.pow(6))
   // η₁ for the lattice ℤ + ℤτ.
   const eta = E2.mul(PI ** 2 / 3)
   const rows = rowSeries(tau)
@@ -85,8 +89,15 @@ export function weierstrass(L: Lattice): Weierstrass {
     const { value, slope } = regular(u)
     const pole = cosecantSquared(u)
     return {
-      x: pole.mul(PI ** 2).add(value).div(w1.pow(2)),
-      y: pole.mul(cotangent(u)).mul(-2 * PI ** 3).add(slope).div(w1.pow(3)),
+      x: pole
+        .mul(PI ** 2)
+        .add(value)
+        .div(w1.pow(2)),
+      y: pole
+        .mul(cotangent(u))
+        .mul(-2 * PI ** 3)
+        .add(slope)
+        .div(w1.pow(3)),
     }
   }
 
@@ -94,7 +105,10 @@ export function weierstrass(L: Lattice): Weierstrass {
     const { m, n, u } = cell(z)
     let sum = complex(0)
     for (const [up, down] of rows(u)) sum = sum.add(down).sub(up)
-    const inside = eta.mul(u).add(cotangent(u).mul(PI)).add(sum.mul(I).mul(2 * PI))
+    const inside = eta
+      .mul(u)
+      .add(cotangent(u).mul(PI))
+      .add(sum.mul(I).mul(2 * PI))
     return inside.div(w1).add(quasiPeriod(m, n))
   }
 
@@ -135,11 +149,23 @@ export function weierstrass(L: Lattice): Weierstrass {
     lattice: L,
     g2,
     g3,
-    discriminant: Delta.mul(complex(2 * PI).div(w1).pow(12)),
-    roots: [omega1, omega2, omega1.add(omega2)].map(w => wp(w.mul(0.5))) as [Complex, Complex, Complex],
+    discriminant: Delta.mul(
+      complex(2 * PI)
+        .div(w1)
+        .pow(12),
+    ),
+    roots: [omega1, omega2, omega1.add(omega2)].map(w => wp(w.mul(0.5))) as [
+      Complex,
+      Complex,
+      Complex,
+    ],
     // The given periods are aω₁ − cω₂ and dω₂ − bω₁ in the reduced ones.
     quasiPeriods: [quasiPeriod(a, -c), quasiPeriod(-b, d)] as const,
-    wp, wpPrime, zeta, sigma, point,
+    wp,
+    wpPrime,
+    zeta,
+    sigma,
+    point,
   }
   return { ...curve, parameter: p => parameter(curve, p) }
 }
@@ -185,5 +211,7 @@ function cosecantSquared(u: Complex) {
 function cotangent(u: Complex) {
   if (Math.abs(u.im) < 1) return cos(u.mul(PI)).div(sin(u.mul(PI)))
   const w = circle(u.im > 0 ? u : u.neg())
-  return I.mul(u.im > 0 ? 1 : -1).mul(w.add(1)).div(w.sub(1))
+  return I.mul(u.im > 0 ? 1 : -1)
+    .mul(w.add(1))
+    .div(w.sub(1))
 }

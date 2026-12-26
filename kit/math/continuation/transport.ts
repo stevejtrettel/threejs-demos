@@ -21,7 +21,8 @@ export function liftPath(
   { steps = 32, refinements = 12 }: { steps?: number; refinements?: number } = {},
 ) {
   const n = map.source.size
-  if (map.target.size !== n || vertices.length < 2) throw new TypeError('Expected a square map and a path')
+  if (map.target.size !== n || vertices.length < 2)
+    throw new TypeError('Expected a square map and a path')
   if (
     !Number.isSafeInteger(steps) ||
     steps < 1 ||
@@ -30,20 +31,21 @@ export function liftPath(
     refinements > 30
   )
     throw new RangeError('Invalid step budget')
-  const path = vertices.map((v) => check(v, n).slice())
+  const path = vertices.map(v => check(v, n).slice())
   const f = evaluator(map)
   const tol = 1e-12
   function correct(t: number, input: Vector, guess: Vector) {
     let point: Vector = guess.slice()
     for (let i = 0; i < 9; i++) {
       const { value, rows } = f.jacobian(point)
-      if (!value.every(Number.isFinite) || rows.some((r) => !r.every(Number.isFinite))) return
+      if (!value.every(Number.isFinite) || rows.some(r => !r.every(Number.isFinite))) return
       const residual = sub(input, value),
         error = max(residual)
       const A = factor(rows)
       if (A.rank < n) return
       const dx = A.solve(residual)
-      if (error <= tol && max(dx) <= tol) return { sample: { t, input, point, error }, solve: A.solve }
+      if (error <= tol && max(dx) <= tol)
+        return { sample: { t, input, point, error }, solve: A.solve }
       point = point.map((x, k) => x + dx[k]!)
     }
   }

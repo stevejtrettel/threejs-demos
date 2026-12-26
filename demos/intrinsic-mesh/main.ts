@@ -91,14 +91,19 @@ function draw() {
       after.set(p.now, 3 * j)
       for (let k = 0; k < 3; k++) {
         const a = source[k]!
-        scalar[j] = scalar[j]! + (mode === 0 ? p.old[k]! * values[a]! : p.now[k]! * target[ids[k]!]!)
-        for (let l = 0; l < 3; l++) x[3 * j + l] = x[3 * j + l]! + p.old[k]! * tri.mesh.x[3 * a + l]!
+        scalar[j] =
+          scalar[j]! + (mode === 0 ? p.old[k]! * values[a]! : p.now[k]! * target[ids[k]!]!)
+        for (let l = 0; l < 3; l++)
+          x[3 * j + l] = x[3 * j + l]! + p.old[k]! * tri.mesh.x[3 * a + l]!
       }
       j++
     }
   }
   const faces = Uint32Array.from({ length: size }, (_, i) => i)
-  viewer.show(triangleMesh({ x, faces }), { vertex: { scalar }, corner: { old: before, now: after } })
+  viewer.show(triangleMesh({ x, faces }), {
+    vertex: { scalar },
+    corner: { old: before, now: after },
+  })
   style()
   function row(name: string, a: number, b: number, suffix = '') {
     return '<dt>' + name + '</dt><dd>' + a + suffix + ' → ' + b + suffix + '</dd>'
@@ -116,7 +121,10 @@ function draw() {
     const e = initial.inspect(initial.key(0, 1))!
     el('degrees').textContent = input('angle').value + '°'
     el('chord').textContent =
-      'Replacement edge ' + e.diagonal.toFixed(3) + ' · chord ' + length(tri.mesh.x, e.c, e.d).toFixed(3)
+      'Replacement edge ' +
+      e.diagonal.toFixed(3) +
+      ' · chord ' +
+      length(tri.mesh.x, e.c, e.d).toFixed(3)
   }
 }
 function style() {
@@ -164,10 +172,10 @@ el('why').onclick = () => {
 }
 play.disabled = slider.disabled = true
 meshView(document.querySelector('canvas')!)
-  .then((v) => {
+  .then(v => {
     viewer = v
     viewer.mesh.material = material
     play.disabled = slider.disabled = false
     reset()
   })
-  .catch((e) => (el('result').textContent = String(e)))
+  .catch(e => (el('result').textContent = String(e)))

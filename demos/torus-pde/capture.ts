@@ -19,5 +19,11 @@ export function chartCapture(copy: () => Promise<Float32Array>) {
     }
     return undefined
   }
-  return { take, cancel: request.cancel, get pending() { return request.pending } }
+  return {
+    take,
+    cancel: request.cancel,
+    get pending() {
+      return request.pending
+    },
+  }
 }

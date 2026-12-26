@@ -26,7 +26,8 @@ export function metricRay(metric: Metric, start: State, length: number, maxStep 
   }
   const n = Math.ceil(length / maxStep),
     h = length / n
-  if (!(length > 0 && maxStep > 0 && Number.isFinite(n))) throw Error('Invalid integration interval')
+  if (!(length > 0 && maxStep > 0 && Number.isFinite(n)))
+    throw Error('Invalid integration interval')
   const step = (a: State, b: State, t: number) => a.map((x, i) => x + t * b[i]!) as State
   const path = [start]
   for (let i = 0; i < n; i++) {

@@ -10,10 +10,10 @@ import { triangulate } from 'kit/geometry'
 import { backwardEulerHeat, connectivity, flip, meshMetric, sample } from 'kit/mesh'
 import { prepare, requireComplete, solve } from 'kit/math/problems'
 
-const turn = chart([0, 2*Math.PI], [0, 2*Math.PI])
+const turn = chart([0, 2 * Math.PI], [0, 2 * Math.PI])
 const torus = surface(turn, (u, v) => {
-  const r = 1 + 0.4*Math.cos(v)
-  return [r*Math.cos(u), r*Math.sin(u), 0.4*Math.sin(v)]
+  const r = 1 + 0.4 * Math.cos(v)
+  return [r * Math.cos(u), r * Math.sin(u), 0.4 * Math.sin(v)]
 })
 const { mesh } = triangulate(torus, { samples: [48, 24], periodic: 'both' })
 
@@ -21,7 +21,7 @@ const g = meshMetric(mesh)
 const heat = prepare(g, backwardEulerHeat({ dt: 0.01 }))
 const initial = sample(mesh, (x, y, z) => 1 + x)
 const u = requireComplete(solve({ initial, steps: 20 }, heat))
-g.integral(u) - g.integral(initial)               // 0, up to rounding
+g.integral(u) - g.integral(initial) // 0, up to rounding
 
 const edit = flip(connectivity(mesh), 0)
 const v = edit.conserve(u)
@@ -32,13 +32,13 @@ A mesh never changes. An edit makes a new one and leaves the old one and its fie
 
 ## Make a mesh
 
-| From | Use |
-| --- | --- |
-| A function of two variables | `triangulate(surface, { samples, periodic })` from `kit/geometry`, where `samples` counts points along u and v. `periodic` joins the ends of `'u'`, `'v'` or `'both'`. In a direction that is not joined, n points make n − 1 intervals |
-| Part of another mesh | `cut(mesh, f).mesh` from `kit/geometry`, which keeps f ≤ 0 for a function f(x, y, z). `(x, y, z) => 0.2 - z` keeps z ≥ 0.2, and `ball(radius, center)` is ready made. New vertices lie on the old edges |
-| An equation, such as a sphere | [`implicitSurface`](../math/implicit/README.md) |
-| Your own arrays | `triangleMesh({ x, faces })` from `kit/mesh-fields`. `x` is a `Float64Array` of coordinates x₀, y₀, z₀, x₁, … and `faces` a `Uint32Array` of three vertex numbers per triangle, counterclockwise from outside |
-| A saved file | `readMeshFields(bytes)` from `kit/mesh-fields` |
+| From                          | Use                                                                                                                                                                                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A function of two variables   | `triangulate(surface, { samples, periodic })` from `kit/geometry`, where `samples` counts points along u and v. `periodic` joins the ends of `'u'`, `'v'` or `'both'`. In a direction that is not joined, n points make n − 1 intervals |
+| Part of another mesh          | `cut(mesh, f).mesh` from `kit/geometry`, which keeps f ≤ 0 for a function f(x, y, z). `(x, y, z) => 0.2 - z` keeps z ≥ 0.2, and `ball(radius, center)` is ready made. New vertices lie on the old edges                                 |
+| An equation, such as a sphere | [`implicitSurface`](../math/implicit/README.md)                                                                                                                                                                                         |
+| Your own arrays               | `triangleMesh({ x, faces })` from `kit/mesh-fields`. `x` is a `Float64Array` of coordinates x₀, y₀, z₀, x₁, … and `faces` a `Uint32Array` of three vertex numbers per triangle, counterclockwise from outside                           |
+| A saved file                  | `readMeshFields(bytes)` from `kit/mesh-fields`                                                                                                                                                                                          |
 
 `mesh.geometry()` returns copies of those two arrays, and `mesh.vertices` and `mesh.triangles` count them. Do not use longitude and latitude for a sphere: `triangulate` would flatten the triangles at the poles, and `meshMetric` refuses them. A sphere from its equation:
 
@@ -49,7 +49,9 @@ import { triangleMesh } from 'kit/mesh-fields'
 
 const xyz = space('position', 3)
 const equation = scalar(xyz, (x, y, z) => x.square().add(y.square()).add(z.square()).sub(1))
-const { x, faces } = implicitSurface(equation).grow([[0, 0, 1]], { spacing: 0.15 }).mesh()
+const { x, faces } = implicitSurface(equation)
+  .grow([[0, 0, 1]], { spacing: 0.15 })
+  .mesh()
 const sphere = triangleMesh({ x, faces })
 ```
 
@@ -57,12 +59,12 @@ const sphere = triangleMesh({ x, faces })
 
 `meshMetric(mesh)` does the geometry once. Every field and solver on the mesh can share it.
 
-| | |
-| --- | --- |
-| `g.area`, `g.integral(u)` | Area, and ∫ u |
-| `g.inner(u, v)` | ∫ uv, with a third of each triangle's area at each of its corners |
-| `g.dirichlet(u, v)` | ∫ ∇u · ∇v, exact for functions linear on each triangle |
-| `sample(mesh, f)` | The field with value f(x, y, z) at each vertex |
+|                                                     |                                                                     |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| `g.area`, `g.integral(u)`                           | Area, and ∫ u                                                       |
+| `g.inner(u, v)`                                     | ∫ uv, with a third of each triangle's area at each of its corners   |
+| `g.dirichlet(u, v)`                                 | ∫ ∇u · ∇v, exact for functions linear on each triangle              |
+| `sample(mesh, f)`                                   | The field with value f(x, y, z) at each vertex                      |
 | `mesh.field(values)`, `u.at(i)`, `u.coefficients()` | Make a field from an array, read one vertex, or copy all the values |
 
 The solvers return a run. `requireComplete(run)` gives the field, or throws and says why. `run.report` holds iteration counts and the residual.
@@ -79,10 +81,15 @@ The solvers return a run. `requireComplete(run)` gives the field, or throws and 
 import { harmonicExtension } from 'kit/mesh'
 import { ball, cut } from 'kit/geometry'
 
-const { mesh: piece } = cut(mesh, ball(0.7, [1, 0, 0]))   // the torus inside a ball
+const { mesh: piece } = cut(mesh, ball(0.7, [1, 0, 0])) // the torus inside a ball
 const k = meshMetric(piece)
-const x = requireComplete(harmonicExtension(k, sample(piece, x => x)))
-k.dirichlet(x, x)                                         // the least energy with this rim
+const x = requireComplete(
+  harmonicExtension(
+    k,
+    sample(piece, x => x),
+  ),
+)
+k.dirichlet(x, x) // the least energy with this rim
 ```
 
 ## Eigenfunctions
@@ -92,7 +99,7 @@ import { eigenfunctions } from 'kit/mesh'
 
 const run = eigenfunctions(g, { count: 6 })
 for (const { eigenvalue, field } of requireComplete(run)) {
-  g.dirichlet(field, field)       // the eigenvalue again
+  g.dirichlet(field, field) // the eigenvalue again
 }
 ```
 
@@ -113,13 +120,13 @@ import { edgeWeights, harmonicForm } from 'kit/mesh'
 
 const E = connectivity(mesh)
 const xyz = mesh.geometry().x
-const angle = (v: number) => Math.atan2(xyz[3*v + 1], xyz[3*v]) / (2*Math.PI)
+const angle = (v: number) => Math.atan2(xyz[3 * v + 1], xyz[3 * v]) / (2 * Math.PI)
 const turns = Float64Array.from({ length: E.edges }, (_, e) => {
-  const d = angle(E.head(2*e)) - angle(E.tail(2*e))
+  const d = angle(E.head(2 * e)) - angle(E.tail(2 * e))
   return d - Math.round(d)
 })
 const { form, potential } = requireComplete(harmonicForm(g, turns))
-const energy = edgeWeights(g).reduce((sum, w, e) => sum + w*form[e]**2, 0)
+const energy = edgeWeights(g).reduce((sum, w, e) => sum + w * form[e] ** 2, 0)
 ```
 
 `potential` is the function whose differences were added. `edgeWeights(g)` gives half the sum of the two cotangents across from each edge. The energy of a form is Σ w z², and the energy of a function u is the same with z its differences.
@@ -128,16 +135,16 @@ const energy = edgeWeights(g).reduce((sum, w, e) => sum + w*form[e]**2, 0)
 
 `connectivity(mesh)` pairs up the triangles. A **halfedge** is an edge with a direction, given by a number. Halfedges 2e and 2e+1 are the two directions of edge e, and the triangle of a halfedge is on its left.
 
-| | |
-| --- | --- |
-| `C.tail(h)`, `C.head(h)`, `C.twin(h)` | Its two ends, and the same edge backwards |
-| `C.next(h)`, `C.previous(h)` | Around the triangle, or along the boundary |
-| `C.face(h)`, `C.opposite(h)` | The triangle on its left and the vertex across it. Both are `undefined` outside the boundary |
-| `C.fan(v)` | A list of the halfedges leaving a vertex |
-| `C.find(a, b)` | The halfedge from a to b, or `undefined` |
-| `C.side(face, corner)` | The halfedge from corner 0, 1 or 2 of a triangle to the next |
-| `C.onBoundary(v)`, `C.loops()` | Boundary vertices, and each boundary loop as a list of vertices |
-| `C.vertices`, `C.edges`, `C.triangles`, `C.euler` | Counts. `euler` is V − E + F |
+|                                                   |                                                                                              |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `C.tail(h)`, `C.head(h)`, `C.twin(h)`             | Its two ends, and the same edge backwards                                                    |
+| `C.next(h)`, `C.previous(h)`                      | Around the triangle, or along the boundary                                                   |
+| `C.face(h)`, `C.opposite(h)`                      | The triangle on its left and the vertex across it. Both are `undefined` outside the boundary |
+| `C.fan(v)`                                        | A list of the halfedges leaving a vertex                                                     |
+| `C.find(a, b)`                                    | The halfedge from a to b, or `undefined`                                                     |
+| `C.side(face, corner)`                            | The halfedge from corner 0, 1 or 2 of a triangle to the next                                 |
+| `C.onBoundary(v)`, `C.loops()`                    | Boundary vertices, and each boundary loop as a list of vertices                              |
+| `C.vertices`, `C.edges`, `C.triangles`, `C.euler` | Counts. `euler` is V − E + F                                                                 |
 
 For example, the largest number of neighbors of any vertex:
 
@@ -173,7 +180,7 @@ for (let h = 0; h < 200; h += 2) {
   if (work.connectivity.flippable(h)) work.flip(h)
 }
 const { mesh: after, fields } = work.finish()
-fields.heat     // on the new mesh, with the same integral
+fields.heat // on the new mesh, with the same integral
 fields.height
 ```
 
@@ -182,7 +189,7 @@ fields.height
 `work.contract(h)` shrinks an edge to a point. Its tail disappears and its head stays where it is. **This renumbers things**: the last vertex moves into the empty number, and edges and triangles likewise. It returns `vertex`, the number of the head now, and `moved`, which is `{ from, to }` or `undefined` if no vertex had to move. Fields given to `meshEdits` follow by themselves. A conserved field keeps ∫ u by one number added at the head and its neighbors, and after `move` likewise. Keep a list of your own in step like this:
 
 ```ts
-const mine = Array.from({ length: mesh.vertices }, (_, v) => v)   // one entry per vertex
+const mine = Array.from({ length: mesh.vertices }, (_, v) => v) // one entry per vertex
 const now = work.connectivity
 if (now.contractible(1)) {
   const { moved } = work.contract(1)

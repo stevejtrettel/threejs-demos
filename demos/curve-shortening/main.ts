@@ -6,7 +6,7 @@ document.title = 'Curve shortening'
 document.body.innerHTML = `<main>
 <header><a href="../ddg/">← Surface flows</a><button id="why">The mathematics</button><a href="../geometric-flows/">Geometric flows →</a></header>
 <article><h1>Curve <em>shortening</em></h1><div class="tools">
-<select id="shape" aria-label="Initial curve">${shapes.map((s) => '<option>' + s + '</option>').join('')}</select>
+<select id="shape" aria-label="Initial curve">${shapes.map(s => '<option>' + s + '</option>').join('')}</select>
 <select id="count" aria-label="Samples"><option value="128">128 points</option><option value="512" selected>512 points</option><option value="1024">1,024 points</option></select>
 </div></article>
 <div class="layout">
@@ -134,7 +134,8 @@ function draw() {
   for (let i = 0; i <= n; i++)
     g.lineTo(40 + ((width - 42) * f.arc[i]!) / f.length, y(f.curvature[i % n]!))
   g.stroke()
-  el('phase').textContent = min < 0 ? 'Concave arcs move outward.' : 'Every sampled turn is nonnegative.'
+  el('phase').textContent =
+    min < 0 ? 'Concave arcs move outward.' : 'Every sampled turn is nonnegative.'
   el('phase').style.color = min < 0 ? coral : mint
   el('area').textContent = f.area.toFixed(5)
   el('error').textContent = f.areaError.toExponential(2)

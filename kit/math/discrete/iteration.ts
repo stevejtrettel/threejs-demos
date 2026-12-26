@@ -9,23 +9,38 @@ export function dot(a: Vector, b: Vector) {
 // scales separate so a zero recursive residual can't hide a tiny load.
 export function relative(x: Vector, y: Vector) {
   if (x.length !== y.length) throw new RangeError('Different vector sizes')
-  let a = 0, b = 0, da = 0, db = 0
+  let a = 0,
+    b = 0,
+    da = 0,
+    db = 0
   for (let i = 0; i < x.length; i++) {
-    const d = Math.abs(x[i]!-y[i]!), v = Math.abs(y[i]!)
+    const d = Math.abs(x[i]! - y[i]!),
+      v = Math.abs(y[i]!)
     if (!Number.isFinite(d) || !Number.isFinite(v)) return Infinity
-    if (d > a) { da = 1+da*(a/d)**2; a = d }
-    else if (d) da += (d/a)**2
-    if (v > b) { db = 1+db*(b/v)**2; b = v }
-    else if (v) db += (v/b)**2
+    if (d > a) {
+      da = 1 + da * (a / d) ** 2
+      a = d
+    } else if (d) da += (d / a) ** 2
+    if (v > b) {
+      db = 1 + db * (b / v) ** 2
+      b = v
+    } else if (v) db += (v / b) ** 2
   }
-  return b === 0 ? a*Math.sqrt(da) : (a/b)*Math.sqrt(da/db)
+  return b === 0 ? a * Math.sqrt(da) : (a / b) * Math.sqrt(da / db)
 }
 
 // Buffers belong to a plan. Reuse them across solves, copying the returned
 // solution if it needs to survive the next call.
 export function iteration(
-  length:number, A:Apply, inverse:{apply:Apply, bytes:number} | null,
-  options:{verify:Apply, direct?:boolean, project?:(x:Vector)=>void, check?:(b:Vector)=>void},
+  length: number,
+  A: Apply,
+  inverse: { apply: Apply; bytes: number } | null,
+  options: {
+    verify: Apply
+    direct?: boolean
+    project?: (x: Vector) => void
+    check?: (b: Vector) => void
+  },
 ) {
   const { direct, verify, project, check } = options
   if (direct && !inverse) throw new TypeError('Expected an inverse')
@@ -42,23 +57,31 @@ export function iteration(
     }
   }
   function solve(load: Vector, tol = 1e-8, limit = 5 * length) {
-    if (load.buffer === x.buffer && load.byteOffset < x.byteOffset+x.byteLength &&
-        x.byteOffset < load.byteOffset+load.byteLength)
+    if (
+      load.buffer === x.buffer &&
+      load.byteOffset < x.byteOffset + x.byteLength &&
+      x.byteOffset < load.byteOffset + load.byteLength
+    )
       throw new RangeError('Load and solver workspace overlap')
-    if (load.length !== length || !(tol > 0 && Number.isFinite(tol)) || !Number.isSafeInteger(limit) || limit < 0)
+    if (
+      load.length !== length ||
+      !(tol > 0 && Number.isFinite(tol)) ||
+      !Number.isSafeInteger(limit) ||
+      limit < 0
+    )
       throw Error('Invalid solve input')
     let magnitude = 0
-    for (let i=0; i<length; i++) magnitude = Math.max(magnitude,Math.abs(load[i]!))
+    for (let i = 0; i < length; i++) magnitude = Math.max(magnitude, Math.abs(load[i]!))
     if (!Number.isFinite(magnitude)) throw new RangeError('Nonfinite load')
     // Avoid squaring a tiny or huge right-hand side in CG. Leave typical
     // loads in place, and verify the rescaled answer against the original.
-    const scale = magnitude && (magnitude<1e-100 || magnitude>1e100) ? magnitude : 1
-    const b = scale === 1 ? load : load.map(v => v/scale)
+    const scale = magnitude && (magnitude < 1e-100 || magnitude > 1e100) ? magnitude : 1
+    const b = scale === 1 ? load : load.map(v => v / scale)
     check?.(b)
     x.fill(0)
     const norm = dot(b, b)
     let iterations = 0,
-      status: 'limit'|'breakdown'|'precision'|'converged' = 'limit'
+      status: 'limit' | 'breakdown' | 'precision' | 'converged' = 'limit'
     if (direct) inverse!.apply(b, x)
     else if (norm > 0) {
       r.set(b)
@@ -100,12 +123,12 @@ export function iteration(
         }
       }
     }
-    if (scale !== 1) for (let i=0; i<length; i++) x[i] = x[i]!*scale
+    if (scale !== 1) for (let i = 0; i < length; i++) x[i] = x[i]! * scale
     verify(x, q)
     const residual = relative(q, load)
     if (residual <= tol) status = 'converged'
     else if (!Number.isFinite(residual)) status = 'breakdown'
-    else if (direct || (status==='limit' && iterations<limit)) status = 'precision'
+    else if (direct || (status === 'limit' && iterations < limit)) status = 'precision'
     return { x, residual, iterations, status }
   }
   const bytes =

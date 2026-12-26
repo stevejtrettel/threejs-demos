@@ -23,7 +23,7 @@ try {
     const final = await gpu.read()
     const active = final.reduce((s, v, i) => s + Number(i % 2 && v > 0.15), 0)
     out.textContent += '\n' + r.name + ' max error ' + error + ' active ' + active
-    if (!(error < 0.0001 && active > 5000 && final.every((x) => x >= 0 && x < 1.01)))
+    if (!(error < 0.0001 && active > 5000 && final.every(x => x >= 0 && x < 1.01)))
       throw Error('reaction mismatch')
   }
   out.textContent += '\nPASS'

@@ -14,20 +14,23 @@ export type RealFunction = (s: number) => number
  * instead of jumping across it where κ passes zero.
  */
 export function spaceCurve(curvature: RealFunction, torsion: RealFunction, reach: number) {
-  const solver = new Dop853({
-    dimension: 12,
-    rhs(s, y, out) {
-      const kappa = curvature(s)
-      const tau = torsion(s)
-      for (let i = 0; i < 3; i++) {
-        const [t, n, b] = [y[3 + i]!, y[6 + i]!, y[9 + i]!]
-        out[i] = t
-        out[3 + i] = kappa*n
-        out[6 + i] = tau*b - kappa*t
-        out[9 + i] = -tau*n
-      }
+  const solver = new Dop853(
+    {
+      dimension: 12,
+      rhs(s, y, out) {
+        const kappa = curvature(s)
+        const tau = torsion(s)
+        for (let i = 0; i < 3; i++) {
+          const [t, n, b] = [y[3 + i]!, y[6 + i]!, y[9 + i]!]
+          out[i] = t
+          out[3 + i] = kappa * n
+          out[6 + i] = tau * b - kappa * t
+          out[9 + i] = -tau * n
+        }
+      },
     },
-  }, { rtol: 1e-10, atol: 1e-10 })
+    { rtol: 1e-10, atol: 1e-10 },
+  )
   const start = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]
 
   function half(to: number) {
@@ -57,13 +60,16 @@ export interface Bump {
 }
 
 export function withBumps(f: RealFunction, bumps: readonly Bump[]): RealFunction {
-  return s => bumps.reduce((sum, { at, width, height }) =>
-    sum + height*Math.exp(-(((s - at)/width)**2)), f(s))
+  return s =>
+    bumps.reduce(
+      (sum, { at, width, height }) => sum + height * Math.exp(-(((s - at) / width) ** 2)),
+      f(s),
+    )
 }
 
 export const examples = {
   Helix: { curvature: () => 1, torsion: () => 0.4 },
   Circle: { curvature: () => 1, torsion: () => 0 },
-  'Euler spiral': { curvature: s => 0.4*s, torsion: () => 0 },
-  Wave: { curvature: () => 1.2, torsion: s => 1.5*Math.sin(s) },
-} satisfies Record<string, { curvature: RealFunction, torsion: RealFunction }>
+  'Euler spiral': { curvature: s => 0.4 * s, torsion: () => 0 },
+  Wave: { curvature: () => 1.2, torsion: s => 1.5 * Math.sin(s) },
+} satisfies Record<string, { curvature: RealFunction; torsion: RealFunction }>

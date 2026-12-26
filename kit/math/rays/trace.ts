@@ -29,7 +29,9 @@ export interface Hit<B> extends Meeting {
 /** The first body a ray meets. If inside is given, it lists the bodies that
  * contain the start of the ray. */
 export function firstHit<B extends { readonly shape: Shape }>(
-  bodies: readonly B[], ray: Ray, inside?: ReadonlySet<B>,
+  bodies: readonly B[],
+  ray: Ray,
+  inside?: ReadonlySet<B>,
 ): Hit<B> | undefined {
   let first: (Meeting & { body: B }) | undefined
   for (const body of bodies) {
@@ -63,9 +65,12 @@ function noRandom(): never {
 
 /** Follow light through a scene. */
 export function trace<B extends Body>(
-  bodies: readonly B[], start: Ray, { bounces, random = noRandom }: TraceOptions,
+  bodies: readonly B[],
+  start: Ray,
+  { bounces, random = noRandom }: TraceOptions,
 ): LightPath<B> {
-  if (!Number.isSafeInteger(bounces) || bounces < 0) throw new RangeError('Expected a whole number of bounces')
+  if (!Number.isSafeInteger(bounces) || bounces < 0)
+    throw new RangeError('Expected a whole number of bounces')
   let ray = makeRay(start.point, start.direction)
   const inside = new Set(bodies.filter(body => body.shape.startsInside(ray)))
   const points = [ray.point]
@@ -101,11 +106,13 @@ export function trace<B extends Body>(
 /** Where light would next scatter, with nothing in the way. In overlapping media
  * whichever acts first wins, which is how independent rates add. */
 function nextScattering(inside: Iterable<Body>, random: Random) {
-  let next: { distance: number, medium: Medium } | undefined
+  let next: { distance: number; medium: Medium } | undefined
   for (const { medium } of inside) {
     if (!medium) continue
     if (!(medium.meanFreePath > 0 && Number.isFinite(medium.meanFreePath))) {
-      throw new RangeError('The mean free path must be positive and finite. Leave out the medium for empty space')
+      throw new RangeError(
+        'The mean free path must be positive and finite. Leave out the medium for empty space',
+      )
     }
     const distance = -medium.meanFreePath * Math.log(1 - random())
     if (!next || distance < next.distance) next = { distance, medium }

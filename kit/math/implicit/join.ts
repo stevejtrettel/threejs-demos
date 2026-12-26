@@ -71,7 +71,13 @@ export function joinCharts(F: Equations, charts: readonly Chart[]): Face[] {
 
 /** Whether a ball centred on the surface passes through the chart, a and b and
  * contains no other neighbour. */
-function touchesEmptyBall(F: Equations, { point: p, spacing }: Chart, a: Neighbor, b: Neighbor, near: readonly Neighbor[]) {
+function touchesEmptyBall(
+  F: Equations,
+  { point: p, spacing }: Chart,
+  a: Neighbor,
+  b: Neighbor,
+  near: readonly Neighbor[],
+) {
   const u = a.offset
   const v = b.offset
   const uu = dot(u, u)
@@ -87,7 +93,11 @@ function touchesEmptyBall(F: Equations, { point: p, spacing }: Chart, a: Neighbo
   // The circumcentre is p + c, where 2 c·u = |u|² and 2 c·v = |v|². Each squared
   // distance from a centre is reduced by the weight of the chart.
   const [cu, cv] = coefficients((uu - a.weight) / 2, (vv - b.weight) / 2)
-  const c = along(u.map((x) => cu * x), v, cv)
+  const c = along(
+    u.map(x => cu * x),
+    v,
+    cv,
+  )
   const radius = Math.sqrt(dot(c, c))
   if (radius > (reach / 2) * spacing) return false
 

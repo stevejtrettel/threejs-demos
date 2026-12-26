@@ -102,7 +102,12 @@ export function makeHistory(stop: (source: Source) => void) {
   }
 
   return {
-    touch, follow, finish, startRun, moved, followed,
+    touch,
+    follow,
+    finish,
+    startRun,
+    moved,
+    followed,
     /** The reader stops a source. What it did becomes an edit. */
     stopRun: (source: Source) => recordRuns([source]),
     undo() {
@@ -111,11 +116,17 @@ export function makeHistory(stop: (source: Source) => void) {
       return travel(past, future)
     },
     redo: () => travel(future, past),
-    get canUndo() { return past.some(changes) },
-    get canRedo() { return future.some(changes) },
+    get canUndo() {
+      return past.some(changes)
+    },
+    get canRedo() {
+      return future.some(changes)
+    },
   }
 }
 
 function changes(edit: Edit) {
-  return [...edit.touched, ...edit.followed].some(([source, before]) => !same(source.wanted!.value, before.value))
+  return [...edit.touched, ...edit.followed].some(
+    ([source, before]) => !same(source.wanted!.value, before.value),
+  )
 }

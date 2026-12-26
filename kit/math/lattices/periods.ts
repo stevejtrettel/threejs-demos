@@ -41,11 +41,7 @@ function cubicRoots(g2: Complex, g3: Complex): Triangle {
   const u = pow((plus.abs() > minus.abs() ? plus : minus).div(8), 1 / 3)
   const v = g2.div(u.mul(12))
   const turn = complex(-0.5, Math.sqrt(3) / 2)
-  return [
-    u.add(v),
-    u.mul(turn).add(v.mul(turn.conj())),
-    u.mul(turn.conj()).add(v.mul(turn)),
-  ]
+  return [u.add(v), u.mul(turn).add(v.mul(turn.conj())), u.mul(turn.conj()).add(v.mul(turn))]
 }
 
 /** The same three numbers, with the two that are farthest apart in front. */

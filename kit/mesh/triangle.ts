@@ -22,8 +22,12 @@ export function area(x: Vector, i: number, j: number, k: number) {
 export function measure(x: Vector, faces: Uint32Array, f: number) {
   const corners: Triple = [faces[3 * f]!, faces[3 * f + 1]!, faces[3 * f + 2]!]
   const [i, j, k] = corners
-  const p = point(x, i), q = point(x, j), r = point(x, k)
-  const pq = subtract(q, p), qr = subtract(r, q), rp = subtract(p, r)
+  const p = point(x, i),
+    q = point(x, j),
+    r = point(x, k)
+  const pq = subtract(q, p),
+    qr = subtract(r, q),
+    rp = subtract(p, r)
   const normal = cross(qr, rp)
   const sides: [Triple, Triple, Triple] = [qr, rp, pq]
   const dots: Triple = [-inner(rp, pq), -inner(pq, qr), -inner(qr, rp)]

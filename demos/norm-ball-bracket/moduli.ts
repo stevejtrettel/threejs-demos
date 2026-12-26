@@ -13,10 +13,10 @@ export function fromSimplex(alpha: number, beta: number): Pair {
  * Each edge is followed for t in [0,1], and the last two stop short of the cusp
  * at γ = end. */
 export function domainEdges(end: number) {
-  const hexToSquare = (t: number) => fromSimplex(1/3 + t/6, 1/3 - t/12)
-  const squareToCusp = (t: number) => fromSimplex(1/2, 1/4 + t * (1/4 - end))
+  const hexToSquare = (t: number) => fromSimplex(1 / 3 + t / 6, 1 / 3 - t / 12)
+  const squareToCusp = (t: number) => fromSimplex(1 / 2, 1 / 4 + t * (1 / 4 - end))
   const hexToCusp = (t: number) => {
-    const gamma = 1/3 + t * (end - 1/3)
+    const gamma = 1 / 3 + t * (end - 1 / 3)
     return fromSimplex((1 - gamma) / 2, (1 - gamma) / 2)
   }
   return { hexToSquare, squareToCusp, hexToCusp }

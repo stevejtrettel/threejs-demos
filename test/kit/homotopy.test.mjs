@@ -14,8 +14,8 @@ import {
   residual,
 } from '../../demos/homotopy/solver.ts'
 
-const track = (sys, h) => seeds(sys).map((p) => follow(sys, p, h))
-const end = (path) => path.samples.at(-1)
+const track = (sys, h) => seeds(sys).map(p => follow(sys, p, h))
+const end = path => path.samples.at(-1)
 const expected = [
   [9, 0, 0, 9],
   [2, 2, 0, 4],
@@ -28,10 +28,10 @@ examples.forEach(([name, a, b], i) =>
   test('homotopy · ' + name, () => {
     const sys = system(a, b),
       paths = track(sys)
-    const labels = groups(paths).map((g) => kind(end(paths[g[0]]).p))
+    const labels = groups(paths).map(g => kind(end(paths[g[0]]).p))
     assert.deepEqual(
       [
-        ...['real', 'complex', 'infinity'].map((k) => labels.filter((x) => x === k).length),
+        ...['real', 'complex', 'infinity'].map(k => labels.filter(x => x === k).length),
         paths.length,
       ],
       expected[i],
@@ -55,8 +55,8 @@ examples.forEach(([name, a, b], i) =>
 )
 test('circles reach both circular points and both Euclidean intersections', () => {
   const paths = track(system(...examples[2].slice(1)))
-  const points = paths.map((path) => end(path).p)
-  assert.ok(paths.some((path) => new Set(path.samples.map((s) => s.patch)).size > 1))
+  const points = paths.map(path => end(path).p)
+  assert.ok(paths.some(path => new Set(path.samples.map(s => s.patch)).size > 1))
   for (const sign of [-1, 1]) {
     const circular = [
       [1, 0],
@@ -68,7 +68,7 @@ test('circles reach both circular points and both Euclidean intersections', () =
       [sign * Math.sqrt(0.75), 0],
       [1, 0],
     ]
-    for (const q of [circular, finite]) assert.ok(points.some((p) => distance(p, q) < 1e-10))
+    for (const q of [circular, finite]) assert.ok(points.some(p => distance(p, q) < 1e-10))
   }
   assert.ok(agree(paths, paths.slice().reverse()))
   assert.ok(!agree(paths, [paths[1], ...paths.slice(1)]))
@@ -79,7 +79,7 @@ test('tangent and cusp paths meet at a singular origin', () => {
     [4, 3],
   ]) {
     const paths = track(system(...examples[i].slice(1)))
-    const cluster = groups(paths).find((g) => g.length === n)
+    const cluster = groups(paths).find(g => g.length === n)
     assert.ok(cluster)
     for (const j of cluster) {
       const s = end(paths[j])

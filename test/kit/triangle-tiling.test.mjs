@@ -31,12 +31,19 @@ const { buildTriangle, generateTiles, applyIsom } = fromDemo(
 function repeatedTiles(pqr, limit) {
   const triangle = buildTriangle(...pqr)
   const point = [0.3 * triangle.C[0], 0.3 * triangle.B[1] + 0.4 * triangle.C[1] + 0.3]
-  const images = generateTiles(triangle, limit).map((tile) => applyIsom(tile.isom, point))
+  const images = generateTiles(triangle, limit).map(tile => applyIsom(tile.isom, point))
   const coincide = ([x, y], [u, v]) => ((x - u) ** 2 + (y - v) ** 2) / (2 * y * v) < 1e-8
-  return images.filter((image, i) => images.slice(0, i).some((earlier) => coincide(image, earlier))).length
+  return images.filter((image, i) => images.slice(0, i).some(earlier => coincide(image, earlier)))
+    .length
 }
 
-for (const pqr of [[2, 3, 7], [2, 4, 5], [2, 4, 7], [3, 3, 4], [2, 3, 100]]) {
+for (const pqr of [
+  [2, 3, 7],
+  [2, 4, 5],
+  [2, 4, 7],
+  [3, 3, 4],
+  [2, 3, 100],
+]) {
   test(`(${pqr.join(', ')}) draws every tile once`, () => {
     assert.equal(repeatedTiles(pqr, 1500), 0)
   })

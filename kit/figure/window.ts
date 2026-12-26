@@ -14,7 +14,7 @@ export interface View {
 export interface Window extends View {
   readonly width: number
   readonly height: number
-  readonly log: { readonly x: boolean, readonly y: boolean }
+  readonly log: { readonly x: boolean; readonly y: boolean }
   /** On a logarithmic axis a value ≤ 0 has no place, and its pixel is NaN or infinite. */
   toPixel(point: Pair): Pair
   fromPixel(pixel: Pair): Pair
@@ -27,15 +27,24 @@ export interface WindowOptions {
   log?: AxisNames
 }
 
-export function makeWindow(view: View, width: number, height: number, options: WindowOptions = {}): Window {
+export function makeWindow(
+  view: View,
+  width: number,
+  height: number,
+  options: WindowOptions = {},
+): Window {
   const { equal = false, log = '' } = options
-  if (!(width > 0 && height > 0)) throw new RangeError(`A window cannot measure ${width} × ${height} pixels`)
+  if (!(width > 0 && height > 0))
+    throw new RangeError(`A window cannot measure ${width} × ${height} pixels`)
   if (equal && log) throw new RangeError('Equal axes need two linear scales')
   const { x, y } = equal ? widened(view, width, height) : view
   const across = scale(x, width, log.includes('x'))
   const up = scale(y, height, log.includes('y'))
   return Object.freeze({
-    x, y, width, height,
+    x,
+    y,
+    width,
+    height,
     log: { x: log.includes('x'), y: log.includes('y') },
     toPixel: ([a, b]: Pair): Pair => [across.toPixel(a), height - up.toPixel(b)],
     fromPixel: ([u, v]: Pair): Pair => [across.fromPixel(u), up.fromPixel(height - v)],
@@ -45,30 +54,34 @@ export function makeWindow(view: View, width: number, height: number, options: W
 /** Whether neighboring pixels of an interval have different coordinates, on a screen of any
  * usual size. Beyond this the numbers on an axis would repeat. */
 export function resolvable([a, b]: Pair, log = false): boolean {
-  return Number.isFinite(b - a) && (!log || a > 0) && b - a > 1e-11*Math.max(Math.abs(a), Math.abs(b))
+  return (
+    Number.isFinite(b - a) && (!log || a > 0) && b - a > 1e-11 * Math.max(Math.abs(a), Math.abs(b))
+  )
 }
 
 /** An increasing map from an interval to [0, length]. */
 function scale([a, b]: Pair, length: number, log: boolean) {
   if (!resolvable([a, b], log)) {
-    throw new RangeError(`Expected an increasing ${log ? 'positive ' : ''}interval, wider than rounding error, received [${a}, ${b}]`)
+    throw new RangeError(
+      `Expected an increasing ${log ? 'positive ' : ''}interval, wider than rounding error, received [${a}, ${b}]`,
+    )
   }
   const start = log ? Math.log10(a) : a
   const span = (log ? Math.log10(b) : b) - start
   return {
-    toPixel: (t: number) => ((log ? Math.log10(t) : t) - start)/span*length,
+    toPixel: (t: number) => (((log ? Math.log10(t) : t) - start) / span) * length,
     fromPixel(s: number) {
-      const t = start + s/length*span
-      return log ? 10**t : t
+      const t = start + (s / length) * span
+      return log ? 10 ** t : t
     },
   }
 }
 
 function widened({ x, y }: View, width: number, height: number): View {
-  const unit = Math.max((x[1] - x[0])/width, (y[1] - y[0])/height)
+  const unit = Math.max((x[1] - x[0]) / width, (y[1] - y[0]) / height)
   function about([a, b]: Pair, length: number): Pair {
-    const center = (a + b)/2
-    return [center - unit*length/2, center + unit*length/2]
+    const center = (a + b) / 2
+    return [center - (unit * length) / 2, center + (unit * length) / 2]
   }
   return { x: about(x, width), y: about(y, height) }
 }
@@ -76,7 +89,11 @@ function widened({ x, y }: View, width: number, height: number): View {
 /** The view that magnifies by a factor and leaves the point under one pixel where it is. */
 export function zoomed(window: Window, [u, v]: Pair, factor: number): View {
   const { width, height } = window
-  return viewOf(window, [u - u/factor, v - v/factor], [u + (width - u)/factor, v + (height - v)/factor])
+  return viewOf(
+    window,
+    [u - u / factor, v - v / factor],
+    [u + (width - u) / factor, v + (height - v) / factor],
+  )
 }
 
 /** The view after the picture has been pushed by (du, dv) pixels. */

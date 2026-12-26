@@ -12,7 +12,8 @@ function layout(n: number, k: number) {
   let pairs = 1
   for (let j = 1; j <= k; j++) {
     pairs *= (2 * n + j) / j
-    if (pairs > 1e6) throw new RangeError('Convolution budget exceeded. Try a path or a lower order.')
+    if (pairs > 1e6)
+      throw new RangeError('Convolution budget exceeded. Try a path or a lower order.')
   }
   const alpha: number[][] = [],
     degree: number[] = [],
@@ -58,7 +59,7 @@ function layout(n: number, k: number) {
     offsets.push(left.length)
   }
   function slot(...powers: number[]) {
-    if (powers.length !== n || powers.some((p) => !Number.isSafeInteger(p) || p < 0))
+    if (powers.length !== n || powers.some(p => !Number.isSafeInteger(p) || p < 0))
       throw new RangeError('Invalid multi-index')
     const i = index.get(powers.join())
     if (i === undefined) throw new RangeError('Multi-index outside jet')
@@ -88,7 +89,9 @@ function plan(f: Formula, k: number, seed?: Space) {
   if (dim > maxJetVariables) throw new RangeError('Use a path for large inputs')
   const { alpha, degree, factorial, slot, left, right, offsets } = layout(dim, k)
   const size = alpha.length
-  const auxiliary = f.nodes.filter(({ op }) => op === 'sin' || op === 'cos' || op === 'atan2').length
+  const auxiliary = f.nodes.filter(
+    ({ op }) => op === 'sin' || op === 'cos' || op === 'atan2',
+  ).length
   const length = (f.nodes.length + auxiliary) * size
   if (length > 4e6 || m * size > 4e6) throw new RangeError('Jet workspace budget exceeded')
   const v = new Float64Array(length)
@@ -241,11 +244,21 @@ export function jet(f: MathMap, point: ArrayLike<number>, k: number): Jet {
 }
 
 /** Taylor series of t ↦ f(point + t direction), centered at t=0. */
-export function series(f: MathMap, point: ArrayLike<number>, direction: ArrayLike<number>, k: number): Jet {
+export function series(
+  f: MathMap,
+  point: ArrayLike<number>,
+  direction: ArrayLike<number>,
+  k: number,
+): Jet {
   return pushJet(f, seedJet(f.source, point, k, direction))
 }
 
-function seedJet(target: Space, point: ArrayLike<number>, order: number, direction?: ArrayLike<number>) {
+function seedJet(
+  target: Space,
+  point: ArrayLike<number>,
+  order: number,
+  direction?: ArrayLike<number>,
+) {
   if (point.length !== target.size || (direction && direction.length !== target.size))
     throw new RangeError('Wrong seed dimension')
   const source = direction ? real : target
@@ -271,7 +284,11 @@ export function makeJet(
   order: number,
   coefficient: (...alpha: number[]) => ArrayLike<number>,
 ): Jet {
-  if (point.length !== source.size || source.size > maxJetVariables || !Array.from(point).every(Number.isFinite))
+  if (
+    point.length !== source.size ||
+    source.size > maxJetVariables ||
+    !Array.from(point).every(Number.isFinite)
+  )
     throw new RangeError('Invalid jet center')
   const info = layout(source.size, order),
     size = info.alpha.length
@@ -311,7 +328,7 @@ export function pushJet(f: MathMap, input: Jet): Jet {
     const L = f.linearize(input.value),
       out = new Float64Array(f.target.size)
     return makeJet(source, f.target, point, 1, (...alpha) => {
-      if (alpha.every((i) => i === 0)) return L.value
+      if (alpha.every(i => i === 0)) return L.value
       L.push(input.coefficient(...alpha), out)
       return out
     })
@@ -381,7 +398,8 @@ function ownedJet(
       for (let j = 1; j < stride; j++) {
         let monomial = 1
         for (let i = 0; i < source.size; i++) monomial *= h[i]! ** alpha[j]![i]!
-        for (let i = 0; i < target.size; i++) result[i] = result[i]! + data[i * stride + j]! * monomial
+        for (let i = 0; i < target.size; i++)
+          result[i] = result[i]! + data[i * stride + j]! * monomial
       }
       if (!result.every(Number.isFinite)) throw new RangeError('Taylor evaluation overflow')
       return result
@@ -408,12 +426,12 @@ export function composeJets(outer: Jet, inner: Jet): Jet {
   const indices = new Map<string, number>()
   terms[0] = 1
   // The increments have zero constant term. Only positive degrees enter.
-  const delta = input.alpha.map((a) => inner.coefficient(...a))
+  const delta = input.alpha.map(a => inner.coefficient(...a))
   for (let j = 0; j < outerTerms.length; j++) {
     const a = outerTerms[j]!
     indices.set(a.join(), j)
     if (j > 0) {
-      const axis = a.findIndex((p) => p > 0)
+      const axis = a.findIndex(p => p > 0)
       const parent = a.slice()
       parent[axis] = parent[axis]! - 1
       const base = indices.get(parent.join())! * n

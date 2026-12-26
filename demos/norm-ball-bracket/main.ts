@@ -61,11 +61,16 @@ const path = (points: readonly Pair[]) => 'M' + points.map(([x, y]) => `${x},${-
 function drawPlane() {
   const { hexToSquare, squareToCusp, hexToCusp } = domainEdges(0.02)
   const steps = Array.from({ length: 61 }, (_, i) => i / 60)
-  const outline = [...steps.map(hexToSquare), ...steps.map(squareToCusp), ...steps.map(hexToCusp).reverse()]
+  const outline = [
+    ...steps.map(hexToSquare),
+    ...steps.map(squareToCusp),
+    ...steps.map(hexToCusp).reverse(),
+  ]
   find('#plane .domain').setAttribute('d', path(outline))
   const dots = (points: Pair[], name: string) =>
     points.map(([a, b]) => `<circle class="${name}" cx="${a}" cy="${-b}" r=".05"/>`).join('')
-  find('#copies').innerHTML = dots(copies(hexagonal, radius), 'hexagonal') + dots(copies(square, radius), 'square')
+  find('#copies').innerHTML =
+    dots(copies(hexagonal, radius), 'hexagonal') + dots(copies(square, radius), 'square')
 }
 
 function show(point: Pair) {
@@ -77,7 +82,8 @@ function show(point: Pair) {
   find('#chosen').setAttribute('cy', String(-point[1]))
   find('#ball .inner').setAttribute('d', path(inner.points))
   find('#ball .outer').setAttribute('d', outer ? path(outer.points) : '')
-  find('#sides').textContent = `${inner.points.length} sides inside, ${outer?.points.length ?? 'none'} outside`
+  find('#sides').textContent =
+    `${inner.points.length} sides inside, ${outer?.points.length ?? 'none'} outside`
   find('#traces').textContent =
     `traces    ${traces.map(t => t.toFixed(4)).join('  ')}\n` +
     `shortest  ${torus.shortest.map(({ slope }) => `(${slope})`).join('  ')}`
@@ -88,7 +94,9 @@ function show(point: Pair) {
 
 let chosen: Pair = [0.35, 0.8]
 plane.onpointermove = plane.onpointerdown = event => {
-  const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(plane.getScreenCTM()!.inverse())
+  const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+    plane.getScreenCTM()!.inverse(),
+  )
   if (Math.hypot(x, y) > radius) return
   chosen = [x, -y]
   show(chosen)

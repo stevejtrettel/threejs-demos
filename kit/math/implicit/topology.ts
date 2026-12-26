@@ -23,7 +23,8 @@ export function topology(vertices: number, faces: readonly Face[]): Topology {
     links[a]!.push([b, c])
     links[b]!.push([c, a])
     links[c]!.push([a, b])
-    for (const edge of [key(a, b), key(b, c), key(c, a)]) directed.set(edge, (directed.get(edge) ?? 0) + 1)
+    for (const edge of [key(a, b), key(b, c), key(c, a)])
+      directed.set(edge, (directed.get(edge) ?? 0) + 1)
   }
 
   let edges = 0
@@ -47,7 +48,7 @@ export function topology(vertices: number, faces: readonly Face[]): Topology {
     euler: used.length - edges + faces.length,
     boundary: loops(open),
     badEdges,
-    pinched: used.filter((i) => !singleFan(links[i]!)),
+    pinched: used.filter(i => !singleFan(links[i]!)),
     unused: links.flatMap((link, i) => (link.length ? [] : [i])),
   }
 }

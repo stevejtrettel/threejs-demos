@@ -64,7 +64,7 @@ export function normalizedLegendre(l: number, m: number, theta: number): number 
   for (let k = 1; k <= m; k++) current *= -s * Math.sqrt((2 * k + 1) / (2 * k))
   let lastScale = 1
   for (let k = m + 1; k <= l; k++) {
-    const scale = Math.sqrt((2 * k - 1) * (2 * k + 1) / ((k - m) * (k + m)))
+    const scale = Math.sqrt(((2 * k - 1) * (2 * k + 1)) / ((k - m) * (k + m)))
     const next = scale * (x * current - previous / lastScale)
     previous = current
     current = next

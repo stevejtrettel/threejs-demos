@@ -10,14 +10,23 @@ test('Two inputs changed at once are seen together, once', () => {
   const a = p.control('A', 1)
   const d = p.control('D', 3)
   let runs = 0
-  const b = p.step('B', [a], a => 2*a)
+  const b = p.step('B', [a], a => 2 * a)
   const c = p.step('C', [a, d], (a, d) => a + d)
-  const e = p.step('E', [b, c], (b, c) => { runs++; return b + c })
+  const e = p.step('E', [b, c], (b, c) => {
+    runs++
+    return b + c
+  })
   assert.equal(e.value, 6)
   runs = 0
-  p.edit('both', () => { a.set(2); d.set(5) })
+  p.edit('both', () => {
+    a.set(2)
+    d.set(5)
+  })
   assert.deepEqual([e.value, runs], [11, 1])
-  p.edit('there and back', () => { a.set(9); a.set(2) })
+  p.edit('there and back', () => {
+    a.set(9)
+    a.set(2)
+  })
   assert.deepEqual([e.value, runs], [11, 1])
 })
 
@@ -26,15 +35,29 @@ test('A drawing that fails takes back those already made', () => {
   const a = p.control('a', 1)
   const screen: Record<string, number> = {}
   const cleaned: string[] = []
-  p.drawing('first', [a], a => a, 0, value => {
-    const old = screen.first
-    screen.first = value
-    return () => { cleaned.push(`${old}`) }
-  })
-  p.drawing('second', [a], a => a, 0, value => {
-    screen.second = value
-    if (value > 2) throw new RangeError('cannot draw')
-  })
+  p.drawing(
+    'first',
+    [a],
+    a => a,
+    0,
+    value => {
+      const old = screen.first
+      screen.first = value
+      return () => {
+        cleaned.push(`${old}`)
+      }
+    },
+  )
+  p.drawing(
+    'second',
+    [a],
+    a => a,
+    0,
+    value => {
+      screen.second = value
+      if (value > 2) throw new RangeError('cannot draw')
+    },
+  )
   p.settle()
   a.set(4)
   assert.deepEqual(screen, { first: 1, second: 1 })
@@ -48,7 +71,10 @@ test('A drawing that fails takes back those already made', () => {
 test('A failed press of a button leaves states alone and says why', () => {
   const p = page()
   const x = p.state('x', [], () => 1)
-  p.step('root', [x], x => { if (x < 0) throw new RangeError('below 0'); return x })
+  p.step('root', [x], x => {
+    if (x < 0) throw new RangeError('below 0')
+    return x
+  })
   p.edit('Jump', () => x.set(-1))
   assert.equal(x.value, 1)
   assert.equal(p.failure, undefined)
@@ -61,26 +87,32 @@ test('A failed press of a button leaves states alone and says why', () => {
 test('A drag may pass through a place that does not work', () => {
   const p = page()
   const x = p.state('x', [], () => 1)
-  const inverse = p.step('1/x', [x], x => { if (x === 0) throw new RangeError('no inverse'); return 1/x })
+  const inverse = p.step('1/x', [x], x => {
+    if (x === 0) throw new RangeError('no inverse')
+    return 1 / x
+  })
   const hand = p.take(x)
   hand.move(() => 0)
   p.settle()
   assert.deepEqual([x.value, inverse.value], [1, 1])
   assert.equal(p.failure?.label, '1/x')
-  hand.move(x => x - 2)                // from 0, where the hand was
+  hand.move(x => x - 2) // from 0, where the hand was
   p.settle()
   assert.deepEqual([x.value, inverse.value], [-2, -0.5])
   hand.move(() => 0)
   hand.release()
   assert.deepEqual([x.value, inverse.value], [-2, -0.5])
   p.undo()
-  assert.equal(x.value, 1)             // the whole drag is one undo
+  assert.equal(x.value, 1) // the whole drag is one undo
 })
 
 test('A motion that cannot go on stops where it last worked', () => {
   const p = page()
   const x = p.state('x', [], () => 0)
-  p.step('wall', [x], x => { if (x > 2) throw new RangeError('hit the wall'); return x })
+  p.step('wall', [x], x => {
+    if (x > 2) throw new RangeError('hit the wall')
+    return x
+  })
   const run = p.motion('Run', x, [], (x, dt) => x + dt)
   for (let i = 0; i < 5; i++) p.tick(1)
   assert.equal(x.value, 2)
@@ -93,7 +125,10 @@ test('Time waits while a control asks for something impossible', () => {
   const p = page()
   const a = p.control('a', 1)
   const t = p.state('t', [], () => 0)
-  p.step('root', [a], a => { if (a < 0) throw new RangeError('negative'); return a })
+  p.step('root', [a], a => {
+    if (a < 0) throw new RangeError('negative')
+    return a
+  })
   const run = p.motion('Run', t, [], (t, dt) => t + dt)
   p.tick(1)
   a.set(-1)
@@ -199,7 +234,10 @@ test('Starting again is one edit that puts everything back', () => {
   p.undo()
   assert.deepEqual([a.value, x.value], [3, 10])
 
-  p.step('root', [a], a => { if (a < 0) throw new RangeError('negative'); return a })
+  p.step('root', [a], a => {
+    if (a < 0) throw new RangeError('negative')
+    return a
+  })
   p.settle()
   a.set(-1)
   assert.ok(p.failure)
@@ -248,7 +286,7 @@ test('While a value is held, nothing else makes an undo of it', () => {
   const run = p.motion('Run', x, [], (x, dt) => x + dt, { running: false })
   const hand = p.take(x)
   hand.move(() => 10)
-  run.start()                          // with another finger
+  run.start() // with another finger
   assert.equal(run.running, false)
   x.set(15)
   run.advance(1)
@@ -263,7 +301,9 @@ test('A button does all of its work or none, even if it reads a value on the way
   const p = page()
   const x = p.state('x', [], () => 0)
   const y = p.state('y', [], () => 0)
-  p.step('check', [y], y => { if (y > 2) throw new RangeError('too big') })
+  p.step('check', [y], y => {
+    if (y > 2) throw new RangeError('too big')
+  })
   p.edit('Both', () => {
     x.set(1)
     y.set(x.value + 5)
@@ -290,11 +330,15 @@ test('A button that throws leaves motion as it was', () => {
   const p = page()
   const x = p.state('x', [], () => 5)
   const run = p.motion('Run', x, [], (x, dt) => x + dt, { running: false })
-  assert.throws(() => p.edit('Go', () => {
-    x.set(0)
-    run.start()
-    throw new RangeError('no')
-  }), /no/)
+  assert.throws(
+    () =>
+      p.edit('Go', () => {
+        x.set(0)
+        run.start()
+        throw new RangeError('no')
+      }),
+    /no/,
+  )
   p.tick(1)
   assert.deepEqual([x.value, run.running, p.canUndo], [5, false, false])
 })
@@ -321,7 +365,7 @@ test('Random pages always show one set of values that works', () => {
   let failures = 0
   let undos = 0
   for (let trial = 0; trial < 400; trial++) {
-    const random = randomNumbers(trial*7919 + 1)
+    const random = randomNumbers(trial * 7919 + 1)
     const p = page()
     const a = p.control('a', 0)
     const b = p.control('b', 0)
@@ -329,10 +373,17 @@ test('Random pages always show one set of values that works', () => {
       carry: (old, [a]) => ({ start: a, moves: old.moves }),
     })
     // The page as three numbers, and the same steps as one plain function of them.
-    interface Shown { a: number, b: number, moves: number }
-    const shape = Array.from({ length: 6 }, () => ({ from: [random.below(3), random.below(3)], bad: random.below(7) }))
+    interface Shown {
+      a: number
+      b: number
+      moves: number
+    }
+    const shape = Array.from({ length: 6 }, () => ({
+      from: [random.below(3), random.below(3)],
+      bad: random.below(7),
+    }))
     const rule = (bad: number) => (x: number, y: number) => {
-      const sum = (x + 2*y)%7
+      const sum = (x + 2 * y) % 7
       if (sum === bad && bad > 0) throw new RangeError('refused')
       return sum
     }
@@ -340,10 +391,21 @@ test('Random pages always show one set of values that works', () => {
     const drawn: number[] = []
     shape.forEach(({ from, bad }, i) => {
       // Each step reads two of the three values just before it.
-      const [first, second] = from.map(k => known[known.length - 1 - k]!) as [typeof known[0], typeof known[0]]
+      const [first, second] = from.map(k => known[known.length - 1 - k]!) as [
+        (typeof known)[0],
+        (typeof known)[0],
+      ]
       const next = p.step(`step ${i}`, [first, second], rule(bad))
-      p.drawing(`picture ${i}`, [next], x => x, -1, x => { drawn[i] = x })
-      known.push(next as typeof known[0])
+      p.drawing(
+        `picture ${i}`,
+        [next],
+        x => x,
+        -1,
+        x => {
+          drawn[i] = x
+        },
+      )
+      known.push(next as (typeof known)[0])
     })
     const expected = ({ a, b, moves }: Shown) => {
       const values = [a, b, a + moves]
@@ -353,37 +415,54 @@ test('Random pages always show one set of values that works', () => {
       }
       return values
     }
-    const works = (state: Shown) => { try { expected(state); return true } catch { return false } }
+    const works = (state: Shown) => {
+      try {
+        expected(state)
+        return true
+      } catch {
+        return false
+      }
+    }
 
     let asked: Shown = { a: 0, b: 0, moves: 0 }
     if (!works(asked)) continue
     let shown = asked
     p.settle()
-    const before: Shown[] = []         // what undo should return to
+    const before: Shown[] = [] // what undo should return to
     for (let i = 0; i < 40; i++) {
       const choice = random.next()
       if (choice < 0.3 || choice > 0.85) {
         const name = choice < 0.15 || choice > 0.92 ? 'a' : 'b'
         const value = random.below(9)
         if (value !== asked[name]) before.push(asked)
-        asked = { ...asked, [name]: value };
-        (name === 'a' ? a : b).set(value)
+        asked = { ...asked, [name]: value }
+        ;(name === 'a' ? a : b).set(value)
       } else if (choice < 0.65) {
         point.change(q => ({ ...q, moves: q.moves + 1 }))
         const next = { ...asked, moves: asked.moves + 1 }
         // A state goes back when the page cannot follow. A control does not.
-        if (works(next)) { before.push(asked); asked = next }
+        if (works(next)) {
+          before.push(asked)
+          asked = next
+        }
       } else {
         // Undo does not stop at a setting that was refused.
         let back = before.pop()
         while (back && !works(back)) back = before.pop()
         assert.equal(p.undo(), back !== undefined)
-        if (back) { asked = back; undos++ }
+        if (back) {
+          asked = back
+          undos++
+        }
       }
       if (works(asked)) shown = asked
       else failures++
       const values = expected(shown)
-      assert.deepEqual(known.map(k => k.value), values, `trial ${trial}, action ${i}`)
+      assert.deepEqual(
+        known.map(k => k.value),
+        values,
+        `trial ${trial}, action ${i}`,
+      )
       assert.deepEqual(drawn, values.slice(3))
       assert.deepEqual([p.asked(a), p.asked(b)], [asked.a, asked.b])
       assert.equal(p.failure !== undefined, !works(asked))
@@ -394,15 +473,19 @@ test('Random pages always show one set of values that works', () => {
 
 test('Undo and redo retrace any mixture of drags, sliders and runs', () => {
   for (let trial = 0; trial < 600; trial++) {
-    const random = randomNumbers(trial*104729 + 7)
+    const random = randomNumbers(trial * 104729 + 7)
     const p = page()
     const speed = p.control('speed', 1)
     const x = p.state('x', [], () => 0)
-    const y = p.state('y', [x], x => [x, 0] as const, { carry: ([, own], [x]) => [x, own] as const })
-    const run = p.motion('Run', x, [speed], (x, dt, speed) => x + speed*dt, { running: false })
+    const y = p.state('y', [x], x => [x, 0] as const, {
+      carry: ([, own], [x]) => [x, own] as const,
+    })
+    const run = p.motion('Run', x, [speed], (x, dt, speed) => x + speed * dt, { running: false })
     const now = () => JSON.stringify([speed.value, x.value, y.value])
     const seen = [now()]
-    const note = () => { if (seen.at(-1) !== now()) seen.push(now()) }
+    const note = () => {
+      if (seen.at(-1) !== now()) seen.push(now())
+    }
     for (let i = 0; i < 30; i++) {
       const choice = random.next()
       if (choice < 0.25) speed.set(1 + random.below(5))

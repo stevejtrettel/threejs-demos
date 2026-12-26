@@ -7,9 +7,10 @@ function distance(a: Vector, b: Vector) {
   return norm
 }
 const identity = (n: number) => Array.from({ length: n }, (_, i) => i)
-const then = (first: readonly number[], next: readonly number[]) => first.map((i) => next[i]!)
+const then = (first: readonly number[], next: readonly number[]) => first.map(i => next[i]!)
 function positive(limit: number) {
-  if (!Number.isSafeInteger(limit) || limit < 1) throw new RangeError('Expected a positive integer budget')
+  if (!Number.isSafeInteger(limit) || limit < 1)
+    throw new RangeError('Expected a positive integer budget')
 }
 
 // Orbit of ONE regular seed under the specified based loops. Completeness
@@ -24,20 +25,30 @@ export function monodromy<B extends Branch>(
   }: TrackingOptions & { maxSheets?: number; tolerance?: number } = {},
 ) {
   positive(maxSheets)
-  if (!(tolerance > 0 && Number.isFinite(tolerance))) throw new RangeError('Invalid matching tolerance')
+  if (!(tolerance > 0 && Number.isFinite(tolerance)))
+    throw new RangeError('Invalid matching tolerance')
   const base = seed.base
-  const generators = loops.map((loop) => {
-    const vertices = loop.map((z) => check(Float64Array.from(z), base.length))
-    if (vertices.length < 2 || distance(vertices[0]!, base) !== 0 || distance(vertices.at(-1)!, base) !== 0)
+  const generators = loops.map(loop => {
+    const vertices = loop.map(z => check(Float64Array.from(z), base.length))
+    if (
+      vertices.length < 2 ||
+      distance(vertices[0]!, base) !== 0 ||
+      distance(vertices.at(-1)!, base) !== 0
+    )
       throw new RangeError('Expected loops at the seed parameter')
-    return { vertices: Object.freeze(vertices), lifts: [] as Transport<B>[], permutation: [] as number[] }
+    return {
+      vertices: Object.freeze(vertices),
+      lifts: [] as Transport<B>[],
+      permutation: [] as number[],
+    }
   })
   const branches = [seed],
     roots = [seed.value]
   for (const branch of branches)
     for (const g of generators) {
       const lift = branch.transport(g.vertices, tracking)
-      if (!lift.arrival) throw new RangeError('Incomplete lift. Inspect the individual branch transport')
+      if (!lift.arrival)
+        throw new RangeError('Incomplete lift. Inspect the individual branch transport')
       const z = lift.arrival.value
       const matches = roots.flatMap((q, i) => (distance(q, z) <= tolerance ? [i] : []))
       if (matches.length > 1) throw new RangeError('Ambiguous root match')
@@ -71,7 +82,7 @@ export function monodromy<B extends Branch>(
   // Words are read in travel order. Reuse the generator lifts, including
   // their interiors. Equal permutations need not give equal braids.
   function route(word: readonly number[]) {
-    const segments = word.map((i) => {
+    const segments = word.map(i => {
       if (!Number.isInteger(i) || !generators[i]) throw new RangeError('Unknown loop')
       return generators[i]!
     })
@@ -85,23 +96,28 @@ export function monodromy<B extends Branch>(
       if (!(t >= 0 && t <= length)) throw new RangeError('Outside route')
       const i = Math.floor(t),
         labels = permutations[i]!
-      if (t === i) return { parameter: base.slice(), points: labels.map((j) => roots[j]!.slice()) }
+      if (t === i) return { parameter: base.slice(), points: labels.map(j => roots[j]!.slice()) }
       const g = segments[i]!
-      const samples = labels.map((j) => g.lifts[j]!.at((g.vertices.length - 1) * (t - i)))
-      return { parameter: samples[0]!.input, points: samples.map((s) => s.point) }
+      const samples = labels.map(j => g.lifts[j]!.at((g.vertices.length - 1) * (t - i)))
+      return { parameter: samples[0]!.input, points: samples.map(s => s.point) }
     }
     function arrival(i: number) {
-      if (!Number.isInteger(i) || permutation[i] === undefined) throw new RangeError('Unknown sheet')
+      if (!Number.isInteger(i) || permutation[i] === undefined)
+        throw new RangeError('Unknown sheet')
       return branches[permutation[i]!]!
     }
     return { at, arrival, length, permutation, permutations }
   }
-  const actions = generators.map((g) =>
-    Object.freeze({ ...g, lifts: Object.freeze(g.lifts), permutation: Object.freeze(g.permutation) }),
+  const actions = generators.map(g =>
+    Object.freeze({
+      ...g,
+      lifts: Object.freeze(g.lifts),
+      permutation: Object.freeze(g.permutation),
+    }),
   )
   return {
     get roots() {
-      return roots.map((p) => p.slice())
+      return roots.map(p => p.slice())
     },
     generators: Object.freeze(actions),
     group,

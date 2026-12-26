@@ -46,7 +46,7 @@ export function linearize(s: Surface, x: Vector) {
   return { l, forward, transpose }
 }
 export function fit(s: Surface, goal: Vector, limit = 18, start = s.mesh.x, initialDamping = 0.01) {
-  if (goal.length !== s.weights.length || !goal.every((v) => v > 0 && Number.isFinite(v)))
+  if (goal.length !== s.weights.length || !goal.every(v => v > 0 && Number.isFinite(v)))
     throw Error('Invalid edge lengths')
   const norm = dot(goal, goal)
   function frame(x: Vector) {

@@ -12,27 +12,29 @@ export type Path = {
   readonly trail: Trail<Angles>
 }
 
-const turn = 2*Math.PI
+const turn = 2 * Math.PI
 
 export function torus(r: number) {
   if (r >= 1) {
-    throw new RangeError(`a tube of radius ${r} meets itself, because the ring has radius 1. Choose r below 1`)
+    throw new RangeError(
+      `a tube of radius ${r} meets itself, because the ring has radius 1. Choose r below 1`,
+    )
   }
 
   function point(u: number, v: number): Point3 {
-    const fromAxis = 1 + r*Math.cos(v)
-    return [fromAxis*Math.cos(u), fromAxis*Math.sin(u), r*Math.sin(v)]
+    const fromAxis = 1 + r * Math.cos(v)
+    return [fromAxis * Math.cos(u), fromAxis * Math.sin(u), r * Math.sin(v)]
   }
 
   function curvature(v: number): number {
-    return Math.cos(v)/(r*(1 + r*Math.cos(v)))
+    return Math.cos(v) / (r * (1 + r * Math.cos(v)))
   }
 
   return { point, curvature }
 }
 
 export function wrap([u, v]: Angles): Angles {
-  return [u - turn*Math.floor(u/turn), v - turn*Math.floor(v/turn)]
+  return [u - turn * Math.floor(u / turn), v - turn * Math.floor(v / turn)]
 }
 
 export function start(at: Angles): Path {
@@ -57,15 +59,15 @@ export function travel(path: Path, [du, dv]: Angles): Path {
   }
 
   const leaves: Angles = [
-    timeU === time ? side(du) : u + time*du,
-    timeV === time ? side(dv) : v + time*dv,
+    timeU === time ? side(du) : u + time * du,
+    timeV === time ? side(dv) : v + time * dv,
   ]
   const returns: Angles = [
     timeU === time ? turn - side(du) : leaves[0],
     timeV === time ? turn - side(dv) : leaves[1],
   ]
   const trail = lift(extend(path.trail, leaves, { gap: 0.05 }), returns)
-  return travel({ at: returns, trail }, [(1 - time)*du, (1 - time)*dv])
+  return travel({ at: returns, trail }, [(1 - time) * du, (1 - time) * dv])
 }
 
 function side(velocity: number): number {
@@ -73,5 +75,5 @@ function side(velocity: number): number {
 }
 
 function timeToSide(angle: number, velocity: number): number {
-  return velocity === 0 ? Infinity : (side(velocity) - angle)/velocity
+  return velocity === 0 ? Infinity : (side(velocity) - angle) / velocity
 }

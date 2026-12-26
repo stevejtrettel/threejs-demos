@@ -3,24 +3,39 @@ import assert from 'node:assert/strict'
 import { orbitClient } from '../../demos/falling-triangles/orbit-client.ts'
 
 function view() {
-  const workers = [], results = [], errors = []
-  const client = orbitClient(() => {
-    const worker = {
-      requests: [], terminated: false,
-      postMessage(message) { this.requests.push(structuredClone(message)) },
-      terminate() { this.terminated = true },
-      finish(id, reason = 'escape') { this.onmessage({ data: { id, reason } }) },
-    }
-    workers.push(worker)
-    return worker
-  }, result => results.push(result.id), () => errors.push('failed'))
+  const workers = [],
+    results = [],
+    errors = []
+  const client = orbitClient(
+    () => {
+      const worker = {
+        requests: [],
+        terminated: false,
+        postMessage(message) {
+          this.requests.push(structuredClone(message))
+        },
+        terminate() {
+          this.terminated = true
+        },
+        finish(id, reason = 'escape') {
+          this.onmessage({ data: { id, reason } })
+        },
+      }
+      workers.push(worker)
+      return worker
+    },
+    result => results.push(result.id),
+    () => errors.push('failed'),
+  )
   return { workers, results, errors, ...client }
 }
 
-const A = { u: .1, v: .2 }, B = { u: .2, v: .3 }
+const A = { u: 0.1, v: 0.2 },
+  B = { u: 0.2, v: 0.3 }
 
 test('a failed hover yields to the newest selection, independent of another view', () => {
-  const left = view(), right = view()
+  const left = view(),
+    right = view()
   left.start(A)
   right.start(A)
   const old = right.workers[0]
@@ -58,7 +73,7 @@ test('a failed extension must restart from its saved point on a replacement work
   assert.deepEqual(replacement.requests, [{ id: 3, start: A }])
   replacement.finish(3)
   worker.finish(2)
-  assert.deepEqual(client.results, [1,3])
+  assert.deepEqual(client.results, [1, 3])
   client.dispose()
 })
 

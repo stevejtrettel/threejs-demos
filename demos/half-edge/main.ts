@@ -169,7 +169,8 @@ el('next').onclick = () => select(m.next[h]!)
 el('prev').onclick = () => select(m.prev[h]!)
 el('twin').onclick = () => select(twin(h))
 el('rotate').onclick = () => select(m.rotate(h))
-el('boundary').onclick = () => select(m.boundary[m.exterior(h) ? -m.face[h]! % m.boundary.length : 0]!)
+el('boundary').onclick = () =>
+  select(m.boundary[m.exterior(h) ? -m.face[h]! % m.boundary.length : 0]!)
 el('undo').onclick = () => {
   const prev = history.pop()
   if (prev) load(prev.mesh, prev.a, prev.b)
@@ -198,9 +199,9 @@ for (const op of ['flip', 'split', 'collapse'])
   }
 el('why').onclick = () => document.querySelector('dialog')!.showModal()
 meshView(document.querySelector('canvas')!, pick)
-  .then((v) => {
+  .then(v => {
     viewer = v
     viewer.world.add(layer)
     reset()
   })
-  .catch((e) => (el('result').textContent = String(e)))
+  .catch(e => (el('result').textContent = String(e)))

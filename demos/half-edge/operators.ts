@@ -29,7 +29,7 @@ export function distances(m: Topology, x: Vector) {
 // This assembly needs only intrinsic lengths. It can feed the paired
 // edge product directly without allocating a sparse adjacency.
 export function cotangents(m: Topology, lengths: Vector) {
-  if (lengths.length !== m.E || !lengths.every((l) => Number.isFinite(l) && l > 0))
+  if (lengths.length !== m.E || !lengths.every(l => Number.isFinite(l) && l > 0))
     throw Error('Invalid lengths')
   const weights = new Float64Array(m.E),
     mass = new Float64Array(m.V)
@@ -82,7 +82,8 @@ export function adjacency(m: Topology) {
     for (let k = 0; k < edges.length; k++) entry[k] = weights[edges[k]!]!
     function apply(x: Vector, y: Vector) {
       fresh()
-      if (x.length !== m.V || y.length !== m.V || x === y) throw Error('Expected distinct vertex fields')
+      if (x.length !== m.V || y.length !== m.V || x === y)
+        throw Error('Expected distinct vertex fields')
       for (let i = 0; i < m.V; i++) {
         let d = 0
         for (let k = row[i]!; k < row[i + 1]!; k++) d += entry[k]! * (x[i]! - x[col[k]!]!)

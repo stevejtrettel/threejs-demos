@@ -29,15 +29,16 @@ test('an enclosed tiny ring survives same-sign corners and gains crossings on re
     center = { x: 0.27, y: 0.19 }
   const coarse = survey(f, view, 5),
     fine = survey(f, view, 8)
-  assert.equal(coarse.hits.filter((p) => distance(p, center) < 0.03).length, 0)
+  assert.equal(coarse.hits.filter(p => distance(p, center) < 0.03).length, 0)
   assert.ok(
     coarse.leaves.some(
-      (c) => c.kind === 'unknown' && Math.abs(c.x - center.x) <= c.h && Math.abs(c.y - center.y) <= c.h,
+      c =>
+        c.kind === 'unknown' && Math.abs(c.x - center.x) <= c.h && Math.abs(c.y - center.y) <= c.h,
     ),
   )
-  const hits = fine.hits.filter((p) => distance(p, center) < 0.03)
+  const hits = fine.hits.filter(p => distance(p, center) < 0.03)
   assert.ok(hits.length >= 8)
-  assert.ok(hits.every((p) => Math.abs(distance(p, center) - 0.02) < 1e-6))
+  assert.ok(hits.every(p => Math.abs(distance(p, center) - 0.02) < 1e-6))
   assert.ok(fine.leaves.length < 4 ** 8 / 6)
 })
 test('budget exhaustion retains unknown boxes, and empty regions are excluded', () => {
@@ -56,7 +57,7 @@ test('both fronts close on the circle and the polygonal length converges', () =>
     const t = trace(f, { x: 0.9, y: 0.1 }, view, h)
     assert.equal(t.left.status, 'closed')
     const steps = [...t.left.steps, ...t.right.steps]
-    assert.ok(steps.every((s) => Math.abs(f.at(s.p)) < 1e-9))
+    assert.ok(steps.every(s => Math.abs(f.at(s.p)) < 1e-9))
     const gap = distance(t.left.steps.at(-1).p, t.right.steps.at(-1).p)
     return Math.abs(2 * Math.PI - gap - steps.reduce((a, s) => a + distance(s.from, s.p), 0))
   }
@@ -69,10 +70,12 @@ test('corrected traces stay on the chosen component and stop at singularities', 
       t = trace(f, e, view, 0.14)
     assert.ok(t)
     for (const branch of [t.left, t.right]) {
-      assert.ok(branch.steps.every((s) => Math.abs(f.at(s.p)) < 1e-7))
+      assert.ok(branch.steps.every(s => Math.abs(f.at(s.p)) < 1e-7))
       if (e.name === 'Tiny rings') {
         assert.equal(branch.status, 'closed')
-        assert.ok(branch.steps.every((s) => Math.abs(distance(s.p, { x: 0.27, y: 0.19 }) - 0.02) < 1e-8))
+        assert.ok(
+          branch.steps.every(s => Math.abs(distance(s.p, { x: 0.27, y: 0.19 }) - 0.02) < 1e-8),
+        )
       }
       if (e.name === 'Nodal cubic') assert.match(branch.status, /singular/)
     }

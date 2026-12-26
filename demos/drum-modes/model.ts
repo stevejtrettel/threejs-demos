@@ -78,10 +78,10 @@ function rotate(a: Vector, b: Vector, c: number, s: number) {
 }
 // Rayleigh–Ritz on the inverse. Rotate the basis alongside the small matrix.
 function ritz(Q: Vector[], solve: (v: Vector) => void) {
-  const A = Q.map((v) => {
+  const A = Q.map(v => {
     const w = v.slice()
     solve(w)
-    return Float64Array.from(Q, (u) => dot(u, w))
+    return Float64Array.from(Q, u => dot(u, w))
   })
   for (let sweep = 0; sweep < 16; sweep++) {
     let changed = false
@@ -107,7 +107,7 @@ function ritz(Q: Vector[], solve: (v: Vector) => void) {
   return Q.map((v, i) => ({ v, mu: 1 / A[i]![i]! })).sort((a, b) => a.mu - b.mu)
 }
 export function modes(mask: Uint8Array) {
-  const sites = Array.from(mask.keys()).filter((i) => mask[i])
+  const sites = Array.from(mask.keys()).filter(i => mask[i])
   if (!sites.length) return []
   const solve = factor(mask, sites)
   let seed = 73
@@ -144,5 +144,5 @@ export function pluck(basis: Spectrum, x: number, y: number) {
   const bump = Float64Array.from({ length: n * n }, (_, i) =>
     Math.exp(-(((i % n) - x) ** 2 + (Math.floor(i / n) - y) ** 2) / 28),
   )
-  return basis.map((mode) => dot(bump, mode.field))
+  return basis.map(mode => dot(bump, mode.field))
 }

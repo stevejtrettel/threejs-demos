@@ -7,7 +7,7 @@ import type { Anchor, Segment, XY } from './transition.ts'
 import type { Pair } from './worker.ts'
 import { colors } from './plane.ts'
 export async function surface(canvas: HTMLCanvasElement, pick: (i: number) => void) {
-  const viewer = await meshView(canvas, (p) => pick(nearestVertex(p)))
+  const viewer = await meshView(canvas, p => pick(nearestVertex(p)))
   const paint = new T.MeshStandardNodeMaterial({ side: T.DoubleSide, roughness: 0.65 })
   paint.colorNode = attribute<'vec3'>('region', 'vec3')
   viewer.mesh.material = paint
@@ -38,14 +38,14 @@ export async function surface(canvas: HTMLCanvasElement, pick: (i: number) => vo
   }
   function show(source: Mesh, pair: Pair, whole: boolean, orient: boolean) {
     mesh = source
-    const [a, b] = pair.map((c) => c.sheet) as [Pair[0]['sheet'], Pair[1]['sheet']]
+    const [a, b] = pair.map(c => c.sheet) as [Pair[0]['sheet'], Pair[1]['sheet']]
     const ids = whole
       ? Array.from({ length: mesh.faces.length / 3 }, (_, i) => i)
       : [...new Set([...a.keys(), ...b.keys()])]
     shown = new Set(ids)
     const faces = new Uint32Array(3 * ids.length)
     const rgb = new Float64Array(3 * ids.length)
-    const palette = ['#384b6a', ...colors].map((c) => new T.Color(c))
+    const palette = ['#384b6a', ...colors].map(c => new T.Color(c))
     const box = new T.Box3()
     const normal = new T.Vector3()
     ids.forEach((f, j) => {

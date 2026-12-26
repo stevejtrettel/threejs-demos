@@ -10,7 +10,7 @@ const page = () => makeModel(() => {})
 test('1. A failure leaves every step on the same inputs', () => {
   const p = page()
   const a = p.control('a', 1)
-  const double = p.step('double', [a], a => 2*a)
+  const double = p.step('double', [a], a => 2 * a)
   const root = p.step('root', [a], a => {
     if (a > 2) throw new RangeError('too big')
     return Math.sqrt(a)
@@ -20,7 +20,7 @@ test('1. A failure leaves every step on the same inputs', () => {
 
   a.set(4)
   assert.deepEqual([a.value, double.value, root.value, both.value], [1, 2, 1, [2, 1]])
-  assert.equal(p.asked(a), 4)          // the control stays where it was put
+  assert.equal(p.asked(a), 4) // the control stays where it was put
   assert.equal(p.failure?.label, 'root')
   assert.equal(p.failure?.message, 'too big')
 
@@ -48,7 +48,11 @@ test('2. An input that a state survives keeps the undo history', () => {
 test('3. A failed carry keeps the work and says why', () => {
   const p = page()
   const a = p.control('a', 1)
-  const work = p.state('work', [a], () => 'fresh', { carry: () => { throw new RangeError('could not follow') } })
+  const work = p.state('work', [a], () => 'fresh', {
+    carry: () => {
+      throw new RangeError('could not follow')
+    },
+  })
   work.set('an hour of work')
   a.set(2)
   assert.equal(work.value, 'an hour of work')
@@ -85,10 +89,24 @@ test('5. NaN does not pass through a step', () => {
 test('6. Marks refuse NaN and name the first bad item', () => {
   const o = [0, 0, 0] as const
   const bad = [NaN, 0, 0] as const
-  assert.throws(() => rods([[o, o], [o, bad]], 0.1, 'red'), /rod 1 .*\(NaN, 0, 0\)/)
+  assert.throws(
+    () =>
+      rods(
+        [
+          [o, o],
+          [o, bad],
+        ],
+        0.1,
+        'red',
+      ),
+    /rod 1 .*\(NaN, 0, 0\)/,
+  )
   assert.throws(() => boxes([[o, bad]], 'red'), /box 0 .*\(NaN, 0, 0\)/)
   assert.throws(() => balls([o, null, bad], 0.1, 'red'), /ball 2 .*\(NaN, 0, 0\)/)
-  assert.throws(() => mesh([NaN, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2], 'red'), /corner 0 .*\(NaN, 0, 0\)/)
+  assert.throws(
+    () => mesh([NaN, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2], 'red'),
+    /corner 0 .*\(NaN, 0, 0\)/,
+  )
 })
 
 test('7. A control refuses NaN', () => {
@@ -104,9 +122,15 @@ test('8. A step that returns an equal short list wakes nothing', () => {
   const a = p.control('a', 1)
   let runs = 0
   const sign = p.step('sign', [a], a => [Math.sign(a)])
-  p.step('after', [sign], () => { runs++; return runs })
+  p.step('after', [sign], () => {
+    runs++
+    return runs
+  })
   p.settle()
-  for (const next of [2, 3]) { a.set(next); p.settle() }
+  for (const next of [2, 3]) {
+    a.set(next)
+    p.settle()
+  }
   assert.equal(runs, 1)
 })
 
@@ -114,13 +138,13 @@ test('9. Every rule the page calls by itself must list what it reads', () => {
   const p = page()
   const speed = p.control('speed', 2)
   const x = p.state('x', [], () => 0)
-  const unlisted = p.motion('Go', x, [], (x, dt) => x + speed.value*dt)
+  const unlisted = p.motion('Go', x, [], (x, dt) => x + speed.value * dt)
   unlisted.advance(1)
   assert.equal(x.value, 0)
   assert.equal(unlisted.running, false)
   assert.match(p.problem!.message, /reads “speed”, which is not in its list/)
 
-  const listed = p.motion('Go', x, [speed], (x, dt, speed) => x + speed*dt)
+  const listed = p.motion('Go', x, [speed], (x, dt, speed) => x + speed * dt)
   listed.advance(1)
   speed.set(3)
   listed.advance(1)
@@ -139,7 +163,7 @@ test('10. A run is an undo of its own', () => {
   assert.equal(x.value, 110)
   p.undo()
   assert.equal(x.value, 100)
-  assert.equal(run.running, false)     // or it would leave at once
+  assert.equal(run.running, false) // or it would leave at once
   p.undo()
   assert.equal(x.value, 0)
   p.redo()

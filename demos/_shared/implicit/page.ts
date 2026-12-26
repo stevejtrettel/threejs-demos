@@ -19,7 +19,7 @@ export async function surfacePage({ title, text, eye, colors, spacings, worker, 
     <aside>
       <h1>${title}</h1>
       ${text}
-      <label>Spacing <select>${spacings.map((h) => `<option>${h}</option>`).join('')}</select></label>
+      <label>Spacing <select>${spacings.map(h => `<option>${h}</option>`).join('')}</select></label>
       <label><input type="checkbox"> Show triangles</label>
       <p role="status"></p>
       <dl></dl>

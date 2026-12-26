@@ -135,7 +135,9 @@ function recolor() {
         : mode === 2
           ? (Math.log10(errors[f]!) + 5) / 3
           : scores[f]!
-  const scalar = Float64Array.from(faces, (v, i) => Math.max(0, Math.min(1, value(v, Math.floor(i / 3)))))
+  const scalar = Float64Array.from(faces, (v, i) =>
+    Math.max(0, Math.min(1, value(v, Math.floor(i / 3)))),
+  )
   viewer.show(surface, { corner: { scalar } })
   draw()
 }
@@ -163,7 +165,11 @@ function show(frame: Frame) {
   boundary.clear()
   for (const loop of loops) {
     const dots = new T.InstancedMesh(new T.SphereGeometry(0.007, 10, 8), gold, loop.length)
-    const bars = new T.InstancedMesh(new T.CylinderGeometry(0.0025, 0.0025, 1, 8), gold, loop.length)
+    const bars = new T.InstancedMesh(
+      new T.CylinderGeometry(0.0025, 0.0025, 1, 8),
+      gold,
+      loop.length,
+    )
     const axis = new T.Vector3(0, 1, 0),
       obj = new T.Object3D()
     loop.forEach((i, j) => {
@@ -208,7 +214,9 @@ function load() {
   worker?.terminate()
   const method = methodId(),
     level = index('level'),
-    res = (closed ? [0.05, 0.04, 0.032] : method === 1 ? [23, 31, 41] : [0.055, 0.04, 0.029])[level]!
+    res = (closed ? [0.05, 0.04, 0.032] : method === 1 ? [23, 31, 41] : [0.055, 0.04, 0.029])[
+      level
+    ]!
   const key = method + '-' + res
   slider.value = '1000'
   stop()
@@ -241,7 +249,7 @@ function load() {
     cache.set(key, data)
     show(data)
   }
-  worker.onerror = (e) => {
+  worker.onerror = e => {
     el('stats').textContent = e.message
   }
   worker.postMessage([method, res])

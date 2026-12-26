@@ -32,11 +32,15 @@ export function rollTo(trip: Trip, to: Point3, radius: number): Trip {
   const sine = Math.hypot(...axis)
   if (sine < 1e-12) return trip
   const angle = Math.atan2(sine, dot(contact, to))
-  const direction = scaled(axis, 1/sine)
+  const direction = scaled(axis, 1 / sine)
   return {
-    ...trip, contact: to,
-    turn: SU2.mul(SU2.exp(direction, angle*(1 + radius)/radius), turn),
-    path: extend(path, to, { gap: GAP, along: t => SU2.act(SU2.exp(direction, t*angle), contact) }),
+    ...trip,
+    contact: to,
+    turn: SU2.mul(SU2.exp(direction, (angle * (1 + radius)) / radius), turn),
+    path: extend(path, to, {
+      gap: GAP,
+      along: t => SU2.act(SU2.exp(direction, t * angle), contact),
+    }),
   }
 }
 
@@ -45,15 +49,16 @@ export function rollTo(trip: Trip, to: Point3, radius: number): Trip {
 export function rollAround(trip: Trip, longitude: number, radius: number): Trip {
   const { contact, turn, path } = trip
   const [x, y, z] = contact
-  const k = (1 + radius)/radius
-  const omega: Point3 = [-k*z*x, -k*z*y, k*(x*x + y*y)]      // k n × (e₃ × n), for dφ/dt = 1
+  const k = (1 + radius) / radius
+  const omega: Point3 = [-k * z * x, -k * z * y, k * (x * x + y * y)] // k n × (e₃ × n), for dφ/dt = 1
   const about = (angle: number) => SU2.exp([0, 0, 1], angle)
   const seenTurning = SU2.exp([omega[0], omega[1], omega[2] - 1], longitude)
   const to = unit(SU2.act(about(longitude), contact))
   return {
-    ...trip, contact: to,
+    ...trip,
+    contact: to,
     turn: SU2.mul(about(longitude), SU2.mul(seenTurning, turn)),
-    path: extend(path, to, { gap: GAP, along: t => SU2.act(about(t*longitude), contact) }),
+    path: extend(path, to, { gap: GAP, along: t => SU2.act(about(t * longitude), contact) }),
   }
 }
 
@@ -63,8 +68,11 @@ export const turned = ({ turn }: Trip) => Math.hypot(...SO3.log(SU2.toSO3(turn))
 /** Distance along the sphere. */
 export const distance = (a: Point3, b: Point3) => Math.atan2(Math.hypot(...cross(a, b)), dot(a, b))
 
-export const scaled = (a: Point3, s: number): Point3 => [s*a[0], s*a[1], s*a[2]]
-export const unit = (a: Point3): Point3 => scaled(a, 1/Math.hypot(...a))
-const dot = (a: Point3, b: Point3) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2]
-const cross = (a: Point3, b: Point3): Point3 =>
-  [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]]
+export const scaled = (a: Point3, s: number): Point3 => [s * a[0], s * a[1], s * a[2]]
+export const unit = (a: Point3): Point3 => scaled(a, 1 / Math.hypot(...a))
+const dot = (a: Point3, b: Point3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const cross = (a: Point3, b: Point3): Point3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+]

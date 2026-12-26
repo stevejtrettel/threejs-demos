@@ -6,15 +6,20 @@ export function pngURL(rgba: Uint8ClampedArray, width: number, height: number): 
   const view = new DataView(header.buffer)
   view.setUint32(0, width)
   view.setUint32(4, height)
-  header.set([8, 6], 8)     // eight bits in each of four channels
+  header.set([8, 6], 8) // eight bits in each of four channels
 
   // Each row starts with a byte that names its filter. Zero is none.
-  const rows = new Uint8Array(height*(4*width + 1))
+  const rows = new Uint8Array(height * (4 * width + 1))
   for (let j = 0; j < height; j++) {
-    rows.set(rgba.subarray(4*width*j, 4*width*(j + 1)), j*(4*width + 1) + 1)
+    rows.set(rgba.subarray(4 * width * j, 4 * width * (j + 1)), j * (4 * width + 1) + 1)
   }
   const signature = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])
-  const file = concatenate([signature, chunk('IHDR', header), chunk('IDAT', stored(rows)), chunk('IEND', new Uint8Array())])
+  const file = concatenate([
+    signature,
+    chunk('IHDR', header),
+    chunk('IDAT', stored(rows)),
+    chunk('IEND', new Uint8Array()),
+  ])
   return 'data:image/png;base64,' + base64(file)
 }
 
@@ -22,7 +27,10 @@ function chunk(name: string, data: Uint8Array): Uint8Array {
   const bytes = new Uint8Array(data.length + 12)
   const view = new DataView(bytes.buffer)
   view.setUint32(0, data.length)
-  bytes.set([...name].map(letter => letter.charCodeAt(0)), 4)
+  bytes.set(
+    [...name].map(letter => letter.charCodeAt(0)),
+    4,
+  )
   bytes.set(data, 8)
   view.setUint32(data.length + 8, crc32(bytes.subarray(4, data.length + 8)))
   return bytes
@@ -35,7 +43,10 @@ function stored(data: Uint8Array): Uint8Array {
     const block = data.subarray(start, start + 65535)
     const last = start + block.length === data.length
     const size = block.length
-    parts.push(new Uint8Array([last ? 1 : 0, size & 255, size >> 8, ~size & 255, (~size >> 8) & 255]), block)
+    parts.push(
+      new Uint8Array([last ? 1 : 0, size & 255, size >> 8, ~size & 255, (~size >> 8) & 255]),
+      block,
+    )
   }
   const checksum = new Uint8Array(4)
   new DataView(checksum.buffer).setUint32(0, adler32(data))
@@ -57,10 +68,10 @@ function adler32(bytes: Uint8Array): number {
   let a = 1
   let b = 0
   for (const byte of bytes) {
-    a = (a + byte)%65521
-    b = (b + a)%65521
+    a = (a + byte) % 65521
+    b = (b + a) % 65521
   }
-  return b*65536 + a
+  return b * 65536 + a
 }
 
 function concatenate(parts: readonly Uint8Array[]): Uint8Array {
@@ -75,6 +86,7 @@ function concatenate(parts: readonly Uint8Array[]): Uint8Array {
 
 function base64(bytes: Uint8Array): string {
   let text = ''
-  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192))
+  for (let i = 0; i < bytes.length; i += 8192)
+    text += String.fromCharCode(...bytes.subarray(i, i + 8192))
   return btoa(text)
 }

@@ -21,7 +21,7 @@ export function distance(p: P, q: P) {
   const norm = (v: P) => Math.hypot(...v.map(abs))
   return (
     Math.hypot(
-      ...axes.map((i) => {
+      ...axes.map(i => {
         const j = axes[(i + 1) % 3]!
         return abs(det(p[i], p[j], q[i], q[j]))
       }),
@@ -36,13 +36,16 @@ function equation(p: Poly, i: 0 | 1, angle: number): Row {
   const degree = Math.max(...p.map(([a, b]) => a + b))
   if (degree > 4) throw Error('Use polynomials of degree one through four.')
   const phase = i === 0 ? 0.74 : -1.23
-  const scale = Math.hypot(...p.map((t) => t[2]))
+  const scale = Math.hypot(...p.map(t => t[2]))
   const gamma = exp(angle)
   const start: Term[] = [
     { powers: i === 0 ? [degree, 0, 0] : [0, degree, 0], c: gamma },
     { powers: [0, 0, degree], c: mul(gamma, exp(phase + Math.PI)) },
   ]
-  const target: Term[] = p.map(([a, b, c]) => ({ powers: [a, b, degree - a - b], c: [c / scale, 0] }))
+  const target: Term[] = p.map(([a, b, c]) => ({
+    powers: [a, b, degree - a - b],
+    c: [c / scale, 0],
+  }))
   return { degree, phase, start, target }
 }
 export function system(a: string, b: string, angle = 1.17): System {
@@ -69,11 +72,11 @@ export function seeds([a, b]: System) {
 // Evaluate the homogeneous polynomial, its three spatial partials and
 // the parameter derivative without dividing by a coordinate.
 function evaluate(sys: System, p: P, t: number) {
-  const powers = p.map((z) => {
+  const powers = p.map(z => {
     const zz = mul(z, z)
     return [one, z, zz, mul(z, zz), mul(zz, zz)]
   })
-  return sys.map((row) => {
+  return sys.map(row => {
     const d: P = [zero, zero, zero]
     let f = zero,
       dt = zero
@@ -95,7 +98,7 @@ function evaluate(sys: System, p: P, t: number) {
   })
 }
 export function residual(sys: System, p: P, t = 1) {
-  return Math.max(...evaluate(sys, chart(p), t).map((e) => abs(e.f)))
+  return Math.max(...evaluate(sys, chart(p), t).map(e => abs(e.f)))
 }
 // Keep the largest homogeneous coordinate fixed during each prediction
 // and all its Newton corrections. Change patch between accepted steps.
@@ -114,7 +117,11 @@ function linear(sys: System, p: P, t: number, k: Index) {
   }
   return { solve, jacobian: abs(D), error: Math.max(abs(a.f), abs(b.f)) }
 }
-const shift = (p: P, v: P, h: number): P => [add(p[0], v[0], h), add(p[1], v[1], h), add(p[2], v[2], h)]
+const shift = (p: P, v: P, h: number): P => [
+  add(p[0], v[0], h),
+  add(p[1], v[1], h),
+  add(p[2], v[2], h),
+]
 function correct(sys: System, guess: P, t: number, k: Index, iterations: number) {
   let p = guess
   for (let i = 0; i < iterations; i++) {
@@ -169,7 +176,7 @@ export function read(sys: System, path: Path, t: number) {
   const samples = path.samples
   const last = samples.at(-1)!
   if (t >= last.t) return last
-  const j = samples.findIndex((s) => s.t >= t)
+  const j = samples.findIndex(s => s.t >= t)
   const b = samples[j]!
   if (!j || b.t === t) return b
   const a = samples[j - 1]!,
@@ -188,7 +195,7 @@ export function groups(paths: Path[]) {
   paths.forEach(({ samples }, i) => {
     const last = samples.at(-1)!
     if (last.t !== 1) return
-    const group = result.find((g) => distance(paths[g[0]!]!.samples.at(-1)!.p, last.p) < 2e-6)
+    const group = result.find(g => distance(paths[g[0]!]!.samples.at(-1)!.p, last.p) < 2e-6)
     if (group) group.push(i)
     else result.push([i])
   })
@@ -198,16 +205,16 @@ export function groups(paths: Path[]) {
 // Compare endpoint clusters without assuming that seed labels are preserved.
 // Repeated arrivals at an apparently regular root suggest a path jump.
 export function agree(a: Path[], b: Path[]) {
-  if (!a.length || a.length !== b.length || [...a, ...b].some((p) => p.reason !== 'arrived'))
+  if (!a.length || a.length !== b.length || [...a, ...b].some(p => p.reason !== 'arrived'))
     return false
   function clusters(paths: Path[]) {
-    return groups(paths).map((g) => ({ size: g.length, ...paths[g[0]!]!.samples.at(-1)! }))
+    return groups(paths).map(g => ({ size: g.length, ...paths[g[0]!]!.samples.at(-1)! }))
   }
   const left = clusters(a),
     right = clusters(b)
   if (left.length !== right.length) return false
   for (const s of left) {
-    const index = right.findIndex((r) => r.size === s.size && distance(s.p, r.p) < 2e-6)
+    const index = right.findIndex(r => r.size === s.size && distance(s.p, r.p) < 2e-6)
     if (index < 0) return false
     if (s.size > 1 && Math.max(s.jacobian, right[index]!.jacobian) > 1e-6) return false
     right.splice(index, 1)

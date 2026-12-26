@@ -11,16 +11,16 @@ import type { Skeleton } from './graph.ts'
 export type Vector = Float64Array
 
 export function barEquations({ dimension, joints, bars }: Skeleton) {
-  const size = dimension*joints
+  const size = dimension * joints
 
   /** (xₐ − x_b)/l for each bar. At a pose these are unit vectors along the bars.
    * Applied to a velocity it says how those unit vectors change. */
   function directions(x: Vector) {
-    const u = new Float64Array(dimension*bars.length)
+    const u = new Float64Array(dimension * bars.length)
     for (let e = 0; e < bars.length; e++) {
       const { a, b, length } = bars[e]!
       for (let k = 0; k < dimension; k++) {
-        u[dimension*e + k] = (x[dimension*a + k]! - x[dimension*b + k]!)/length
+        u[dimension * e + k] = (x[dimension * a + k]! - x[dimension * b + k]!) / length
       }
     }
     return u
@@ -29,13 +29,13 @@ export function barEquations({ dimension, joints, bars }: Skeleton) {
   /** The dot product of the vectors that u and w assign to bars e and f. */
   function dotAt(u: Vector, e: number, w: Vector, f: number) {
     let sum = 0
-    for (let k = 0; k < dimension; k++) sum += u[dimension*e + k]!*w[dimension*f + k]!
+    for (let k = 0; k < dimension; k++) sum += u[dimension * e + k]! * w[dimension * f + k]!
     return sum
   }
 
   function perBar(value: (e: number) => number) {
     const out = new Float64Array(bars.length)
-    for (let e = 0; e < bars.length; e++) out[e] = bars[e]!.length*value(e)
+    for (let e = 0; e < bars.length; e++) out[e] = bars[e]!.length * value(e)
     return out
   }
 
@@ -47,7 +47,7 @@ export function barEquations({ dimension, joints, bars }: Skeleton) {
     /** c(q), the error in each bar as a length. */
     errors(q: Vector) {
       const u = directions(q)
-      return perBar(e => (dotAt(u, e, u, e) - 1)/2)
+      return perBar(e => (dotAt(u, e, u, e) - 1) / 2)
     },
 
     /** J v, where u = directions(q). */
@@ -69,9 +69,9 @@ export function barEquations({ dimension, joints, bars }: Skeleton) {
       for (let e = 0; e < bars.length; e++) {
         const { a, b } = bars[e]!
         for (let k = 0; k < dimension; k++) {
-          const push = s[e]!*u[dimension*e + k]!
-          f[dimension*a + k]! += push
-          f[dimension*b + k]! -= push
+          const push = s[e]! * u[dimension * e + k]!
+          f[dimension * a + k]! += push
+          f[dimension * b + k]! -= push
         }
       }
       return f
@@ -83,14 +83,14 @@ export type BarEquations = ReturnType<typeof barEquations>
 
 export function dot(x: Vector, y: Vector) {
   let sum = 0
-  for (let i = 0; i < x.length; i++) sum += x[i]!*y[i]!
+  for (let i = 0; i < x.length; i++) sum += x[i]! * y[i]!
   return sum
 }
 
 /** x + t y. */
 export function add(x: Vector, t: number, y: Vector) {
   const sum = new Float64Array(x.length)
-  for (let i = 0; i < x.length; i++) sum[i] = x[i]! + t*y[i]!
+  for (let i = 0; i < x.length; i++) sum[i] = x[i]! + t * y[i]!
   return sum
 }
 

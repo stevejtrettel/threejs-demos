@@ -47,7 +47,7 @@ export function evaluator(f: Formula) {
 
 function tangentCoordinates(F: Formula, x: Vector, basis: Vector[]) {
   return formula(F.source, space('local tangent coordinates', basis.length), (...q) =>
-    basis.map((v) => q.map((qi, i) => qi.sub(x[i]!).mul(v[i]!)).reduce((a, b) => a.add(b))),
+    basis.map(v => q.map((qi, i) => qi.sub(x[i]!).mul(v[i]!)).reduce((a, b) => a.add(b))),
   )
 }
 
@@ -81,15 +81,16 @@ export function levelSet(F: Formula, rtol = 1e-10, tol = 1e-11) {
         data[3 * i + 1] = v[i]!
       }
       const j = path2.at(data)
-      if (max(j.partial(1)) > tol * 10 * (1 + max(v))) throw new RangeError('Expected a linearized motion')
-      const rhs = j.partial(2).map((a) => -a)
+      if (max(j.partial(1)) > tol * 10 * (1 + max(v)))
+        throw new RangeError('Expected a linearized motion')
+      const rhs = j.partial(2).map(a => -a)
       const acceleration = A.solve(rhs)
       const gap = rhs.map((b, i) => dot(rows[i]!, acceleration) - b)
       // e_i - solve^T(row_i) is a left null vector. Nonzero work on
       // the quadratic term obstructs every possible acceleration.
       let i = 0
       for (let k = 1; k < m; k++) if (Math.abs(gap[k]!) > Math.abs(gap[i]!)) i = k
-      const stress = A.transpose(rows[i]!).map((z) => -z)
+      const stress = A.transpose(rows[i]!).map(z => -z)
       stress[i] = stress[i]! + 1
       return { acceleration, gap: max(gap), stress, work: dot(stress, rhs) }
     }
@@ -108,7 +109,8 @@ export function levelSet(F: Formula, rtol = 1e-10, tol = 1e-11) {
       for (let i = 0; i < d; i++)
         for (let j = 0; j <= i; j++) {
           const v = i === j ? basis[i]! : basis[i]!.map((z, k) => z + basis[j]![k]!)
-          if (second(v).gap > 50 * tol) throw new RangeError('Second-order obstruction to a smooth chart')
+          if (second(v).gap > 50 * tol)
+            throw new RangeError('Second-order obstruction to a smooth chart')
         }
     }
     const G = options.drivers ?? tangentCoordinates(F, center, basis)
@@ -118,7 +120,7 @@ export function levelSet(F: Formula, rtol = 1e-10, tol = 1e-11) {
     function local(x: Vector) {
       const a = f.jacobian(x),
         b = g.jacobian(x)
-      const B = factor([...active.map((i) => a.rows[i]!), ...b.rows], rtol)
+      const B = factor([...active.map(i => a.rows[i]!), ...b.rows], rtol)
       if (B.rank !== n) {
         if (factor(a.rows, rtol).rank !== rank) throw new RangeError('Constraint rank changed')
         throw new RangeError('Singular local coordinates, try different drivers or recenter')
@@ -138,13 +140,21 @@ export function levelSet(F: Formula, rtol = 1e-10, tol = 1e-11) {
             throw new RangeError('Inaccurate driver derivative')
         return z
       }
-      return { rows: a.rows, a: a.value, b: b.value, solve, transpose: B.transpose, correction: B.solve }
+      return {
+        rows: a.rows,
+        a: a.value,
+        b: b.value,
+        solve,
+        transpose: B.transpose,
+        correction: B.solve,
+      }
     }
     const start = local(center)
     const { domain, accepts } = options
     function recover(u: Vector) {
       check(u, d)
-      if (domain && !domain(u.slice())) throw new EvaluationError('outside', 'local parameter domain', ...u)
+      if (domain && !domain(u.slice()))
+        throw new EvaluationError('outside', 'local parameter domain', ...u)
       let x: Vector = center.slice(),
         L = start
       for (let step = 0; step <= 16; step++) {
@@ -159,8 +169,10 @@ export function levelSet(F: Formula, rtol = 1e-10, tol = 1e-11) {
         const correction = max(dx)
         if (residual <= tol && correction <= tol) {
           // Newton iterates generally leave the variety and can have higher rank.
-          if (rank < m && factor(L.rows, rtol).rank !== rank) throw new RangeError('Constraint rank changed')
-          if (accepts && !accepts(x.slice(), u.slice())) throw new EvaluationError('outside', 'requested branch', ...u)
+          if (rank < m && factor(L.rows, rtol).rank !== rank)
+            throw new RangeError('Constraint rank changed')
+          if (accepts && !accepts(x.slice(), u.slice()))
+            throw new EvaluationError('outside', 'requested branch', ...u)
           return { x, L, step, correction, residual }
         }
         if (step === 16) break
@@ -198,7 +210,14 @@ export function levelSet(F: Formula, rtol = 1e-10, tol = 1e-11) {
           out.set(L.transpose(seed).subarray(rank))
         },
       }
-      return { differential, iterations: step, residual, correction, tolerance: tol, rankTolerance: rtol }
+      return {
+        differential,
+        iterations: step,
+        residual,
+        correction,
+        tolerance: tol,
+        rankTolerance: rtol,
+      }
     }
     const lift: NumericalMap = {
       pushJet(input) {

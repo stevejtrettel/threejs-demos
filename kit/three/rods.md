@@ -6,13 +6,21 @@
 import { rods } from 'kit/three'
 
 const paths = [
-  [[0, 0, 0], [1, 0, 0], [1, 1, 0], [1, 1, 1]],
-  [[0, 0, 2], [0, 1, 2]],
+  [
+    [0, 0, 0],
+    [1, 0, 0],
+    [1, 1, 0],
+    [1, 1, 1],
+  ],
+  [
+    [0, 0, 2],
+    [0, 1, 2],
+  ],
 ] as const
 const drawing = rods(paths, { radius: 0.03, joint: 0.06, color: k => ['gold', 'skyblue'][k]! })
 scene.add(drawing)
 
-drawing.show(1.5)      // the first rod of each path, and half of the second
+drawing.show(1.5) // the first rod of each path, and half of the second
 drawing.show(Infinity) // everything
 drawing.update(others) // other paths, as many as you like
 drawing.dispose()
@@ -20,11 +28,11 @@ drawing.dispose()
 
 However many paths there are, this takes two draw calls, one for the cylinders and one for the balls.
 
-| Option | Meaning |
-| --- | --- |
-| `radius` | Radius of the rods. Default 0.025. |
-| `joint` | Radius of the balls. Defaults to `radius`, which rounds the corners off neatly. |
-| `color` | One color, or a function of the path's index. It is read again at each `update`. |
+| Option     | Meaning                                                                           |
+| ---------- | --------------------------------------------------------------------------------- |
+| `radius`   | Radius of the rods. Default 0.025.                                                |
+| `joint`    | Radius of the balls. Defaults to `radius`, which rounds the corners off neatly.   |
+| `color`    | One color, or a function of the path's index. It is read again at each `update`.  |
 | `material` | Your own Three.js material. It is multiplied by the color, and you dispose of it. |
 
 - **`show(n)`** keeps the first n rods of every path. A path with fewer is shown whole. To grow paths at a steady pace, pass a number that increases with time. After an `update` the same n still applies.

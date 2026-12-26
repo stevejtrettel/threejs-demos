@@ -60,12 +60,12 @@ let strokes: Segment[][] = [],
   cursor: Anchor | undefined
 let shared: number[] = [],
   pendingExample = false
-const globe = await surface(canvases[1]!, (i) => {
+const globe = await surface(canvases[1]!, i => {
   if (!base || busy) return
   centers[index('move')] = i
   update()
 })
-const fmt = (p: XY) => p.map((x) => x.toFixed(3)).join(', ')
+const fmt = (p: XY) => p.map(x => x.toFixed(3)).join(', ')
 function render() {
   if (!pair) return
   for (const p of planes) p.render(strokes, cursor)
@@ -80,7 +80,7 @@ function render() {
     el('jac').textContent = matrix([u, v])
     const { mesh } = base
     const face = cursor.face
-    const corners = [0, 1, 2].map((k) => point(mesh.x, mesh.faces[3 * face + k]!))
+    const corners = [0, 1, 2].map(k => point(mesh.x, mesh.faces[3 * face + k]!))
     const ga = metric(a, corners),
       gb = metric(b, corners),
       vector: XY = [u[0], v[0]]
@@ -106,7 +106,7 @@ function show(orient = false) {
 function example() {
   if (!pair || !shared.length) return
   const { sheet } = pair[0]
-  const mid = shared.map((f) => position(sheet.get(f)!, [1 / 3, 1 / 3]))
+  const mid = shared.map(f => position(sheet.get(f)!, [1 / 3, 1 / 3]))
   const avg: XY = [0, 0]
   for (const p of mid) {
     avg[0] += p[0] / mid.length
@@ -136,7 +136,7 @@ for (const i of [0, 1] as const) {
   let last: XY | undefined,
     pen: number | undefined,
     stroke: Segment[] = []
-  c.onpointerdown = (e) => {
+  c.onpointerdown = e => {
     if (!pair || busy || pen !== undefined || e.button !== 0) return
     c.setPointerCapture(e.pointerId)
     pen = e.pointerId
@@ -145,7 +145,7 @@ for (const i of [0, 1] as const) {
     cursor = locate(pair[i].sheet, last)
     render()
   }
-  c.onpointermove = (e) => {
+  c.onpointermove = e => {
     if (!pair || busy || (pen !== undefined && e.pointerId !== pen)) return
     const x = p.coords(e),
       sheet = pair[i].sheet
@@ -158,7 +158,7 @@ for (const i of [0, 1] as const) {
     cursor = locate(sheet, x)
     render()
   }
-  c.onpointerup = (e) => {
+  c.onpointerup = e => {
     if (e.pointerId === pen && last && pair && !busy) {
       const x = p.coords(e)
       if (Math.hypot(x[0] - last[0], x[1] - last[1]) > 1e-9) c.onpointermove?.(e)
@@ -211,7 +211,7 @@ function load() {
   strokes = []
   const w = (worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }))
   status.textContent = 'Building surface…'
-  w.onerror = (e) => {
+  w.onerror = e => {
     status.textContent = e.message
     lock(false)
   }
@@ -229,11 +229,11 @@ function load() {
     }
     pair = data
     lock(false)
-    shared = [...data[0].sheet.keys()].filter((f) => data[1].sheet.has(f))
+    shared = [...data[0].sheet.keys()].filter(f => data[1].sheet.has(f))
     el('overlap').textContent = shared.length + ' faces'
     el('a').textContent = data[0].method
     el('b').textContent = data[1].method
-    const fallback = data.some((c) => c.method !== (index('method') ? 'Harmonic' : 'Conformal'))
+    const fallback = data.some(c => c.method !== (index('method') ? 'Harmonic' : 'Conformal'))
     status.textContent = !shared.length
       ? 'No shared faces. Move the centers closer or increase the radius.'
       : fallback

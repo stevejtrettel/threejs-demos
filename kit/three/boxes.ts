@@ -31,7 +31,7 @@ export function boxes(list: readonly Box[], options: SolidOptions = {}) {
 
 function placeBox([p, q]: Box, [matrix]: readonly T.Matrix4[]) {
   const side = (i: 0 | 1 | 2) => thickness(Math.abs(q[i] - p[i]))
-  const middle = (i: 0 | 1 | 2) => (p[i] + q[i])/2
+  const middle = (i: 0 | 1 | 2) => (p[i] + q[i]) / 2
   matrix!.makeScale(side(0), side(1), side(2)).setPosition(middle(0), middle(1), middle(2))
 }
 
@@ -51,7 +51,8 @@ export function disks(list: readonly Disk[], options: SolidOptions = {}) {
     shapes: [new T.CylinderGeometry(1, 1, 1, 64)],
     place: placeDisk,
     color: options.color ?? 0x35a5a9,
-    material: options.material ?? new T.MeshPhysicalNodeMaterial({ roughness: 0.4, clearcoat: 0.2 }),
+    material:
+      options.material ?? new T.MeshPhysicalNodeMaterial({ roughness: 0.4, clearcoat: 0.2 }),
     ownsMaterial: !options.material,
   })
 }
@@ -64,8 +65,10 @@ const size = new T.Vector3()
 function placeDisk([p, q, radius]: Disk, [matrix]: readonly T.Matrix4[], k: number) {
   axis.set(q[0] - p[0], q[1] - p[1], q[2] - p[2])
   const length = axis.length()
-  if (length === 0) throw new RangeError(`Disk ${k} needs two different faces, received (${p}) twice`)
-  if (radius < 0) throw new RangeError(`Disk ${k} needs a radius that is not negative, received ${radius}`)
+  if (length === 0)
+    throw new RangeError(`Disk ${k} needs two different faces, received (${p}) twice`)
+  if (radius < 0)
+    throw new RangeError(`Disk ${k} needs a radius that is not negative, received ${radius}`)
   middle.set(...p).addScaledVector(axis, 0.5)
   turnTo(axis.divideScalar(length), turn)
   matrix!.compose(middle, turn, size.set(thickness(radius), length, thickness(radius)))

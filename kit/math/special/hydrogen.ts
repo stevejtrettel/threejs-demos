@@ -15,7 +15,7 @@ export function hydrogenRadial(n: number, l: number, r: number) {
   checkOrder('n', n, 1, 100)
   checkOrder('l', l, 0, n - 1)
   if (!(r >= 0 && r < Infinity)) throw new EvaluationError('outside', 'hydrogenRadial', n, l, r)
-  const rho = 2 * r / n
+  const rho = (2 * r) / n
   const decay = Math.exp(-rho / 2)
   // Out here R is below 10⁻¹⁵⁰ and the polynomial may overflow.
   if (decay === 0) return 0
@@ -31,6 +31,13 @@ export function hydrogenRadial(n: number, l: number, r: number) {
  * The bound state ψ_{nlm} = R_{nl}(r) Y_l^m(θ, φ), normalized over space. Its
  * energy is −1/2n² hartree. The angles are those of sphericalHarmonic.
  */
-export function hydrogenOrbital(n: number, l: number, m: number, r: number, theta: number, phi: number) {
+export function hydrogenOrbital(
+  n: number,
+  l: number,
+  m: number,
+  r: number,
+  theta: number,
+  phi: number,
+) {
   return sphericalHarmonic(l, m, theta, phi).mul(hydrogenRadial(n, l, r))
 }

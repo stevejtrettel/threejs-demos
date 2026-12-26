@@ -3,8 +3,8 @@ import test from 'node:test'
 import * as T from 'three-study/webgpu'
 import { boxes, disks } from 'kit/three'
 
-const near = (a, b, tolerance = 1e-6) => a.forEach((x, i) =>
-  assert.ok(Math.abs(x - b[i]) <= tolerance, `${a} is not ${b}`))
+const near = (a, b, tolerance = 1e-6) =>
+  a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) <= tolerance, `${a} is not ${b}`))
 
 /** Corners [low, high] of copy k, from the vertices that are really drawn. */
 function extent(drawing, k) {
@@ -21,17 +21,35 @@ function colors(drawing) {
     return c.getHexString()
   })
 }
-const bars = n => Array.from({ length: n }, (_, k) => [[k, 0, 0], [k + 1, 0, k - 2]])
+const bars = n =>
+  Array.from({ length: n }, (_, k) => [
+    [k, 0, 0],
+    [k + 1, 0, k - 2],
+  ])
 
 test('a box fills the space between its corners, in either order', () => {
-  const drawing = boxes([[[0, 1, 2], [3, 5, 7]], [[3, 0, 0], [1, -1, -4]]])
+  const drawing = boxes([
+    [
+      [0, 1, 2],
+      [3, 5, 7],
+    ],
+    [
+      [3, 0, 0],
+      [1, -1, -4],
+    ],
+  ])
   assert.equal(drawing.children.length, 1)
   near(extent(drawing, 0), [0, 1, 2, 3, 5, 7])
   near(extent(drawing, 1), [1, -1, -4, 3, 0, 0])
 })
 
 test('a flat box keeps finite normals', () => {
-  const drawing = boxes([[[0, 0, 0], [1, 1, 0]]])
+  const drawing = boxes([
+    [
+      [0, 0, 0],
+      [1, 1, 0],
+    ],
+  ])
   const m = new T.Matrix4()
   drawing.children[0].getMatrixAt(0, m)
   assert.ok(m.determinant() > 0)
@@ -39,12 +57,17 @@ test('a flat box keeps finite normals', () => {
 })
 
 test('a disk runs from face to face, in any direction', () => {
-  const drawing = disks([[[1, 0, 0], [2, 0, 0], 3], [[0, 0, 5], [0, 0, 1], 2], [[0, -1, 0], [0, 1, 0], 0]])
+  const drawing = disks([
+    [[1, 0, 0], [2, 0, 0], 3],
+    [[0, 0, 5], [0, 0, 1], 2],
+    [[0, -1, 0], [0, 1, 0], 0],
+  ])
   near(extent(drawing, 0), [1, -3, -3, 2, 3, 3], 1e-5)
   near(extent(drawing, 1), [-2, -2, 1, 2, 2, 5], 1e-5)
   near(extent(drawing, 2), [0, -1, 0, 0, 1, 0], 1e-5)
   // A slanted disk: its rim is at the given distance from the axis.
-  const p = [1, 2, 3], q = [2, 4, 5]
+  const p = [1, 2, 3],
+    q = [2, 4, 5]
   const slanted = disks([[p, q, 0.7]]).children[0]
   const m = new T.Matrix4()
   slanted.getMatrixAt(0, m)
@@ -84,8 +107,11 @@ test('update follows the number of pieces and keeps its buffers when they fit', 
 
 test('colors are read again at each update', () => {
   let heights = [1, -1, 2]
-  const bar = h => [[0, 0, 0], [1, 1, h]]
-  const drawing = boxes(heights.map(bar), { color: k => heights[k] < 0 ? '#ff0000' : '#00ff00' })
+  const bar = h => [
+    [0, 0, 0],
+    [1, 1, h],
+  ]
+  const drawing = boxes(heights.map(bar), { color: k => (heights[k] < 0 ? '#ff0000' : '#00ff00') })
   assert.deepEqual(colors(drawing), ['00ff00', 'ff0000', '00ff00'])
   heights = [-1, 5]
   drawing.update(heights.map(bar))
@@ -98,9 +124,15 @@ test('a piece that cannot be drawn throws, and the drawing stays as it was', () 
   const drawing = boxes(bars(3), { color: () => value })
   const before = Array.from(drawing.children[0].instanceMatrix.array)
   const broken = bars(3)
-  broken[2] = [[0, 0, 0], [1, 1, NaN]]
+  broken[2] = [
+    [0, 0, 0],
+    [1, 1, NaN],
+  ]
   assert.throws(() => drawing.update(broken), /Box 2 cannot be drawn: 0,0,0,1,1,NaN/)
-  broken[2] = [[0, 0, 0], [1, 1, 1e300]]
+  broken[2] = [
+    [0, 0, 0],
+    [1, 1, 1e300],
+  ]
   assert.throws(() => drawing.update(broken), /Box 2/)
   assert.throws(() => drawing.update([...bars(20), broken[2]]), /Box 20/)
   value = NaN
@@ -114,12 +146,19 @@ test('a piece that cannot be drawn throws, and the drawing stays as it was', () 
   assert.throws(() => boxes(broken), /Box 2/)
   const disk = [[0, 0, 0], [1, 0, 0], 1]
   assert.throws(() => disks([disk, [[0, 0, 0], [0, 0, 0], 1]]), /Disk 1 needs two different faces/)
-  assert.throws(() => disks([disk, [[0, 0, 0], [1, 0, 0], -1]]), /Disk 1 needs a radius that is not negative/)
+  assert.throws(
+    () => disks([disk, [[0, 0, 0], [1, 0, 0], -1]]),
+    /Disk 1 needs a radius that is not negative/,
+  )
   assert.throws(() => disks([[[0, 0, 0], [1, 0, 0], NaN]]), /Disk 0/)
 })
 
 test('a color that is missing or misspelled throws, and never repeats the color before it', () => {
-  const palettes = [['red', undefined], ['red', 'no such color'], ['red', new T.Color(NaN, 0, 0)]]
+  const palettes = [
+    ['red', undefined],
+    ['red', 'no such color'],
+    ['red', new T.Color(NaN, 0, 0)],
+  ]
   for (const palette of palettes) {
     assert.throws(() => boxes(bars(2), { color: k => palette[k] }), /Box 1 has no color/)
   }
@@ -127,14 +166,20 @@ test('a color that is missing or misspelled throws, and never repeats the color 
 
 test('picking names the piece, and bounds follow an update', () => {
   const drawing = boxes(bars(6))
-  const moved = bars(6).map(([p, q]) => [[p[0] + 100, 0, 0], [q[0] + 100, 1, q[2]]])
+  const moved = bars(6).map(([p, q]) => [
+    [p[0] + 100, 0, 0],
+    [q[0] + 100, 1, q[2]],
+  ])
   // Three.js keeps bounds once it has been asked for them.
   new T.Box3().setFromObject(drawing)
   new T.Raycaster(new T.Vector3(0, 0, 50), new T.Vector3(0, 0, -1)).intersectObject(drawing)
   const { instanceMatrix, instanceColor } = drawing.children[0]
   const versions = [instanceMatrix.version, instanceColor.version]
   drawing.update(moved)
-  assert.ok(instanceMatrix.version > versions[0] && instanceColor.version > versions[1], 'sent to the GPU')
+  assert.ok(
+    instanceMatrix.version > versions[0] && instanceColor.version > versions[1],
+    'sent to the GPU',
+  )
   const caster = new T.Raycaster(new T.Vector3(104.5, 0.5, 50), new T.Vector3(0, 0, -1))
   assert.equal(caster.intersectObject(drawing)[0].instanceId, 4)
   const bounds = new T.Box3().setFromObject(drawing)

@@ -6,14 +6,18 @@ import { spaceCurve } from './model.ts'
 // X = (κ²/c² sin(cs)/c + τ²/c² s,  κ/c² (1 - cos cs),  κτ/c² (s - sin(cs)/c)).
 const [k, t] = [1, 1]
 const c = Math.hypot(k, t)
-const helix = spaceCurve(() => k, () => t, 10)
+const helix = spaceCurve(
+  () => k,
+  () => t,
+  10,
+)
 let miss = 0
 for (let s = -10; s <= 10; s += 0.25) {
   const { X } = helix.frame(s)
   const exact = [
-    k*k/c**2*Math.sin(c*s)/c + t*t/c**2*s,
-    k/c**2*(1 - Math.cos(c*s)),
-    k*t/c**2*(s - Math.sin(c*s)/c),
+    (((k * k) / c ** 2) * Math.sin(c * s)) / c + ((t * t) / c ** 2) * s,
+    (k / c ** 2) * (1 - Math.cos(c * s)),
+    ((k * t) / c ** 2) * (s - Math.sin(c * s) / c),
   ]
   miss = Math.max(miss, Math.hypot(...X.map((x, i) => x - exact[i])))
 }
@@ -22,7 +26,11 @@ assert.ok(miss < 1e-8)
 
 // If κ and τ are even, a half turn about N(0) takes the curve to itself.
 // World's version gives a mirror image instead.
-const even = spaceCurve(s => 1 + 0.3*Math.cos(s), s => Math.cos(2*s), 10)
+const even = spaceCurve(
+  s => 1 + 0.3 * Math.cos(s),
+  s => Math.cos(2 * s),
+  10,
+)
 let turn = 0
 for (let s = 0; s <= 10; s += 0.25) {
   const [x, y, z] = even.frame(s).X

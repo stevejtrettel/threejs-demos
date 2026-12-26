@@ -23,7 +23,10 @@ function append(basis: Vector[], v: Vector, project?: (v: Vector) => void) {
   return false
 }
 
-interface Pair { coeff: Vector, value: number }
+interface Pair {
+  coeff: Vector
+  value: number
+}
 
 /** Eigenpairs of a small symmetric matrix by cyclic Jacobi rotations, lowest
  * first. Overwrites the matrix. Undefined if 50 sweeps are not enough. */
@@ -60,13 +63,20 @@ function smallEigenpairs(a: Vector[]): Pair[] | undefined {
         }
       }
     }
-    if (!changed) return vectors.map((coeff, i) => ({ coeff, value: a[i]![i]! })).sort((x, y) => x.value - y.value)
+    if (!changed)
+      return vectors
+        .map((coeff, i) => ({ coeff, value: a[i]![i]! }))
+        .sort((x, y) => x.value - y.value)
   }
   return undefined
 }
 
 /** Errors and values of the requested pairs after one iteration. */
-export interface BlockStep { iteration: number, errors: number[], values: number[] }
+export interface BlockStep {
+  iteration: number
+  errors: number[]
+  values: number[]
+}
 
 export interface BlockSettings {
   /** How many of the lowest eigenpairs to find. The starting block should hold
@@ -97,11 +107,19 @@ export function lowest(A: Apply, correct: Apply, initial: Vector[], settings: Bl
   const { count, tolerance, limit, progress, measure, project } = settings
   const size = initial.length
   const n = initial[0]?.length ?? 0
-  if (!Number.isInteger(count) || count < 1 || count > size || !(tolerance > 0) || !Number.isInteger(limit) || limit < 0)
+  if (
+    !Number.isInteger(count) ||
+    count < 1 ||
+    count > size ||
+    !(tolerance > 0) ||
+    !Number.isInteger(limit) ||
+    limit < 0
+  )
     throw new RangeError('Invalid block settings')
   let basis: Vector[] = []
   for (const x of initial) {
-    if (x.length !== n || !append(basis, x.slice(), project)) throw new RangeError('Dependent initial block')
+    if (x.length !== n || !append(basis, x.slice(), project))
+      throw new RangeError('Dependent initial block')
   }
   const residual = new Float64Array(n)
   const history: BlockStep[] = []
@@ -110,7 +128,15 @@ export function lowest(A: Apply, correct: Apply, initial: Vector[], settings: Bl
   let corrections = 0
   let products = 0
   function result(status: 'converged' | 'limit' | 'breakdown') {
-    return { vectors: current.slice(0, count), history, corrections, products, next, status, converged: status === 'converged' }
+    return {
+      vectors: current.slice(0, count),
+      history,
+      corrections,
+      products,
+      next,
+      status,
+      converged: status === 'converged',
+    }
   }
 
   for (let iteration = 0; ; iteration++) {
@@ -138,7 +164,8 @@ export function lowest(A: Apply, correct: Apply, initial: Vector[], settings: Bl
       A(v, residual)
       products++
       addMultiple(residual, v, -value)
-      const error = (measure ? measure(residual, v) : Math.sqrt(dot(residual, residual))) / Math.abs(value)
+      const error =
+        (measure ? measure(residual, v) : Math.sqrt(dot(residual, residual))) / Math.abs(value)
       errors.push(error)
       if (errors.length === count && errors.every(e => e <= tolerance)) break
       if (error > tolerance * 0.05 && iteration < limit) {
@@ -150,7 +177,11 @@ export function lowest(A: Apply, correct: Apply, initial: Vector[], settings: Bl
     }
     current = vectors
     next = pairs[count]?.value
-    const step = { iteration, errors: errors.slice(0, count), values: pairs.slice(0, count).map(p => p.value) }
+    const step = {
+      iteration,
+      errors: errors.slice(0, count),
+      values: pairs.slice(0, count).map(p => p.value),
+    }
     history.push(step)
     progress?.(step)
     if (step.errors.every(e => e <= tolerance)) return result('converged')

@@ -2,7 +2,7 @@
 // A = h²(-Δ_h). Missing sites impose zero Dirichlet data.
 export type Vector = Float64Array
 export type Apply = (x: Vector, out: Vector) => void
-export function checkIntervals(n:number) {
+export function checkIntervals(n: number) {
   if (!Number.isInteger(n) || n < 2 || n > 2048 || n & (n - 1))
     throw new RangeError('Use 2 to 2048 intervals, a power of two.')
 }
@@ -12,9 +12,7 @@ export function grid(n: number, hole?: (i: number, j: number) => boolean) {
     length = w * w
   const indices: number[] = []
   if (hole)
-    for (let j = 1; j < n; j++)
-      for (let i = 1; i < n; i++)
-        if (hole(i,j)) indices.push(j*w+i)
+    for (let j = 1; j < n; j++) for (let i = 1; i < n; i++) if (hole(i, j)) indices.push(j * w + i)
   const excluded = Int32Array.from(indices)
   function project(x: Vector) {
     for (let i = 0; i < excluded.length; i++) x[excluded[i]!] = 0

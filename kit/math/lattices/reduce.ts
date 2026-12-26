@@ -20,7 +20,9 @@ export interface ReducedBasis {
  * and τ ↦ −1/τ. The list of n is returned for the theta functions, whose
  * transformation law has a factor for each step.
  */
-export function reduceBasis([w1, w2]: Periods): ReducedBasis & { readonly shifts: readonly number[] } {
+export function reduceBasis([w1, w2]: Periods): ReducedBasis & {
+  readonly shifts: readonly number[]
+} {
   let [a, b, c, d] = [1, 0, 0, 1]
   let first = w1
   let second = w2
@@ -37,5 +39,13 @@ export function reduceBasis([w1, w2]: Periods): ReducedBasis & { readonly shifts
     ;[a, b, c, d] = [0 - c, 0 - d, a, b]
     ;[first, second] = [second, first.neg()]
   }
-  return { periods: [first, second], tau: second.div(first), matrix: [[a, b], [c, d]], shifts }
+  return {
+    periods: [first, second],
+    tau: second.div(first),
+    matrix: [
+      [a, b],
+      [c, d],
+    ],
+    shifts,
+  }
 }

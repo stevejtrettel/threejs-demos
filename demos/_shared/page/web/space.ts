@@ -19,7 +19,12 @@ export type Drawing3 = Mark | T.Object3D | null | readonly Drawing3[]
 export type Space = Awaited<ReturnType<typeof makeSpace>>
 
 /** A picture in space, drawn from the values of a page. */
-export async function makeSpace(model: Model, canvas: HTMLCanvasElement, options: SpaceOptions, tools: { invalidate(): void, report(error: unknown): void }) {
+export async function makeSpace(
+  model: Model,
+  canvas: HTMLCanvasElement,
+  options: SpaceOptions,
+  tools: { invalidate(): void; report(error: unknown): void },
+) {
   const stage = await makeStage(canvas, options, tools.invalidate)
   const drawn = new T.Group()
   stage.scene.add(drawn)
@@ -28,7 +33,7 @@ export async function makeSpace(model: Model, canvas: HTMLCanvasElement, options
 
   /** A press that takes hold of something drags it. Any other turns the camera. */
   function followPointer() {
-    type Drag = { grab: typeof grabs[number], grip: unknown, id: number }
+    type Drag = { grab: (typeof grabs)[number]; grip: unknown; id: number }
     let drag: Drag | undefined
     const pointer = (event: PointerEvent) => makePointer(event, stage.camera, canvas, drawn)
     function take(event: PointerEvent): Drag | undefined {
@@ -42,40 +47,58 @@ export async function makeSpace(model: Model, canvas: HTMLCanvasElement, options
     }
     // The capture phase of the parent comes before the camera's listeners on the canvas.
     const parent = canvas.parentElement!
-    parent.addEventListener('pointerdown', event => {
-      if (event.target !== canvas || event.button !== 0 || drag) return
-      drag = take(event)
-      if (!drag) return
-      event.stopImmediatePropagation()
-      canvas.setPointerCapture(event.pointerId)
-      canvas.style.cursor = 'grabbing'
-      drag.grab.move(pointer(event), drag.grip)
-    }, true)
-    parent.addEventListener('pointermove', event => {
-      if (!drag) {
-        if (event.target === canvas && !event.buttons) canvas.style.cursor = take(event) ? 'grab' : ''
-        return
-      }
-      event.stopImmediatePropagation()
-      if (event.pointerId !== drag.id) return
-      // A state may depend on the whole way of the hand, so use the positions between frames too.
-      const between = event.getCoalescedEvents?.() ?? []
-      for (const position of between.length ? between : [event]) drag.grab.move(pointer(position), drag.grip)
-    }, true)
-    parent.addEventListener('lostpointercapture', event => {
-      if (!drag || event.pointerId !== drag.id) return
-      const { grab } = drag
-      drag = undefined
-      canvas.style.cursor = ''
-      grab.release()
-    }, true)
+    parent.addEventListener(
+      'pointerdown',
+      event => {
+        if (event.target !== canvas || event.button !== 0 || drag) return
+        drag = take(event)
+        if (!drag) return
+        event.stopImmediatePropagation()
+        canvas.setPointerCapture(event.pointerId)
+        canvas.style.cursor = 'grabbing'
+        drag.grab.move(pointer(event), drag.grip)
+      },
+      true,
+    )
+    parent.addEventListener(
+      'pointermove',
+      event => {
+        if (!drag) {
+          if (event.target === canvas && !event.buttons)
+            canvas.style.cursor = take(event) ? 'grab' : ''
+          return
+        }
+        event.stopImmediatePropagation()
+        if (event.pointerId !== drag.id) return
+        // A state may depend on the whole way of the hand, so use the positions between frames too.
+        const between = event.getCoalescedEvents?.() ?? []
+        for (const position of between.length ? between : [event])
+          drag.grab.move(pointer(position), drag.grip)
+      },
+      true,
+    )
+    parent.addEventListener(
+      'lostpointercapture',
+      event => {
+        if (!drag || event.pointerId !== drag.id) return
+        const { grab } = drag
+        drag = undefined
+        canvas.style.cursor = ''
+        grab.release()
+      },
+      true,
+    )
   }
 
   return {
     ...stage,
     /** Draw marks and Three.js objects. The label names them in errors and to `press`. An object
      * that leaves the list has its `dispose` called, if it has one, as those of kit/three do. */
-    draw<const I extends readonly Known<any>[]>(label: string, inputs: I, rule: (...inputs: Values<I>) => Drawing3) {
+    draw<const I extends readonly Known<any>[]>(
+      label: string,
+      inputs: I,
+      rule: (...inputs: Values<I>) => Drawing3,
+    ) {
       const group = new T.Group()
       group.name = label
       drawn.add(group)
@@ -100,7 +123,11 @@ function layer(group: T.Group) {
   let slots: Slot[] = []
 
   function reusable(slot: Slot | undefined, mark: Mark) {
-    return slot?.maker?.kind === mark.kind && slot.maker.material === mark.material && slot.room >= mark.size
+    return (
+      slot?.maker?.kind === mark.kind &&
+      slot.maker.material === mark.material &&
+      slot.room >= mark.size
+    )
   }
   return (drawing: Drawing3) => {
     const items = flatten(drawing)
@@ -114,7 +141,7 @@ function layer(group: T.Group) {
           item.fill(old.object)
           return old
         }
-        const room = 2**Math.ceil(Math.log2(Math.max(4, item.size)))
+        const room = 2 ** Math.ceil(Math.log2(Math.max(4, item.size)))
         const slot: Slot = { object: item.make(room), maker: item, room }
         made.push(slot)
         item.fill(slot.object)

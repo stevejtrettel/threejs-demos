@@ -2,14 +2,14 @@
 
 Use `kit/math` in Node, in a worker or in a demo. The examples use real double precision.
 
-| Problem | Start with | Inspect |
-| --- | --- | --- |
-| Square linear system | [`A.lu()`](#solve-several-systems-with-the-same-matrix) | Zero pivots, reciprocal condition estimate and backward error |
-| Linear fit or minimum-norm solution | [`A.qr()`](#fit-all-equations-with-pivoted-qr) | Residual, rank threshold and separation diagnostic |
-| Weak directions or rank-sensitive fit | [`A.svd()`](#inspect-weak-directions-with-svd) | Singular values and how the solution changes with the cutoff |
-| Square nonlinear system | [`newton(F, guess)`](#find-a-nearby-zero) | Status and residual at the accepted point |
-| Noisy nonlinear measurements | [`nonlinearLeastSquares(F, guess)`](#choose-a-nonlinear-solve) | Residual and gradient norm separately |
-| Return to a regular level set | [`correctLevelSet(F, guess)`](#choose-a-nonlinear-solve) | Feasibility and rank of the constraint Jacobian |
+| Problem                               | Start with                                                     | Inspect                                                       |
+| ------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------- |
+| Square linear system                  | [`A.lu()`](#solve-several-systems-with-the-same-matrix)        | Zero pivots, reciprocal condition estimate and backward error |
+| Linear fit or minimum-norm solution   | [`A.qr()`](#fit-all-equations-with-pivoted-qr)                 | Residual, rank threshold and separation diagnostic            |
+| Weak directions or rank-sensitive fit | [`A.svd()`](#inspect-weak-directions-with-svd)                 | Singular values and how the solution changes with the cutoff  |
+| Square nonlinear system               | [`newton(F, guess)`](#find-a-nearby-zero)                      | Status and residual at the accepted point                     |
+| Noisy nonlinear measurements          | [`nonlinearLeastSquares(F, guess)`](#choose-a-nonlinear-solve) | Residual and gradient norm separately                         |
+| Return to a regular level set         | [`correctLevelSet(F, guess)`](#choose-a-nonlinear-solve)       | Feasibility and rank of the constraint Jacobian               |
 
 For a system defined by integrating an ODE, see [Newton shooting on a return section](../../../docs/library/shooting.md).
 
@@ -18,13 +18,17 @@ For a system defined by integrating an ODE, see [Newton shooting on a return sec
 ```ts
 import { matrix, vector } from 'kit/math'
 
-const A = matrix([[0, 4, 2], [1, 1, 1], [3, 1, 4]])
+const A = matrix([
+  [0, 4, 2],
+  [1, 1, 1],
+  [3, 1, 4],
+])
 const b = vector(2, 5, 4)
 const F = A.lu()
-const x = F.solve(b)                      // approximately (7, 3, -5)
-const y = F.solveTranspose([1, -3, 2])    // Aᵀ y = (1, -3, 2)
+const x = F.solve(b) // approximately (7, 3, -5)
+const y = F.solveTranspose([1, -3, 2]) // Aᵀ y = (1, -3, 2)
 const error = A.backwardError(x, b)
-const reciprocal = F.rcond1()             // approximately 1/28
+const reciprocal = F.rcond1() // approximately 1/28
 const residual = A.mul(x).sub(b).norm()
 ```
 
@@ -46,11 +50,17 @@ LU uses partial row pivoting. `F.zeroPivot` is the first zero computed pivot ind
 import { matrix } from 'kit/math'
 
 // Fit b(t) ≈ x₀ + t x₁ from five measurements
-const A = matrix([[1,-2], [1,-1], [1,0], [1,1], [1,2]])
+const A = matrix([
+  [1, -2],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [1, 2],
+])
 const b = [0, 0, 3, 4, 8]
 const { x, rank, residual, residualNorm } = A.leastSquares(b)
 // x ≈ [3,2], rank = 2, residualNorm ≈ 2
-const stationarity = A.transpose().mul(residual).norm()  // near zero
+const stationarity = A.transpose().mul(residual).norm() // near zero
 ```
 
 The residual is Ax − b on the original data. For an untruncated problem it should be perpendicular to the columns of A. A large residual can be consistent with a good fit when measurements disagree. Each equation has equal weight. Scaling a row and the corresponding measurement changes that weight.
@@ -64,7 +74,7 @@ For rank r below n, factor the transpose of the first r rows of R a second time,
 ### Inspect a rank decision
 
 ```ts
-const F = A.qr({rtol: 1e-10, atol: 0})
+const F = A.qr({ rtol: 1e-10, atol: 0 })
 const { rank, diagonal, threshold } = F
 const { separated, retainedLower, discardedUpper } = F.rankDiagnostics()
 ```
@@ -89,13 +99,16 @@ Run `node --test test/kit/qr.test.mjs experiments/math/least-squares/*.test.mjs`
 Use `A.svd()` or `svd(A)` to see which unit displacements produce small changes in the observations. The default methods `A.rank()`, `A.kernel()` and `A.leastSquares(b)` still use pivoted QR.
 
 ```ts
-const A = matrix([[0, 2, 0], [1e-8, 0, 0]])
+const A = matrix([
+  [0, 2, 0],
+  [1e-8, 0, 0],
+])
 const F = A.svd()
 const b = [4, 3]
-const x = F.solve(b)                          // [3e8, 2, 0]
-const G = F.atTolerance({ rtol: 1e-6 })       // reuse the same singular vectors
-const fit = G.leastSquares(b)                 // x = [0, 2, 0], residualNorm = 3
-const invisible = G.kernel()                  // two orthonormal vectors
+const x = F.solve(b) // [3e8, 2, 0]
+const G = F.atTolerance({ rtol: 1e-6 }) // reuse the same singular vectors
+const fit = G.leastSquares(b) // x = [0, 2, 0], residualNorm = 3
+const invisible = G.kernel() // two orthonormal vectors
 const reconstructed = G.U().mul(G.S()).mul(G.V().transpose())
 ```
 
@@ -122,14 +135,11 @@ import { newton } from 'kit/math'
 import { formula, prepareSystem, space } from 'kit/math/functions'
 
 const plane = space('xy', 2)
-const f = formula(plane, plane, (x, y) => [
-  x.square().add(y.square()).sub(5),
-  x.sub(y).sub(1),
-])
+const f = formula(plane, plane, (x, y) => [x.square().add(y.square()).sub(5), x.sub(y).sub(1)])
 const result = newton(prepareSystem(f), [1, 0])
 if (result.status !== 'converged') throw new Error(result.status)
-const solution = result.x                       // near (2, 1)
-const J = result.evaluation.jacobian             // at the accepted point
+const solution = result.x // near (2, 1)
+const J = result.evaluation.jacobian // at the accepted point
 ```
 
 For an expensive numerical solve, supply a callback returning `{ residual, jacobian, ... }`. Newton evaluates it once per iterate and returns the last evaluation, including any recorded trajectories. The [single shooting](../../../experiments/math/surface-curves/closed.ts) example solves with DP−I. [Multiple shooting](../../../experiments/math/surface-curves/multiple.ts) assembles a cyclic block Jacobian and uses the same solver.

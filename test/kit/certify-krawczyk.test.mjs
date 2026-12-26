@@ -7,7 +7,8 @@ import { fromDemo } from './demo-source.mjs'
 register('../../scripts/alias-hooks.mjs', import.meta.url)
 const { krawczyk } = await import('../../src/math/certify/index.ts')
 const { newton } = await import('../../src/math/rootfind/index.ts')
-const { intervalSystem, squareSystem, SOLUTIONS } = await import('../../demos/_shared/fermatSystem.ts')
+const { intervalSystem, squareSystem, SOLUTIONS } =
+  await import('../../demos/_shared/fermatSystem.ts')
 
 const root = newton(squareSystem, SOLUTIONS[0]).point
 const center = root.map((x, i) => x + [0.012, -0.009, 0.006][i])

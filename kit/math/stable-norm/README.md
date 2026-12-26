@@ -7,18 +7,18 @@ import { markedTorus, normBall, remark, stableNorm, traceOf } from 'kit/math/sta
 
 // Traces of the simple curves (1,0), (0,1) and (1,1), with x² + y² + z² = xyz.
 const torus = markedTorus([3, 15, 6])
-traceOf(torus, [2, 1])        // 3
-stableNorm(torus, [2, 1])     // 1.9248…, the length 2 arccosh(3/2)
-stableNorm(torus, [4, 2])     // twice that
+traceOf(torus, [2, 1]) // 3
+stableNorm(torus, [2, 1]) // 1.9248…, the length 2 arccosh(3/2)
+stableNorm(torus, [4, 2]) // twice that
 
 const ball = normBall(torus, 4)
-ball.inner.area               // 0.8917179…
-ball.outer?.area              // 0.8918043…
-ball.excess                   // 8.647e-5, the difference
+ball.inner.area // 0.8917179…
+ball.outer?.area // 0.8918043…
+ball.excess // 8.647e-5, the difference
 
 // Use the classes (1,0) and (2,1) as the new basis.
 const better = remark(torus, [1, 0], [2, 1])
-better.traces                 // [3, 3, 3], the hexagonal torus
+better.traces // [3, 3, 3], the hexagonal torus
 normBall(better, 4).inner.area // unchanged
 ```
 
@@ -33,11 +33,11 @@ A torus is stored as its three shortest curves, whose slopes are integer classes
 
 `normBall(torus, N)` uses the classes ma + nb with m² − mn + n² ≤ N², where a and b come from `torus.shortest`. The cutoff N counts from the shortest curves, so the same N means the same polygon in every marking, up to a symmetry of the torus when curves tie. All statements hold for every integer N ≥ 1. The curves used are in `curves`, one from each opposite pair, in angular order.
 
-| Result | Exact statement |
-| --- | --- |
-| `inner` | The convex hull of the points ±v/ℓ(v). These lie on the unit sphere, so the hull is inside the ball. |
-| `outer` | The intersection of the half-planes given by both one-sided support lines at every one of those points. It contains the ball. |
-| `excess` | area(outer) − area(inner). The true area lies between the two, so either one is within `excess` of it. |
+| Result   | Exact statement                                                                                                               |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `inner`  | The convex hull of the points ±v/ℓ(v). These lie on the unit sphere, so the hull is inside the ball.                          |
+| `outer`  | The intersection of the half-planes given by both one-sided support lines at every one of those points. It contains the ball. |
+| `excess` | area(outer) − area(inner). The true area lies between the two, so either one is within `excess` of it.                        |
 
 The first line follows from convexity. The second uses the formula of [Doan, Li and Nguyen](https://arxiv.org/abs/2605.14574), derived in [cap.ts](cap.ts), for the slope of the norm at a corner. It involves the trace of u + v. Two curves u and v determine only the pair of traces of u ± v, so the marking must decide which is which. Between neighbours in this fan u + v is never the shorter one.
 
@@ -52,8 +52,8 @@ The first line follows from convexity. The second uses the formula of [Doan, Li 
 For pictures, project the surface x² + y² + z² = xyz along (1,1,1) to a plane, with coordinates a = (x − y)/√2 and b = (x + y − 2z)/√6. Every point (a,b) has exactly one torus above it.
 
 ```ts
-tracesAbove([0, 0])           // [3, 3, 3], the traces of (1,0), (0,1), (1,1)
-projectTraces([3, 6, 3])      // approximately [-2.121, 1.225], the point below
+tracesAbove([0, 0]) // [3, 3, 3], the traces of (1,0), (0,1), (1,1)
+projectTraces([3, 6, 3]) // approximately [-2.121, 1.225], the point below
 ```
 
 For derivatives use the simplex coordinates α = x/yz, β = y/xz, γ = z/xy, which are positive with sum 1. The traces are explicit, x = 1/√(βγ), y = 1/√(αγ), z = 1/√(αβ), so no equation has to be solved. `tracesFromSimplex` is this map as a formula. See [functions](../functions/README.md) for `compose`, `jet` and `evaluate`.
@@ -62,14 +62,14 @@ For derivatives use the simplex coordinates α = x/yz, β = y/xz, γ = z/xy, whi
 import { compose, evaluate, jet } from 'kit/math/functions'
 import { innerArea, simplexCoordinates, tracesFromSimplex } from 'kit/math/stable-norm'
 
-const area = compose(innerArea(8), tracesFromSimplex)   // a function of (α, β)
-const J = jet(area, [1/3, 1/3], 2)                      // at the hexagonal torus
-J.value                 // [0.8918031568…]
-J.partial(1, 0)         // approximately [0], a critical point
-J.partial(2, 0)         // [1.0378…], ∂²/∂α²
+const area = compose(innerArea(8), tracesFromSimplex) // a function of (α, β)
+const J = jet(area, [1 / 3, 1 / 3], 2) // at the hexagonal torus
+J.value // [0.8918031568…]
+J.partial(1, 0) // approximately [0], a critical point
+J.partial(2, 0) // [1.0378…], ∂²/∂α²
 
-evaluate(tracesFromSimplex, [1/3, 1/3])                  // approximately [3, 3, 3]
-simplexCoordinates([2 * Math.SQRT2, 2 * Math.SQRT2, 4])  // approximately [1/4, 1/4], with γ = 1/2
+evaluate(tracesFromSimplex, [1 / 3, 1 / 3]) // approximately [3, 3, 3]
+simplexCoordinates([2 * Math.SQRT2, 2 * Math.SQRT2, 4]) // approximately [1/4, 1/4], with γ = 1/2
 ```
 
 `innerArea(N)` is a formula in the traces (x, y, z). Compose it with any coordinates whose target is `traceSpace`.

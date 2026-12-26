@@ -30,13 +30,18 @@ export interface SpacePointer {
   onSphere(center: Point3, radius: number): Point3
 }
 
-export function makePointer(event: PointerEvent, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement, drawn: T.Group): SpacePointer {
+export function makePointer(
+  event: PointerEvent,
+  camera: T.PerspectiveCamera,
+  canvas: HTMLCanvasElement,
+  drawn: T.Group,
+): SpacePointer {
   const box = canvas.getBoundingClientRect()
   const x = event.clientX - box.left
   const y = event.clientY - box.top
   camera.updateMatrixWorld()
   const caster = new T.Raycaster()
-  caster.setFromCamera(new T.Vector2(2*x/box.width - 1, 1 - 2*y/box.height), camera)
+  caster.setFromCamera(new T.Vector2((2 * x) / box.width - 1, 1 - (2 * y) / box.height), camera)
   const { ray } = caster
   let hit: Hit | null | undefined
 
@@ -45,7 +50,10 @@ export function makePointer(event: PointerEvent, camera: T.PerspectiveCamera, ca
     return first ? describe(first, drawn) : null
   }
   function onPlane(normal: Point3, through: Point3 = [0, 0, 0]): Point3 | null {
-    const plane = new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(...normal).normalize(), new T.Vector3(...through))
+    const plane = new T.Plane().setFromNormalAndCoplanarPoint(
+      new T.Vector3(...normal).normalize(),
+      new T.Vector3(...through),
+    )
     const point = ray.intersectPlane(plane, new T.Vector3())
     return point && tuple(point)
   }
@@ -61,11 +69,14 @@ export function makePointer(event: PointerEvent, camera: T.PerspectiveCamera, ca
       return firstHit(group)
     },
     near(points, pixels = 14) {
-      let least = event.pointerType === 'touch' ? 2*pixels : pixels      // a finger is less exact than a mouse
+      let least = event.pointerType === 'touch' ? 2 * pixels : pixels // a finger is less exact than a mouse
       let nearest: number | null = null
       points.forEach((point, i) => {
         const screen = new T.Vector3(...point).project(camera)
-        const distance = Math.hypot((screen.x + 1)/2*box.width - x, (1 - screen.y)/2*box.height - y)
+        const distance = Math.hypot(
+          ((screen.x + 1) / 2) * box.width - x,
+          ((1 - screen.y) / 2) * box.height - y,
+        )
         if (Math.abs(screen.z) <= 1 && distance <= least) {
           nearest = i
           least = distance
@@ -77,8 +88,9 @@ export function makePointer(event: PointerEvent, camera: T.PerspectiveCamera, ca
     onPlane,
     onSphere(center, radius) {
       const middle = new T.Vector3(...center)
-      const point = ray.intersectSphere(new T.Sphere(middle, radius), new T.Vector3())
-        ?? ray.closestPointToPoint(middle, new T.Vector3()).sub(middle).setLength(radius).add(middle)
+      const point =
+        ray.intersectSphere(new T.Sphere(middle, radius), new T.Vector3()) ??
+        ray.closestPointToPoint(middle, new T.Vector3()).sub(middle).setLength(radius).add(middle)
       return tuple(point)
     },
   }
@@ -91,7 +103,7 @@ function describe(hit: T.Intersection, drawn: T.Group): Hit {
   return {
     name: group.name,
     point: tuple(hit.point),
-    index: hit.instanceId === undefined ? null : numbers?.[hit.instanceId] ?? hit.instanceId,
+    index: hit.instanceId === undefined ? null : (numbers?.[hit.instanceId] ?? hit.instanceId),
     chart: chartPoint(hit),
   }
 }
@@ -100,7 +112,7 @@ function describe(hit: T.Intersection, drawn: T.Group): Hit {
 function chartPoint({ object, uv }: T.Intersection): Hit['chart'] {
   if (!('plan' in object) || !uv) return null
   const { u, v } = (object as ReturnType<typeof import('kit/three').sheet>).plan.domain
-  return [u.a + uv.x*(u.b - u.a), v.a + uv.y*(v.b - v.a)]
+  return [u.a + uv.x * (u.b - u.a), v.a + uv.y * (v.b - v.a)]
 }
 
 const tuple = ({ x, y, z }: T.Vector3): Point3 => [x, y, z]

@@ -42,9 +42,9 @@ export function grid(n: number): Raw {
     return points.push(shift(a, d, hi)) - 1
   }
   function cut(ids: number[]) {
-    const neg = ids.filter((i) => values[i]! < 0)
+    const neg = ids.filter(i => values[i]! < 0)
     if (!neg.length || neg.length === 4) return
-    const pos = ids.filter((i) => values[i]! >= 0)
+    const pos = ids.filter(i => values[i]! >= 0)
     const towards = shift(point(pos[0]!), point(neg[0]!), -1)
     function emit(a: number, b: number, c: number) {
       if (a === b || a === c || b === c) return
@@ -67,7 +67,7 @@ export function grid(n: number): Raw {
         emit(b, c, d)
       }
     } else {
-      const tri = neg.flatMap((i) => pos.map((j) => root(i, j)))
+      const tri = neg.flatMap(i => pos.map(j => root(i, j)))
       emit(tri[0]!, tri[1]!, tri[2]!)
     }
   }
@@ -80,7 +80,7 @@ export function grid(n: number): Raw {
         const sign = values[i]! < 0
         if (
           values[i + diagonal]! < 0 === sign &&
-          axes.every((a) => values[i + a]! < 0 === sign && values[i + diagonal - a]! < 0 === sign)
+          axes.every(a => values[i + a]! < 0 === sign && values[i + diagonal - a]! < 0 === sign)
         )
           continue
         for (const a of axes)

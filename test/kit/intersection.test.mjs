@@ -29,12 +29,12 @@ test('cubic follows the space curve through both lifts and the cusp transition',
     for (const s of [samples[0], samples.at(-1)]) assert.ok(Math.abs(s.p[0] - 1) < 1e-9)
     if (a > 0)
       for (const sign of [-1, 1])
-        assert.ok(samples.some((s) => distance(s.p, [0, 0, sign * Math.sqrt(a)]) < 1e-9))
-    if (!a) assert.ok(samples.some((s) => norm(s.p) < 1e-10 && Math.abs(s.t[2]) > 0.999))
+        assert.ok(samples.some(s => distance(s.p, [0, 0, sign * Math.sqrt(a)]) < 1e-9))
+    if (!a) assert.ok(samples.some(s => norm(s.p) < 1e-10 && Math.abs(s.t[2]) > 0.999))
   }
 })
 test('predictor normal plane is preserved and circle lengths converge', () => {
-  const lengths = [0.16, 0.08, 0.04].map((h) => {
+  const lengths = [0.16, 0.08, 0.04].map(h => {
     const { samples, ends } = run(1, 0, h)
     assert.deepEqual(ends, ['closed'])
     let length = 0
@@ -49,7 +49,9 @@ test('predictor normal plane is preserved and circle lengths converge', () => {
     return length
   })
   assert.ok(
-    lengths[0] < lengths[1] && lengths[1] < lengths[2] && Math.abs(lengths[2] - 2 * Math.PI) < 0.001,
+    lengths[0] < lengths[1] &&
+      lengths[1] < lengths[2] &&
+      Math.abs(lengths[2] - 2 * Math.PI) < 0.001,
   )
   assert.deepEqual(run(1, 3).ends, ['closed'])
 })
@@ -58,14 +60,14 @@ test('Viviani transition distinguishes separate loops, tangency and a joined loo
     for (const side of [-1, 1]) {
       const upper = run(2, 0.99, h, side)
       assert.deepEqual(upper.ends, ['closed'])
-      assert.ok(upper.samples.every((s) => s.p[2] * side > 0))
+      assert.ok(upper.samples.every(s => s.p[2] * side > 0))
       const singular = run(2, 1, h, side)
       assert.deepEqual(singular.ends, ['rank loss', 'rank loss'])
       for (const end of [singular.samples[0], singular.samples.at(-1)])
         assert.ok(distance(end.p, [1, 0, 0]) < 1e-5)
       const joined = run(2, 1.01, h, side)
       assert.deepEqual(joined.ends, ['closed'])
-      assert.ok(joined.samples.some((s) => s.p[2] * side < -0.98))
+      assert.ok(joined.samples.some(s => s.p[2] * side < -0.98))
     }
 })
 test('Viviani blow-down visits the same spatial point with orthogonal tangents', () => {
@@ -74,7 +76,7 @@ test('Viviani blow-down visits the same spatial point with orthogonal tangents',
   assert.deepEqual(ends, ['closed'])
   const projected = samples.map(blowDown)
   for (const { p, t } of projected) check(m.pair, p, t)
-  const hits = projected.filter((s) => distance(s.p, [1, 0, 0]) < 1e-9)
+  const hits = projected.filter(s => distance(s.p, [1, 0, 0]) < 1e-9)
   assert.equal(hits.length, 2)
   assert.ok(Math.abs(dot(hits[0].t, hits[1].t)) < 1e-9)
 })

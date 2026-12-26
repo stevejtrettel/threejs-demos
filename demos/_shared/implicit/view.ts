@@ -15,14 +15,22 @@ export interface Drawing {
   beads: Float64Array[]
 }
 
-export async function surfaceView(canvas: HTMLCanvasElement, eye: [number, number, number], low: string, high: string) {
+export async function surfaceView(
+  canvas: HTMLCanvasElement,
+  eye: [number, number, number],
+  low: string,
+  high: string,
+) {
   const renderer = new T.WebGPURenderer({ canvas, antialias: true, alpha: true })
   await renderer.init()
   renderer.setClearColor(0, 0)
   const camera = new T.PerspectiveCamera(32, 1, 0.1, 100)
   camera.up.set(0, 0, 1)
   camera.position.set(...eye)
-  const controls = new OrbitControls(camera as unknown as ConstructorParameters<typeof OrbitControls>[0], canvas)
+  const controls = new OrbitControls(
+    camera as unknown as ConstructorParameters<typeof OrbitControls>[0],
+    canvas,
+  )
   controls.enablePan = false
 
   const world = new T.Scene()
@@ -68,7 +76,10 @@ export async function surfaceView(canvas: HTMLCanvasElement, eye: [number, numbe
       })
       return new T.BufferAttribute(out, size)
     }
-    const corners = Float32Array.from({ length: 3 * faces.length }, (_, i) => +(i % 3 === Math.floor(i / 3) % 3))
+    const corners = Float32Array.from(
+      { length: 3 * faces.length },
+      (_, i) => +(i % 3 === Math.floor(i / 3) % 3),
+    )
     mesh.geometry.dispose()
     mesh.geometry = new T.BufferGeometry()
       .setAttribute('position', spread(x, 3))
@@ -79,7 +90,10 @@ export async function surfaceView(canvas: HTMLCanvasElement, eye: [number, numbe
     for (const child of marks.children) (child as T.Mesh).geometry.dispose()
     marks.clear()
     for (const rim of rims) {
-      const loop = new T.CatmullRomCurve3(rim.map((i) => new T.Vector3().fromArray(x, 3 * i)), true)
+      const loop = new T.CatmullRomCurve3(
+        rim.map(i => new T.Vector3().fromArray(x, 3 * i)),
+        true,
+      )
       marks.add(new T.Mesh(new T.TubeGeometry(loop, 3 * rim.length, 0.008, 8, true), gold))
     }
     for (const bead of beads) {

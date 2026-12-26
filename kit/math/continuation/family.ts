@@ -60,7 +60,7 @@ export type Transport<B extends Branch = Branch> = Trace &
   )
 
 export function implicitFamily(rootSpace: Space, parameterSpace: Space, equations: Formula) {
-  return family(rootSpace, parameterSpace, equations, (local) => local)
+  return family(rootSpace, parameterSpace, equations, local => local)
 }
 
 // Build the projection of the solution graph. Input coordinates are
@@ -97,18 +97,22 @@ export function family<T extends LocalSolution>(
       const { differential: full, ...report } = local.correct(requested)
       // Project [root, parameter] onto the root, padding the dual seed by zero.
       const work = new Float64Array(m + d)
-      const differential = checkedDifferential({
-        value: full.value.slice(0, m),
-        push(seed, out) {
-          full.push(seed, work)
-          out.set(work.subarray(0, m))
+      const differential = checkedDifferential(
+        {
+          value: full.value.slice(0, m),
+          push(seed, out) {
+            full.push(seed, work)
+            out.set(work.subarray(0, m))
+          },
+          pull(seed, out) {
+            work.set(seed)
+            work.fill(0, m)
+            full.pull(work, out)
+          },
         },
-        pull(seed, out) {
-          work.set(seed)
-          work.fill(0, m)
-          full.pull(work, out)
-        },
-      }, d, m)
+        d,
+        m,
+      )
       return { ...differential, requested, parameter: full.value.slice(m), ...report }
     }
     const series = (direction: Coordinates, k: number) =>
@@ -117,7 +121,7 @@ export function family<T extends LocalSolution>(
       vertices: readonly Coordinates[],
       options: TrackingOptions = {},
     ): Transport<T & Branch> {
-      const path = vertices.map((p) => {
+      const path = vertices.map(p => {
         const target = new Float64Array(m + d)
         target.set(check(Float64Array.from(p), d), m)
         return target

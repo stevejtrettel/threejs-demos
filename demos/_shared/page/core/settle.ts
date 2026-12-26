@@ -19,7 +19,10 @@ type Cleanup = () => void
  * return the problem. `shown` is for the caller to change, once all of it has worked.
  *
  * `begin` is told which node is being worked out. */
-export function workOut(nodes: readonly Node[], begin: (label: string) => void): { results: Map<Node, Result> } | { failure: Problem } {
+export function workOut(
+  nodes: readonly Node[],
+  begin: (label: string) => void,
+): { results: Map<Node, Result> } | { failure: Problem } {
   const results = new Map<Node, Result>()
   const drawn: Node[] = []
   let label = ''
@@ -27,7 +30,8 @@ export function workOut(nodes: readonly Node[], begin: (label: string) => void):
     label = node.label
     begin(label)
   }
-  const latest = (list: readonly Node[]) => valuesOf(list.map(node => results.get(node) ?? node.shown))
+  const latest = (list: readonly Node[]) =>
+    valuesOf(list.map(node => results.get(node) ?? node.shown))
   const cleanup: Cleanup[] = []
   try {
     for (const node of nodes) {

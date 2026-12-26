@@ -16,7 +16,7 @@ const difference = (x: V, y: V) => shift(x, y, -1)
 // With continuous tangent orientation a sign change of det[DF; tangent]
 // brackets a loss of rank. Even-order zeros can still go undetected.
 function orientation(rows: Row[]) {
-  const a = rows.map((r) => r[1].slice())
+  const a = rows.map(r => r[1].slice())
   let sign = 1
   for (let i = 0; i < a.length; i++) {
     let j = i
@@ -38,10 +38,10 @@ function orientation(rows: Row[]) {
   return sign
 }
 export function differences(f: (x: V) => V | null, h = 6e-6): System {
-  return (x) => {
+  return x => {
     const y = f(x)
     if (!y) return null
-    const rows: Row[] = y.map((v) => [v, []])
+    const rows: Row[] = y.map(v => [v, []])
     for (let i = 0; i < x.length; i++) {
       const d = h * Math.max(1, Math.abs(x[i]!))
       const delta = x.map((_, j) => (i === j ? d : 0))
@@ -62,7 +62,7 @@ export function correct(system: System, prediction: V, normal: V, tolerance = 1e
     if (!rows) return null
     if (
       rows.length !== x.length - 1 ||
-      rows.some((r) => r[1].length !== x.length) ||
+      rows.some(r => r[1].length !== x.length) ||
       normal.length !== x.length
     )
       throw Error('Expected n equations in n + 1 variables')
@@ -70,7 +70,7 @@ export function correct(system: System, prediction: V, normal: V, tolerance = 1e
     const augmented: Row[] = [...rows, [plane, normal]]
     const basis = orthogonal(augmented)
     if (!basis) return null
-    const error = Math.max(...rows.map((r) => Math.abs(r[0])))
+    const error = Math.max(...rows.map(r => Math.abs(r[0])))
     if (error < 10 * tolerance && basis.every(([v]) => Math.abs(v) < tolerance)) {
       // Smallest relative row innovation, a scale-free rank warning, not a condition number.
       const quality = Math.min(...rows.map(([, v], i) => Math.abs(dot(v, basis[i]![1])) / norm(v)))
@@ -91,7 +91,13 @@ export function correct(system: System, prediction: V, normal: V, tolerance = 1e
   return null
 }
 /** Refine an oriented bracket where the last coordinate reverses. */
-export function refineFold(system: System, a: Node, b: Node, iterations: number, tolerance: number) {
+export function refineFold(
+  system: System,
+  a: Node,
+  b: Node,
+  iterations: number,
+  tolerance: number,
+) {
   const axis = a.x.length - 1
   let l = a,
     r = b
@@ -113,14 +119,25 @@ export type Options = {
 }
 export function trace(system: System, seed: V, direction: V, options: Options) {
   const { tolerance = 1e-10, foldIterations = 22 } = options
-  if (!(tolerance > 0 && Number.isFinite(tolerance) && Number.isSafeInteger(foldIterations) && foldIterations >= 0))
+  if (!(
+    tolerance > 0 &&
+    Number.isFinite(tolerance) &&
+    Number.isSafeInteger(foldIterations) &&
+    foldIterations >= 0
+  ))
     throw Error('Invalid correction or fold budget')
   const start = correct(system, seed, direction, tolerance)
   if (!start) throw Error('Seed correction failed. Check the domain, rank and initial direction.')
   const nodes = [start],
     folds: Node[] = []
   const { step, limit, inside, minimum = step / 4096 } = options
-  if (!(step > 0 && minimum > 0 && Number.isFinite(step) && Number.isSafeInteger(limit) && limit > 0))
+  if (!(
+    step > 0 &&
+    minimum > 0 &&
+    Number.isFinite(step) &&
+    Number.isSafeInteger(limit) &&
+    limit > 0
+  ))
     throw Error('Invalid tracking budget')
   let h = step,
     retries = 0,

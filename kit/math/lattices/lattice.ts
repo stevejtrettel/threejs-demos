@@ -60,7 +60,8 @@ export function checkPeriods(w1: Complex, w2: Complex): Periods {
   const ratio = w2.div(w1)
   // Reducing the basis loses digits in proportion to 1/|sin| of this angle.
   const sine = ratio.im / ratio.abs()
-  if (Math.abs(sine) < 1e-12) throw new RangeError('The periods are parallel, or too nearly so to find their lattice')
+  if (Math.abs(sine) < 1e-12)
+    throw new RangeError('The periods are parallel, or too nearly so to find their lattice')
   if (sine < 0) throw new RangeError('Expected ω₂/ω₁ in the upper half-plane. Exchange the periods')
   return [w1, w2]
 }
@@ -97,7 +98,8 @@ function shortest(basis: ReducedBasis, z: Scalar) {
 function pointsWithin({ periods: [w1, w2], tau }: ReducedBasis, radius: number) {
   // Measure in units of |ω₁|. The row nω₂ + ℤω₁ has height n Im τ.
   const r = radius / w1.abs()
-  if (!(r >= 0 && r + r * r / tau.im < 1e6)) throw new RangeError('Expected a radius with fewer than about 3 million points')
+  if (!(r >= 0 && r + (r * r) / tau.im < 1e6))
+    throw new RangeError('Expected a radius with fewer than about 3 million points')
   const points: Complex[] = []
   const rows = Math.floor(r / tau.im)
   for (let n = -rows; n <= rows; n++) {

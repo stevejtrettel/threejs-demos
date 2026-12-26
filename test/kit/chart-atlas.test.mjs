@@ -27,7 +27,7 @@ const square = new Map([
 test('Stroke clipping keeps parent face order, clips outside and handles a shared edge once', () => {
   const parts = split(square, [-1, 0.5], [2, 0.5])
   assert.deepEqual(
-    parts.map((p) => p.face),
+    parts.map(p => p.face),
     [2, 4],
   )
   const [a, b] = parts
@@ -75,7 +75,7 @@ test('Overlapping surface charts preserve barycentric points and invert tangent 
     near(bary(q, y), w)
     assert.equal(locate(a, x).face, f)
     assert.equal(locate(b, y).face, f)
-    const act = (d, v) => d.map((row) => row[0] * v[0] + row[1] * v[1])
+    const act = (d, v) => d.map(row => row[0] * v[0] + row[1] * v[1])
     const dx = t[0].map((c, i) => c - x[i]),
       dy = q[0].map((c, i) => c - y[i])
     near(act(derivative(t, q), dx), dy)
@@ -107,7 +107,7 @@ test('Coordinate changes preserve surface lengths in skew bases', async () => {
     [0, 1],
     [-0.3, 0.8],
   ]) {
-    const v = j.map((row) => row[0] * x + row[1] * y)
+    const v = j.map(row => row[0] * x + row[1] * y)
     const expected = Math.hypot(2 * x, 3 * y, x + 2 * y)
     assert.ok(Math.abs(speed(metric(a, p), [x, y]) - expected) < 1e-12)
     assert.ok(Math.abs(speed(metric(b, p), v) - expected) < 1e-12)

@@ -39,8 +39,14 @@ export function parameter(curve: Curve, coordinates: Coordinates): Complex {
  * rounding would choose the root. */
 function turnFromCut(directions: readonly Complex[]) {
   const [p, q, s] = directions.map(v => v.arg()).sort((a, b) => a - b) as [number, number, number]
-  const gaps = [[p, q], [q, s], [s, p + 2 * Math.PI]] as const
-  const [from, to] = gaps.reduce((widest, gap) => gap[1] - gap[0] > widest[1] - widest[0] ? gap : widest)
+  const gaps = [
+    [p, q],
+    [q, s],
+    [s, p + 2 * Math.PI],
+  ] as const
+  const [from, to] = gaps.reduce((widest, gap) =>
+    gap[1] - gap[0] > widest[1] - widest[0] ? gap : widest,
+  )
   const angle = Math.PI - (from + to) / 2
   return complex(Math.cos(angle), Math.sin(angle))
 }
@@ -51,7 +57,11 @@ function polish({ lattice: L, g2, point }: Curve, z: Complex, x: Complex, y: Com
   // Multiply x by size² and y by size³, to compare them.
   const size = L.reduced.periods[0].abs()
   const tangentX = y.mul(size)
-  const tangentY = x.mul(x).mul(6).sub(g2.div(2)).mul(size * size)
+  const tangentY = x
+    .mul(x)
+    .mul(6)
+    .sub(g2.div(2))
+    .mul(size * size)
   const length = Math.hypot(tangentX.abs(), tangentY.abs())
   const [X, Y, W] = point(z)
   const errorX = x.sub(X.div(W)).div(length)
@@ -67,8 +77,13 @@ function checkOnCurve({ g2, g3 }: Curve, point: CurvePoint) {
   if (largest === 0) throw new RangeError('Expected a point of the curve, received [0 : 0 : 0]')
   // The factor is free. Cubes of very small or very large coordinates would leave the range.
   const [X, Y, W] = point.map(v => v.div(largest)) as [Complex, Complex, Complex]
-  const cubic = X.pow(3).mul(4).sub(g2.mul(X).mul(W.pow(2))).sub(g3.mul(W.pow(3)))
+  const cubic = X.pow(3)
+    .mul(4)
+    .sub(g2.mul(X).mul(W.pow(2)))
+    .sub(g3.mul(W.pow(3)))
   const error = Y.pow(2).mul(W).sub(cubic).abs()
-  const size = 4 * X.abs() ** 3 + Y.abs() ** 2 * W.abs() + (g2.abs() ** 1.5 + g3.abs()) * W.abs() ** 3
-  if (error > 1e-8 * size) throw new RangeError('Expected a point of the curve Y²W = 4X³ − g₂XW² − g₃W³')
+  const size =
+    4 * X.abs() ** 3 + Y.abs() ** 2 * W.abs() + (g2.abs() ** 1.5 + g3.abs()) * W.abs() ** 3
+  if (error > 1e-8 * size)
+    throw new RangeError('Expected a point of the curve Y²W = 4X³ − g₂XW² − g₃W³')
 }

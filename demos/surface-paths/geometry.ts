@@ -4,7 +4,7 @@ import { equation, radius } from '../clebsch/cubic.ts'
 import { hessian } from '../clebsch/curvature.ts'
 import { gyroid, gyroidHessian } from '../clebsch/gyroid.ts'
 export { dot, shift, cross, type V }
-export const mul = (p: V, t: number) => p.map((x) => x * t)
+export const mul = (p: V, t: number) => p.map(x => x * t)
 export const norm = (p: V) => Math.sqrt(dot(p, p))
 export const unit = (p: V) => {
   const l = norm(p)
@@ -28,7 +28,7 @@ export function quadric(name: string, r: V): Surface {
   return {
     name,
     step: 0.018,
-    jet: (p) => {
+    jet: p => {
       const g = p.map((x, i) => x * H[i]![i]!)
       return [(dot(p, g) - 1) / 2, g, H]
     },
@@ -58,10 +58,10 @@ export const surfaces: Surface[] = [
   {
     name: 'Clebsch cubic',
     step: 0.006,
-    jet: (p) => [...equation(p)[0]!, hessian(p)],
-    inside: (p) => dot(p, p) <= radius ** 2,
+    jet: p => [...equation(p)[0]!, hessian(p)],
+    inside: p => dot(p, p) <= radius ** 2,
   },
-  { name: 'Gyroid garden', step: 0.005, jet: (p) => [...gyroid(p)[0]!, gyroidHessian(p)] },
+  { name: 'Gyroid garden', step: 0.005, jet: p => [...gyroid(p)[0]!, gyroidHessian(p)] },
 ]
 export function project(s: Surface, p: V) {
   for (let i = 0; i < 9; i++) {
@@ -80,7 +80,7 @@ export function shape(s: Surface, p: V) {
   const form = (v: V, w: V) =>
     dot(
       v,
-      H.map((row) => dot(row, w)),
+      H.map(row => dot(row, w)),
     ) / l
   const a = form(e, e),
     b = form(e, f),

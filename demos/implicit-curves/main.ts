@@ -55,7 +55,7 @@ function reset() {
   formula.textContent = equations[kind]!
   page.toggle(false)
 }
-page.bind('family', (i) => {
+page.bind('family', i => {
   kind = i
   input('a').max = i === 0 ? '1.08' : '1.32'
   reset()
@@ -73,10 +73,10 @@ function inspect(i: number) {
         : 'Drag to pan · scroll to zoom'
 }
 page.bind('mode', inspect)
-page.bind('stroke', (i) => (shader.method.value = i))
+page.bind('stroke', i => (shader.method.value = i))
 el('reset').onclick = reset
 input('a').oninput = () => page.toggle(false)
-canvas.onwheel = (e) => {
+canvas.onwheel = e => {
   e.preventDefault()
   const box = canvas.getBoundingClientRect(),
     before = radius()
@@ -102,13 +102,13 @@ function drag(e: PointerEvent) {
   lastY = e.clientY
   page.invalidate()
 }
-canvas.onpointerdown = (e) => {
+canvas.onpointerdown = e => {
   canvas.setPointerCapture(e.pointerId)
   lastX = e.clientX
   lastY = e.clientY
   drag(e)
 }
-canvas.onpointermove = (e) => {
+canvas.onpointermove = e => {
   if (canvas.hasPointerCapture(e.pointerId)) drag(e)
 }
 canvas.ondblclick = () => {
@@ -127,7 +127,7 @@ if (query.has('height') && Number.isFinite(Number(query.get('height')))) {
 }
 let shape = 1,
   lastKey = ''
-page.start((dt) => {
+page.start(dt => {
   if (!dt) shape = value('a')
   else {
     shape += dt * direction * 0.14
@@ -138,7 +138,8 @@ page.start((dt) => {
   const a = value('a'),
     r = radius(),
     size = canvas.clientWidth
-  page.root.querySelector('a')!.href = '../ray-map/' + (kind === 0 ? '?focus=' + Math.min(1.08, a) : '')
+  page.root.querySelector('a')!.href =
+    '../ray-map/' + (kind === 0 ? '?focus=' + Math.min(1.08, a) : '')
   const terms = polynomial(kind, a),
     coeff = local(terms, cx, cy, r)
   const step = 2 ** Math.round(Math.log2(r / 5))
@@ -214,7 +215,7 @@ page.start((dt) => {
   ctx.fillStyle = '#ffc47a'
   if (mode === 1) {
     row = Math.max(cy - r, Math.min(cy + r, row))
-    const xs = slice(terms, row, false, Math.abs(cx) + r).filter((x) => Math.abs(x - cx) <= r)
+    const xs = slice(terms, row, false, Math.abs(cx) + r).filter(x => Math.abs(x - cx) <= r)
     ctx.fillRect(0, Y(row), size, 1)
     for (const x of xs) dot(x, row, 4.5)
     status.textContent = 'y = ' + row.toFixed(4) + ' · ' + xs.length + ' in view'

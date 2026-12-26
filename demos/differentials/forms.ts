@@ -8,7 +8,7 @@ type V = [number, number, number]
 const cross = (a: P, b: P) => a[0] * b[1] - b[0] * a[1]
 const sub = (a: P, b: P) => add(a, neg(b))
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-const normal = (a: V) => a.map((x) => x / Math.sqrt(dot(a, a))) as V
+const normal = (a: V) => a.map(x => x / Math.sqrt(dot(a, a))) as V
 const I: P = [0, 1]
 function sphere(a: P, b: P): V {
   const c = mul(a, [b[0], -b[1]]),
@@ -56,7 +56,7 @@ export function basis({ mesh: surface, X, Y, coords }: Periods & { mesh: Triangl
     }
   }
   const map = values.map(normal)
-  const branch = fixed.map((x) => {
+  const branch = fixed.map(x => {
     let best = Infinity,
       id = 0
     for (let i = 0; i < top.vertices; i++) {
@@ -85,12 +85,12 @@ export function fiber({ top, map, mesh }: Basis, t: P) {
   for (let f = 0; f < top.triangles; f++) {
     const h = top.side(f, 0)
     const ids = [top.tail(h), top.head(h), top.tail(top.previous(h))]
-    const [a, c, d] = ids.map((i) => p[i]!) as [P, P, P]
+    const [a, c, d] = ids.map(i => p[i]!) as [P, P, P]
     const w = [cross(c, d), cross(d, a), cross(a, c)]
     const sum = w[0]! + w[1]! + w[2]!
-    if (!sum || w.some((x) => x / sum < 0)) continue
+    if (!sum || w.some(x => x / sum < 0)) continue
     if (ids.reduce((s, i, k) => s + (w[k]! / sum) * dot(axis, map[i]!), 0) <= 0) continue
-    const position = [0, 1, 2].map((j) =>
+    const position = [0, 1, 2].map(j =>
       ids.reduce((s, i, k) => s + (w[k]! / sum) * mesh.x[3 * i + j]!, 0),
     ) as V
     // Our stereographic convention reverses the outward sphere orientation.
@@ -99,7 +99,9 @@ export function fiber({ top, map, mesh }: Basis, t: P) {
   return hits
 }
 export function developFlat({ top: t, N, D, mesh }: Basis, target: P) {
-  const step = N.map((n, h) => scale(sub(n, mul(target, D[h]!)), 1 / Math.sqrt(1 + abs(target) ** 2)))
+  const step = N.map((n, h) =>
+    scale(sub(n, mul(target, D[h]!)), 1 / Math.sqrt(1 + abs(target) ** 2)),
+  )
   const z: P[] = [],
     seen = new Set([0]),
     queue = [t.side(0, 0)]
@@ -185,7 +187,7 @@ export function trace(
         w = cross(a, c) / cross(b, c),
         u = cross(b, a) / cross(b, c)
       return [0, 1, 2].map(
-        (i) =>
+        i =>
           (1 - w - u) * mesh.x[3 * t.tail(h) + i]! +
           w * mesh.x[3 * t.tail(j) + i]! +
           u * mesh.x[3 * t.tail(k) + i]!,

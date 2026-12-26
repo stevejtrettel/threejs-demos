@@ -11,12 +11,12 @@ const xyz = space('position', 3)
 const wave = scalar(xyz, (x, y, z) => z.sub(x.mul(3).sin().mul(y.mul(3).cos()).div(3)))
 const ball = scalar(xyz, (x, y, z) => x.square().add(y.square()).add(z.square()).sub(1))
 
-const surface = implicitSurface(wave, { inside: ball })     // wave = 0 where ball < 0
+const surface = implicitSurface(wave, { inside: ball }) // wave = 0 where ball < 0
 const { x, faces, report } = surface.grow([[0, 0, 0]], { spacing: 0.1 }).mesh()
 
-report.clean           // true
-report.euler           // 1, a disk
-report.rims.length     // 1, its edge on the sphere
+report.clean // true
+report.euler // 1, a disk
+report.rims.length // 1, its edge on the sphere
 const mesh = triangleMesh({ x, faces })
 ```
 
@@ -26,15 +26,15 @@ const mesh = triangleMesh({ x, faces })
 
 A triangle mesh can look finished and still have a gap. Look at `report` before using it. A complete closed surface has `clean` true, no `rims`, and nothing [missed](#find-every-piece) by a scan.
 
-| Field | Meaning |
-| --- | --- |
-| `clean` | Growth finished with no unresolved stop, and the triangles form a surface whose only boundary is the edge of the region. |
-| `components`, `euler` | Counted from the triangles. For one component with b boundary loops the genus is (2 − b − euler)/2. With several components `euler` is their total. Pieces that touch only at a double point count separately. |
-| `rims` | Boundary loops on the edge of the region, as lists of vertices with the surface on the left. |
-| `holes` | Every other boundary loop. `loop` lists its vertices, `reasons` says why growth stopped there and `singular` gives the double point inside it, if one was found. |
-| `badEdges`, `pinched`, `reversed`, `unused` | Edges with too many triangles, vertices where two fans meet, faces whose corners disagree about which side is up, and vertices in no triangle. |
-| `error` | Largest estimated distance from a flat triangle to the surface, sampled at edge midpoints and centres. |
-| `limited` | Growth reached `limit` charts, as it always does on an unbounded surface without a region. |
+| Field                                       | Meaning                                                                                                                                                                                                        |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clean`                                     | Growth finished with no unresolved stop, and the triangles form a surface whose only boundary is the edge of the region.                                                                                       |
+| `components`, `euler`                       | Counted from the triangles. For one component with b boundary loops the genus is (2 − b − euler)/2. With several components `euler` is their total. Pieces that touch only at a double point count separately. |
+| `rims`                                      | Boundary loops on the edge of the region, as lists of vertices with the surface on the left.                                                                                                                   |
+| `holes`                                     | Every other boundary loop. `loop` lists its vertices, `reasons` says why growth stopped there and `singular` gives the double point inside it, if one was found.                                               |
+| `badEdges`, `pinched`, `reversed`, `unused` | Edges with too many triangles, vertices where two fans meet, faces whose corners disagree about which side is up, and vertices in no triangle.                                                                 |
+| `error`                                     | Largest estimated distance from a flat triangle to the surface, sampled at edge midpoints and centres.                                                                                                         |
+| `limited`                                   | Growth reached `limit` charts, as it always does on an unbounded surface without a region.                                                                                                                     |
 
 **A clean report is evidence, not proof.** It describes only what the seeds could reach, does not check whether separate parts of the mesh cross, and samples the error at a few points. A handle, bump or opening in the region much smaller than the spacing can be passed over. Repeat with a smaller spacing and compare.
 
@@ -43,9 +43,16 @@ A triangle mesh can look finished and still have a gap. Look at `report` before 
 Growth follows the surface and cannot jump to another piece. `scan` looks for the surface without following it, by finding sign changes along the lines of a grid. Use the result as seeds, or to check a mesh grown some other way.
 
 ```ts
-const points = surface.scan([[-1, 1], [-1, 1], [-1, 1]], 20)   // 20 cells on each side
+const points = surface.scan(
+  [
+    [-1, 1],
+    [-1, 1],
+    [-1, 1],
+  ],
+  20,
+) // 20 cells on each side
 surface.grow(points, { spacing: 0.1 })
-surface.grow([[0, 0, 0]], { spacing: 0.1 }).missed(points)      // [] when all are covered
+surface.grow([[0, 0, 0]], { spacing: 0.1 }).missed(points) // [] when all are covered
 ```
 
 `missed` returns the points farther than 1.2 local spacings from every chart, or on a different sheet. A singular point always counts as missed.
@@ -54,12 +61,12 @@ A scan can miss a piece that fits between grid lines. Where the formula touches 
 
 ## Choose the spacing
 
-| Option | Meaning |
-| --- | --- |
-| `spacing` | Largest distance between neighbouring vertices, roughly. |
-| `turn` | How far the normal may turn between neighbours, in radians. Default 0.5, at most 0.8. Vertices crowd together where the surface bends, so `turn` alone sets the size there. |
-| `finest` | Smallest spacing allowed. Default `spacing / 10`. |
-| `limit` | Most charts to place. Default 100 000. |
+| Option    | Meaning                                                                                                                                                                     |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spacing` | Largest distance between neighbouring vertices, roughly.                                                                                                                    |
+| `turn`    | How far the normal may turn between neighbours, in radians. Default 0.5, at most 0.8. Vertices crowd together where the surface bends, so `turn` alone sets the size there. |
+| `finest`  | Smallest spacing allowed. Default `spacing / 10`.                                                                                                                           |
+| `limit`   | Most charts to place. Default 100 000.                                                                                                                                      |
 
 Halving `spacing` and `turn` together divides `error` by about four.
 
@@ -70,22 +77,28 @@ At a double point the surface has no tangent plane and its curvature is infinite
 ```ts
 const cone = scalar(xyz, (x, y, z) => x.square().add(y.square()).sub(z.square()))
 const { report } = implicitSurface(cone, { inside: ball })
-  .grow([[0.5, 0, 0.5], [0.5, 0, -0.5]], { spacing: 0.1 })      // one seed on each side
+  .grow(
+    [
+      [0.5, 0, 0.5],
+      [0.5, 0, -0.5],
+    ],
+    { spacing: 0.1 },
+  ) // one seed on each side
   .mesh()
-report.clean                 // false
-report.holes.length          // 2
-report.holes[0].singular     // [0, 0, 0] to about ten digits
+report.clean // false
+report.holes.length // 2
+report.holes[0].singular // [0, 0, 0] to about ten digits
 ```
 
 A smaller `finest` makes the holes smaller. Around a very flat cone the finest triangles can close over the apex. `clean` is still false, and `atlas.stops` gives the place. The point is located by solving ∇F = 0 inside the hole, which works for isolated nondegenerate double points of a single equation. For anything worse, such as the double line of x² = y²z, `singular` is undefined, the mesh is ragged along the line, and `reasons` includes `turned`.
 
-| Reason | Growth stopped because |
-| --- | --- |
-| `sharp` | the surface bends too fast for `finest`, as near a double point |
-| `turned` | the tangent plane jumped, as on crossing to another sheet |
-| `crowded` | another sheet is closer than the spacing. Use a smaller one |
-| `lost` | Newton's method found nothing nearby, or the formula has no value there |
-| `rim` | the edge of the region could not be followed, usually because it crosses itself |
+| Reason    | Growth stopped because                                                          |
+| --------- | ------------------------------------------------------------------------------- |
+| `sharp`   | the surface bends too fast for `finest`, as near a double point                 |
+| `turned`  | the tangent plane jumped, as on crossing to another sheet                       |
+| `crowded` | another sheet is closer than the spacing. Use a smaller one                     |
+| `lost`    | Newton's method found nothing nearby, or the formula has no value there         |
+| `rim`     | the edge of the region could not be followed, usually because it crosses itself |
 
 A hole with no reasons means charts were placed all around but did not join. Use a smaller `turn`. A strip of the region narrower than the spacing gives many `unused` charts and no reason. Use a smaller `spacing`.
 

@@ -69,7 +69,10 @@ const dot = new T.MeshBasicNodeMaterial({
   depthWrite: false,
   blending: T.AdditiveBlending,
 })
-dot.positionNode = vec3(sim.dots.div(n).mul(2).sub(1).mul(vec2(1, -1)).add(positionGeometry.xy), 0.1)
+dot.positionNode = vec3(
+  sim.dots.div(n).mul(2).sub(1).mul(vec2(1, -1)).add(positionGeometry.xy),
+  0.1,
+)
 dot.opacityNode = uv().sub(0.5).length().mul(-2).add(1).max(0).mul(0.48)
 const points = new T.Mesh(new T.PlaneGeometry(0.006, 0.006), dot)
 points.count = sim.count
@@ -88,23 +91,23 @@ function reset() {
   el('stats').textContent = ''
   page.invalidate()
 }
-page.bind('preset', (j) => {
+page.bind('preset', j => {
   kind = j
   reset()
 })
-page.bind('field', (j) => (mode.value = j))
-page.bind('dots', (j) => (points.visible = !!j))
+page.bind('field', j => (mode.value = j))
+page.bind('dots', j => (points.visible = !!j))
 el('reset').onclick = reset
 let last = new T.Vector2()
 function location(e: PointerEvent) {
   const box = canvas.getBoundingClientRect()
   return new T.Vector2(e.clientX - box.left, e.clientY - box.top).multiplyScalar(n / box.width)
 }
-canvas.onpointerdown = (e) => {
+canvas.onpointerdown = e => {
   canvas.setPointerCapture(e.pointerId)
   last = location(e)
 }
-canvas.onpointermove = (e) => {
+canvas.onpointermove = e => {
   if (!canvas.hasPointerCapture(e.pointerId)) return
   const z = location(e),
     d = z.clone().sub(last).multiplyScalar(0.19).clampLength(0, 1.5)
@@ -112,7 +115,7 @@ canvas.onpointermove = (e) => {
   last = z
 }
 reset()
-page.start((dt) => {
+page.start(dt => {
   due += dt * value('rate')
   sim.nu.value = value('nu')
   while (due >= 1) {

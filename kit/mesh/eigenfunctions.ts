@@ -29,9 +29,12 @@ export function eigenfunctions(g: MeshMetric, options: EigenOptions) {
   const { count, boundary = 'free', tolerance = 1e-7, maxIterations = 60 } = options
   const { connectivity: H, area, mass, diagonal, stiffness } = assembly(g)
   const n = g.mesh.vertices
-  if (boundary !== 'free' && boundary !== 'zero') throw new RangeError("Expected 'free' or 'zero' at the boundary")
+  if (boundary !== 'free' && boundary !== 'zero')
+    throw new RangeError("Expected 'free' or 'zero' at the boundary")
   if (!Number.isInteger(count) || count < 1) throw new RangeError('Invalid eigenvalue count')
-  const held = Uint8Array.from({ length: n }, (_, v) => Number(boundary === 'zero' && onBoundary(H, v)))
+  const held = Uint8Array.from({ length: n }, (_, v) =>
+    Number(boundary === 'zero' && onBoundary(H, v)),
+  )
   const constants = freePieces(H, held, mass)
   const unknowns = held.reduce((sum, h) => sum + 1 - h, 0) - constants.length
   // A few extra vectors keep a cluster of nearby eigenvalues from stalling.
@@ -46,7 +49,7 @@ export function eigenfunctions(g: MeshMetric, options: EigenOptions) {
     for (let i = 0; i < n; i++) if (held[i]) v[i] = 0
     for (const { vertices, area } of constants) {
       let mean = 0
-      for (const i of vertices) mean += root[i]! * v[i]! / area
+      for (const i of vertices) mean += (root[i]! * v[i]!) / area
       for (const i of vertices) v[i]! -= mean * root[i]!
     }
   }
@@ -59,12 +62,15 @@ export function eigenfunctions(g: MeshMetric, options: EigenOptions) {
 
   // Correct residuals by a rough solve with K + σM. This σ is half the first
   // eigenvalue of a round sphere of the same area, so units do not matter.
-  const shift = 4 * Math.PI / area
+  const shift = (4 * Math.PI) / area
   const shifted: Apply = (u, out) => {
     stiffness(u, out)
     for (let i = 0; i < n; i++) out[i] = held[i] ? 0 : out[i]! + shift * mass[i]! * u[i]!
   }
-  const rough = kernels.jacobi(shifted, diagonal.map((k, i) => k + shift * mass[i]!))
+  const rough = kernels.jacobi(
+    shifted,
+    diagonal.map((k, i) => k + shift * mass[i]!),
+  )
   const correct: Apply = (r, out) => {
     for (let i = 0; i < n; i++) scaled[i] = held[i] ? 0 : root[i]! * r[i]!
     const { x } = rough.solve(scaled, 0.05, 1000)
@@ -81,9 +87,18 @@ export function eigenfunctions(g: MeshMetric, options: EigenOptions) {
     return Math.sqrt(above / below)
   }
 
-  const { vectors, history, status, next } = kernels.lowest(symmetric, correct, startingBlock(block, n), {
-    count, tolerance, limit: maxIterations, measure, project: restrict,
-  })
+  const { vectors, history, status, next } = kernels.lowest(
+    symmetric,
+    correct,
+    startingBlock(block, n),
+    {
+      count,
+      tolerance,
+      limit: maxIterations,
+      measure,
+      project: restrict,
+    },
+  )
   const last = history.at(-1)
   const report = {
     iterations: history.length - 1,
@@ -105,7 +120,7 @@ export function eigenfunctions(g: MeshMetric, options: EigenOptions) {
  * piece costs no energy. */
 function freePieces(H: Halfedges, held: Uint8Array, mass: Vector) {
   const seen = new Uint8Array(H.vertices)
-  const pieces: { vertices: number[], area: number }[] = []
+  const pieces: { vertices: number[]; area: number }[] = []
   for (let start = 0; start < H.vertices; start++) {
     if (seen[start]) continue
     seen[start] = 1
@@ -126,8 +141,10 @@ function freePieces(H: Halfedges, held: Uint8Array, mass: Vector) {
 /** Arbitrary vectors, the same on every run. */
 function startingBlock(size: number, n: number) {
   let state = 173
-  return Array.from({ length: size }, () => Float64Array.from({ length: n }, () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
-    return state / 2 ** 32 - 0.5
-  }))
+  return Array.from({ length: size }, () =>
+    Float64Array.from({ length: n }, () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+      return state / 2 ** 32 - 0.5
+    }),
+  )
 }

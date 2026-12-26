@@ -21,7 +21,10 @@ export function exact(n: number, count: number) {
   for (let j = 1; j <= Math.min(n - 1, count); j++)
     for (let i = 1; i <= Math.min(n - 1, count); i++) {
       const value =
-        4 * n * n * (Math.sin((Math.PI * i) / (2 * n)) ** 2 + Math.sin((Math.PI * j) / (2 * n)) ** 2)
+        4 *
+        n *
+        n *
+        (Math.sin((Math.PI * i) / (2 * n)) ** 2 + Math.sin((Math.PI * j) / (2 * n)) ** 2)
       a.push({ i, j, value })
     }
   return a.sort((x, y) => x.value - y.value).slice(0, count)
@@ -40,7 +43,7 @@ export function spectrum(opts: Options, progress?: (s: Step) => void, g = grid(o
   const { n, count, weighted, method, tolerance = 1e-6, limit = 60 } = opts
   if (n !== g.n || count + 2 > g.active) throw Error('Grid too small or incompatible')
   const m = mass(g, weighted, opts.strength),
-    scale = m.map((x) => Math.sqrt(x)),
+    scale = m.map(x => Math.sqrt(x)),
     tmp = new Float64Array(g.length)
   // K u = λ M u becomes a symmetric problem for v = sqrt(M) u.
   const A: Apply = (v, out) => {
@@ -51,7 +54,9 @@ export function spectrum(opts: Options, progress?: (s: Step) => void, g = grid(o
   let inner = 0
   const cycle = method === 'One V-cycle' ? hierarchy(n, g.excluded) : null
   const solver =
-    method === 'Inverse solve' ? plan(g, g.excluded.length ? 'Masked V-cycle CG' : 'Sine inverse') : null
+    method === 'Inverse solve'
+      ? plan(g, g.excluded.length ? 'Masked V-cycle CG' : 'Sine inverse')
+      : null
   const B: Apply = (r, out) => {
     if (!solver && !cycle) {
       out.set(r)
@@ -95,7 +100,7 @@ export function spectrum(opts: Options, progress?: (s: Step) => void, g = grid(o
     ...(weighted ? { measure } : {}),
     ...(progress ? { progress } : {}),
   })
-  const modes = vectors.map((v) => {
+  const modes = vectors.map(v => {
     const field = v.map((x, i) => x / scale[i]!)
     g.apply(field, tmp)
     const lambda = n * n * dot(field, tmp)
@@ -110,7 +115,7 @@ export function spectrum(opts: Options, progress?: (s: Step) => void, g = grid(o
   })
   return {
     ...result,
-    converged: result.converged && modes.every((m) => m.error <= tolerance),
+    converged: result.converged && modes.every(m => m.error <= tolerance),
     inner,
     modes,
     active: g.active,

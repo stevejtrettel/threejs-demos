@@ -1,4 +1,13 @@
-import { figure, type Drawing, type Figure, type FigureOptions, type Mark, type Pair, type Pointer, type View } from 'kit/figure'
+import {
+  figure,
+  type Drawing,
+  type Figure,
+  type FigureOptions,
+  type Mark,
+  type Pair,
+  type Pointer,
+  type View,
+} from 'kit/figure'
 import type { Model } from '../core/model.ts'
 import type { Changeable, Known, Values } from '../core/values.ts'
 import { grabbing, type Grab } from './grab.ts'
@@ -15,7 +24,12 @@ export interface ChartOptions extends FigureOptions {
 export type Chart = ReturnType<typeof makeChart>
 
 /** A flat figure from kit/figure, drawn from the values of a page. */
-export function makeChart(model: Model, host: Element, options: ChartOptions, report: (error: unknown) => void) {
+export function makeChart(
+  model: Model,
+  host: Element,
+  options: ChartOptions,
+  report: (error: unknown) => void,
+) {
   const flat: Figure = figure(host, options)
   let drawn = false
   /** What starting again goes back to. */
@@ -24,8 +38,13 @@ export function makeChart(model: Model, host: Element, options: ChartOptions, re
     /** The kit's figure, for anything not offered here. */
     figure: flat,
     /** Draw a list of marks from kit/figure, the first at the back. */
-    draw<const I extends readonly Known<any>[]>(label: string, inputs: I, rule: (...inputs: Values<I>) => Drawing) {
-      if (drawn) throw new Error(`“${label}”: a chart has one drawing. Put all its marks in one list`)
+    draw<const I extends readonly Known<any>[]>(
+      label: string,
+      inputs: I,
+      rule: (...inputs: Values<I>) => Drawing,
+    ) {
+      if (drawn)
+        throw new Error(`“${label}”: a chart has one drawing. Put all its marks in one list`)
       drawn = true
       const checked = (...values: Values<I>) => {
         const drawing = rule(...values)
@@ -35,7 +54,11 @@ export function makeChart(model: Model, host: Element, options: ChartOptions, re
       model.drawing(label, inputs, checked, [], drawing => flat.draw(drawing))
     },
     /** Let the visible part of the plane depend on values. */
-    window<const I extends readonly Known<any>[]>(label: string, inputs: I, rule: (...inputs: Values<I>) => Partial<View>) {
+    window<const I extends readonly Known<any>[]>(
+      label: string,
+      inputs: I,
+      rule: (...inputs: Values<I>) => Partial<View>,
+    ) {
       model.drawing(label, inputs, rule, home, view => {
         flat.setView(view)
         home = { ...home, ...view }
@@ -68,16 +91,22 @@ function checkMarks(drawing: Drawing) {
   if (typeof drawing === 'function') return
   if (!('mark' in drawing)) return drawing.forEach(checkMarks)
   const bad = coordinatesOf(drawing).find(({ point }) => !point.every(Number.isFinite))
-  if (bad) throw new RangeError(`point ${bad.number} of a ${drawing.mark} is (${bad.point.join(', ')})`)
+  if (bad)
+    throw new RangeError(`point ${bad.number} of a ${drawing.mark} is (${bad.point.join(', ')})`)
 }
 
-function coordinatesOf(mark: Mark): { point: Pair, number: number }[] {
+function coordinatesOf(mark: Mark): { point: Pair; number: number }[] {
   const numbered = (points: readonly Pair[]) => points.map((point, number) => ({ point, number }))
   switch (mark.mark) {
-    case 'curve': return mark.strokes.flatMap(numbered)
-    case 'region': return mark.loops.flatMap(numbered)
-    case 'points': return numbered(mark.points)
-    case 'label': return numbered([mark.at])
-    case 'field': return []
+    case 'curve':
+      return mark.strokes.flatMap(numbered)
+    case 'region':
+      return mark.loops.flatMap(numbered)
+    case 'points':
+      return numbered(mark.points)
+    case 'label':
+      return numbered([mark.at])
+    case 'field':
+      return []
   }
 }

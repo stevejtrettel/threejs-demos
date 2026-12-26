@@ -22,7 +22,7 @@ document.body.innerHTML = `<main>
 <select id="view" aria-label="Flow"><option value="Loop">Curve on a torus</option><option value="Ordinary">Mean curvature</option><option value="Normalized">Area-normalized mean curvature</option><option>Willmore</option></select>
 <div id="loops">
 <div class="tools"><select id="metric" aria-label="Metric"><option>Revolution</option><option>Flat</option></select>
-<select id="wind" aria-label="Winding">${winds.map((w) => '<option>(' + w.join(', ') + ')</option>').join('')}</select></div>
+<select id="wind" aria-label="Winding">${winds.map(w => '<option>(' + w.join(', ') + ')</option>').join('')}</select></div>
 <label><input type="checkbox" id="wave" checked> Wavy start</label>
 <label><input type="checkbox" id="ghost" checked> Show initial loop</label>
 </div>
@@ -116,7 +116,8 @@ function reset() {
     )
     viewer.show(surface, { vertex: { scalar } })
     el('reference').textContent =
-      'Reference geodesic · ' + geodesicLength(winds[index('wind')]!, index('metric') === 1).toFixed(5)
+      'Reference geodesic · ' +
+      geodesicLength(winds[index('wind')]!, index('metric') === 1).toFixed(5)
     curves = shorten(winds[index('wind')]!, index('metric') === 1, input('wave').checked ? 0.68 : 0)
     embed(ghost, curves[0]!.x, 0.009)
     ready(curves.length)
@@ -128,7 +129,7 @@ function reset() {
       w.terminate()
       ready(result.frames.length)
     }
-    w.onerror = (e) => {
+    w.onerror = e => {
       if (worker === w) el('result').textContent = e.message
     }
     w.postMessage({
@@ -180,7 +181,7 @@ function plot(j: number) {
       line(xy, k === j ? '#ffcb71' : '#bfd7eb80', k === j ? 2.5 : 1.5)
     }
   } else if (result) {
-    const energies = result.frames.map((f) => f.energy)
+    const energies = result.frames.map(f => f.energy)
     const lo = Math.min(...energies),
       range = Math.max(1e-8, Math.max(...energies) - lo)
     const xy = energies.flatMap((v, i) => [
@@ -205,7 +206,8 @@ function draw() {
     current.visible = true
     ghost.visible = input('ghost').checked
     embed(current, f.x, 0.018)
-    el('result').textContent = 'Length ' + curves[0]!.length.toFixed(4) + ' → ' + f.length.toFixed(4)
+    el('result').textContent =
+      'Length ' + curves[0]!.length.toFixed(4) + ' → ' + f.length.toFixed(4)
     el('caption').textContent = 'Unwrapped angles · grid spacing 2π'
     el('hint').textContent = index('metric')
       ? 'A straight line in these angles can look curved in space.'
@@ -216,7 +218,7 @@ function draw() {
       first = result.frames[0]!
     time = f.time
     viewer.show(triangleMesh({ x: f.x, faces: result.faces }), {
-      vertex: { scalar: f.mean.map((v) => Math.min(1, v / 3)) },
+      vertex: { scalar: f.mean.map(v => Math.min(1, v / 3)) },
     })
     viewer.style({ edges: input('mesh').checked, contours: true })
     el('result').textContent = 'Area ' + first.area.toFixed(4) + ' → ' + f.area.toFixed(4)
@@ -252,7 +254,8 @@ slider.oninput = () => {
   stop()
   draw()
 }
-for (const id of ['view', 'wind', 'metric', 'wave', 'ripple', 'level', 'shape']) el(id).onchange = reset
+for (const id of ['view', 'wind', 'metric', 'wave', 'ripple', 'level', 'shape'])
+  el(id).onchange = reset
 for (const id of ['mesh', 'ghost']) el(id).onchange = draw
 el('why').onclick = () => {
   stop()
@@ -261,9 +264,9 @@ el('why').onclick = () => {
 new ResizeObserver(() => plot(+slider.value)).observe(chart)
 play.disabled = slider.disabled = true
 meshView(canvas)
-  .then((v) => {
+  .then(v => {
     viewer = v
     v.world.add(current, ghost)
     reset()
   })
-  .catch((e) => (el('result').textContent = String(e)))
+  .catch(e => (el('result').textContent = String(e)))

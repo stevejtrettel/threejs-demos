@@ -12,7 +12,13 @@ export interface Patch {
 }
 
 /** What a flip does. */
-export const flipPatch = ({ a, b, c, d, faces }: Corners): Patch => ({ out: faces, in: [[c, d, b], [d, c, a]] })
+export const flipPatch = ({ a, b, c, d, faces }: Corners): Patch => ({
+  out: faces,
+  in: [
+    [c, d, b],
+    [d, c, a],
+  ],
+})
 
 /** What contracting the edge h does, in the numbering from before. */
 export function contractionPatch(H: Halfedges, h: number): Patch {
@@ -21,7 +27,7 @@ export function contractionPatch(H: Halfedges, h: number): Patch {
   const gone = [H.face[h]!, H.face[twin(h)]!]
   const out = [...new Set([...facesAt(H, a), ...facesAt(H, b)])]
   const kept = out.filter(f => !gone.includes(f))
-  return { out, in: kept.map(f => corners(H, f).map(v => v === a ? b : v) as Triple) }
+  return { out, in: kept.map(f => corners(H, f).map(v => (v === a ? b : v)) as Triple) }
 }
 
 /** What moving a vertex to a position does. */
@@ -53,20 +59,31 @@ export function keepIntegral(H: Halfedges, x: Vector, patch: Patch) {
   }
   if (mass === 0 && old === 0) return () => {}
   // Triangles that fall flat may keep a trace of area from rounding.
-  if (!(mass > 1e-12 * old && Number.isFinite(mass))) throw new RangeError('The edit leaves no area to hold the integral')
+  if (!(mass > 1e-12 * old && Number.isFinite(mass)))
+    throw new RangeError('The edit leaves no area to hold the integral')
   return (u: Vector) => {
     const lost = integral(before, u) - integral(after, u)
     for (const v of vertices) u[v]! += lost / mass
   }
 }
 
-interface Weighed { corners: Triple, third: number }
+interface Weighed {
+  corners: Triple
+  third: number
+}
 
-const weighed = (x: Vector, corners: Triple): Weighed => ({ corners, third: area(x, ...corners) / 3 })
+const weighed = (x: Vector, corners: Triple): Weighed => ({
+  corners,
+  third: area(x, ...corners) / 3,
+})
 
 function integral(triangles: Weighed[], u: Vector) {
   let sum = 0
-  for (const { corners: [i, j, k], third } of triangles) sum += third * (u[i]! + u[j]! + u[k]!)
+  for (const {
+    corners: [i, j, k],
+    third,
+  } of triangles)
+    sum += third * (u[i]! + u[j]! + u[k]!)
   return sum
 }
 
@@ -82,7 +99,8 @@ const facesAt = (H: Halfedges, v: number) =>
 function massAt(H: Halfedges, x: Vector, v: number, without: readonly number[]) {
   let mass = 0
   for (const h of fan(H, v)) {
-    if (!outside(H, h) && !without.includes(H.face[h]!)) mass += area(x, v, head(H, h), opposite(H, h)) / 3
+    if (!outside(H, h) && !without.includes(H.face[h]!))
+      mass += area(x, v, head(H, h), opposite(H, h)) / 3
   }
   return mass
 }

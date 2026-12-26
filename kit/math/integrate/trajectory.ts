@@ -39,7 +39,8 @@ export function trajectory(pieces: RecordedStep[], reached: number, end: Float64
       return
     }
     // At a join, take the accepted endpoint of the incoming step.
-    let lo = 0, hi = pieces.length - 1
+    let lo = 0,
+      hi = pieces.length - 1
     while (lo < hi) {
       const mid = (lo + hi) >>> 1
       const stop = pieces[mid]!.reached
@@ -51,7 +52,13 @@ export function trajectory(pieces: RecordedStep[], reached: number, end: Float64
   }
 
   return Object.freeze({
-    domain, from, reached, dimension, byteLength, steps: pieces.length, evaluateInto,
+    domain,
+    from,
+    reached,
+    dimension,
+    byteLength,
+    steps: pieces.length,
+    evaluateInto,
     evaluate(t: number) {
       const out = new Float64Array(dimension)
       evaluateInto(out, t)

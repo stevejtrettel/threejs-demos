@@ -48,7 +48,7 @@ export function page({ title, about = '', notes }: PageOptions) {
   pictures.append(flat)
   const problem = part('.problem')
 
-  const views: { render?(): void, resetView(): void }[] = []
+  const views: { render?(): void; resetView(): void }[] = []
   let frame = 0
   let last = 0
   const model = makeModel(invalidate)
@@ -61,7 +61,7 @@ export function page({ title, about = '', notes }: PageOptions) {
   }
   function show(now: number) {
     frame = 0
-    if (model.running && last) model.tick(Math.min(LONGEST, (now - last)/1000))
+    if (model.running && last) model.tick(Math.min(LONGEST, (now - last) / 1000))
     else model.settle()
     last = model.running ? now : 0
     controls.refresh()
@@ -91,7 +91,9 @@ export function page({ title, about = '', notes }: PageOptions) {
     report(found.error)
     const reason = document.createElement('strong')
     reason.textContent = `${found.label}: ${found.message.replace(/\.$/, '')}.`
-    const outcome = failure ? ' The page waits at the last settings that worked.' : ' It was taken back.'
+    const outcome = failure
+      ? ' The page waits at the last settings that worked.'
+      : ' It was taken back.'
     problem.append(reason, outcome)
   }
 
@@ -126,7 +128,8 @@ export function page({ title, about = '', notes }: PageOptions) {
     panel.append(place, words)
     parent.append(panel)
     // The column beside a picture in space is as wide as its widest panel asks.
-    if (parent === flat) flat.style.flexGrow = String(Math.max(share, Number(flat.style.flexGrow) || 0))
+    if (parent === flat)
+      flat.style.flexGrow = String(Math.max(share, Number(flat.style.flexGrow) || 0))
     return { panel, place }
   }
 
@@ -139,8 +142,13 @@ export function page({ title, about = '', notes }: PageOptions) {
     step: model.step,
     state: model.state,
     /** Let a state move by itself, with a button to run and stop it. */
-    motion<S, const I extends readonly Known<any>[]>(label: string, state: Changeable<S>, inputs: I,
-      rule: (state: S, dt: number, ...inputs: Values<I>) => NoInfer<S>, options?: { running?: boolean }) {
+    motion<S, const I extends readonly Known<any>[]>(
+      label: string,
+      state: Changeable<S>,
+      inputs: I,
+      rule: (state: S, dt: number, ...inputs: Values<I>) => NoInfer<S>,
+      options?: { running?: boolean },
+    ) {
       const motion = model.motion(label, state, inputs, rule, options)
       controls.motion(motion)
       return motion
@@ -156,13 +164,25 @@ export function page({ title, about = '', notes }: PageOptions) {
       return chart
     },
     /** An empty place beside the charts for elements of your own. Fill it with `show`. */
-    panel({ caption = '', share = 1 }: { caption?: string, share?: number } = {}) {
+    panel({ caption = '', share = 1 }: { caption?: string; share?: number } = {}) {
       return panel(flat, caption, share).place
     },
     /** Put values on something of your own, such as an element or a uniform. If the page has to go
      * back, this is called again with the earlier values. */
-    show<const I extends readonly Known<any>[]>(label: string, inputs: I, put: (...inputs: Values<I>) => void) {
-      model.drawing<I, Values<I> | null>(label, inputs, (...values) => values, null, values => { if (values) put(...values) })
+    show<const I extends readonly Known<any>[]>(
+      label: string,
+      inputs: I,
+      put: (...inputs: Values<I>) => void,
+    ) {
+      model.drawing<I, Values<I> | null>(
+        label,
+        inputs,
+        (...values) => values,
+        null,
+        values => {
+          if (values) put(...values)
+        },
+      )
     },
     /** A picture in space. Wait for it before drawing. */
     async space(options: SpaceOptions = {}) {

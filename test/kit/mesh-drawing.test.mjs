@@ -13,8 +13,9 @@ const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-5, a + ' vs ' + b)
 const values = (drawing, name) => [...drawing.geometry.getAttribute(name).array]
 
 test('a hit gives a point of the mesh, even far from the origin', () => {
-  const far = triangleMesh({ x: x.map((v, i) => i % 3 ? v : v + 1e7), faces })
-  const drawing = meshDrawing(far, { material }), other = meshDrawing(far, { material })
+  const far = triangleMesh({ x: x.map((v, i) => (i % 3 ? v : v + 1e7)), faces })
+  const drawing = meshDrawing(far, { material }),
+    other = meshDrawing(far, { material })
   drawing.updateMatrixWorld()
   const ray = new T.Raycaster(new T.Vector3(1e7 + 0.31, 0.17, 5), new T.Vector3(0, 0, -1))
   const [hit] = ray.intersectObject(drawing, false)
@@ -27,11 +28,17 @@ test('a hit gives a point of the mesh, even far from the origin', () => {
 
 test('after a new mesh, hits land on it at its own place', () => {
   const drawing = meshDrawing(mesh, { material })
-  const next = triangleMesh({ x: sphere(1).x.map((v, i) => i % 3 ? v : v + 100), faces: sphere(1).faces })
+  const next = triangleMesh({
+    x: sphere(1).x.map((v, i) => (i % 3 ? v : v + 100)),
+    faces: sphere(1).faces,
+  })
   drawing.show(next)
   drawing.updateMatrixWorld()
   const down = new T.Vector3(0, 0, -1)
-  assert.equal(new T.Raycaster(new T.Vector3(0.3, 0.2, 5), down).intersectObject(drawing, false).length, 0)
+  assert.equal(
+    new T.Raycaster(new T.Vector3(0.3, 0.2, 5), down).intersectObject(drawing, false).length,
+    0,
+  )
   const [hit] = new T.Raycaster(new T.Vector3(100.3, 0.2, 5), down).intersectObject(drawing, false)
   const p = drawing.readHit(hit)
   assert.equal(p.mesh, next)
@@ -42,8 +49,14 @@ test('vertex values take fields and arrays, and corner values may jump', () => {
   const u = sample(mesh, x => x)
   const chart = Float64Array.from({ length: 2 * faces.length }, (_, k) => k)
   const drawing = meshDrawing(mesh, { material, vertex: { u, place: x }, corner: { chart } })
-  assert.deepEqual(values(drawing, 'u'), [...faces].map(i => Math.fround(x[3 * i])))
-  assert.deepEqual(values(drawing, 'place').slice(0, 3), [0, 1, 2].map(k => Math.fround(x[3 * faces[0] + k])))
+  assert.deepEqual(
+    values(drawing, 'u'),
+    [...faces].map(i => Math.fround(x[3 * i])),
+  )
+  assert.deepEqual(
+    values(drawing, 'place').slice(0, 3),
+    [0, 1, 2].map(k => Math.fround(x[3 * faces[0] + k])),
+  )
   assert.deepEqual(values(drawing, 'chart'), [...chart])
   assert.equal(drawing.geometry.getAttribute('chart').itemSize, 2)
   assert.equal(drawing.material, material)
@@ -57,20 +70,27 @@ test('triangle values are the same at all three corners', () => {
     const f = Math.floor(k / 3)
     assert.deepEqual([attribute.getX(k), attribute.getY(k)], [2 * f, 2 * f + 1])
   }
-  assert.throws(() => drawing.show(mesh, { triangle: { paint: new Float64Array(faces.length + 1) } }), /1 to 4/)
+  assert.throws(
+    () => drawing.show(mesh, { triangle: { paint: new Float64Array(faces.length + 1) } }),
+    /1 to 4/,
+  )
 })
 
 test('new values reuse the surface, and a new mesh replaces it', () => {
   const u = sample(mesh, x => x)
   const drawing = meshDrawing(mesh, { material, vertex: { u, v: u } })
-  const { geometry } = drawing, attribute = geometry.getAttribute('u')
+  const { geometry } = drawing,
+    attribute = geometry.getAttribute('u')
   let freed = 0
   geometry.addEventListener('dispose', () => freed++)
   drawing.show(mesh, { vertex: { u: sample(mesh, () => 2) } })
   assert.equal(drawing.geometry.getAttribute('u'), attribute)
   assert.ok(values(drawing, 'u').every(v => v === 2))
   assert.equal(attribute.version, 1)
-  assert.deepEqual(values(drawing, 'v'), [...faces].map(i => Math.fround(x[3 * i])))
+  assert.deepEqual(
+    values(drawing, 'v'),
+    [...faces].map(i => Math.fround(x[3 * i])),
+  )
   drawing.show(triangleMesh(sphere(1)))
   assert.equal(freed, 1)
   assert.equal(drawing.geometry.getAttribute('u'), undefined)
@@ -95,14 +115,22 @@ test('values of a new size free the old buffer', () => {
 })
 
 test('a mistake leaves the drawing as it was', () => {
-  const u = sample(mesh, x => x), next = triangleMesh(sphere(1))
+  const u = sample(mesh, x => x),
+    next = triangleMesh(sphere(1))
   const drawing = meshDrawing(mesh, { material, vertex: { u } })
-  const { geometry } = drawing, before = values(drawing, 'u')
+  const { geometry } = drawing,
+    before = values(drawing, 'u')
   assert.throws(() => drawing.show(next, { vertex: { u } }), /another mesh/)
   const twos = sample(mesh, () => 2)
-  assert.throws(() => drawing.show(mesh, { vertex: { u: twos }, corner: { bad: new Float64Array(5) } }), /1 to 4/)
+  assert.throws(
+    () => drawing.show(mesh, { vertex: { u: twos }, corner: { bad: new Float64Array(5) } }),
+    /1 to 4/,
+  )
   assert.throws(() => drawing.show(mesh, { vertex: { normal: x } }), /already belongs/)
-  assert.throws(() => drawing.show(mesh, { vertex: { w: u }, corner: { w: new Float64Array(faces.length) } }), /Two values/)
+  assert.throws(
+    () => drawing.show(mesh, { vertex: { w: u }, corner: { w: new Float64Array(faces.length) } }),
+    /Two values/,
+  )
   assert.throws(() => drawing.show(mesh, { vertex: { u: x.map(() => 1e300) } }), /Float32/)
   assert.equal(drawing.geometry, geometry)
   assert.deepEqual(values(drawing, 'u'), before)
@@ -112,7 +140,8 @@ test('normals are shared across triangles', () => {
   const normal = meshDrawing(mesh, { material }).geometry.getAttribute('normal')
   const seen = new Map()
   for (let k = 0; k < faces.length; k++) {
-    const i = faces[k], n = [normal.getX(k), normal.getY(k), normal.getZ(k)]
+    const i = faces[k],
+      n = [normal.getX(k), normal.getY(k), normal.getZ(k)]
     assert.deepEqual(n, seen.get(i) ?? n)
     seen.set(i, n)
     assert.ok(n[0] * x[3 * i] + n[1] * x[3 * i + 1] + n[2] * x[3 * i + 2] > 0.999)
@@ -120,10 +149,19 @@ test('normals are shared across triangles', () => {
 })
 
 test('field colors and edges go into any node material, and a field sheet owns its own', () => {
-  const colors = { range: [-1, 1], palette: [[0, 0, 0], [255, 255, 255]] }
+  const colors = {
+    range: [-1, 1],
+    palette: [
+      [0, 0, 0],
+      [255, 255, 255],
+    ],
+  }
   assert.ok(fieldColor('u', colors).isNode && edgeInk(2).isNode)
   assert.throws(() => fieldColor('u', { ...colors, range: [1, 1] }), /Invalid field colors/)
-  const sheet = fieldSheet(sample(mesh, x => x), colors)
+  const sheet = fieldSheet(
+    sample(mesh, x => x),
+    colors,
+  )
   // An unlit surface needs no normals.
   assert.deepEqual(Object.keys(sheet.geometry.attributes).sort(), ['fieldValue', 'position'])
   sheet.show(sample(mesh, () => 0.5))
@@ -132,7 +170,9 @@ test('field colors and edges go into any node material, and a field sheet owns i
   sheet.show(sample(small, () => 0.25))
   assert.deepEqual(values(sheet, 'fieldValue'), Array(3 * small.triangles).fill(0.25))
   let freed = false
-  sheet.material.addEventListener('dispose', () => { freed = true })
+  sheet.material.addEventListener('dispose', () => {
+    freed = true
+  })
   sheet.dispose()
   assert.ok(freed)
 })

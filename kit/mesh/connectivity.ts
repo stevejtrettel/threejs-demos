@@ -1,7 +1,17 @@
 import type { TriangleMesh } from 'kit/mesh-fields'
 import { halfedges } from './build.ts'
 import { contractionProblem } from './contract.ts'
-import { cycle, fan, find, head, onBoundary, opposite, outside, twin, type Halfedges } from './halfedges.ts'
+import {
+  cycle,
+  fan,
+  find,
+  head,
+  onBoundary,
+  opposite,
+  outside,
+  twin,
+  type Halfedges,
+} from './halfedges.ts'
 
 /** Walk around an oriented triangle surface by its halfedges.
  *
@@ -70,23 +80,32 @@ export function halfedgesOf(C: MeshConnectivity) {
 export function walker(H: Halfedges): Connectivity {
   /** Reject numbers past the end, which typed arrays would read as undefined. */
   function within(i: number, count: number, name: string) {
-    if (!Number.isInteger(i) || i < 0 || i >= count) throw new RangeError('Invalid ' + name + ' ' + i)
+    if (!Number.isInteger(i) || i < 0 || i >= count)
+      throw new RangeError('Invalid ' + name + ' ' + i)
     return i
   }
   const halfedge = (h: number) => within(h, 2 * H.edges, 'halfedge')
   const vertex = (v: number) => within(v, H.vertices, 'vertex')
   return {
-    get vertices() { return H.vertices },
-    get edges() { return H.edges },
-    get triangles() { return H.triangles },
-    get euler() { return H.vertices - H.edges + H.triangles },
+    get vertices() {
+      return H.vertices
+    },
+    get edges() {
+      return H.edges
+    },
+    get triangles() {
+      return H.triangles
+    },
+    get euler() {
+      return H.vertices - H.edges + H.triangles
+    },
     tail: h => H.tail[halfedge(h)]!,
     head: h => head(H, halfedge(h)),
     twin: h => twin(halfedge(h)),
     next: h => H.next[halfedge(h)]!,
     previous: h => H.previous[halfedge(h)]!,
-    face: h => outside(H, halfedge(h)) ? undefined : H.face[h]!,
-    opposite: h => outside(H, halfedge(h)) ? undefined : opposite(H, h),
+    face: h => (outside(H, halfedge(h)) ? undefined : H.face[h]!),
+    opposite: h => (outside(H, halfedge(h)) ? undefined : opposite(H, h)),
     side(face, corner) {
       const first = H.first[within(face, H.triangles, 'triangle')]!
       return [first, H.next[first]!, H.previous[first]!][within(corner, 3, 'corner')]!
@@ -95,7 +114,8 @@ export function walker(H: Halfedges): Connectivity {
     find: (a, b) => find(H, vertex(a), vertex(b)),
     onBoundary: v => onBoundary(H, vertex(v)),
     // Outside halfedges keep the surface on their right.
-    loops: () => Array.from(H.loops, start => Array.from(cycle(H, start), h => H.tail[h]!).reverse()),
+    loops: () =>
+      Array.from(H.loops, start => Array.from(cycle(H, start), h => H.tail[h]!).reverse()),
     flippable: h => canFlip(H, halfedge(h)),
     contractible: h => contractionProblem(H, halfedge(h)) === undefined,
   }

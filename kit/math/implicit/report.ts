@@ -46,16 +46,24 @@ export function reportOn(
   faces: readonly Face[],
 ): Report {
   const { boundary, ...counts } = topology(charts.length, faces)
-  const isRim = (loop: number[]) => loop.every((i) => charts[i]!.rim)
+  const isRim = (loop: number[]) => loop.every(i => charts[i]!.rim)
   const holes = boundary
-    .filter((loop) => !isRim(loop))
-    .map((loop) => explain(loop.map((i) => charts[i]!), loop, stops, F, gradient))
+    .filter(loop => !isRim(loop))
+    .map(loop =>
+      explain(
+        loop.map(i => charts[i]!),
+        loop,
+        stops,
+        F,
+        gradient,
+      ),
+    )
   const reversed = faces.flatMap((face, i) => (facesUp(face, charts) ? [] : [i]))
   const rims = boundary.filter(isRim)
-  const edgeKept = rims.flat().length === charts.filter((chart) => chart.rim).length
+  const edgeKept = rims.flat().length === charts.filter(chart => chart.rim).length
   const troubles = [stops, holes, reversed, counts.badEdges, counts.pinched, counts.unused]
   return {
-    clean: !limited && edgeKept && troubles.every((list) => list.length === 0),
+    clean: !limited && edgeKept && troubles.every(list => list.length === 0),
     ...counts,
     rims,
     holes,
@@ -69,11 +77,19 @@ function facesUp([i, j, k]: Face, charts: readonly Chart[]) {
   const p = charts[i]!.point
   const u = along(charts[j]!.point, p, -1)
   const v = along(charts[k]!.point, p, -1)
-  return [i, j, k].every((corner) => agreement({ e: u, f: v }, charts[corner]!.frame) > 0)
+  return [i, j, k].every(corner => agreement({ e: u, f: v }, charts[corner]!.frame) > 0)
 }
 
-function explain(rim: Chart[], loop: number[], stops: readonly Stop[], F: Equations, gradient: Equations | undefined): Hole {
-  const atHole = stops.filter(({ point }) => rim.some((c) => distance(c.point, point) < 1.2 * c.spacing))
+function explain(
+  rim: Chart[],
+  loop: number[],
+  stops: readonly Stop[],
+  F: Equations,
+  gradient: Equations | undefined,
+): Hole {
+  const atHole = stops.filter(({ point }) =>
+    rim.some(c => distance(c.point, point) < 1.2 * c.spacing),
+  )
   const reasons = [...new Set(atHole.map(({ reason }) => reason))]
   return { loop, reasons, singular: gradient && singularPoint(rim, F, gradient) }
 }
@@ -89,7 +105,7 @@ function singularPoint(rim: readonly Chart[], F: Equations, gradient: Equations)
   if (!point) return undefined
   const value = (p: Vector) => F(p)[0]!.value
   const path = along(point, middle, -1)
-  const crosses = [0.2, 0.4, 0.6, 0.8].some((t) => value(along(middle, path, t)) * value(middle) <= 0)
+  const crosses = [0.2, 0.4, 0.6, 0.8].some(t => value(along(middle, path, t)) * value(middle) <= 0)
   return crosses ? undefined : point
 }
 

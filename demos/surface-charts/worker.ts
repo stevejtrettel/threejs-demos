@@ -44,7 +44,7 @@ function calculate({ center, radius, method }: Request) {
     const keep: number[] = []
     for (let k = 0; k < patch.faces.length; k += 3) {
       const tri = patch.faces.subarray(k, k + 3)
-      if (tri.every((i) => valid[i])) keep.push(...tri)
+      if (tri.every(i => valid[i])) keep.push(...tri)
     }
     if (!keep.length) throw Error('No complete inverse shots. Reduce the radius.')
     patch.faces = Uint32Array.from(keep)

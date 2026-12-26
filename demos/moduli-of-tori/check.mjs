@@ -38,6 +38,11 @@ assert.ok(E.roots.reduce((s, e) => s.add(e)).abs() < 1e-12)
 // The middle lines of the grid meet at the branch points.
 const { first, second } = gridOnCurve(E, spread(E))
 const [, , e3] = E.roots.map(e => e.div(spread(E)))
-for (const line of [first.at(-1), second.at(-1)]) assert.ok(complex(...line[150]).sub(e3).abs() < 1e-12)
+for (const line of [first.at(-1), second.at(-1)])
+  assert.ok(
+    complex(...line[150])
+      .sub(e3)
+      .abs() < 1e-12,
+  )
 assert.ok(lattice(1, moves.reduce(tau)).tau.abs() >= 1)
 console.log('ok')

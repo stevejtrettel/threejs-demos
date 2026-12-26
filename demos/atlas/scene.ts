@@ -1,5 +1,14 @@
 import * as T from 'three-study/webgpu'
-import { positionLocal, attribute, uniform, smoothstep, color, mix, min, fwidth } from 'three-study/tsl'
+import {
+  positionLocal,
+  attribute,
+  uniform,
+  smoothstep,
+  color,
+  mix,
+  min,
+  fwidth,
+} from 'three-study/tsl'
 import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
 import { shift, dot, type Chart, type V } from './solve.ts'
 import type { Face } from './mesh.ts'
@@ -55,13 +64,13 @@ export async function scene(canvas: HTMLCanvasElement, dirty: () => void) {
     fixedRadius?: number,
   ) {
     const n = charts.length
-    const sites = charts.map((c) => c.p)
+    const sites = charts.map(c => c.p)
     const points = mode === 0 ? [...sites, ...dual] : sites
-    const xyz = points.map((p) => new T.Vector3().fromArray(project(p)))
+    const xyz = points.map(p => new T.Vector3().fromArray(project(p)))
     const box = new T.Box3().setFromPoints(xyz)
     const center = fixedRadius ? new T.Vector3() : box.getCenter(new T.Vector3())
-    const scale = 0.94 / (fixedRadius ?? Math.max(...xyz.map((p) => p.distanceTo(center))))
-    xyz.forEach((p) => p.sub(center).multiplyScalar(scale))
+    const scale = 0.94 / (fixedRadius ?? Math.max(...xyz.map(p => p.distanceTo(center))))
+    xyz.forEach(p => p.sub(center).multiplyScalar(scale))
     halfHeight = ((box.max.z - box.min.z) * scale) / 2
     // Share normals across cells, but keep independent edge coordinates for ink.
     const triangles: { ids: Face; at: number }[] = []
@@ -93,7 +102,7 @@ export async function scene(canvas: HTMLCanvasElement, dirty: () => void) {
       const normal = xyz[b]!.clone().sub(xyz[a]!).cross(xyz[c]!.clone().sub(xyz[a]!))
       for (const j of ids) normals[j]!.add(normal)
     }
-    normals.forEach((v) => v.normalize())
+    normals.forEach(v => v.normalize())
     const position: number[] = [],
       normal: number[] = [],
       bary: number[] = [],

@@ -90,7 +90,11 @@ export function ink() {
   const dAxis = world.x.abs().min(world.y.abs()).div(radius).mul(unit)
   const base = mix(color('#081529'), color('#113148'), f.lessThan(0).select(1, 0))
   const paper = mix(base, color('#547896'), smoothstep(0, 1, dGrid).oneMinus().mul(grid).mul(0.32))
-  const graph = mix(paper, color('#93b5c4'), smoothstep(0, 1.2, dAxis).oneMinus().mul(axes).mul(0.45))
+  const graph = mix(
+    paper,
+    color('#93b5c4'),
+    smoothstep(0, 1.2, dAxis).oneMinus().mul(axes).mul(0.45),
+  )
   const glow = estimate
     .mul(-0.2)
     .exp()
@@ -99,5 +103,18 @@ export function ink() {
   const line = smoothstep(width.mul(0.5).sub(0.55), width.mul(0.5).add(0.55), dist).oneMinus()
   const mat = new T.MeshBasicNodeMaterial()
   mat.colorNode = mix(mix(graph, color('#07a7b4'), glow), color('#affff0'), line)
-  return { mat, upload, method, singular, pixels, width, grid, axes, origin, radius, spacing, coeff }
+  return {
+    mat,
+    upload,
+    method,
+    singular,
+    pixels,
+    width,
+    grid,
+    axes,
+    origin,
+    radius,
+    spacing,
+    coeff,
+  }
 }

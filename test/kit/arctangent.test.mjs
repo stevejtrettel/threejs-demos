@@ -2,13 +2,30 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EvaluationError } from 'kit/math'
 import {
-  real, space, formula, scalar, compose, evaluate, linearize, partial, differential,
-  valueAndGradient, jacobian, hessianAction, jet, series, taylor, elementSum, emit, emitElementSum,
+  real,
+  space,
+  formula,
+  scalar,
+  compose,
+  evaluate,
+  linearize,
+  partial,
+  differential,
+  valueAndGradient,
+  jacobian,
+  hessianAction,
+  jet,
+  series,
+  taylor,
+  elementSum,
+  emit,
+  emitElementSum,
 } from 'kit/math/functions'
 
 const plane = space('plane', 2)
 const angle = scalar(plane, (x, y) => y.atan2(x))
-const load = async (text) => (await import('data:text/javascript,' + encodeURIComponent(text))).default
+const load = async text =>
+  (await import('data:text/javascript,' + encodeURIComponent(text))).default
 const close = (a, b, tolerance = 1e-12) =>
   assert.ok(Math.abs(a - b) <= tolerance * Math.max(1, Math.abs(b)), `${a} is not ${b}`)
 const closeAll = (a, b, tolerance) => {
@@ -17,7 +34,16 @@ const closeAll = (a, b, tolerance) => {
 }
 
 // A point in each quadrant, on each axis, and one on the branch cut.
-const points = [[1, 2], [-2, 1], [-1, -3], [3, -1], [2, 0], [0, 2], [0, -2], [-2, 0]]
+const points = [
+  [1, 2],
+  [-2, 1],
+  [-1, -3],
+  [3, -1],
+  [2, 0],
+  [0, 2],
+  [0, -2],
+  [-2, 0],
+]
 
 test('the value is the angle in every quadrant, interpreted and generated', async () => {
   const generated = await load(emit(angle))
@@ -29,7 +55,13 @@ test('the value is the angle in every quadrant, interpreted and generated', asyn
       generated(point, out)
       close(out[0], t)
     }
-  close(evaluate(scalar(real, (t) => t.atan()), [-1])[0], -Math.PI / 4)
+  close(
+    evaluate(
+      scalar(real, t => t.atan()),
+      [-1],
+    )[0],
+    -Math.PI / 4,
+  )
 })
 
 test('forward, reverse, Taylor and generated derivatives are (x dy − y dx)/r²', async () => {
@@ -69,8 +101,13 @@ test('higher Taylor coefficients agree with repeated partials and with log', () 
 })
 
 test('the arctangent series is t − t³/3 + t⁵/5 − ...', () => {
-  const arctangent = jet(scalar(real, (t) => t.atan()), [0], 9)
-  for (let n = 0; n <= 9; n++) close(arctangent.coefficient(n)[0], n % 2 ? (-1) ** ((n - 1) / 2) / n : 0)
+  const arctangent = jet(
+    scalar(real, t => t.atan()),
+    [0],
+    9,
+  )
+  for (let n = 0; n <= 9; n++)
+    close(arctangent.coefficient(n)[0], n % 2 ? (-1) ** ((n - 1) / 2) / n : 0)
 })
 
 test('a composite agrees across modes and with differences', () => {
@@ -78,7 +115,11 @@ test('a composite agrees across modes and with differences', () => {
   const f = compose(angle, inner)
   const point = [0.7, -0.4]
   const direction = [0.3, 1.1]
-  const at = (h) => evaluate(f, point.map((x, i) => x + h * direction[i]))[0]
+  const at = h =>
+    evaluate(
+      f,
+      point.map((x, i) => x + h * direction[i]),
+    )[0]
   const h = 1e-3
   const first = (8 * (at(h) - at(-h)) - (at(2 * h) - at(-2 * h))) / (12 * h)
   const second = (-at(2 * h) + 16 * at(h) - 30 * at(0) + 16 * at(-h) - at(-2 * h)) / (12 * h * h)
@@ -91,7 +132,11 @@ test('a composite agrees across modes and with differences', () => {
   close(L.push(direction)[0], along.partial(1)[0])
   close(dot(L.pull([1]), direction), along.partial(1)[0])
   close(dot(evaluate(hessianAction(f), [...point, ...direction]), direction), along.partial(2)[0])
-  close(jet(f, point, 3).partial(2, 1)[0], evaluate(partial(partial(partial(f, 0), 0), 1), point)[0], 1e-10)
+  close(
+    jet(f, point, 3).partial(2, 1)[0],
+    evaluate(partial(partial(partial(f, 0), 0), 1), point)[0],
+    1e-10,
+  )
 })
 
 test('the value jumps by 2π across the cut and the derivative does not', () => {
@@ -102,14 +147,18 @@ test('the value jumps by 2π across the cut and the derivative does not', () => 
 })
 
 test('the origin has no angle in any mode, and evaluators recover afterwards', async () => {
-  const isOrigin = (error) => {
+  const isOrigin = error => {
     assert.ok(error instanceof EvaluationError)
     assert.equal(error.problem.operation, 'atan2')
     return true
   }
   const generated = await load(emit(angle))
   const plan = taylor(angle, 3)
-  for (const origin of [[0, 0], [-0, 0], [0, -0]]) {
+  for (const origin of [
+    [0, 0],
+    [-0, 0],
+    [0, -0],
+  ]) {
     assert.throws(() => evaluate(angle, origin), isOrigin)
     assert.throws(() => generated(Float64Array.from(origin), new Float64Array(1)), isOrigin)
     assert.throws(() => linearize(angle, origin), EvaluationError)

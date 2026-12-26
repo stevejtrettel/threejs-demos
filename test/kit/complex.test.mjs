@@ -1,8 +1,31 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  acos, asin, atan, complex, complexExpr, complexFormula, cos, cosh, exp, finite, homogeneous, I, infinity, log,
-  parts, phaseColor, polynomial, pow, ratio, rational, sin, sinh, sqrt, tan, tanh,
+  acos,
+  asin,
+  atan,
+  complex,
+  complexExpr,
+  complexFormula,
+  cos,
+  cosh,
+  exp,
+  finite,
+  homogeneous,
+  I,
+  infinity,
+  log,
+  parts,
+  phaseColor,
+  polynomial,
+  pow,
+  ratio,
+  rational,
+  sin,
+  sinh,
+  sqrt,
+  tan,
+  tanh,
 } from '../../kit/math/complex/index.ts'
 import { evaluate, formula, linearize, space } from '../../kit/math/functions/index.ts'
 import { EvaluationError, sample, grid, surface } from '../../kit/math/index.ts'
@@ -12,7 +35,10 @@ const eps = Number.EPSILON
 function close(z, w, tolerance = 4 * eps) {
   const error = z.sub(w).abs()
   const size = Math.max(complex(0).add(w).abs(), Number.MIN_VALUE)
-  assert.ok(error <= tolerance * size, `${z.re} + ${z.im}i differs from ${w.re ?? w} + ${w.im ?? 0}i by ${error / size}`)
+  assert.ok(
+    error <= tolerance * size,
+    `${z.re} + ${z.im}i differs from ${w.re ?? w} + ${w.im ?? 0}i by ${error / size}`,
+  )
 }
 
 // A repeatable scatter over many sizes and all four quadrants.
@@ -73,7 +99,12 @@ test('inverse functions and classical identities', () => {
     close(cosh(z), cos(z.mul(I)))
     close(tanh(z), sinh(z).div(cosh(z)), 20 * eps)
     // acos is small near z = 1 and arbitrary near z = 0, so compare absolutely.
-    assert.ok(asin(z).add(acos(z)).sub(Math.PI / 2).abs() < 1e-14)
+    assert.ok(
+      asin(z)
+        .add(acos(z))
+        .sub(Math.PI / 2)
+        .abs() < 1e-14,
+    )
     const t = atan(z)
     // tan is ill-conditioned where atan is close to π/2.
     if (z.abs() < 10) close(tan(t), z, 200 * eps)
@@ -99,7 +130,7 @@ test('atan is finite everywhere but at its two poles', () => {
   // Beside i, atan(i + ε) = π/4 + (i/2) log(2/ε) up to O(ε).
   close(atan(complex(1e-200, 1)), complex(Math.PI / 4, Math.log(2) / 2 + 100 * Math.log(10)))
   close(atan(complex(-1e-200, -1)), complex(-Math.PI / 4, -Math.log(2) / 2 - 100 * Math.log(10)))
-  close(atan(complex(Number.MIN_VALUE, 1)), complex(Math.PI / 4, 1075 * Math.log(2) / 2))
+  close(atan(complex(Number.MIN_VALUE, 1)), complex(Math.PI / 4, (1075 * Math.log(2)) / 2))
   close(atan(complex(0, 1e308)), Math.PI / 2)
   assert.throws(() => atan(I.neg()), EvaluationError)
 })
@@ -137,9 +168,17 @@ test('the sign of a computed zero cannot change a branch', () => {
 
 test('poles, zero divisors and overflow throw, and a sheet leaves a hole', () => {
   for (const f of [
-    () => complex(1).div(0), () => log(0), () => pow(0, -1), () => pow(0, I), () => atan(I), () => exp(1000),
-    () => complex(1e200).mul(1e200), () => complex(NaN), () => rational([1], [-1, 0, 1])(1),
-  ]) assert.throws(f, EvaluationError)
+    () => complex(1).div(0),
+    () => log(0),
+    () => pow(0, -1),
+    () => pow(0, I),
+    () => atan(I),
+    () => exp(1000),
+    () => complex(1e200).mul(1e200),
+    () => complex(NaN),
+    () => rational([1], [-1, 0, 1])(1),
+  ])
+    assert.throws(f, EvaluationError)
   assert.throws(() => I.pow(0.5), /integer power/)
   assert.throws(() => polynomial([]), /coefficient/)
 
@@ -207,7 +246,10 @@ test('one function runs on numbers and in a formula', () => {
 test('a formula with a pole fails there', () => {
   const inverse = complexFormula(space('z', 2), space('w', 2), z => z.pow(-1))
   assert.throws(() => evaluate(inverse, [0, 0]), EvaluationError)
-  assert.throws(() => complexFormula(space('z', 2), space('w', 2), z => z.pow(1.5)), /integer power/)
+  assert.throws(
+    () => complexFormula(space('z', 2), space('w', 2), z => z.pow(1.5)),
+    /integer power/,
+  )
   assert.throws(() => complexFormula(space('z', 2), space('w', 2), z => z.add([0, 1])), /Complex/)
 })
 
@@ -238,7 +280,14 @@ test('infinity is a point of the sphere and not a number', () => {
   assert.throws(() => ratio(0, 0), EvaluationError)
   assert.throws(() => finite(infinity), EvaluationError)
   assert.equal(finite(I), I)
-  for (const z of [infinity, complex(0), I, complex(3, -7), complex(1, 1e300), complex(1.2e308, -1.2e308)]) {
+  for (const z of [
+    infinity,
+    complex(0),
+    I,
+    complex(3, -7),
+    complex(1, 1e300),
+    complex(1.2e308, -1.2e308),
+  ]) {
     const [w, one] = homogeneous(z)
     assert.ok(w.abs() < 4 && one.abs() <= 1)
     assert.deepEqual(ratio(w, one), z)
@@ -258,9 +307,9 @@ test('phase colors: hue from the argument, lightness from the modulus', () => {
   const expected = [
     [complex(1), [1, 0, 0]],
     [exp(I.mul(Math.PI / 3)), [1, 1, 0]],
-    [exp(I.mul(2 * Math.PI / 3)), [0, 1, 0]],
+    [exp(I.mul((2 * Math.PI) / 3)), [0, 1, 0]],
     [complex(-1), [0, 1, 1]],
-    [exp(I.mul(-2 * Math.PI / 3)), [0, 0, 1]],
+    [exp(I.mul((-2 * Math.PI) / 3)), [0, 0, 1]],
     [exp(I.mul(-Math.PI / 3)), [1, 0, 1]],
     [complex(0), [0, 0, 0]],
     [complex(1e300), [1, 1, 1]],

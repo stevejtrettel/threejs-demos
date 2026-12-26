@@ -5,7 +5,7 @@ A figure is **a window on the plane and a list of marks**. A mark is plain data:
 ```ts
 import { area, axes, figure, graph, label, points, vertical } from 'kit/figure'
 
-const f = (x: number) => Math.cos(x) + x/(1 + x*x)
+const f = (x: number) => Math.cos(x) + x / (1 + x * x)
 const chart = figure(document.querySelector('#host')!, { x: [-10, 10], y: [-2, 2] })
 let x = 3
 
@@ -23,7 +23,10 @@ draw()
 
 chart.grab({
   press: pointer => pointer.near([[x, f(x)]]),
-  move: pointer => { x = pointer.at[0]; draw() },
+  move: pointer => {
+    x = pointer.at[0]
+    draw()
+  },
 })
 ```
 
@@ -31,13 +34,13 @@ The first mark is at the back. Lists may be nested, and `[]` draws nothing. To c
 
 ## The marks
 
-| Mark | What it draws |
-| --- | --- |
-| `curve(path, style?)` | Points `[x, y]` joined in order. `null` lifts the pen. Takes a sampled path from `kit/paths`, or an array of several paths |
-| `region(loop, style?)` | The inside of a closed loop. Give several loops for holes |
-| `points(list, style?)` | A dot at each point |
-| `field(color, { every? })` | `color(x, y)` returns `[r, g, b]` or `[r, g, b, a]`, each from 0 to 255, or `null` for clear. One sample every 2 pixels |
-| `label(text, at, { side?, role? })` | Words beside a point |
+| Mark                                | What it draws                                                                                                              |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `curve(path, style?)`               | Points `[x, y]` joined in order. `null` lifts the pen. Takes a sampled path from `kit/paths`, or an array of several paths |
+| `region(loop, style?)`              | The inside of a closed loop. Give several loops for holes                                                                  |
+| `points(list, style?)`              | A dot at each point                                                                                                        |
+| `field(color, { every? })`          | `color(x, y)` returns `[r, g, b]` or `[r, g, b, a]`, each from 0 to 255, or `null` for clear. One sample every 2 pixels    |
+| `label(text, at, { side?, role? })` | Words beside a point                                                                                                       |
 
 `style` and every other options object below can also hold the settings in [Color](#color), such as `role`. A point is `readonly [number, number]`, exported as the type `Pair`.
 
@@ -45,15 +48,15 @@ Label text can contain `x_1`, `x_{12}`, `e^{-t}` and Greek letters. A label look
 
 ## What depends on the window
 
-| Function | What it draws |
-| --- | --- |
-| `graph(f, options?)` | y = f(x), sampled until it is smooth on the screen |
-| `area(f, { base?, … })` | The area between f and `base`, which is 0, another height or another function |
-| `vertical(c, style?)`, `horizontal(c, style?)` | The lines x = c and y = c |
-| `line(point, direction, style?)` | The whole line. The tangent to a graph is `line([x, f(x)], [1, slope])` |
-| `arrows(list, { length?, anchor?, … })` | An arrow for each `[point, vector]`, as long as the vector or `length` pixels long. [Guide](../three/arrows.md) |
-| `contours(f, values, { every? })` | The curves f(x, y) = c for each c in the list |
-| `axes({ x?, y?, place?, grid?, xTicks?, yTicks? })` | Axes with names and round numbers. `place: 'edge'` keeps them at the sides. `grid` is `'x'`, `'y'` or `'xy'` |
+| Function                                            | What it draws                                                                                                   |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `graph(f, options?)`                                | y = f(x), sampled until it is smooth on the screen                                                              |
+| `area(f, { base?, … })`                             | The area between f and `base`, which is 0, another height or another function                                   |
+| `vertical(c, style?)`, `horizontal(c, style?)`      | The lines x = c and y = c                                                                                       |
+| `line(point, direction, style?)`                    | The whole line. The tangent to a graph is `line([x, f(x)], [1, slope])`                                         |
+| `arrows(list, { length?, anchor?, … })`             | An arrow for each `[point, vector]`, as long as the vector or `length` pixels long. [Guide](../three/arrows.md) |
+| `contours(f, values, { every? })`                   | The curves f(x, y) = c for each c in the list                                                                   |
+| `axes({ x?, y?, place?, grid?, xTicks?, yTicks? })` | Axes with names and round numbers. `place: 'edge'` keeps them at the sides. `grid` is `'x'`, `'y'` or `'xy'`    |
 
 `graph` and `area` accept `from`, `to` and `pins`. The two ends may come in either order. Pins are values of x to sample exactly, for a feature too narrow to be found. Ticks can be a list such as `[[0, '0'], [2, 'a']]`, an empty list for none, or `multiplesOfPi(d)` for multiples of π/d, which thin out when more than 24 are in view.
 
@@ -62,7 +65,7 @@ Write your own in the same way. This marks the middle of whatever is visible:
 ```ts
 import { points, type Window } from 'kit/figure'
 
-const middle = (w: Window) => points([w.fromPixel([w.width/2, w.height/2])])
+const middle = (w: Window) => points([w.fromPixel([w.width / 2, w.height / 2])])
 ```
 
 **Poles and gaps.** The pen lifts at a pole or a jump. It decides by splitting the interval down to rounding error, so a steep stroke in the picture means that the values in between were found.
@@ -73,28 +76,32 @@ const middle = (w: Window) => points([w.fromPixel([w.width/2, w.height/2])])
 
 Every mark has a role, and the look gives each role its color and widths.
 
-| Role | For |
-| --- | --- |
-| `curve`, `region`, `point`, `label` | What each mark uses when you say nothing |
-| `accent`, `second` | What should stand out, and a second thing to compare. With `curve`, they stay distinct for color-blind readers |
-| `muted` | What should stay in the background |
-| `axis`, `grid`, `number`, `background` | Used by the figure itself |
+| Role                                   | For                                                                                                            |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `curve`, `region`, `point`, `label`    | What each mark uses when you say nothing                                                                       |
+| `accent`, `second`                     | What should stand out, and a second thing to compare. With `curve`, they stay distinct for color-blind readers |
+| `muted`                                | What should stay in the background                                                                             |
+| `axis`, `grid`, `number`, `background` | Used by the figure itself                                                                                      |
 
 A mark can override its role. Lengths are in pixels.
 
-| Setting | For | Default |
-| --- | --- | --- |
-| `color`, `opacity` | Every mark but a field | From the role, 1 |
-| `width` | Curves and outlines | 2 |
-| `dash: [6, 4]` | Curves and outlines: drawn and skipped lengths | Solid |
-| `size` | Diameter of points | 7 |
-| `fill` | Opacity of the inside of a region | 0.2 |
-| `outline: true` | Draw the boundary of a region | `false` |
+| Setting            | For                                            | Default          |
+| ------------------ | ---------------------------------------------- | ---------------- |
+| `color`, `opacity` | Every mark but a field                         | From the role, 1 |
+| `width`            | Curves and outlines                            | 2                |
+| `dash: [6, 4]`     | Curves and outlines: drawn and skipped lengths | Solid            |
+| `size`             | Diameter of points                             | 7                |
+| `fill`             | Opacity of the inside of a region              | 0.2              |
+| `outline: true`    | Draw the boundary of a region                  | `false`          |
 
 To change a role everywhere, or to add one, pass a look:
 
 ```ts
-figure(host, { x: [0, 1], y: [0, 1], look: { curve: { color: '#a8521f' }, orbit: { color: '#467300', size: 2 } } })
+figure(host, {
+  x: [0, 1],
+  y: [0, 1],
+  look: { curve: { color: '#a8521f' }, orbit: { color: '#467300', size: 2 } },
+})
 ```
 
 ## Dragging and picking
@@ -111,22 +118,30 @@ figure(host, { x: [0, 1], y: [0, 1], look: { curve: { color: '#a8521f' }, orbit:
 
 `figure(host, options)` takes `x` and `y`, the intervals to show, and
 
-| Option | Meaning |
-| --- | --- |
-| `equal: true` | Keep circles round. One axis may show more than you asked for |
-| `log: 'x'`, `'y'` or `'xy'` | Logarithmic axes |
-| `zoom: 'x'`, `'y'`, `'xy'` or `false` | The axes the reader can move. Both by default |
-| `wheelNeedsKey: false` | Zoom with the wheel alone. By default it needs Ctrl or ⌘, so a page can scroll past the figure |
-| `onView(view)` | Called with `{ x, y }` when the reader moves the window. `setView` does not call it |
-| `title`, `look` | Words for a screen reader, and colors |
+| Option                                | Meaning                                                                                        |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `equal: true`                         | Keep circles round. One axis may show more than you asked for                                  |
+| `log: 'x'`, `'y'` or `'xy'`           | Logarithmic axes                                                                               |
+| `zoom: 'x'`, `'y'`, `'xy'` or `false` | The axes the reader can move. Both by default                                                  |
+| `wheelNeedsKey: false`                | Zoom with the wheel alone. By default it needs Ctrl or ⌘, so a page can scroll past the figure |
+| `onView(view)`                        | Called with `{ x, y }` when the reader moves the window. `setView` does not call it            |
+| `title`, `look`                       | Words for a screen reader, and colors                                                          |
 
 The reader drags empty space to move, or anywhere with Shift held. A double click or the 0 key returns. The arrow, + and − keys also work.
 
 `chart.setView({ x?, y? })` shows another part of the plane, and a double click then returns there. Two figures share an axis when each passes its view on. With `home: false`, a double click in either one returns both to where they began. The margins are the same in every figure, so figures of equal width line up:
 
 ```ts
-const top = figure(a, { x, y: [0, 1], onView: view => bottom.setView({ x: view.x }, { home: false }) })
-const bottom = figure(b, { x, y: [0, 9], onView: view => top.setView({ x: view.x }, { home: false }) })
+const top = figure(a, {
+  x,
+  y: [0, 1],
+  onView: view => bottom.setView({ x: view.x }, { home: false }),
+})
+const bottom = figure(b, {
+  x,
+  y: [0, 9],
+  onView: view => top.setView({ x: view.x }, { home: false }),
+})
 ```
 
 `chart.dispose()` removes the figure.
@@ -139,7 +154,12 @@ From a script, with no browser:
 import { writeFileSync } from 'node:fs'
 import { axes, graph, render } from 'kit/figure'
 
-const { svg, problems } = render([axes(), graph(Math.tan)], { x: [-5, 5], y: [-4, 4], width: 480, height: 360 })
+const { svg, problems } = render([axes(), graph(Math.tan)], {
+  x: [-5, 5],
+  y: [-4, 4],
+  width: 480,
+  height: 360,
+})
 if (problems.length) throw new Error(problems.join('\n'))
 writeFileSync('tan.svg', svg)
 ```

@@ -4,8 +4,16 @@ import { cut, ball } from 'kit/geometry'
 import { kernels } from 'kit/math/discrete'
 import { prepare, requireComplete, solve } from 'kit/math/problems'
 import {
-  backwardEulerHeat, connectivity, curvature, distance, edgeWeights, harmonicExtension, harmonicForm, meanCurvatureStep,
-  meshMetric, sample,
+  backwardEulerHeat,
+  connectivity,
+  curvature,
+  distance,
+  edgeWeights,
+  harmonicExtension,
+  harmonicForm,
+  meanCurvatureStep,
+  meshMetric,
+  sample,
 } from 'kit/mesh'
 import { triangleMesh } from 'kit/mesh-fields'
 import { assemble, sphere, torus } from '../../demos/ddg/mesh.ts'
@@ -20,7 +28,8 @@ const { relative } = kernels
 const wave = n => Float64Array.from({ length: n }, (_, i) => Math.sin(13 * i))
 const tetrahedron = [0, 1, 2, 1, 0, 3, 2, 1, 3, 0, 2, 3]
 const points = n => Float64Array.from({ length: 3 * n }, (_, i) => Math.cos(i * i))
-const mesh = faces => triangleMesh({ x: points(Math.max(...faces) + 1), faces: Uint32Array.from(faces) })
+const mesh = faces =>
+  triangleMesh({ x: points(Math.max(...faces) + 1), faces: Uint32Array.from(faces) })
 
 function near(actual, expected, tolerance) {
   assert.ok(Math.abs(actual - expected) <= tolerance, actual + ' vs ' + expected)
@@ -28,7 +37,10 @@ function near(actual, expected, tolerance) {
 /** The meshes together, as separate pieces of one surface. */
 function together(a, b) {
   const n = a.x.length / 3
-  return triangleMesh({ x: Float64Array.of(...a.x, ...b.x), faces: Uint32Array.of(...a.faces, ...b.faces.map(i => i + n)) })
+  return triangleMesh({
+    x: Float64Array.of(...a.x, ...b.x),
+    faces: Uint32Array.of(...a.faces, ...b.faces.map(i => i + n)),
+  })
 }
 
 test('connectivity agrees with the half-edge study, with and without boundary', () => {
@@ -82,7 +94,10 @@ test('triangles that do not form an oriented surface are refused', () => {
   assert.throws(() => build([0, 1, 2, 2, 1, 0]), /same vertices/)
   assert.throws(() => build([0, 1, 2, 0, 3, 4]), /touches itself/)
   assert.throws(() => build([...tetrahedron, ...tetrahedron.map(i => i && i + 3)]), /single vertex/)
-  assert.throws(() => connectivity(triangleMesh({ x: points(5), faces: Uint32Array.from(tetrahedron) })), /Vertex 4/)
+  assert.throws(
+    () => connectivity(triangleMesh({ x: points(5), faces: Uint32Array.from(tetrahedron) })),
+    /Vertex 4/,
+  )
   const C = build(tetrahedron)
   for (const h of [-1, 0.5, 12, NaN]) assert.throws(() => C.head(h), /halfedge/)
   assert.throws(() => C.fan(4), /vertex/)
@@ -90,12 +105,14 @@ test('triangles that do not form an oriented surface are refused', () => {
 })
 
 test('pairings match the older assembly on closed surfaces', () => {
-  const stretched = { ...sphere(2), x: sphere(2).x.map((v, i) => i % 3 ? v : 4 * v) }
+  const stretched = { ...sphere(2), x: sphere(2).x.map((v, i) => (i % 3 ? v : 4 * v)) }
   for (const data of [sphere(2), torus(12), stretched]) {
     const old = assemble(data)
     const g = meshMetric(triangleMesh(data))
-    const a = wave(old.n), b = a.map(v => v * v)
-    const u = g.mesh.field(a), v = g.mesh.field(b)
+    const a = wave(old.n),
+      b = a.map(v => v * v)
+    const u = g.mesh.field(a),
+      v = g.mesh.field(b)
     const Ku = new Float64Array(old.n)
     old.stiffness(a, Ku)
     near(g.area / old.area, 1, 1e-13)
@@ -111,7 +128,8 @@ test('pairings match the half-edge study on surfaces with boundary', () => {
     const topology = new Topology(x.length / 3, faces)
     const old = adjacency(topology).metric(distances(topology, x))
     const g = meshMetric(triangleMesh({ x, faces }))
-    const a = wave(topology.V), u = g.mesh.field(a)
+    const a = wave(topology.V),
+      u = g.mesh.field(a)
     near(g.integral(u), kernels.dot(old.mass, a), 1e-12)
     let energy = 0
     for (let e = 0; e < topology.E; e++) {
@@ -132,11 +150,12 @@ test('a linear function on a flat piece has exactly its area as energy', () => {
 /** A cylinder of radius 1 and height 2, with a boundary circle at each end. */
 function cylinder(rows) {
   const around = 3 * rows
-  const x = [], faces = []
+  const x = [],
+    faces = []
   for (let j = 0; j <= rows; j++) {
     for (let i = 0; i < around; i++) {
-      const angle = 2 * Math.PI * i / around
-      x.push(Math.cos(angle), Math.sin(angle), 2 * j / rows)
+      const angle = (2 * Math.PI * i) / around
+      x.push(Math.cos(angle), Math.sin(angle), (2 * j) / rows)
       if (j === rows) continue
       const [a, b] = [i, (i + 1) % around].map(k => j * around + k)
       faces.push(a, b, b + around, a, b + around, a + around)
@@ -147,7 +166,9 @@ function cylinder(rows) {
 
 test('heat and harmonic functions on a cylinder approach the exact ones', () => {
   // With x = cos θ, separate variables: Δ(x f(z)) = x (f″ − f).
-  const steps = 30, dt = 0.01, k = Math.PI / 2
+  const steps = 30,
+    dt = 0.01,
+    k = Math.PI / 2
   const wave = (x, y, z) => x * Math.cos(k * z)
   const decay = (1 + dt * (1 + k * k)) ** -steps
   const harmonic = (x, y, z) => x * Math.cosh(z - 1)
@@ -190,14 +211,25 @@ test('curvature of the unit sphere is one, and a torus has total curvature zero'
   assert.ok(gaussian.coefficients().every(K => Math.abs(K - 1) < 0.0015))
   const old = assemble(torus(12))
   const bent = curvature(meshMetric(triangleMesh(torus(12)))).gaussian.coefficients()
-  assert.ok(relative(bent, old.defect.map((d, i) => d / old.mixed[i])) < 1e-12)
+  assert.ok(
+    relative(
+      bent,
+      old.defect.map((d, i) => d / old.mixed[i]),
+    ) < 1e-12,
+  )
   near(kernels.dot(bent, old.mixed), 0, 1e-10)
   assert.throws(() => curvature(meshMetric(triangleMesh(disk('cap', 3)))), /without boundary/)
 })
 
 test('distance on the sphere has the published errors', () => {
   // RMS great circle errors in radians from docs/library/ddg.md.
-  for (const [level, published] of [[1, 0.0989], [2, 0.0448], [3, 0.0219], [4, 0.0116], [5, 0.00687]]) {
+  for (const [level, published] of [
+    [1, 0.0989],
+    [2, 0.0448],
+    [3, 0.0219],
+    [4, 0.0116],
+    [5, 0.00687],
+  ]) {
     const { x, faces } = sphere(level)
     const d = requireComplete(distance(meshMetric(triangleMesh({ x, faces })), 0)).coefficients()
     if (level < 4) assert.ok(relative(d, oldDistance(assemble({ x, faces }), 0).u) < 1e-6)
@@ -211,8 +243,14 @@ test('distance on the sphere has the published errors', () => {
 
 test('distance along a strip stays right where the heat is tiny, or is refused', () => {
   function strip(length) {
-    const x = Float64Array.from({ length: 6 * length + 6 }, (_, i) => [Math.floor(i / 6), i % 6 > 2 ? 1 : 0, 0][i % 3])
-    const faces = Uint32Array.from({ length: 6 * length }, (_, i) => 2 * Math.floor(i / 6) + [0, 2, 1, 1, 2, 3][i % 6])
+    const x = Float64Array.from(
+      { length: 6 * length + 6 },
+      (_, i) => [Math.floor(i / 6), i % 6 > 2 ? 1 : 0, 0][i % 3],
+    )
+    const faces = Uint32Array.from(
+      { length: 6 * length },
+      (_, i) => 2 * Math.floor(i / 6) + [0, 2, 1, 1, 2, 3][i % 6],
+    )
     return distance(meshMetric(triangleMesh({ x, faces })), 0)
   }
   near(requireComplete(strip(500)).at(1000), 500, 0.2)
@@ -221,13 +259,21 @@ test('distance along a strip stays right where the heat is tiny, or is refused',
 
 test('size and place do not change distance or curvature', () => {
   const { x, faces } = sphere(2)
-  const at = (scale, shift = 0) => meshMetric(triangleMesh({ x: x.map(v => scale * v + shift), faces }))
+  const at = (scale, shift = 0) =>
+    meshMetric(triangleMesh({ x: x.map(v => scale * v + shift), faces }))
   const expected = requireComplete(distance(at(1), 0)).coefficients()
   const bent = curvature(at(1)).mean.at(5)
   for (const scale of [1e-60, 1e-6, 1e6, 1e60]) {
     const g = at(scale)
-    assert.ok(relative(requireComplete(distance(g, 0)).coefficients().map(d => d / scale), expected) < 1e-8)
-    near(curvature(g).mean.at(5) * scale / bent, 1, 1e-12)
+    assert.ok(
+      relative(
+        requireComplete(distance(g, 0))
+          .coefficients()
+          .map(d => d / scale),
+        expected,
+      ) < 1e-8,
+    )
+    near((curvature(g).mean.at(5) * scale) / bent, 1, 1e-12)
   }
   assert.ok(relative(requireComplete(distance(at(1, 1e6), 0)).coefficients(), expected) < 1e-8)
   // Beyond this the squared areas do not fit in a double.
@@ -237,12 +283,16 @@ test('size and place do not change distance or curvature', () => {
 
 test('the harmonic chart of a cap has the published errors', () => {
   // Maximum vertex errors against stereographic projection, from docs/library/harmonic-map.md.
-  for (const [rings, published] of [[8, 1.00e-3], [16, 2.55e-4], [32, 6.40e-5]]) {
+  for (const [rings, published] of [
+    [8, 1.0e-3],
+    [16, 2.55e-4],
+    [32, 6.4e-5],
+  ]) {
     const { x, faces } = disk('cap', rings)
     const g = meshMetric(triangleMesh({ x, faces }))
     const [u, v] = [0, 1].map(axis => {
       // Junk inside must not matter.
-      const rim = sample(g.mesh, (...p) => p[2] > 1e-9 ? 7 : p[axis])
+      const rim = sample(g.mesh, (...p) => (p[2] > 1e-9 ? 7 : p[axis]))
       return requireComplete(harmonicExtension(g, rim)).coefficients()
     })
     const gaps = u.map((_, i) => {
@@ -257,7 +307,8 @@ test('a cap cut from a sphere flattens by stereographic projection', () => {
   let last = { gap: Infinity, excess: Infinity }
   for (const level of [2, 3, 4]) {
     const chart = capChart(level, -0.3, 0)
-    const gap = stereographicGap(chart, -0.3), excess = chart.energy / Math.PI - 1
+    const gap = stereographicGap(chart, -0.3),
+      excess = chart.energy / Math.PI - 1
     assert.ok(gap < 0.4 * last.gap && excess > 0 && excess < 0.4 * last.excess)
     last = { gap, excess }
   }
@@ -268,20 +319,31 @@ test('a cap cut from a sphere flattens by stereographic projection', () => {
 
 test('equal weights average the neighbors and ignore the shape', () => {
   const { x, faces } = disk('waves', 6)
-  const g = meshMetric(triangleMesh({ x, faces })), C = connectivity(g.mesh)
+  const g = meshMetric(triangleMesh({ x, faces })),
+    C = connectivity(g.mesh)
   const weights = new Float64Array(C.edges).fill(3)
   const rim = sample(g.mesh, (x, y) => x * x - y)
   const u = requireComplete(harmonicExtension(g, rim, { weights }))
-  const stretched = meshMetric(triangleMesh({ x: x.map((v, i) => i % 3 ? v : 5 * v), faces }))
-  const again = requireComplete(harmonicExtension(stretched, stretched.mesh.field(rim.coefficients()), { weights }))
+  const stretched = meshMetric(triangleMesh({ x: x.map((v, i) => (i % 3 ? v : 5 * v)), faces }))
+  const again = requireComplete(
+    harmonicExtension(stretched, stretched.mesh.field(rim.coefficients()), { weights }),
+  )
   for (let v = 0; v < C.vertices; v++) {
     const around = C.fan(v).map(h => u.at(C.head(h)))
-    near(u.at(v), C.onBoundary(v) ? rim.at(v) : around.reduce((a, b) => a + b) / around.length, 1e-10)
+    near(
+      u.at(v),
+      C.onBoundary(v) ? rim.at(v) : around.reduce((a, b) => a + b) / around.length,
+      1e-10,
+    )
     near(again.at(v), u.at(v), 1e-10)
   }
   // The weights of the surface itself give the usual answer back, and the energy.
-  const w = edgeWeights(g), own = requireComplete(harmonicExtension(g, rim))
-  const energy = w.reduce((sum, w, e) => sum + w * (own.at(C.head(2 * e)) - own.at(C.tail(2 * e))) ** 2, 0)
+  const w = edgeWeights(g),
+    own = requireComplete(harmonicExtension(g, rim))
+  const energy = w.reduce(
+    (sum, w, e) => sum + w * (own.at(C.head(2 * e)) - own.at(C.tail(2 * e))) ** 2,
+    0,
+  )
   near(energy / g.dirichlet(own, own), 1, 1e-12)
   for (const bad of [new Float64Array(3).fill(1), new Float64Array(C.edges)])
     assert.throws(() => harmonicExtension(g, rim, { weights: bad }), /weight/)
@@ -289,17 +351,23 @@ test('equal weights average the neighbors and ignore the shape', () => {
 
 test('the harmonic form around a flat torus is constant, with the same periods', () => {
   // Folded into a square, so that every triangle is flat. See mesh-eigenfunctions.test.mjs.
-  const n = 12, fold = i => Math.min(i, n - i) / n
-  const x = [], faces = [], id = (i, j) => (j % n) * n + (i % n)
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    x.push(fold(i), fold(j), 0)
-    faces.push(id(i, j), id(i + 1, j), id(i + 1, j + 1), id(i, j), id(i + 1, j + 1), id(i, j + 1))
-  }
+  const n = 12,
+    fold = i => Math.min(i, n - i) / n
+  const x = [],
+    faces = [],
+    id = (i, j) => (j % n) * n + (i % n)
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      x.push(fold(i), fold(j), 0)
+      faces.push(id(i, j), id(i + 1, j), id(i + 1, j + 1), id(i, j), id(i + 1, j + 1), id(i, j + 1))
+    }
   const g = meshMetric(triangleMesh({ x: Float64Array.from(x), faces: Uint32Array.from(faces) }))
   const C = connectivity(g.mesh)
-  const step = (a, b) => ((b % n) - (a % n) + n) % n === 1 ? 1 : ((a % n) - (b % n) + n) % n === 1 ? -1 : 0
+  const step = (a, b) =>
+    ((b % n) - (a % n) + n) % n === 1 ? 1 : ((a % n) - (b % n) + n) % n === 1 ? -1 : 0
   const bumpy = v => Math.sin(7 * v)
-  const jump = (a, b) => step(a, b) === 1 && b % n === 0 ? 1 : step(a, b) === -1 && a % n === 0 ? -1 : 0
+  const jump = (a, b) =>
+    step(a, b) === 1 && b % n === 0 ? 1 : step(a, b) === -1 && a % n === 0 ? -1 : 0
   const start = Float64Array.from({ length: C.edges }, (_, e) => {
     const [a, b] = [C.tail(2 * e), C.head(2 * e)]
     return jump(a, b) + bumpy(b) - bumpy(a)
@@ -318,26 +386,45 @@ test('the harmonic form around a flat torus is constant, with the same periods',
 test('mean curvature flow shrinks a sphere on time, at second order', () => {
   const run = (steps, options) => {
     let g = meshMetric(triangleMesh(sphere(3)))
-    for (let k = 0; k < steps; k++) g = meshMetric(requireComplete(meanCurvatureStep(g, 0.16 / steps, options)))
+    for (let k = 0; k < steps; k++)
+      g = meshMetric(requireComplete(meanCurvatureStep(g, 0.16 / steps, options)))
     return Math.abs(Math.sqrt(g.area / meshMetric(triangleMesh(sphere(3))).area) - 0.6)
   }
-  const once = run(12), fine = run(24)
+  const once = run(12),
+    fine = run(24)
   assert.ok(fine < 0.0005 && fine < 0.3 * once)
   assert.ok(fine < 0.1 * run(24, { extrapolate: false }))
   // This sphere is gone at time 1/4. A step far past that must not pass.
   const late = meanCurvatureStep(meshMetric(triangleMesh(sphere(2))), 1)
   assert.equal(late.kind, 'failed')
   assert.match(late.reason, /too large/)
-  assert.throws(() => meanCurvatureStep(meshMetric(triangleMesh(disk('cap', 3))), 0.1), /without boundary/)
+  assert.throws(
+    () => meanCurvatureStep(meshMetric(triangleMesh(disk('cap', 3))), 0.1),
+    /without boundary/,
+  )
   assert.throws(() => meanCurvatureStep(meshMetric(triangleMesh(sphere(1))), 0), /time step/)
 })
 
 test('questions with no single answer are refused', () => {
   const closed = meshMetric(triangleMesh(sphere(1)))
-  assert.throws(() => harmonicExtension(closed, sample(closed.mesh, x => x)), /needs a boundary/)
+  assert.throws(
+    () =>
+      harmonicExtension(
+        closed,
+        sample(closed.mesh, x => x),
+      ),
+    /needs a boundary/,
+  )
   // One piece with a boundary does not help the other.
   const pieces = meshMetric(together(disk('cap', 3), sphere(1)))
-  assert.throws(() => harmonicExtension(pieces, sample(pieces.mesh, x => x)), /needs a boundary/)
+  assert.throws(
+    () =>
+      harmonicExtension(
+        pieces,
+        sample(pieces.mesh, x => x),
+      ),
+    /needs a boundary/,
+  )
   assert.throws(() => distance(pieces, 0), /cannot be reached/)
   assert.throws(() => distance(closed, 42), /source/)
 })
@@ -353,8 +440,14 @@ test('fields from another mesh, thin triangles and unfinished solves are refused
   const run = solve({ initial: sample(g.mesh, (x, y, z) => 1 + x + y * z), steps: 2 }, rushed)
   assert.equal(run.kind, 'failed')
   assert.equal(run.report.completed, 0)
-  const flat = triangleMesh({ x: Float64Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0), faces: Uint32Array.of(0, 1, 2) })
+  const flat = triangleMesh({
+    x: Float64Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0),
+    faces: Uint32Array.of(0, 1, 2),
+  })
   assert.throws(() => meshMetric(flat), /Degenerate/)
-  const huge = triangleMesh({ x: Float64Array.of(0, 0, 0, 1e200, 0, 0, 0, 1e200, 0), faces: Uint32Array.of(0, 1, 2) })
+  const huge = triangleMesh({
+    x: Float64Array.of(0, 0, 0, 1e200, 0, 0, 0, 1e200, 0),
+    faces: Uint32Array.of(0, 1, 2),
+  })
   assert.throws(() => meshMetric(huge), /too large/)
 })

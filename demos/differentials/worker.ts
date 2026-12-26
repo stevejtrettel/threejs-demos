@@ -4,7 +4,14 @@ function solve(h: number, bend: number) {
   const mesh = surface(h, bend)
   const metric = uniformize(mesh)
   const disk = develop(mesh, metric)
-  return { mesh: mesh.geometry(), ...compute(mesh, bend), disk, u: metric.u, norm: metric.norm, steps: metric.steps }
+  return {
+    mesh: mesh.geometry(),
+    ...compute(mesh, bend),
+    disk,
+    u: metric.u,
+    norm: metric.norm,
+    steps: metric.steps,
+  }
 }
 export type Study = ReturnType<typeof solve>
 self.onmessage = ({ data: { h, bend } }: MessageEvent<{ h: number; bend: number }>) => {

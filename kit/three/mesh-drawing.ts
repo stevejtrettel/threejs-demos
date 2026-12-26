@@ -26,7 +26,11 @@ export interface MeshDrawingOptions extends MeshValues {
  * memory of shared vertices. Positions are measured from the middle of the
  * mesh before rounding to 32 bits, and the drawing is placed there. */
 export function meshDrawing(mesh: TriangleMesh, { material, ...values }: MeshDrawingOptions) {
-  const { object, show, readHit } = drawMesh(mesh, values, { material, ownsMaterial: false, normals: true })
+  const { object, show, readHit } = drawMesh(mesh, values, {
+    material,
+    ownsMaterial: false,
+    normals: true,
+  })
   return Object.assign(object, { show, readHit })
 }
 
@@ -38,7 +42,11 @@ interface Surface {
 }
 
 /** The parts of a mesh drawing, for a drawing with its own material. */
-export function drawMesh(mesh: TriangleMesh, values: MeshValues, { material, ownsMaterial, normals }: Surface) {
+export function drawMesh(
+  mesh: TriangleMesh,
+  values: MeshValues,
+  { material, ownsMaterial, normals }: Surface,
+) {
   const { geometry, center } = meshGeometry(mesh, values, normals)
   const object = drawing(geometry, material, ownsMaterial)
   object.position.copy(center)
@@ -86,22 +94,28 @@ function meshGeometry(mesh: TriangleMesh, values: MeshValues, normals: boolean) 
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', atCorners(positions, faces, 3))
   if (normals) geometry.setAttribute('normal', atCorners(vertexNormals(positions, faces), faces, 3))
-  for (const [name, attribute] of valueAttributes(mesh, values)) geometry.setAttribute(name, attribute)
+  for (const [name, attribute] of valueAttributes(mesh, values))
+    geometry.setAttribute(name, attribute)
   geometry.computeBoundingSphere()
   return { geometry, center }
 }
 
 /** Check every value before the caller changes anything. */
-function valueAttributes(mesh: TriangleMesh, { vertex = {}, corner = {}, triangle = {} }: MeshValues) {
+function valueAttributes(
+  mesh: TriangleMesh,
+  { vertex = {}, corner = {}, triangle = {} }: MeshValues,
+) {
   const { faces } = mesh.geometry()
   const attributes = new Map<string, T.BufferAttribute>()
   function add(name: string, attribute: T.BufferAttribute) {
-    if (name === 'position' || name === 'normal') throw new RangeError(name + ' already belongs to the surface')
+    if (name === 'position' || name === 'normal')
+      throw new RangeError(name + ' already belongs to the surface')
     if (attributes.has(name)) throw new RangeError('Two values are named ' + name)
     attributes.set(name, attribute)
   }
   for (const [name, u] of Object.entries(vertex)) {
-    if ('mesh' in u && u.mesh !== mesh) throw new TypeError('The field ' + name + ' is on another mesh')
+    if ('mesh' in u && u.mesh !== mesh)
+      throw new TypeError('The field ' + name + ' is on another mesh')
     const data = 'mesh' in u ? u.coefficients() : u
     add(name, atCorners(float32(data), faces, sizeOf(name, data, mesh.vertices)))
   }
@@ -117,13 +131,16 @@ function valueAttributes(mesh: TriangleMesh, { vertex = {}, corner = {}, triangl
 
 function sizeOf(name: string, data: Float64Array, count: number) {
   const size = data.length / count
-  if (!Number.isInteger(size) || size < 1 || size > 4) throw new RangeError('Expected 1 to 4 numbers each in ' + name)
+  if (!Number.isInteger(size) || size < 1 || size > 4)
+    throw new RangeError('Expected 1 to 4 numbers each in ' + name)
   return size
 }
 
 /** Whether the geometry already has every one of these values, at the same size. */
 function fits(geometry: T.BufferGeometry, attributes: Map<string, T.BufferAttribute>) {
-  return [...attributes].every(([name, { itemSize }]) => geometry.getAttribute(name)?.itemSize === itemSize)
+  return [...attributes].every(
+    ([name, { itemSize }]) => geometry.getAttribute(name)?.itemSize === itemSize,
+  )
 }
 
 /** Keep the buffer on the GPU when the new values fit it. */
@@ -154,6 +171,7 @@ function vertexNormals(positions: Float32Array, faces: Uint32Array) {
 /** The GPU stores 32-bit floats. Refuse values that no longer fit. */
 function float32(values: Float64Array) {
   const result = Float32Array.from(values)
-  if (!result.every(Number.isFinite)) throw new RangeError('Values exceed the Float32 display range')
+  if (!result.every(Number.isFinite))
+    throw new RangeError('Values exceed the Float32 display range')
   return result
 }

@@ -33,8 +33,8 @@ class RecordableDop853 extends Dop853 {
       }
       const { t } = this
       this.rewind()
-      const half = (t - this.t)/2
-      if (0.1*Math.abs(half) <= Math.abs(t)*Number.EPSILON) return 'stepTooSmall'
+      const half = (t - this.t) / 2
+      if (0.1 * Math.abs(half) <= Math.abs(t) * Number.EPSILON) return 'stepTooSmall'
       end = this.t + half
     }
   }
@@ -49,7 +49,11 @@ class RecordableDop853 extends Dop853 {
  *
  * The flow is the Hamiltonian system of g without a potential. */
 export function geodesic(
-  g: MetricField, flow: MechanicalSystem, point: ArrayLike<number>, velocity: ArrayLike<number>, to: number,
+  g: MetricField,
+  flow: MechanicalSystem,
+  point: ArrayLike<number>,
+  velocity: ArrayLike<number>,
+  to: number,
   options: GeodesicOptions = {},
 ) {
   const { tolerance = 1e-10, maxStep = Infinity, maxSteps = 10_000, events = [] } = options

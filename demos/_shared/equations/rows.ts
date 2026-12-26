@@ -13,7 +13,7 @@ export function orthogonal(rows: [number, V][]) {
     }
     const n = Math.sqrt(dot(v, v))
     if (!(n > 1e-9 * scale)) return null
-    basis.push([f / n, v.map((x) => x / n)])
+    basis.push([f / n, v.map(x => x / n)])
   }
   return basis
 }

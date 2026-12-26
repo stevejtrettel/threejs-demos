@@ -57,7 +57,12 @@ export function onSheet({ point, frame, spacing }: Chart, q: Vector, frameAtQ: F
 
 /** Advance from every chart in turn, in a fan of tangent directions, until no
  * step finds uncovered surface. */
-export function growCharts(local: Local, seeds: readonly Chart[], sizes: Required<Spacing>, limit: number): Growth {
+export function growCharts(
+  local: Local,
+  seeds: readonly Chart[],
+  sizes: Required<Spacing>,
+  limit: number,
+): Growth {
   const charts: Chart[] = []
   const exits: Vector[] = []
   const stops = new Map<number, Stop[]>()
@@ -104,7 +109,8 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
 
   function step(parent: Chart, direction: Vector, length: number): StopReason | undefined {
     const guess = along(parent.point, direction, length)
-    if (nearby.near(guess).some((i) => distance(charts[i]!.point, guess) < 0.4 * charts[i]!.spacing)) return undefined
+    if (nearby.near(guess).some(i => distance(charts[i]!.point, guess) < 0.4 * charts[i]!.spacing))
+      return undefined
     const { e, f } = parent.frame
     const point = correct(guess, length, local.F, plane(guess, e), plane(guess, f))
     if (!point || distance(point, guess) > 0.4 * length) return 'lost'
@@ -138,7 +144,11 @@ export function growCharts(local: Local, seeds: readonly Chart[], sizes: Require
     const { point, frame, spacing } = chart
     function direction(turn: number) {
       const angle = 2 * Math.PI * turn
-      return along(frame.e.map((x) => x * Math.cos(angle)), frame.f, Math.sin(angle))
+      return along(
+        frame.e.map(x => x * Math.cos(angle)),
+        frame.f,
+        Math.sin(angle),
+      )
     }
 
     const failed: Stop[] = []

@@ -6,7 +6,14 @@ import { triangleMesh } from 'kit/mesh-fields'
 import { requireComplete } from 'kit/math/problems'
 
 // Diagonal preconditioning. Check convergence against a fresh matrix product.
-export function cg(A: Apply, diag: Vector, b: Vector, tol = 1e-11, limit = 1000, resolveTail = false) {
+export function cg(
+  A: Apply,
+  diag: Vector,
+  b: Vector,
+  tol = 1e-11,
+  limit = 1000,
+  resolveTail = false,
+) {
   const x = new Float64Array(b.length),
     r = b.slice(),
     p = new Float64Array(b.length),
@@ -61,7 +68,14 @@ export function impulse(s: Surface, source: number) {
   b[source] = 1
   return b
 }
-export function diffuse(s: Surface, load: Vector, time: number, steps = 1, consistent = false, resolveTail = false) {
+export function diffuse(
+  s: Surface,
+  load: Vector,
+  time: number,
+  steps = 1,
+  consistent = false,
+  resolveTail = false,
+) {
   if (!(time > 0) || !Number.isInteger(steps) || steps < 1) throw Error('Invalid diffusion time')
   const dt = time / steps,
     m = new Float64Array(s.n)
@@ -102,7 +116,7 @@ export function distance(s: Surface, source: number, scale = 2) {
   }
   const result = cg(A, s.diagonal, s.adjoint(X))
   const offset = result.x[source]!
-  return { u: result.x.map((x) => x - offset), error: Math.max(result.error, heat.error) }
+  return { u: result.x.map(x => x - offset), error: Math.max(result.error, heat.error) }
 }
 
 export function harmonics(s: Surface, count = 8) {
@@ -112,7 +126,14 @@ export function harmonics(s: Surface, count = 8) {
     // Check each mode in this study's own assembly.
     const Ku = new Float64Array(s.n)
     s.stiffness(u, Ku)
-    return { u, lambda, error: relative(Ku, u.map((x, i) => lambda * x * s.mass[i]!)) }
+    return {
+      u,
+      lambda,
+      error: relative(
+        Ku,
+        u.map((x, i) => lambda * x * s.mass[i]!),
+      ),
+    }
   })
 }
 

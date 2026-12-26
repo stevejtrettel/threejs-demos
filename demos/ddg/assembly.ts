@@ -41,14 +41,15 @@ export function assemble(mesh: Mesh) {
   }
   for (let t = 0; t < f.length; t += 3) {
     const ids = [f[t]!, f[t + 1]!, f[t + 2]!]
-    if (ids.some((i) => i >= n)) throw Error('Invalid index')
-    const p = ids.map((i) => point(x, i))
+    if (ids.some(i => i >= n)) throw Error('Invalid index')
+    const p = ids.map(i => point(x, i))
     const normal = cross(sub(p[1]!, p[0]!), sub(p[2]!, p[0]!)),
       twice = Math.hypot(...normal)
     if (
       !(
         twice >
-        1e-13 * Math.max(...p.map((a, i) => inner(sub(a, p[(i + 1) % 3]!), sub(a, p[(i + 1) % 3]!))))
+        1e-13 *
+          Math.max(...p.map((a, i) => inner(sub(a, p[(i + 1) % 3]!), sub(a, p[(i + 1) % 3]!))))
       )
     )
       throw Error('Degenerate face')
@@ -56,7 +57,7 @@ export function assemble(mesh: Mesh) {
     // Mixed Voronoi areas (Meyer et al.). Each edge contributes a
     // circumcentric wedge to both endpoints unless the face is obtuse.
     const dots = p.map((a, r) => inner(sub(p[(r + 1) % 3]!, a), sub(p[(r + 2) % 3]!, a)))
-    const obtuse = dots.findIndex((d) => d < 0)
+    const obtuse = dots.findIndex(d => d < 0)
     for (let r = 0; r < 3; r++) {
       const s = (r + 1) % 3,
         u = (r + 2) % 3,

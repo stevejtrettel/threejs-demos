@@ -12,25 +12,51 @@ type Op = Formula['nodes'][number]['op']
 /** Apply one operation to the first n entries of its arguments. */
 function apply(op: Op, x: Float64Array, y: Float64Array, out: Float64Array, n: number) {
   switch (op) {
-    case 'add': for (let i = 0; i < n; i++) out[i] = x[i]! + y[i]!; break
-    case 'sub': for (let i = 0; i < n; i++) out[i] = x[i]! - y[i]!; break
-    case 'mul': for (let i = 0; i < n; i++) out[i] = x[i]! * y[i]!; break
-    case 'div': for (let i = 0; i < n; i++) out[i] = x[i]! / y[i]!; break
-    case 'sqrt': for (let i = 0; i < n; i++) out[i] = Math.sqrt(x[i]!); break
-    case 'sin': for (let i = 0; i < n; i++) out[i] = Math.sin(x[i]!); break
-    case 'cos': for (let i = 0; i < n; i++) out[i] = Math.cos(x[i]!); break
-    case 'exp': for (let i = 0; i < n; i++) out[i] = Math.exp(x[i]!); break
-    case 'log': for (let i = 0; i < n; i++) out[i] = Math.log(x[i]!); break
+    case 'add':
+      for (let i = 0; i < n; i++) out[i] = x[i]! + y[i]!
+      break
+    case 'sub':
+      for (let i = 0; i < n; i++) out[i] = x[i]! - y[i]!
+      break
+    case 'mul':
+      for (let i = 0; i < n; i++) out[i] = x[i]! * y[i]!
+      break
+    case 'div':
+      for (let i = 0; i < n; i++) out[i] = x[i]! / y[i]!
+      break
+    case 'sqrt':
+      for (let i = 0; i < n; i++) out[i] = Math.sqrt(x[i]!)
+      break
+    case 'sin':
+      for (let i = 0; i < n; i++) out[i] = Math.sin(x[i]!)
+      break
+    case 'cos':
+      for (let i = 0; i < n; i++) out[i] = Math.cos(x[i]!)
+      break
+    case 'exp':
+      for (let i = 0; i < n; i++) out[i] = Math.exp(x[i]!)
+      break
+    case 'log':
+      for (let i = 0; i < n; i++) out[i] = Math.log(x[i]!)
+      break
     // The origin has no angle, as in the ordinary evaluator.
-    case 'atan2': for (let i = 0; i < n; i++) out[i] = x[i] || y[i] ? Math.atan2(x[i]!, y[i]!) : NaN; break
-    default: throw new TypeError('Unexpected operation ' + op)
+    case 'atan2':
+      for (let i = 0; i < n; i++) out[i] = x[i] || y[i] ? Math.atan2(x[i]!, y[i]!) : NaN
+      break
+    default:
+      throw new TypeError('Unexpected operation ' + op)
   }
 }
 
 /** Gives the points, holes and issues of sampleInto, and a normal wherever
  * the tangents determine one. */
-export function sampleFormula(X: Formula, plan: GridPlan,
-  values: Float32Array, valid: Uint8Array, normals: Float32Array) {
+export function sampleFormula(
+  X: Formula,
+  plan: GridPlan,
+  values: Float32Array,
+  valid: Uint8Array,
+  normals: Float32Array,
+) {
   // The operations of X come first in the stack, in their original order.
   const jet = stack(X, partial(X, 0), partial(X, 1))
   const [nu, nv] = plan.samples
@@ -58,7 +84,7 @@ export function sampleFormula(X: Formula, plan: GridPlan,
       apply(op, rows[a]!, rows[b]!, row, 1)
       row.fill(row[0]!)
     }
-    if (i < X.nodes.length) for (let k = 0; k < nu; k++) sum[k] = sum[k]! + 0*row[k]!
+    if (i < X.nodes.length) for (let k = 0; k < nu; k++) sum[k] = sum[k]! + 0 * row[k]!
   }
 
   const eachRow: number[] = []
@@ -66,36 +92,57 @@ export function sampleFormula(X: Formula, plan: GridPlan,
   jet.nodes.forEach(({ op, a }, i) => {
     const row = rows[i]!
     if (op === 'constant') row.fill(a)
-    else if (op === 'input' && a === 0) for (let k = 0; k < nu; k++) row[k] = plan.coordinate(k, 0)[0]
+    else if (op === 'input' && a === 0)
+      for (let k = 0; k < nu; k++) row[k] = plan.coordinate(k, 0)[0]
     else if (op === 'input') inputV = row
     else if (usesV[i]) eachRow.push(i)
     else run(i, lostForAll)
   })
 
   const issues = new Map<number, Problem>()
-  const [x, y, z, xu, yu, zu, xv, yv, zv] = jet.outputs.map(i => rows[i]!) as
-    [Float64Array, Float64Array, Float64Array, Float64Array, Float64Array, Float64Array, Float64Array, Float64Array, Float64Array]
+  const [x, y, z, xu, yu, zu, xv, yv, zv] = jet.outputs.map(i => rows[i]!) as [
+    Float64Array,
+    Float64Array,
+    Float64Array,
+    Float64Array,
+    Float64Array,
+    Float64Array,
+    Float64Array,
+    Float64Array,
+    Float64Array,
+  ]
   for (let j = 0; j < nv; j++) {
     const v = plan.coordinate(0, j)[1]
     inputV?.fill(v)
     lost.set(lostForAll)
     for (const i of eachRow) run(i, lost)
     for (let i = 0; i < nu; i++) {
-      const k = j*nu + i
-      values[3*k] = x[i]!
-      values[3*k + 1] = y[i]!
-      values[3*k + 2] = z[i]!
+      const k = j * nu + i
+      values[3 * k] = x[i]!
+      values[3 * k + 1] = y[i]!
+      values[3 * k + 2] = z[i]!
       // Reading the stored values also catches a Float32 overflow.
-      if (lost[i]! + 0*(values[3*k]! + values[3*k + 1]! + values[3*k + 2]!) === 0) {
+      if (lost[i]! + 0 * (values[3 * k]! + values[3 * k + 1]! + values[3 * k + 2]!) === 0) {
         valid[k] = 1
-        writeNormal(normals, k, du*xu[i]!, du*yu[i]!, du*zu[i]!, dv*xv[i]!, dv*yv[i]!, dv*zv[i]!)
+        writeNormal(
+          normals,
+          k,
+          du * xu[i]!,
+          du * yu[i]!,
+          du * zu[i]!,
+          dv * xv[i]!,
+          dv * yv[i]!,
+          dv * zv[i]!,
+        )
       } else {
         valid[k] = 0
-        values.fill(0, 3*k, 3*k + 3)
-        normals.fill(0, 3*k, 3*k + 3)
+        values.fill(0, 3 * k, 3 * k + 3)
+        normals.fill(0, 3 * k, 3 * k + 3)
         const failed = X.nodes.find((_, node) => !Number.isFinite(rows[node]![i]!))
         issues.set(k, {
-          kind: 'nonfinite', operation: failed?.op ?? 'sampleInto', coordinates: [plan.coordinate(i, j)[0], v],
+          kind: 'nonfinite',
+          operation: failed?.op ?? 'sampleInto',
+          coordinates: [plan.coordinate(i, j)[0], v],
         })
       }
     }

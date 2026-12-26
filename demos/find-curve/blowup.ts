@@ -32,10 +32,10 @@ export function resolve(expr: Expr, a: number): Lift | null {
       x: new Map([[1, 1]]),
       y: new Map([[stride, 1]]),
       a: new Map([[0, a]]),
-      num: (n) => new Map([[0, n]]),
+      num: n => new Map([[0, n]]),
       sin: unsupported,
       cos: unsupported,
-      sq: (p) => product(p, p),
+      sq: p => product(p, p),
       '+': add,
       '-': (p, q) => add(p, q, -1),
       '*': product,
@@ -48,7 +48,7 @@ export function resolve(expr: Expr, a: number): Lift | null {
   poly.delete(2 * stride)
   const indices = [...poly].filter(([, v]) => v !== 0).map(([i]) => i)
   const k = Math.floor(Math.min(...indices) / 2)
-  if (!indices.length || k < 1 || indices.some((i) => i >= stride || i > 2 * k + 1)) return null
+  if (!indices.length || k < 1 || indices.some(i => i >= stride || i > 2 * k + 1)) return null
   const b = -(poly.get(2 * k) ?? 0) / scale,
     c = -(poly.get(2 * k + 1) ?? 0) / scale
   if (b < 0 || !Number.isFinite(b + c) || (!b && !c)) return null
@@ -82,7 +82,8 @@ export function follow(lift: Lift, seed: Point, view: Box, maxStep: number, budg
   const at = (t: number): Point =>
     c ? { x: events.includes(t) ? 0 : (t * t - b) / c, y: t } : { x: t, y: branch }
   const start = at(t0)
-  const outside = (p: Point) => Math.max(Math.abs(p.x - view.x), Math.abs(p.y - view.y)) > view.h + 1e-11
+  const outside = (p: Point) =>
+    Math.max(Math.abs(p.x - view.x), Math.abs(p.y - view.y)) > view.h + 1e-11
   if (
     !Number.isFinite(t0) ||
     distance(project(start, lift), seed) > 1e-5 * view.h ||

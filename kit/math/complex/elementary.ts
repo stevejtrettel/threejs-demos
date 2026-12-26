@@ -70,7 +70,7 @@ export function tan(z: Scalar) {
   if (Math.abs(im) > 20) return complex(4 * s * c * Math.exp(-2 * Math.abs(im)), Math.sign(im))
   const sh = Math.sinh(im)
   const size = c * c + sh * sh
-  return complex(s * c / size, sh * Math.cosh(im) / size)
+  return complex((s * c) / size, (sh * Math.cosh(im)) / size)
 }
 
 export function sinh(z: Scalar) {
@@ -126,5 +126,5 @@ function logRatio(x: number, y: number) {
   const far = Math.hypot(x, 1 + y)
   const near = Math.hypot(x, 1 - y)
   if (far > 2 * near) return Math.log(far) - Math.log(near)
-  return Math.log1p(4 * (y / near) / near) / 2
+  return Math.log1p((4 * (y / near)) / near) / 2
 }

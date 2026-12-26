@@ -55,7 +55,7 @@ function start() {
   }
   const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
   worker = w
-  w.onerror = (e) => {
+  w.onerror = e => {
     state.textContent = e.message
   }
   w.onmessage = (e: MessageEvent<Row | null>) => {
@@ -87,6 +87,6 @@ function start() {
   }
   w.postMessage({ n, hole, source })
 }
-document.querySelectorAll('select').forEach((s) => (s.onchange = start))
+document.querySelectorAll('select').forEach(s => (s.onchange = start))
 document.getElementById('run')!.onclick = start
 start()

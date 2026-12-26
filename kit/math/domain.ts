@@ -44,7 +44,8 @@ export function chart(u: Range, v: Range): Chart {
   const U = asInterval(u)
   const V = asInterval(v)
   return Object.freeze({
-    u: U, v: V,
+    u: U,
+    v: V,
     contains: (x: number, y: number) => U.contains(x) && V.contains(y),
   })
 }
@@ -65,8 +66,10 @@ export class EvaluationError extends RangeError {
   readonly problem: Problem
 
   static override [Symbol.hasInstance](value: unknown): boolean {
-    return super[Symbol.hasInstance](value) ||
+    return (
+      super[Symbol.hasInstance](value) ||
       (this === EvaluationError && value instanceof RangeError && generatedFailure in value)
+    )
   }
 
   constructor(kind: Problem['kind'], operation: string, ...coordinates: number[]) {

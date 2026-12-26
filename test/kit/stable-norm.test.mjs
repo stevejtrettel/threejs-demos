@@ -3,16 +3,23 @@ import test from 'node:test'
 import { levelSet } from 'kit/math/continuation'
 import { compose, evaluate, formula, jet, linearize, space } from 'kit/math/functions'
 import {
-  innerArea, markedTorus, normBall, projectTraces, remark, simplexCoordinates,
-  stableNorm, traceOf, tracesAbove, tracesFromSimplex,
+  innerArea,
+  markedTorus,
+  normBall,
+  projectTraces,
+  remark,
+  simplexCoordinates,
+  stableNorm,
+  traceOf,
+  tracesAbove,
+  tracesFromSimplex,
 } from 'kit/math/stable-norm'
 import { det as exactDet } from '../../kit/math/stable-norm/curves.ts'
 import { chart, equation, fan as studyFan } from '../../demos/stable-area/fan.ts'
 
 const near = (actual, expected, tolerance) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} vs ${expected}`)
-const relative = (actual, expected, tolerance) =>
-  near(actual / expected, 1, tolerance)
+const relative = (actual, expected, tolerance) => near(actual / expected, 1, tolerance)
 const det = ([p, q], [r, s]) => p * s - q * r
 const apply = ([a, b], [p, q]) => [p * a[0] + q * b[0], p * a[1] + q * b[1]]
 const shoelace = points =>
@@ -25,16 +32,27 @@ function generator(seed) {
 
 /** Traces from products of explicit matrices in SL(2,ℝ), with no recurrence. */
 function matrixTraces([x, y, z]) {
-  const mul = ([a, b, c, d], [e, f, g, h]) => [a * e + b * g, a * f + b * h, c * e + d * g, c * f + d * h]
+  const mul = ([a, b, c, d], [e, f, g, h]) => [
+    a * e + b * g,
+    a * f + b * h,
+    c * e + d * g,
+    c * f + d * h,
+  ]
   const s = (z + Math.sqrt(z * z - 4)) / 2
-  const A = [x, -1, 1, 0], inverse = [0, 1, -1, x], B = [0, s, -1 / s, y]
+  const A = [x, -1, 1, 0],
+    inverse = [0, 1, -1, x],
+    B = [0, s, -1 / s, y]
   return ([p, q]) => {
-    let u = [1, 0], v = [0, 1]
-    let U = p * q < 0 ? inverse : A, V = B
+    let u = [1, 0],
+      v = [0, 1]
+    let U = p * q < 0 ? inverse : A,
+      V = B
     const target = [Math.abs(p), Math.abs(q)]
     let word = q === 0 ? U : p === 0 ? V : undefined
     while (!word) {
-      const m = [u[0] + v[0], u[1] + v[1]], M = mul(U, V), side = det(m, target)
+      const m = [u[0] + v[0], u[1] + v[1]],
+        M = mul(U, V),
+        side = det(m, target)
       if (side === 0) word = M
       else if (side > 0) [u, U] = [m, M]
       else [v, V] = [m, M]
@@ -50,14 +68,14 @@ const primitive = ([p, q]) => {
 function slopesWithin(radius) {
   const found = []
   for (let p = -radius; p <= radius; p++)
-    for (let q = 0; q <= radius; q++)
-      if (primitive([p, q]) && (q > 0 || p > 0)) found.push([p, q])
+    for (let q = 0; q <= radius; q++) if (primitive([p, q]) && (q > 0 || p > 0)) found.push([p, q])
   return found
 }
 
 /** A random basis of ℤ², from shears, a swap of the generators and signs. */
 function randomBasis(random, shears = 5) {
-  let a = [1, 0], b = [0, 1]
+  let a = [1, 0],
+    b = [0, 1]
   for (let i = 0; i < shears; i++) {
     const k = Math.floor(5 * random()) - 2
     if (random() < 0.5) a = [a[0] + k * b[0], a[1] + k * b[1]]
@@ -85,12 +103,18 @@ const hex = markedTorus([3, 3, 3])
 
 test('traces agree with explicit matrices in every marking', () => {
   const random = generator(1)
-  for (const traces of [[3, 3, 3], [3, 6, 3], [3, 15, 6]]) {
-    const torus = markedTorus(traces), exact = matrixTraces(traces)
+  for (const traces of [
+    [3, 3, 3],
+    [3, 6, 3],
+    [3, 15, 6],
+  ]) {
+    const torus = markedTorus(traces),
+      exact = matrixTraces(traces)
     for (const slope of slopesWithin(4)) relative(traceOf(torus, slope), exact(slope), 1e-9)
   }
   for (let i = 0; i < 30; i++) {
-    const torus = randomTorus(random), exact = matrixTraces(torus.traces)
+    const torus = randomTorus(random),
+      exact = matrixTraces(torus.traces)
     for (const slope of slopesWithin(5)) relative(traceOf(torus, slope), exact(slope), 1e-9)
   }
   assert.equal(traceOf(markedTorus([3, 6, 3]), [2, 1]), 3)
@@ -104,10 +128,11 @@ test('the stable norm is homogeneous, symmetric and satisfies the triangle inequ
   near(stableNorm(torus, [-3, 2]), stableNorm(torus, [3, -2]), 0)
   assert.equal(stableNorm(torus, [0, 0]), 0)
   const slopes = slopesWithin(4)
-  for (const u of slopes) for (const v of slopes) {
-    const sum = [u[0] + v[0], u[1] + v[1]]
-    assert.ok(stableNorm(torus, sum) <= stableNorm(torus, u) + stableNorm(torus, v) + 1e-12)
-  }
+  for (const u of slopes)
+    for (const v of slopes) {
+      const sum = [u[0] + v[0], u[1] + v[1]]
+      assert.ok(stableNorm(torus, sum) <= stableNorm(torus, u) + stableNorm(torus, v) + 1e-12)
+    }
 })
 
 test('the three curves kept are the three shortest', () => {
@@ -120,7 +145,9 @@ test('the three curves kept are the three shortest', () => {
     assert.deepEqual(c.slope, [a.slope[0] + b.slope[0], a.slope[1] + b.slope[1]])
     const kept = torus.shortest.map(curve => curve.trace).sort((s, t) => s - t)
     const others = matrixTraces(original.traces)
-    const all = slopesWithin(12).map(others).sort((s, t) => s - t)
+    const all = slopesWithin(12)
+      .map(others)
+      .sort((s, t) => s - t)
     kept.forEach((trace, k) => relative(trace, all[k], 1e-12))
   }
 })
@@ -155,7 +182,8 @@ test('both areas are those of the polygons returned, which are convex', () => {
     for (const { points, area } of [inner, outer]) {
       relative(shoelace(points), area, 1e-11)
       points.forEach((p, k) => {
-        const q = points[(k + 1) % points.length], r = points[(k + 2) % points.length]
+        const q = points[(k + 1) % points.length],
+          r = points[(k + 2) % points.length]
         assert.ok(det([q[0] - p[0], q[1] - p[1]], [r[0] - q[0], r[1] - q[1]]) > -1e-13)
       })
     }
@@ -164,8 +192,16 @@ test('both areas are those of the polygons returned, which are convex', () => {
 
 test('the ball lies between the polygons for random markings of one torus', () => {
   const random = generator(5)
-  const standard = [[1, 0], [0, 1]]
-  const cases = [[3, 3, 3], [3, 6, 3], [6, 3, 3], [3, 15, 6]].map(t => [markedTorus(t), standard])
+  const standard = [
+    [1, 0],
+    [0, 1],
+  ]
+  const cases = [
+    [3, 3, 3],
+    [3, 6, 3],
+    [6, 3, 3],
+    [3, 15, 6],
+  ].map(t => [markedTorus(t), standard])
   for (let i = 0; i < 25; i++) cases.push([randomTorus(random), randomBasis(random, 2)])
   for (const [original, [a, b]] of cases) {
     const torus = remark(original, a, b)
@@ -189,7 +225,11 @@ test('the ball lies between the polygons for random markings of one torus', () =
 
 test('the outer area exceeds the true area where the larger root was wrong', () => {
   const area = normBall(hex, 16).inner.area
-  for (const traces of [[3, 6, 3], [3, 15, 6], [3, 3, 6]]) {
+  for (const traces of [
+    [3, 6, 3],
+    [3, 15, 6],
+    [3, 3, 6],
+  ]) {
     for (const cutoff of [1, 2, 3, 4, 6]) {
       const { inner, outer } = normBall(markedTorus(traces), cutoff)
       assert.ok(inner.area < area && area < outer.area)
@@ -200,7 +240,8 @@ test('the outer area exceeds the true area where the larger root was wrong', () 
 test('each support line is the limit of chords to the fan nu + v', () => {
   const torus = markedTorus([3, 6, 3])
   const { curves, outer } = normBall(torus, 2)
-  const u = curves[0].slope, v = curves[1].slope
+  const u = curves[0].slope,
+    v = curves[1].slope
   const [corner, tip, next] = outer.points
   const line = [tip[0] - corner[0], tip[1] - corner[1]]
   const angle = w => {
@@ -224,7 +265,8 @@ test('changing the marking moves the polygons by the matrix and keeps their area
     for (const slope of slopesWithin(3)) {
       assert.equal(traceOf(other, slope), traceOf(torus, apply(basis, slope)))
     }
-    const before = normBall(torus, 4), after = normBall(other, 4)
+    const before = normBall(torus, 4),
+      after = normBall(other, 4)
     relative(after.inner.area, before.inner.area, 1e-14)
     relative(after.outer.area, before.outer.area, 1e-14)
     relative(after.excess, before.excess, 1e-12)
@@ -280,7 +322,8 @@ test('no outer polygon is claimed once a cap is too thin for Float64', () => {
 test('every point of the plane lies below one torus', () => {
   const random = generator(8)
   for (let i = 0; i < 200; i++) {
-    const radius = 10 ** (5 * random() - 2), angle = 2 * Math.PI * random()
+    const radius = 10 ** (5 * random() - 2),
+      angle = 2 * Math.PI * random()
     const point = [radius * Math.cos(angle), radius * Math.sin(angle)]
     const traces = tracesAbove(point)
     markedTorus(traces)
@@ -297,7 +340,9 @@ test('simplex coordinates invert, and their half-planes detect the shortest curv
     const traces = [...evaluate(tracesFromSimplex, point)]
     simplexCoordinates(traces).forEach((c, k) => relative(c, point[k], 1e-13))
     const reduced = Math.max(...point, 1 - point[0] - point[1]) <= 0.5
-    const kept = markedTorus(traces).shortest.map(curve => curve.trace).sort()
+    const kept = markedTorus(traces)
+      .shortest.map(curve => curve.trace)
+      .sort()
     assert.equal(kept.join() === [...traces].sort().join(), reduced)
   }
 })
@@ -328,7 +373,9 @@ test('curvature at the hexagonal torus agrees with the stable-area study', () =>
   const branch = levelSet(equation).chart(Float64Array.of(0, 0, 0), { drivers })
   const area = innerArea(8)
   const traces = formula(chart, area.source, (s, a, b) => {
-    const u = a.div(Math.SQRT2), v = b.div(Math.sqrt(6)), h = s.add(3)
+    const u = a.div(Math.SQRT2),
+      v = b.div(Math.sqrt(6)),
+      h = s.add(3)
     return [h.add(u).add(v), h.sub(u).add(v), h.sub(v.mul(2))]
   })
   const J = jet(compose(compose(area, traces), branch.lift), [0, 0], 2)
@@ -341,7 +388,8 @@ test('curvature at the hexagonal torus agrees with the stable-area study', () =>
 
 test('traces too long to square are refused, not left unreduced', () => {
   // Their true shortest curves have traces near 3. The descent squares y and z.
-  const y = 1e155, z = y * (3 + Math.sqrt(5)) / 2
+  const y = 1e155,
+    z = (y * (3 + Math.sqrt(5))) / 2
   assert.throws(() => markedTorus([3, y, z]), /overflow/)
   const kept = markedTorus([3, y / 1e10, z / 1e10]).shortest
   assert.ok(kept.every(curve => curve.trace < 4))
@@ -360,7 +408,8 @@ test('large integer classes keep their exact determinants', () => {
 test('points too far out for Float64 have no traces invented for them', () => {
   const random = generator(10)
   for (let i = 0; i < 2000; i++) {
-    const radius = 10 ** (20 + 100 * random()), angle = 2 * Math.PI * random()
+    const radius = 10 ** (20 + 100 * random()),
+      angle = 2 * Math.PI * random()
     const point = [radius * Math.cos(angle), radius * Math.sin(angle)]
     if (radius > 2e25) {
       assert.throws(() => tracesAbove(point), /too far/)
@@ -381,18 +430,29 @@ test('the inner area as a formula keeps its digits near the cusp', () => {
 })
 
 test('the stable norm refuses classes that are not integers', () => {
-  for (const slope of [[NaN, 1], [Infinity, 1], [0.5, 0], [0.1, 0.3], [2 ** 53, 1]]) {
+  for (const slope of [
+    [NaN, 1],
+    [Infinity, 1],
+    [0.5, 0],
+    [0.1, 0.3],
+    [2 ** 53, 1],
+  ]) {
     assert.throws(() => stableNorm(hex, slope), /integer class/)
   }
 })
 
 test('support lines take the limiting values ℓ(nu + v) − nℓ(u), without the published formula', () => {
-  for (const traces of [[3, 3, 3], [3, 15, 6], [2 * Math.SQRT2, 2 * Math.SQRT2, 4]]) {
+  for (const traces of [
+    [3, 3, 3],
+    [3, 15, 6],
+    [2 * Math.SQRT2, 2 * Math.SQRT2, 4],
+  ]) {
     const torus = markedTorus(traces)
     const { curves, outer } = normBall(torus, 2)
     curves.forEach(({ slope: u }, i) => {
       const v = curves[i + 1]?.slope ?? curves[0].slope.map(c => -c)
-      const corner = outer.points[2 * i], tip = outer.points[2 * i + 1]
+      const corner = outer.points[2 * i],
+        tip = outer.points[2 * i + 1]
       // The line through corner and tip is λ = 1 with λ(w) = det(w, tip − corner) / det(corner, tip).
       const line = [tip[0] - corner[0], tip[1] - corner[1]]
       const support = w => det(w, line) / det(corner, tip)

@@ -52,10 +52,16 @@ function eliminate(n: number, linked: (i: number, j: number) => boolean): Struct
     }
   }
   const place = new Int32Array(n)
-  order.forEach((i, k) => { place[i] = k })
+  order.forEach((i, k) => {
+    place[i] = k
+  })
   const start = new Int32Array(n + 1)
-  columns.forEach((column, k) => { start[k + 1] = start[k]! + column.length })
-  const rows = Int32Array.from(columns.flatMap(column => column.map(i => place[i]!).sort((a, b) => a - b)))
+  columns.forEach((column, k) => {
+    start[k + 1] = start[k]! + column.length
+  })
+  const rows = Int32Array.from(
+    columns.flatMap(column => column.map(i => place[i]!).sort((a, b) => a - b)),
+  )
   return { order, start, rows }
 }
 
@@ -73,15 +79,15 @@ function factor({ order, start, rows }: Structure, A: Entry): Cholesky | undefin
   const column = new Float64Array(n)
   for (let k = 0; k < n; k++) {
     const pivot = D[k]!
-    if (!(pivot > 1e-15*original[k]!)) return undefined
+    if (!(pivot > 1e-15 * original[k]!)) return undefined
     const from = start[k]!
     const to = start[k + 1]!
     for (let p = from; p < to; p++) column[rows[p]!] = L[p]!
     for (let p = from; p < to; p++) {
       const j = rows[p]!
-      const multiple = L[p]!/pivot
-      D[j]! -= multiple*column[j]!
-      for (let q = start[j]!; q < start[j + 1]!; q++) L[q]! -= multiple*column[rows[q]!]!
+      const multiple = L[p]! / pivot
+      D[j]! -= multiple * column[j]!
+      for (let q = start[j]!; q < start[j + 1]!; q++) L[q]! -= multiple * column[rows[q]!]!
     }
     for (let p = from; p < to; p++) {
       column[rows[p]!] = 0
@@ -108,19 +114,19 @@ function factor({ order, start, rows }: Structure, A: Entry): Cholesky | undefin
       }
       for (let p = from; p < to; p++) {
         const j = rows[p]!
-        sum[j]! += diagonal[j]!*L[p]!
+        sum[j]! += diagonal[j]! * L[p]!
         for (let q = start[j]!; q < start[j + 1]!; q++) {
           const i = rows[q]!
           if (inColumn[i] !== k) continue
-          sum[j]! += below[q]!*column[i]!
-          sum[i]! += below[q]!*L[p]!
+          sum[j]! += below[q]! * column[i]!
+          sum[i]! += below[q]! * L[p]!
         }
       }
-      diagonal[k] = 1/D[k]!
+      diagonal[k] = 1 / D[k]!
       for (let p = from; p < to; p++) {
         const i = rows[p]!
         below[p] = -sum[i]!
-        diagonal[k]! += L[p]!*sum[i]!
+        diagonal[k]! += L[p]! * sum[i]!
         sum[i] = 0
         column[i] = 0
       }
@@ -134,11 +140,11 @@ function factor({ order, start, rows }: Structure, A: Entry): Cholesky | undefin
       const x = new Float64Array(n)
       for (let k = 0; k < n; k++) x[k] = b[order[k]!]!
       for (let k = 0; k < n; k++) {
-        for (let p = start[k]!; p < start[k + 1]!; p++) x[rows[p]!]! -= L[p]!*x[k]!
+        for (let p = start[k]!; p < start[k + 1]!; p++) x[rows[p]!]! -= L[p]! * x[k]!
       }
       for (let k = n - 1; k >= 0; k--) {
         x[k]! /= D[k]!
-        for (let p = start[k]!; p < start[k + 1]!; p++) x[k]! -= L[p]!*x[rows[p]!]!
+        for (let p = start[k]!; p < start[k + 1]!; p++) x[k]! -= L[p]! * x[rows[p]!]!
       }
       const out = new Float64Array(n)
       for (let k = 0; k < n; k++) out[order[k]!] = x[k]!
@@ -149,9 +155,9 @@ function factor({ order, start, rows }: Structure, A: Entry): Cholesky | undefin
       inverse ??= selectedInverse()
       let sum = 0
       for (let k = 0; k < n; k++) {
-        sum += inverse.diagonal[k]!*B(order[k]!, order[k]!)
+        sum += inverse.diagonal[k]! * B(order[k]!, order[k]!)
         for (let p = start[k]!; p < start[k + 1]!; p++) {
-          sum += 2*inverse.below[p]!*B(order[rows[p]!]!, order[k]!)
+          sum += 2 * inverse.below[p]! * B(order[rows[p]!]!, order[k]!)
         }
       }
       return sum

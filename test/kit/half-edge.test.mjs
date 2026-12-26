@@ -3,9 +3,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Topology, twin, edge } from '../../demos/half-edge/topology.ts'
 import { example, edit } from '../../demos/half-edge/examples.ts'
-import { d0, d1, adjacency, distances, circulate, scatter } from '../../demos/half-edge/operators.ts'
+import {
+  d0,
+  d1,
+  adjacency,
+  distances,
+  circulate,
+  scatter,
+} from '../../demos/half-edge/operators.ts'
 import { assemble } from '../../demos/ddg/mesh.ts'
-const build = (mesh) => new Topology(mesh.x.length / 3, mesh.faces)
+const build = mesh => new Topology(mesh.x.length / 3, mesh.faces)
 const soup = (n, faces) => new Topology(n, Uint32Array.from(faces))
 const tetra = [0, 1, 2, 1, 0, 3, 2, 1, 3, 0, 2, 3]
 
@@ -24,12 +31,12 @@ function audit(m) {
     assert.equal(m.tail[m.rotate(h)], m.tail[h])
   }
   for (let i = 0; i < m.V; i++) {
-    const neighbors = (t) => [...t.ring(i)].map((h) => t.head(h)).sort((a, b) => a - b)
+    const neighbors = t => [...t.ring(i)].map(h => t.head(h)).sort((a, b) => a - b)
     assert.deepEqual(neighbors(m), neighbors(copy))
     assert.equal(neighbors(m).length, degree[i])
   }
   const signal = Float64Array.from({ length: m.V }, (_, i) => Math.sin(i))
-  assert.ok(d1(m, d0(m, signal)).every((a) => Math.abs(a) < 1e-14))
+  assert.ok(d1(m, d0(m, signal)).every(a => Math.abs(a) < 1e-14))
 }
 for (const [i, name] of ['cut torus', 'torus', 'sphere', 'cylinder'].entries()) {
   test(name + ' · round trip, complete fans, incidence and discrete Stokes', () => {
@@ -54,7 +61,7 @@ for (const [i, name] of ['cut torus', 'torus', 'sphere', 'cylinder'].entries()) 
       p = adjacency(m)
     const l = distances(m, d.x),
       A = p.metric(l),
-      B = p.metric(l.map((x) => 2 * x))
+      B = p.metric(l.map(x => 2 * x))
     const v = A.mass.map((_, j) => Math.cos(j)),
       a = v.slice(),
       b = v.slice()
@@ -109,7 +116,7 @@ test('local edits preserve unaffected slots, contraction remaps dense fields', (
   const { vertex } = m.split(h)
   const c = m.collapse(m.find(vertex, b))
   assert.equal(c.vertexMap[b], c.vertexMap[vertex])
-  assert.equal(c.faceMap.filter((i) => i < 0).length, 2)
+  assert.equal(c.faceMap.filter(i => i < 0).length, 2)
   assert.equal(c.mesh.F, F)
   audit(c.mesh)
 })
@@ -120,7 +127,7 @@ test('invalid inputs, duplicate edges, pinches and illegal mutations fail safely
   assert.throws(() => soup(5, [0, 1, 2, 1, 0, 3, 1, 0, 4]), /Non-manifold/)
   assert.throws(() => soup(3, [0, 1, 2, 2, 1, 0]), /Duplicate/)
   assert.throws(() => soup(5, [0, 1, 2, 0, 3, 4]), /Pinched/)
-  assert.throws(() => soup(7, [...tetra, ...tetra.map((i) => (i ? i + 3 : 0))]), /Disconnected/)
+  assert.throws(() => soup(7, [...tetra, ...tetra.map(i => (i ? i + 3 : 0))]), /Disconnected/)
   const m = soup(4, tetra)
   assert.throws(() => m.collapse(0), /common edge/)
   assert.throws(() => m.flip(0), /exists/)
@@ -207,7 +214,7 @@ test('local contraction agrees with compact rebuild, including oriented corner a
         const source = tags[f],
           rf = ref.faceMap[source]
         assert.ok(rf >= 0)
-        const tri = [...m.cycle(m.first[f])].map((k) => {
+        const tri = [...m.cycle(m.first[f])].map(k => {
           const id = vertices[m.tail[k]]
           assert.equal(Math.floor(corners[k] / 10000), source)
           const original = corners[k] % 10000

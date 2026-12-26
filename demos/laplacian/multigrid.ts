@@ -16,8 +16,8 @@ export function hierarchy(n: number, excluded?: Int32Array): { apply: Apply; byt
   // Coarse vertices coincide with even-even fine vertices. Project after
   // smoothing and interpolation so restriction remains its adjoint.
   const coarse = excluded
-    ?.filter((k) => (k % w) % 2 === 0 && Math.floor(k / w) % 2 === 0)
-    .map((k) => (Math.floor(k / w) / 2) * c + (k % w) / 2)
+    ?.filter(k => (k % w) % 2 === 0 && Math.floor(k / w) % 2 === 0)
+    .map(k => (Math.floor(k / w) / 2) * c + (k % w) / 2)
   const next = hierarchy(m, coarse)
   function project(x: Vector) {
     if (excluded) for (let i = 0; i < excluded.length; i++) x[excluded[i]!] = 0
@@ -69,6 +69,7 @@ export function hierarchy(n: number, excluded?: Int32Array): { apply: Apply; byt
   }
   return {
     apply,
-    bytes: next.bytes + (coarse?.byteLength ?? 0) + tmp.byteLength + rhs.byteLength + error.byteLength,
+    bytes:
+      next.bytes + (coarse?.byteLength ?? 0) + tmp.byteLength + rhs.byteLength + error.byteLength,
   }
 }

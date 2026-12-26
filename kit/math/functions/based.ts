@@ -1,4 +1,11 @@
-import { chart, checkCoordinates, EvaluationError, type Chart, type ChartCoordinates, type Range } from '../domain.ts'
+import {
+  chart,
+  checkCoordinates,
+  EvaluationError,
+  type Chart,
+  type ChartCoordinates,
+  type Range,
+} from '../domain.ts'
 import type { ChartPath } from '../metric.ts'
 import type { SurfaceFrame } from '../surface-geometry.ts'
 import type { Space } from './formula.ts'
@@ -24,7 +31,8 @@ export interface Covector<N extends number = number> {
 }
 
 function snapshot(space: Space, values: ArrayLike<number>) {
-  if (values.length !== space.size) throw new RangeError('Wrong number of coordinates for ' + space.name)
+  if (values.length !== space.size)
+    throw new RangeError('Wrong number of coordinates for ' + space.name)
   const copy = Array.from(values)
   if (!copy.every(Number.isFinite)) throw new RangeError('Expected finite coordinates')
   return Object.freeze(copy)
@@ -44,7 +52,10 @@ export function tangent<N extends number>(at: Point<N>, components: ArrayLike<nu
   return Object.freeze({ kind: 'tangent', at, components: snapshot(at.space, components) })
 }
 
-export function covector<N extends number>(at: Point<N>, components: ArrayLike<number>): Covector<N> {
+export function covector<N extends number>(
+  at: Point<N>,
+  components: ArrayLike<number>,
+): Covector<N> {
   checkPoint(at)
   return Object.freeze({ kind: 'covector', at, components: snapshot(at.space, components) })
 }
@@ -76,7 +87,8 @@ export function linearizeAt<N extends number>(f: MathMap, p: Point<N>) {
   const L = linearize(f, p.coordinates)
   const value = point(f.target, L.value)
   return Object.freeze({
-    point: p, value,
+    point: p,
+    value,
     push(v: Tangent<N>) {
       checkBase(p, v, 'tangent')
       return tangent(value, L.push(v.components))
@@ -89,7 +101,8 @@ export function linearizeAt<N extends number>(f: MathMap, p: Point<N>) {
 }
 
 function checkDomain(domain: Chart, p: Point) {
-  const u = p.coordinates[0]!, v = p.coordinates[1]!
+  const u = p.coordinates[0]!,
+    v = p.coordinates[1]!
   if (!domain.contains(u, v)) throw new EvaluationError('outside', 'chart', u, v)
 }
 
@@ -98,7 +111,8 @@ export function chartOn(space: Space<2>, u: Range, v: Range) {
   if (space.size !== 2) throw new TypeError('A chart needs two coordinates')
   const domain = chart(u, v)
   return Object.freeze({
-    ...domain, coordinateSpace: space,
+    ...domain,
+    coordinateSpace: space,
     point: (coordinates: ArrayLike<number>) => {
       const p = point(space, coordinates)
       checkDomain(domain, p)
@@ -140,19 +154,20 @@ export function metricAt<N extends number>(metric: FactoredMetric, p: Point<N>) 
   checkPoint(p, coordinatesOf(metric))
   checkDomain(metric.chart, p)
   const { A, B, C } = metric.frame(p.coordinates[0]!, p.coordinates[1]!)
-  if (!(A > 0 && C > 0 && [A, B, C].every(Number.isFinite))) throw new RangeError('Invalid metric factor')
+  if (!(A > 0 && C > 0 && [A, B, C].every(Number.isFinite)))
+    throw new RangeError('Invalid metric factor')
   return Object.freeze({
     point: p,
     lower(v: Tangent<N>) {
       checkBase(p, v, 'tangent')
-      const x = A*v.components[0]! + B*v.components[1]!
-      return covector(p, [A*x, B*x + C*(C*v.components[1]!)])
+      const x = A * v.components[0]! + B * v.components[1]!
+      return covector(p, [A * x, B * x + C * (C * v.components[1]!)])
     },
     raise(a: Covector<N>) {
       checkBase(p, a, 'covector')
       const x = a.components[0]! / A
-      const v = ((a.components[1]! - B*x) / C) / C
-      return tangent(p, [(x - B*v) / A, v])
+      const v = (a.components[1]! - B * x) / C / C
+      return tangent(p, [(x - B * v) / A, v])
     },
   })
 }

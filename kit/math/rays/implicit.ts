@@ -12,7 +12,7 @@ export interface ImplicitOptions {
 }
 
 /** A function along a ray, with its derivative in distance. */
-type Height = (t: number) => { value: number, slope: number }
+type Height = (t: number) => { value: number; slope: number }
 
 /**
  * The solid where F < 0, bounded by the surface F = 0.
@@ -26,7 +26,8 @@ type Height = (t: number) => { value: number, slope: number }
  * quadric any step will do.
  */
 export function implicitSolid(F: Formula, { within, step }: ImplicitOptions): Shape {
-  if (F.source.size !== 3 || F.target.size !== 1) throw new TypeError('Expected a scalar function on R³')
+  if (F.source.size !== 3 || F.target.size !== 1)
+    throw new TypeError('Expected a scalar function on R³')
   if (!(step > 0 && Number.isFinite(step))) throw new RangeError('Expected a positive step')
   const run = prepare(valueAndGradient(F))
   const out = new Float64Array(4)

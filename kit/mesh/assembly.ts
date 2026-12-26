@@ -16,7 +16,8 @@ export function assemble(H: Halfedges, x: Vector, faces: Uint32Array) {
   const weights = new Float64Array(H.edges)
   for (let f = 0; f < H.triangles; f++) {
     const { corners, normal, twiceArea, sides, dots } = measure(x, faces, f)
-    if (!normal.every(Number.isFinite) || twiceArea ** 2 === Infinity) throw new RangeError('Triangle ' + f + ' is too large')
+    if (!normal.every(Number.isFinite) || twiceArea ** 2 === Infinity)
+      throw new RangeError('Triangle ' + f + ' is too large')
     const longest = Math.max(...sides.map(side => inner(side, side)))
     if (!(twiceArea > thinnest * longest)) throw new RangeError('Degenerate triangle ' + f)
     if (twiceArea ** 2 < smallest) throw new RangeError('Triangle ' + f + ' is too small')
@@ -32,7 +33,11 @@ export function assemble(H: Halfedges, x: Vector, faces: Uint32Array) {
   // The pairing of Ku with v is the integral of ∇u · ∇v.
   const { diagonal, stiffness } = edgeLaplacian(H, weights)
   const area = mass.reduce((sum, m) => sum + m, 0)
-  if (!(Number.isFinite(area) && mass.every(m => m > 0) && diagonal.every(d => d > 0 && Number.isFinite(d))))
+  if (!(
+    Number.isFinite(area) &&
+    mass.every(m => m > 0) &&
+    diagonal.every(d => d > 0 && Number.isFinite(d))
+  ))
     throw new RangeError('Invalid surface metric')
 
   /** The gradients of the three barycentric coordinates on triangle f. */
@@ -48,7 +53,8 @@ export function assemble(H: Halfedges, x: Vector, faces: Uint32Array) {
     for (let f = 0; f < H.triangles; f++) {
       const { corners, gradients } = hatGradients(f)
       for (let k = 0; k < 3; k++) {
-        for (let axis = 0; axis < 3; axis++) X[3 * f + axis]! += u[corners[k]!]! * gradients[k]![axis]!
+        for (let axis = 0; axis < 3; axis++)
+          X[3 * f + axis]! += u[corners[k]!]! * gradients[k]![axis]!
       }
     }
     return X
@@ -60,7 +66,8 @@ export function assemble(H: Halfedges, x: Vector, faces: Uint32Array) {
     for (let f = 0; f < H.triangles; f++) {
       const { corners, gradients, area } = hatGradients(f)
       for (let k = 0; k < 3; k++) {
-        for (let axis = 0; axis < 3; axis++) out[corners[k]!]! += area * X[3 * f + axis]! * gradients[k]![axis]!
+        for (let axis = 0; axis < 3; axis++)
+          out[corners[k]!]! += area * X[3 * f + axis]! * gradients[k]![axis]!
       }
     }
     return out

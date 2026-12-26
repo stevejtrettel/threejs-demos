@@ -108,10 +108,16 @@ function draw() {
   const side = region(target, a)
   const expected = { Inside: 4, Outside: 2, Fold: 3, Cusp: 2 }[side]
   const resolved = rays.length === expected
-  el('count').textContent = resolved ? rays.length + ' distinct rays' : 'Near fold · count unresolved'
+  el('count').textContent = resolved
+    ? rays.length + ' distinct rays'
+    : 'Near fold · count unresolved'
   el('coords').textContent = '(' + target.x.toFixed(3) + ', ' + target.y.toFixed(3) + ')'
   el('mark').textContent =
-    side === 'Fold' ? 'Fold · double root' : side === 'Cusp' ? 'Cusp · triple root' : side + ' caustic'
+    side === 'Fold'
+      ? 'Fold · double root'
+      : side === 'Cusp'
+        ? 'Cusp · triple root'
+        : side + ' caustic'
   el('result').textContent = solve
     ? run.status + ' · ' + (run.path.length - 1) + ' steps · ' + run.err.toExponential(1)
     : 'Gold · critical circle'
@@ -160,7 +166,9 @@ function draw() {
           )
         }
     }
-    const boundary = Array.from({ length: 901 }, (_, i) => map(critical((2 * Math.PI * i) / 900, a)))
+    const boundary = Array.from({ length: 901 }, (_, i) =>
+      map(critical((2 * Math.PI * i) / 900, a)),
+    )
     c.shadowBlur = 10
     c.shadowColor = '#ffb96199'
     stroke(boundary, amber, 3.5)
@@ -188,7 +196,10 @@ function draw() {
       // A detail window preserves the actual positions on the main plot.
       if (gap > 0 && gap * scale < 34) {
         const zoom = 90 / (gap * scale)
-        const anchor = { x: center.x > 0 ? -r * 0.71 : r * 0.71, y: center.y > 0 ? -r * 0.71 : r * 0.71 }
+        const anchor = {
+          x: center.x > 0 ? -r * 0.71 : r * 0.71,
+          y: center.y > 0 ? -r * 0.71 : r * 0.71,
+        }
         dot(center, '#fff', 36, false)
         const [ax, ay] = pos(anchor)
         c.save()
@@ -245,12 +256,12 @@ function locate() {
   if (preset === 1 || preset === 2) target = land(critical(preset === 1 ? -0.772 : 0, a), a)
   if (preset === 3) target = { x: -1.82 * a * a, y: 0.32 * a * a }
 }
-bind('where', (i) => {
+bind('where', i => {
   preset = i
   locate()
 })
-bind('view', (i) => (view = i))
-bind('solve', (i) => (solve = i))
+bind('view', i => (view = i))
+bind('solve', i => (solve = i))
 for (const panel of [left, right]) {
   const source = panel === left,
     r = source ? launch : screen
@@ -275,14 +286,14 @@ for (const panel of [left, right]) {
       y: r * (1 - (2 * (e.clientY - box.top)) / box.height),
     })
   }
-  panel.onpointerdown = (e) => {
+  panel.onpointerdown = e => {
     panel.setPointerCapture(e.pointerId)
     drag(e)
   }
-  panel.onpointermove = (e) => {
+  panel.onpointermove = e => {
     if (panel.hasPointerCapture(e.pointerId)) drag(e)
   }
-  panel.onkeydown = (e) => {
+  panel.onkeydown = e => {
     const p = source ? seed : target,
       k = e.key,
       h = e.shiftKey ? 0.002 : 0.04

@@ -23,7 +23,7 @@ test('cut drum modes are orthonormal, pinned and have small residuals', () => {
       assert.ok(Math.abs(field.reduce((s, x, k) => s + x * b[k], 0) - Number(i === j)) < 1e-10),
     )
   })
-  assert.ok(pluck(basis, 12, 23).some((x) => Math.abs(x) > 1))
+  assert.ok(pluck(basis, 12, 23).some(x => Math.abs(x) > 1))
   mask.fill(0)
   assert.deepEqual(modes(mask), [])
   mask[7] = 1

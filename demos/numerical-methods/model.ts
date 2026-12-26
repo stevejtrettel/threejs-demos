@@ -41,7 +41,13 @@ function heat(n: number, t: number, r: number, mode: number) {
     remaining -= step
   }
   const reference = exact(t)
-  return { a, b, reference, errorA: overflow ? Infinity : rms(a, reference), errorB: rms(b, reference) }
+  return {
+    a,
+    b,
+    reference,
+    errorA: overflow ? Infinity : rms(a, reference),
+    errorB: rms(b, reference),
+  }
 }
 // Dimensionless frequency on a periodic interval of length 1.
 // kind 1 is a right-moving leapfrog wave. Kind 2 uses exact time evolution

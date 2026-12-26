@@ -38,7 +38,20 @@ export function colorOfJ(x: number, y: number): readonly [number, number, number
   }
 }
 
-const steps: readonly SL2R[] = [[[1, 1], [0, 1]], [[1, -1], [0, 1]], [[0, -1], [1, 0]]]
+const steps: readonly SL2R[] = [
+  [
+    [1, 1],
+    [0, 1],
+  ],
+  [
+    [1, -1],
+    [0, 1],
+  ],
+  [
+    [0, -1],
+    [1, 0],
+  ],
+]
 
 /** Images of the edge of the fundamental domain under `count` elements of
  * SL(2,ℤ)/±1, in order of the number of steps τ ± 1 and −1/τ. */
@@ -53,10 +66,12 @@ export function tiles(count: number): Pair[][] {
       if (!found.has(key)) found.set(key, next)
     }
   }
-  return [...found.values()].map(g => Array.from({ length: 81 }, (_, k): Pair => {
-    const z = halfPlane.act(g, edge(k / 80, 60))
-    return z === infinity ? [0, 1e6] : [z.re, z.im]
-  }))
+  return [...found.values()].map(g =>
+    Array.from({ length: 81 }, (_, k): Pair => {
+      const z = halfPlane.act(g, edge(k / 80, 60))
+      return z === infinity ? [0, 1e6] : [z.re, z.im]
+    }),
+  )
 }
 
 // g and −g are the same map. Adding 0 turns −0 into 0.
@@ -71,13 +86,14 @@ function signless(g: SL2R) {
  * double cover of this plane, since ℘(z) = ℘(−z). */
 export function gridOnCurve(E: Weierstrass, size: number, n = 8, samples = 300) {
   const L = E.lattice
-  const trace = (at: (r: number) => Complex) => Array.from({ length: samples + 1 }, (_, k) => {
-    const [X, , W] = E.point(at(k / samples))
-    // Far outside the picture, on the way to ∞.
-    if (W.abs() * size * 50 < X.abs() || W.abs() === 0) return null
-    const x = X.div(W).div(size)
-    return [x.re, x.im] as Pair
-  })
+  const trace = (at: (r: number) => Complex) =>
+    Array.from({ length: samples + 1 }, (_, k) => {
+      const [X, , W] = E.point(at(k / samples))
+      // Far outside the picture, on the way to ∞.
+      if (W.abs() * size * 50 < X.abs() || W.abs() === 0) return null
+      const x = X.div(W).div(size)
+      return [x.re, x.im] as Pair
+    })
   const half = Array.from({ length: n / 2 + 1 }, (_, k) => k / n)
   return {
     first: half.map(t => trace(s => L.at(s, t))),
@@ -95,8 +111,7 @@ export const moves = {
   'τ + 1': (tau: Complex) => tau.add(1),
   'τ − 1': (tau: Complex) => tau.sub(1),
   '−1/τ': (tau: Complex) => complex(-1).div(tau),
-  'reduce': (tau: Complex) => lattice(1, tau).reduced.tau,
-  'square': () => I,
-  'hexagonal': () => corner,
+  reduce: (tau: Complex) => lattice(1, tau).reduced.tau,
+  square: () => I,
+  hexagonal: () => corner,
 }
-

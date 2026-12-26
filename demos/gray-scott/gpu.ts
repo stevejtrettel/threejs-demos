@@ -40,7 +40,9 @@ export function reactor(renderer: T.WebGPURenderer) {
         .assign(
           s
             .add(lap.mul(vec2(0.16, 0.08)))
-            .add(vec2(feed.mul(s.x.oneMinus()).sub(reaction), reaction.sub(feed.add(kill).mul(s.y)))),
+            .add(
+              vec2(feed.mul(s.x.oneMinus()).sub(reaction), reaction.sub(feed.add(kill).mul(s.y))),
+            ),
         )
     })().compute(n * n)
   const pair = [pass(a, b), pass(b, a)]

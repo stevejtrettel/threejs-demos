@@ -1,7 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { surfaces, distance, sub, mul, tau } from '../../demos/surface-paths/geometry.ts'
-import { shooter, discover, follow, branch, shorter, triple } from '../../demos/surface-paths/maxwell.ts'
+import {
+  shooter,
+  discover,
+  follow,
+  branch,
+  shorter,
+  triple,
+} from '../../demos/surface-paths/maxwell.ts'
 
 test('Angular and time derivatives of the endpoint agree with independent shots', () => {
   const shoot = shooter(surfaces[0], [1.28, 0, 0])
@@ -20,7 +27,7 @@ test('Opposite meridians continue through the symmetric torus meeting', () => {
     t = 0.38 * Math.PI
   const result = branch(s, p, [Math.PI / 2, (3 * Math.PI) / 2, t], target, 2, 0.07, 6)
   assert.ok(result.samples.length >= 13)
-  const mid = result.samples.find((z) => distance(z.p, target) < 1e-7)
+  const mid = result.samples.find(z => distance(z.p, target) < 1e-7)
   assert.ok(distance(mid.p, target) < 1e-7)
   assert.ok(Math.abs(mid.x[2] - t) < 1e-7)
   for (const z of result.samples) {
@@ -55,7 +62,7 @@ test('Gyroid triple persists on refinement and another pair has a shorter witnes
     const other = branch(s, p, [hit.x[i], hit.x[2], hit.x[3]], hit.p, 1.1, 0.03, 3)
     assert.ok(other.samples.length >= 3)
   }
-  const sample = result.samples.find((z) => z.x[2] > 0.65 && z.x[2] < 0.71)
+  const sample = result.samples.find(z => z.x[2] > 0.65 && z.x[2] < 0.71)
   const witness = shorter(s, p, sample.p, sample.x[2], d.rays)
   assert.ok(witness.t < sample.x[2] - 0.02)
   assert.ok(witness.gap < 1e-7)

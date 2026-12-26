@@ -104,7 +104,7 @@ export function box(low: Triple, high: Triple): Solid {
 
   /** Where the line enters and leaves the box. It is between the two faces of
    * every pair after the last entry and before the first exit. */
-  function crossings({ point, direction }: Ray): { enter: Meeting, leave: Meeting } | undefined {
+  function crossings({ point, direction }: Ray): { enter: Meeting; leave: Meeting } | undefined {
     let enter: Meeting | undefined
     let leave: Meeting | undefined
     for (const i of [0, 1, 2] as const) {
@@ -117,8 +117,10 @@ export function box(low: Triple, high: Triple): Solid {
       const first = (near - point[i]) / speed
       const last = (far - point[i]) / speed
       const ahead = Math.sign(speed)
-      if (!enter || first > enter.distance) enter = { distance: first, normal: axis(i, -ahead), entering: true }
-      if (!leave || last < leave.distance) leave = { distance: last, normal: axis(i, ahead), entering: false }
+      if (!enter || first > enter.distance)
+        enter = { distance: first, normal: axis(i, -ahead), entering: true }
+      if (!leave || last < leave.distance)
+        leave = { distance: last, normal: axis(i, ahead), entering: false }
     }
     return enter && leave && { enter, leave }
   }
@@ -133,14 +135,18 @@ export function box(low: Triple, high: Triple): Solid {
     const size = Math.hypot(...ray.point) + Math.hypot(...low) + Math.hypot(...high)
     const near = touching * size
     // From a point of the surface, a ray heads inside if it has room ahead.
-    return Math.abs(distance(ray.point)) <= near ? wayOut(ray).distance > near : distance(ray.point) < 0
+    return Math.abs(distance(ray.point)) <= near
+      ? wayOut(ray).distance > near
+      : distance(ray.point) < 0
   }
 
   function meet(ray: Ray, inside = startsInside(ray)): Meeting | undefined {
     checkUnit(ray.direction)
     if (inside) return wayOut(ray)
     const { point, direction } = ray
-    const alongFace = direction.some((speed, i) => speed === 0 && (point[i] === low[i] || point[i] === high[i]))
+    const alongFace = direction.some(
+      (speed, i) => speed === 0 && (point[i] === low[i] || point[i] === high[i]),
+    )
     const found = crossings(ray)
     if (!found || alongFace) return undefined
     const { enter, leave } = found

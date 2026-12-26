@@ -23,14 +23,18 @@ export interface Dragged {
  * This is a trust-region Newton method for half the squared distance. Nocedal
  * and Wright, Numerical Optimization, algorithms 4.1 and 7.2. */
 export function drag(
-  arm: Mechanism, pose: Vector, joint: number, target: readonly number[], { maxSteps = 200 } = {},
+  arm: Mechanism,
+  pose: Vector,
+  joint: number,
+  target: readonly number[],
+  { maxSteps = 200 } = {},
 ): Dragged {
   const { dimension, skeleton, metric } = arm
   if (skeleton.pinned[joint] !== false) throw new RangeError(`Joint ${joint} cannot be dragged`)
   if (target.length !== dimension || !target.every(Number.isFinite)) {
     throw new RangeError(`Expected ${dimension} finite coordinates for the target`)
   }
-  const first = dimension*joint
+  const first = dimension * joint
   const reach = Math.max(...arm.lengths)
   // A joint moved alone by a displacement of kinetic length 1 goes this far.
   const travel = Math.sqrt(metric.inverse(joint, joint))
@@ -45,34 +49,36 @@ export function drag(
 
   let pull = pullAt(pose)
   const finish = (status: Dragged['status']): Dragged => ({ pose, gap: size(pull), status })
-  let radius = reach/travel
+  let radius = reach / travel
   try {
     let here = arm.at(pose)
     for (let steps = 0; steps < maxSteps; steps++) {
       const gap = size(pull)
       // The gap is only as exact as the coordinates it comes from.
-      if (gap <= Math.max(1e-12*reach, 1e-14*largest(pose))) return finish('arrived')
+      if (gap <= Math.max(1e-12 * reach, 1e-14 * largest(pose))) return finish('arrived')
       const downhill = here.project(metric.raise(pull))
       const slope = Math.sqrt(Math.max(0, dot(pull, downhill)))
-      const balanced = slope <= 1e-8*gap*travel
-      const step = balanced ? slip(arm, here, joint, pull, radius) : newtonStep(arm, here, joint, pull, radius)
+      const balanced = slope <= 1e-8 * gap * travel
+      const step = balanced
+        ? slip(arm, here, joint, pull, radius)
+        : newtonStep(arm, here, joint, pull, radius)
       if (!step) return finish('edge')
       const { z, gain } = step
       const length = Math.sqrt(arm.inner(z, z))
       const moved = here.move(z)
       if (!moved) {
-        radius = length/2
+        radius = length / 2
         continue
       }
       const next = pullAt(moved.pose)
-      const ratio = (dot(pull, pull) - dot(next, next))/2/gain
-      if (ratio < 1/4) radius = length/4
-      else if (ratio > 3/4) radius = Math.max(radius, 2*length)
+      const ratio = (dot(pull, pull) - dot(next, next)) / 2 / gain
+      if (ratio < 1 / 4) radius = length / 4
+      else if (ratio > 3 / 4) radius = Math.max(radius, 2 * length)
       if (ratio > 0 && size(next) < gap) {
         here = arm.at(moved.pose, here)
         pose = moved.pose
         pull = next
-      } else if (gain <= 1e-14*gap*gap || radius*travel < 1e-12*reach) {
+      } else if (gain <= 1e-14 * gap * gap || radius * travel < 1e-12 * reach) {
         return finish('edge') // what is left to gain is lost in rounding
       }
     }
@@ -91,12 +97,17 @@ export function drag(
  * for the dragged joint i, where s balances the pull. The second term is there
  * because the poses curve. Without it the method crawls near an arm that is
  * stretched straight. */
-function hessianAt({ dimension, equations, metric }: Mechanism, here: RegularPose, joint: number, pull: Vector) {
+function hessianAt(
+  { dimension, equations, metric }: Mechanism,
+  here: RegularPose,
+  joint: number,
+  pull: Vector,
+) {
   const u = equations.directions(here.pose)
   const s = here.balance(equations.stretch(u, metric.raise(pull)))
   return (z: Vector) => {
     const Hz = equations.forces(equations.directions(z), s)
-    for (let i = dimension*joint; i < dimension*(joint + 1); i++) Hz[i]! += z[i]!
+    for (let i = dimension * joint; i < dimension * (joint + 1); i++) Hz[i]! += z[i]!
     return Hz
   }
 }
@@ -113,24 +124,30 @@ function* conjugateDirections(arm: Mechanism, here: RegularPose, hessian: Hessia
   let direction = gradient
   let square = dot(rest, gradient)
   // Stop at eight digits, or where the gradient is only rounding error.
-  const rounding = 1e-28*dot(load, metric.raise(load))
-  const enough = Math.max(1e-16*square, rounding)
+  const rounding = 1e-28 * dot(load, metric.raise(load))
+  const enough = Math.max(1e-16 * square, rounding)
   for (let k = 0; k < load.length && square > enough; k++) {
     const Hd = hessian(direction)
     const curvature = dot(direction, Hd)
-    const ahead = curvature > 0 ? square/curvature : Infinity
+    const ahead = curvature > 0 ? square / curvature : Infinity
     yield { direction, curvature, ahead }
     rest = add(rest, -ahead, Hd)
     gradient = here.project(metric.raise(rest))
     const next = dot(rest, gradient)
-    direction = add(gradient, next/square, direction)
+    direction = add(gradient, next / square, direction)
     square = next
   }
 }
 
 /** The allowed z with |z| ≤ radius that nearly maximizes pull·z − ½H(z, z), and
  * the value there. Follow a direction to the boundary if H is not positive along it. */
-function newtonStep(arm: Mechanism, here: RegularPose, joint: number, pull: Vector, radius: number) {
+function newtonStep(
+  arm: Mechanism,
+  here: RegularPose,
+  joint: number,
+  pull: Vector,
+  radius: number,
+) {
   const hessian = hessianAt(arm, here, joint, pull)
   let z: Vector = new Float64Array(pull.length)
   for (const { direction, ahead } of conjugateDirections(arm, here, hessian, pull)) {
@@ -138,7 +155,7 @@ function newtonStep(arm: Mechanism, here: RegularPose, joint: number, pull: Vect
     z = add(z, Math.min(ahead, most), direction)
     if (ahead >= most) break
   }
-  return { z, gain: dot(pull, z) - dot(z, hessian(z))/2 }
+  return { z, gain: dot(pull, z) - dot(z, hessian(z)) / 2 }
 }
 
 /** Where the pull is balanced, a step along which the distance still falls to
@@ -152,8 +169,8 @@ function slip(arm: Mechanism, here: RegularPose, joint: number, pull: Vector, ra
   const load = pull.map((_, i) => Math.sin(i + 1))
   for (const { direction, curvature } of conjugateDirections(arm, here, hessian, load)) {
     if (curvature > 0) continue
-    const z = direction.map(x => x*radius/Math.sqrt(arm.inner(direction, direction)))
-    const gain = -dot(z, hessian(z))/2
+    const z = direction.map(x => (x * radius) / Math.sqrt(arm.inner(direction, direction)))
+    const gain = -dot(z, hessian(z)) / 2
     return gain > 0 ? { z, gain } : undefined
   }
   return undefined
@@ -163,6 +180,6 @@ function slip(arm: Mechanism, here: RegularPose, joint: number, pull: Vector, ra
 function toBoundary(arm: Mechanism, z: Vector, d: Vector, radius: number) {
   const a = arm.inner(d, d)
   const b = arm.inner(z, d)
-  const c = arm.inner(z, z) - radius*radius
-  return (-b + Math.sqrt(Math.max(0, b*b - a*c)))/a
+  const c = arm.inner(z, z) - radius * radius
+  return (-b + Math.sqrt(Math.max(0, b * b - a * c))) / a
 }

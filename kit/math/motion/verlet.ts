@@ -11,17 +11,19 @@ import type { HamiltonianSystem } from './system.ts'
  * parts of H separate. For any other Hamiltonian use midpoint() or gauss4(). */
 export function verlet(system: HamiltonianSystem, options: FixedStepOptions) {
   if (!system.separable) {
-    throw new TypeError('verlet() needs H = T(p) + V(q). Use midpoint() or gauss4() for this system.')
+    throw new TypeError(
+      'verlet() needs H = T(p) + V(q). Use midpoint() or gauss4() for this system.',
+    )
   }
-  const n = system.dimension/2
-  const rate = new Float64Array(2*n)
+  const n = system.dimension / 2
+  const rate = new Float64Array(2 * n)
   return fixedStepper(system, options, rhs => (t, y, slope, h, out) => {
     out.set(y)
-    for (let i = n; i < 2*n; i++) out[i] = out[i]! + h/2*slope[i]!
+    for (let i = n; i < 2 * n; i++) out[i] = out[i]! + (h / 2) * slope[i]!
     rhs(t, out, rate)
-    for (let i = 0; i < n; i++) out[i] = out[i]! + h*rate[i]!
+    for (let i = 0; i < n; i++) out[i] = out[i]! + h * rate[i]!
     rhs(t + h, out, rate)
-    for (let i = n; i < 2*n; i++) out[i] = out[i]! + h/2*rate[i]!
+    for (let i = n; i < 2 * n; i++) out[i] = out[i]! + (h / 2) * rate[i]!
     return true
   })
 }

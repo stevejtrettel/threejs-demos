@@ -78,7 +78,8 @@ export class EdgeLengths {
         this.values = larger
       }
       this.measure(change.edge, x)
-      if (change.kind === 'split') for (let e = change.second >>> 1; e < m.E; e++) this.measure(e, x)
+      if (change.kind === 'split')
+        for (let e = change.second >>> 1; e < m.E; e++) this.measure(e, x)
     }
     this.revision = change.version
   }
@@ -123,7 +124,11 @@ export class CornerField {
   }
 
   update(change: Change) {
-    if (change.owner !== this.mesh || change.version !== this.mesh.version || change.version !== this.revision + 1)
+    if (
+      change.owner !== this.mesh ||
+      change.version !== this.mesh.version ||
+      change.version !== this.revision + 1
+    )
       throw Error('Stale corner edit')
     updateCorners(change, this.data, this.stride)
     this.revision = change.version

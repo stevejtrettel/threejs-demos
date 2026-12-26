@@ -25,7 +25,7 @@ export function elementSum(energy: Formula, width: number) {
       !(indices instanceof Uint32Array) ||
       !indices.length ||
       indices.length % count ||
-      indices.some((i) => i * width >= size)
+      indices.some(i => i * width >= size)
     )
       throw new RangeError('Invalid elements')
     const run = prepare(local)
@@ -59,7 +59,9 @@ export function emitElementSum(energy: Formula, width: number) {
   const f = valueAndGradient(energy)
   const index = (i: number) => 'p' + Math.floor(i / width) + '+' + (i % width)
   const lines = [
-    emitFailure(`Array.from({length:${f.source.size}}, (_,i) => x[${width}*indices[t+Math.floor(i/${width})]+i%${width}])`),
+    emitFailure(
+      `Array.from({length:${f.source.size}}, (_,i) => x[${width}*indices[t+Math.floor(i/${width})]+i%${width}])`,
+    ),
     'export default function prepare(size,indices) {',
     '  if(!Number.isSafeInteger(size) || size<=0 || size%' +
       width +
@@ -74,8 +76,9 @@ export function emitElementSum(energy: Formula, width: number) {
     '    let sum=0',
     '    for(let t=0;t<indices.length;t+=' + count + ') {',
   ]
-  for (let j = 0; j < count; j++) lines.push('      const p' + j + '=' + width + '*indices[t+' + j + ']')
-  lines.push(...emitNodes(f, (i) => 'x[' + index(i) + ']', 'x,indices,t').map((line) => '    ' + line))
+  for (let j = 0; j < count; j++)
+    lines.push('      const p' + j + '=' + width + '*indices[t+' + j + ']')
+  lines.push(...emitNodes(f, i => 'x[' + index(i) + ']', 'x,indices,t').map(line => '    ' + line))
   lines.push('      sum+=v' + f.outputs[0])
   f.outputs.slice(1).forEach((id, i) => lines.push('      out[' + index(i) + ']+=v' + id))
   return [...lines, '    }', '    return sum', '  }', '}'].join('\n') + '\n'
@@ -113,7 +116,8 @@ export function elementEnergy(
     source,
     target: energy.target,
     run(x, out) {
-      if (x.length !== source.size || out.length !== 1) throw new RangeError('Wrong element buffers')
+      if (x.length !== source.size || out.length !== 1)
+        throw new RangeError('Wrong element buffers')
       out.set(accumulate(value, [x]))
     },
     linearize(x) {
@@ -122,13 +126,15 @@ export function elementEnergy(
       return {
         value: Float64Array.of(total),
         push(v, out) {
-          if (v.length !== source.size || out.length !== 1) throw new RangeError('Wrong element buffers')
+          if (v.length !== source.size || out.length !== 1)
+            throw new RangeError('Wrong element buffers')
           let sum = 0
           for (let i = 0; i < v.length; i++) sum += gradient[i]! * v[i]!
           out[0] = sum
         },
         pull(w, out) {
-          if (w.length !== 1 || out.length !== source.size) throw new RangeError('Wrong element buffers')
+          if (w.length !== 1 || out.length !== source.size)
+            throw new RangeError('Wrong element buffers')
           const scale = w[0]!
           for (let i = 0; i < out.length; i++) out[i] = scale * gradient[i]!
         },
@@ -138,7 +144,7 @@ export function elementEnergy(
       const plan = seededTaylor(energy, input)
       const terms = accumulate(
         plan.run,
-        plan.alpha.map((a) => input.coefficient(...a)),
+        plan.alpha.map(a => input.coefficient(...a)),
       )
       return makeJet(input.source, energy.target, input.point, input.order, (...alpha) => [
         terms[plan.slot(...alpha)]!,

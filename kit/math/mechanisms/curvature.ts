@@ -27,33 +27,41 @@ export function sectionalCurvature(arm: Mechanism, pose: Vector, v: Vector, w: V
   const here = arm.at(pose)
   const p = tangent(arm, here, v)
   const q = tangent(arm, here, w)
-  const area = arm.inner(p, p)*arm.inner(q, q) - arm.inner(p, q)**2
-  if (!(area > 1e-12*arm.inner(p, p)*arm.inner(q, q))) throw new RangeError('Expected two independent velocities')
+  const area = arm.inner(p, p) * arm.inner(q, q) - arm.inner(p, q) ** 2
+  if (!(area > 1e-12 * arm.inner(p, p) * arm.inner(q, q)))
+    throw new RangeError('Expected two independent velocities')
   const pq = bending(arm, here, p, q)
   const pp = bending(arm, here, p, p)
   const qq = bending(arm, here, q, q)
-  return (arm.inner(pp, qq) - arm.inner(pq, pq))/area
+  return (arm.inner(pp, qq) - arm.inner(pq, pq)) / area
 }
 
 /** Remove rounding error from an allowed velocity, and refuse any other. */
 function tangent(arm: Mechanism, here: RegularPose, v: Vector) {
   const allowed = here.project(v)
   const rest = add(v, -1, allowed)
-  if (!(arm.inner(rest, rest) <= 1e-12*arm.inner(v, v))) {
+  if (!(arm.inner(rest, rest) <= 1e-12 * arm.inner(v, v))) {
     throw new RangeError('Expected velocities that the bars allow. See project()')
   }
   return allowed
 }
 
 /** II(v, w) for tangent vectors. */
-function bending({ skeleton, equations, metric }: Mechanism, here: RegularPose, v: Vector, w: Vector) {
+function bending(
+  { skeleton, equations, metric }: Mechanism,
+  here: RegularPose,
+  v: Vector,
+  w: Vector,
+) {
   const u = equations.directions(here.pose)
   const second = equations.second(v, w)
   const form = metric.raise(equations.forces(u, here.balance(second))).map(x => -x)
   // Along a motion with velocity v and w = v, every bar satisfies J II + D²c = 0.
   // The independent bars do. At a locked pose some other bar does not.
-  const size = Math.sqrt(largest(equations.second(v, v))*largest(equations.second(w, w)))
-  const stretched = add(second, 1, equations.stretch(u, form)).findIndex(x => Math.abs(x) > 1e-6*size)
+  const size = Math.sqrt(largest(equations.second(v, v)) * largest(equations.second(w, w)))
+  const stretched = add(second, 1, equations.stretch(u, form)).findIndex(
+    x => Math.abs(x) > 1e-6 * size,
+  )
   if (stretched >= 0) throw new Locked(skeleton.bars[stretched]!.index)
   return form
 }

@@ -7,7 +7,8 @@ export function dot(x: Vector, y: Vector) {
   return a
 }
 export function check(x: Vector, n: number) {
-  if (x.length !== n || !x.every(Number.isFinite)) throw new RangeError('Wrong size or nonfinite data')
+  if (x.length !== n || !x.every(Number.isFinite))
+    throw new RangeError('Wrong size or nonfinite data')
   return x
 }
 export function max(x: Vector) {
@@ -20,7 +21,7 @@ export function factor(rows: readonly Vector[], rtol = 1e-10) {
   const n = rows[0]?.length ?? 0,
     m = rows.length
   if (!n || !(rtol > 0 && rtol < 1)) throw new RangeError('Expected equations and a rank tolerance')
-  const R = rows.map((r) => check(r, n).slice())
+  const R = rows.map(r => check(r, n).slice())
   const order = rows.map((_, i) => i),
     vectors: Vector[] = []
   function reflect(v: Vector, x: Vector, k: number) {
@@ -45,7 +46,7 @@ export function factor(rows: readonly Vector[], rtol = 1e-10) {
     const norm = Math.sqrt(best)
     if (k === 0) {
       scale = norm
-      if (scale === 0 && R.some((row) => row.some((v) => v !== 0)))
+      if (scale === 0 && R.some(row => row.some(v => v !== 0)))
         throw new RangeError('Rescale the equations')
     }
     if (norm <= scale * rtol) break

@@ -3,7 +3,15 @@ import type { Drawing } from './marks.ts'
 import { compose, layers, outerSize, toSVG, windowIn, type Picture } from './picture.ts'
 import { followPointer, type Grab } from './pointer.ts'
 import type { Shape } from './shapes.ts'
-import { MARGIN, makeWindow, resolvable, type AxisNames, type View, type Window, type WindowOptions } from './window.ts'
+import {
+  MARGIN,
+  makeWindow,
+  resolvable,
+  type AxisNames,
+  type View,
+  type Window,
+  type WindowOptions,
+} from './window.ts'
 
 export interface FigureOptions extends View, WindowOptions {
   /** Read aloud by a screen reader in place of the picture. */
@@ -30,7 +38,7 @@ export interface Figure {
   setView(view: Partial<View>, options?: { home?: boolean }): void
   grab<G>(grab: Grab<G>): void
   /** The picture as an SVG document, at the size on the page or another one. */
-  render(size?: { width?: number, height?: number }): { svg: string, problems: readonly string[] }
+  render(size?: { width?: number; height?: number }): { svg: string; problems: readonly string[] }
   dispose(): void
 }
 
@@ -38,7 +46,7 @@ export interface Figure {
 export function figure(host: Element, options: FigureOptions): Figure {
   const { zoom = 'xy', wheelNeedsKey = true, log = '', onView } = options
   const look = lookWith(options.look)
-  makeWindow(options, 1, 1, options)     // report a bad interval here, not at the first resize
+  makeWindow(options, 1, 1, options) // report a bad interval here, not at the first resize
 
   const element = document.createElement('div')
   element.style.cssText = 'position:relative;width:100%;height:100%;min-height:160px'
@@ -46,7 +54,8 @@ export function figure(host: Element, options: FigureOptions): Figure {
   svg.setAttribute('role', 'img')
   svg.setAttribute('aria-label', options.title ?? 'Figure')
   svg.tabIndex = 0
-  svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none'
+  svg.style.cssText =
+    'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none'
   const background = svg.appendChild(createSVG('g'))
   const body = svg.appendChild(createSVG('svg'))
   const words = svg.appendChild(createSVG('g'))
@@ -58,7 +67,7 @@ export function figure(host: Element, options: FigureOptions): Figure {
   let drawing: Drawing = []
   let home: View = { x: options.x, y: options.y }
   let view = home
-  let size: { readonly width: number, readonly height: number } = { width: 0, height: 0 }
+  let size: { readonly width: number; readonly height: number } = { width: 0, height: 0 }
   let picture: Picture | undefined
   notify([])
 
@@ -107,25 +116,39 @@ export function figure(host: Element, options: FigureOptions): Figure {
   size = element.getBoundingClientRect()
 
   const axes = zoom || ''
-  const grabs = followPointer(svg, {
-    current: () => picture?.window,
-    moveTo(next) {
-      const moved = { x: axes.includes('x') ? next.x : view.x, y: axes.includes('y') ? next.y : view.y }
-      if (!resolvable(moved.x, log.includes('x')) || !resolvable(moved.y, log.includes('y'))) return
-      paint(moved)
-      onView?.(moved)
+  const grabs = followPointer(
+    svg,
+    {
+      current: () => picture?.window,
+      moveTo(next) {
+        const moved = {
+          x: axes.includes('x') ? next.x : view.x,
+          y: axes.includes('y') ? next.y : view.y,
+        }
+        if (!resolvable(moved.x, log.includes('x')) || !resolvable(moved.y, log.includes('y')))
+          return
+        paint(moved)
+        onView?.(moved)
+      },
+      reset() {
+        paint(home)
+        onView?.(home)
+      },
     },
-    reset() {
-      paint(home)
-      onView?.(home)
-    },
-  }, { movable: zoom !== false, wheelNeedsKey })
+    { movable: zoom !== false, wheelNeedsKey },
+  )
 
   return {
     element,
-    get window() { return picture?.window },
-    get problems() { return picture?.problems ?? [] },
-    draw(next) { paint(view, next) },
+    get window() {
+      return picture?.window
+    },
+    get problems() {
+      return picture?.problems ?? []
+    },
+    draw(next) {
+      paint(view, next)
+    },
     setView(next, { home: isHome = true } = {}) {
       const wanted = { x: next.x ?? view.x, y: next.y ?? view.y }
       makeWindow(wanted, 1, 1, options)
@@ -133,7 +156,9 @@ export function figure(host: Element, options: FigureOptions): Figure {
       // An axis that the author leaves out may have been moved by the reader. That is not its home.
       if (isHome) home = { x: next.x ?? home.x, y: next.y ?? home.y }
     },
-    grab(grab) { grabs.push(grab as Grab<unknown>) },
+    grab(grab) {
+      grabs.push(grab as Grab<unknown>)
+    },
     render({ width = size.width || 640, height = size.height || 420 } = {}) {
       const next = compose(drawing, windowIn(width, height, view, options), look, picture)
       return { svg: toSVG(next, look), problems: next.problems }
@@ -145,13 +170,19 @@ export function figure(host: Element, options: FigureOptions): Figure {
   }
 }
 
-function fits({ width, height }: { width: number, height: number }) {
+function fits({ width, height }: { width: number; height: number }) {
   return width > MARGIN.left + MARGIN.right && height > MARGIN.top + MARGIN.bottom
 }
 
 function sameWindow(a: Window, b: Window) {
-  return a.width === b.width && a.height === b.height &&
-    a.x[0] === b.x[0] && a.x[1] === b.x[1] && a.y[0] === b.y[0] && a.y[1] === b.y[1]
+  return (
+    a.width === b.width &&
+    a.height === b.height &&
+    a.x[0] === b.x[0] &&
+    a.x[1] === b.x[1] &&
+    a.y[0] === b.y[0] &&
+    a.y[1] === b.y[1]
+  )
 }
 
 const shapeOn = new WeakMap<Element, Shape>()

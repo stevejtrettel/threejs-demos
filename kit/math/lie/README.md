@@ -5,28 +5,28 @@ Rotations, rigid motions and Möbius maps, with the exponential, the logarithm a
 ```ts
 import { SO3, interpolate, matrix4 } from 'kit/math/lie'
 
-const turn = SO3.exp([0, 0, Math.PI / 2])     // a quarter turn about z
-const tilt = SO3.exp([1, 0, 0], 0.3)          // exp(0.3 X), an angle of 0.3 about x
-const R = SO3.mul(tilt, turn)                 // turn first, then tilt
+const turn = SO3.exp([0, 0, Math.PI / 2]) // a quarter turn about z
+const tilt = SO3.exp([1, 0, 0], 0.3) // exp(0.3 X), an angle of 0.3 about x
+const R = SO3.mul(tilt, turn) // turn first, then tilt
 
-SO3.act(R, [1, 0, 0])                         // where R takes the x axis
-SO3.log(R)                                    // angle times axis, of length at most π
+SO3.act(R, [1, 0, 0]) // where R takes the x axis
+SO3.log(R) // angle times axis, of length at most π
 const path = interpolate(SO3, SO3.identity, R)
-path(0.5)                                     // halfway along the shortest rotation
+path(0.5) // halfway along the shortest rotation
 
-mesh.matrixAutoUpdate = false                 // in three.js
-mesh.matrix.fromArray(matrix4(path(0.5), [0, 0, 2]))   // rotation, position
+mesh.matrixAutoUpdate = false // in three.js
+mesh.matrix.fromArray(matrix4(path(0.5), [0, 0, 2])) // rotation, position
 ```
 
 ## The five groups
 
-| Group | An element | Its Lie algebra |
-| --- | --- | --- |
-| `SO3` | three rows of a rotation matrix | `[x, y, z]`, the axis times the angular speed |
-| `SU2` | a unit quaternion `[w, x, y, z]` | the same vectors as `SO3` |
-| `SE3` | `{ rotation, translation }` | `{ omega, v }`, the velocity field p ↦ ω × p + v |
-| `SL2R` | `[[a, b], [c, d]]` of determinant 1 | real matrices of trace 0 |
-| `SL2C` | the same with `Complex` entries | complex matrices of trace 0 |
+| Group  | An element                          | Its Lie algebra                                  |
+| ------ | ----------------------------------- | ------------------------------------------------ |
+| `SO3`  | three rows of a rotation matrix     | `[x, y, z]`, the axis times the angular speed    |
+| `SU2`  | a unit quaternion `[w, x, y, z]`    | the same vectors as `SO3`                        |
+| `SE3`  | `{ rotation, translation }`         | `{ omega, v }`, the velocity field p ↦ ω × p + v |
+| `SL2R` | `[[a, b], [c, d]]` of determinant 1 | real matrices of trace 0                         |
+| `SL2C` | the same with `Complex` entries     | complex matrices of trace 0                      |
 
 Each has `identity`, `mul(g, h)`, `inverse(g)`, `exp(X, t = 1)`, `log(g)` and `Ad(g, X)`, the conjugate gXg⁻¹. In a product the right factor acts first. `exp(X, t)` means exp(tX), so a loop over `t` traces a one-parameter subgroup. `interpolate(group, g, h)` returns the path g exp(t log(g⁻¹h)).
 
@@ -38,14 +38,14 @@ To step an orientation with angular velocity ω, write `SO3.mul(SO3.exp(omega, d
 
 ## The actions
 
-| Space | Points | Action |
-| --- | --- | --- |
-| R³ | `[x, y, z]` | `SO3.act(R, p)`, `SU2.act(q, p)`, `SE3.act(g, p)` |
-| S³ | a unit quaternion | `SU2.mul(q, p)` |
-| Upper half-plane | a `Complex` with im ≥ 0, or `infinity` | `halfPlane.act(g, z)`, g in `SL2R` |
-| Unit disk | a `Complex` with \|w\| ≤ 1 | `disk.act(g, w)`, the same g in `SL2R` |
-| Riemann sphere | a `Complex`, or `infinity` | `riemannSphere.act(g, z)`, g in `SL2C` |
-| Hyperbolic space | `[x, y, t]` with t > 0 | `halfSpace.act(g, p)`, g in `SL2C` |
+| Space            | Points                                 | Action                                            |
+| ---------------- | -------------------------------------- | ------------------------------------------------- |
+| R³               | `[x, y, z]`                            | `SO3.act(R, p)`, `SU2.act(q, p)`, `SE3.act(g, p)` |
+| S³               | a unit quaternion                      | `SU2.mul(q, p)`                                   |
+| Upper half-plane | a `Complex` with im ≥ 0, or `infinity` | `halfPlane.act(g, z)`, g in `SL2R`                |
+| Unit disk        | a `Complex` with \|w\| ≤ 1             | `disk.act(g, w)`, the same g in `SL2R`            |
+| Riemann sphere   | a `Complex`, or `infinity`             | `riemannSphere.act(g, z)`, g in `SL2C`            |
+| Hyperbolic space | `[x, y, t]` with t > 0                 | `halfSpace.act(g, p)`, g in `SL2C`                |
 
 `halfPlane`, `disk` and `halfSpace` have a `distance`, with curvature -1. To change model use `halfPlane.toDisk`, `disk.toHalfPlane`, `halfSpace.toBall` and `halfSpace.fromBall`. The disk coordinate is w = (z - i)/(z + i), so i goes to the center, 0 to -1 and infinity to 1. The point (0, 0, 1) is the center of the ball.
 
@@ -61,12 +61,18 @@ A hyperbolic geodesic is an orbit of a one-parameter subgroup:
 import { I } from 'kit/math/complex'
 import { SL2R, halfPlane } from 'kit/math/lie'
 
-const stretch = [[1 / 2, 0], [0, -1 / 2]] as const   // unit speed along the imaginary axis
-const g: SL2R = [[2, 1], [1, 1]]                     // any g moves it to another geodesic
+const stretch = [
+  [1 / 2, 0],
+  [0, -1 / 2],
+] as const // unit speed along the imaginary axis
+const g: SL2R = [
+  [2, 1],
+  [1, 1],
+] // any g moves it to another geodesic
 const geodesic = (s: number) => halfPlane.act(SL2R.mul(g, SL2R.exp(stretch, s)), I)
 
-halfPlane.distance(geodesic(0), geodesic(3))         // 3
-halfPlane.toDisk(geodesic(3))                        // the same point in the disk
+halfPlane.distance(geodesic(0), geodesic(3)) // 3
+halfPlane.toDisk(geodesic(3)) // the same point in the disk
 ```
 
 The rotations about i are `SL2R.exp([[0, -1], [1, 0]], t)`. This turns the plane **clockwise by 2t**, so t = π gives -1, which moves nothing.
@@ -79,9 +85,9 @@ The rotations about i are `SL2R.exp([[0, -1], [1, 0]], t)`. This turns the plane
 import { SU2, hopf, hopfLift, stereographic } from 'kit/math/lie'
 
 const q = hopfLift([1, 0, 0])
-const fiber = (t: number) => SU2.mul(q, SU2.exp([0, 0, 1], t))   // 0 ≤ t < 4π
-hopf(fiber(2))              // [1, 0, 0]
-stereographic(fiber(2))     // a point of R³ to draw
+const fiber = (t: number) => SU2.mul(q, SU2.exp([0, 0, 1], t)) // 0 ≤ t < 4π
+hopf(fiber(2)) // [1, 0, 0]
+stereographic(fiber(2)) // a point of R³ to draw
 ```
 
 `stereographic([w, x, y, z])` is (x, y, z)/(1 + w). It throws at -1, which lies on the fiber over the north pole.
@@ -91,7 +97,7 @@ stereographic(fiber(2))     // a point of R³ to draw
 ```ts
 import { rigidBody, SO3, type RigidBodyState } from 'kit/math/lie'
 
-const body = rigidBody([1, 2, 2.5])                     // principal moments of inertia
+const body = rigidBody([1, 2, 2.5]) // principal moments of inertia
 let state: RigidBodyState = { R: SO3.identity, L: [0.02, 1, 0] }
 for (let i = 0; i < 1000; i++) state = body.step(state, 0.02)
 ```

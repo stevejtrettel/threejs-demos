@@ -88,7 +88,7 @@ function paint() {
 function choose(node: Node, dir?: Axis) {
   center = terminal(node) ? node.parent! : node
   axis = dir ?? (node === center ? center.children[0]?.axis : node.axis) ?? 'x'
-  const choices = center.children.filter((c) => c.axis === axis)
+  const choices = center.children.filter(c => c.axis === axis)
   const options = nodes(choices)
   leaf = terminal(node) ? node : leaf && options.includes(leaf) ? leaf : options.find(terminal)
   t = 0.25
@@ -104,7 +104,7 @@ function render() {
   el('label').textContent = embedded ? 'Dual graph' : 'Resolution tree'
   const graph = embedded ? diagram(el('dual'), tree, center, leaf, choose) : undefined
   const d = graph?.selected
-  el('weights').textContent = list.some((n) => n.limited)
+  el('weights').textContent = list.some(n => n.limited)
     ? 'Incomplete graph · work limit reached'
     : d
       ? 'E' + d.id + ' · self-intersection ' + d.weight + ' · pullback order ' + d.total
@@ -127,20 +127,20 @@ function render() {
   }
   const c = center
   const chart = c?.charts?.[axis] ?? null
-  const children = c?.children.filter((n) => n.axis === axis) ?? []
-  const stage = children.find((n) => selected.has(n))
+  const children = c?.children.filter(n => n.axis === axis) ?? []
+  const stage = children.find(n => selected.has(n))
   data = leaf && stage ? track(leaf, stage) : null
   let orig = c
   while (orig?.parent) orig = orig.parent
   left.base(
     poly,
-    tree.map((n) => n.center),
+    tree.map(n => n.center),
     orig?.center,
   )
   const old = c && inherited(c, axis)
   right.base(
     chart,
-    children.map((n) => n.center),
+    children.map(n => n.center),
     stage?.center,
     !!old && embedded,
   )
@@ -207,7 +207,9 @@ function render() {
           ? 'The branch passes through two exceptional curves. Blow up their crossing.'
           : stage.m === 1
             ? 'The branch is smooth but tangent to the exceptional curve. Blow up once more.'
-            : 'The strict transform still has multiplicity ' + stage.m + '. Select its next divisor.'
+            : 'The strict transform still has multiplicity ' +
+              stage.m +
+              '. Select its next divisor.'
   }
   paint()
 }
@@ -262,14 +264,18 @@ degree.oninput = () => {
 overlay.onchange = () => paint()
 function updateHash() {
   const i = select.selectedIndex
-  history.replaceState(null, '', embedded ? '#crossings-' + i : i === 7 ? '#nested' : '#smooth-' + i)
+  history.replaceState(
+    null,
+    '',
+    embedded ? '#crossings-' + i : i === 7 ? '#nested' : '#smooth-' + i,
+  )
 }
 select.onchange = () => {
   expr.value = examples[select.selectedIndex]![1]
   updateHash()
   load(expr.value)
 }
-el('edit').onsubmit = (e) => {
+el('edit').onsubmit = e => {
   e.preventDefault()
   if (load(expr.value)) select.selectedIndex = examples.length
 }

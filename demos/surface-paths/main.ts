@@ -14,7 +14,7 @@ document.body.innerHTML = `<main><header><a href="../clebsch/">← Clebsch cubic
 <div class="study"><aside>
 <h1>Surface <em>paths</em></h1>
 <select aria-label="Study" id="mode"><option>Geodesic fan</option><option>Principal lines</option><option>Asymptotic lines</option><option>Parallel transport</option><option>Exponential map</option><option>Equal arrivals</option><option>Cut network</option></select>
-<select aria-label="Surface" id="surface">${surfaces.map((s) => '<option>' + s.name + '</option>').join('')}</select>
+<select aria-label="Surface" id="surface">${surfaces.map(s => '<option>' + s.name + '</option>').join('')}</select>
 <label id="travel"><span id="lengthName">Length</span><output id="lengthValue"></output><input id="length" type="range" min=".05" max="7" step=".01"></label>
 <label id="heading">Heading <output id="angleValue"></output><input id="angle" type="range" min="0" max="360" value="18"></label>
 <label id="number">Samples <output id="countValue"></output><input id="count" type="range" min="1" max="64" value="16"></label>
@@ -140,13 +140,18 @@ function draw(d: Drawing) {
     if (a && a.seeds.length) {
       const seed = el('seed') as HTMLSelectElement
       seed.replaceChildren(
-        ...a.seeds.map((t, i) => new Option('Seed ' + (i + 1) + ' · t ≈ ' + t.toFixed(3), String(i))),
+        ...a.seeds.map(
+          (t, i) => new Option('Seed ' + (i + 1) + ' · t ≈ ' + t.toFixed(3), String(i)),
+        ),
       )
       seed.selectedIndex = a.index
       const j = el('junction') as HTMLSelectElement
       const before = j.selectedIndex
       j.replaceChildren(
-        ...Array.from({ length: a.hits }, (_, i) => new Option('Triple meeting ' + (i + 1), String(i))),
+        ...Array.from(
+          { length: a.hits },
+          (_, i) => new Option('Triple meeting ' + (i + 1), String(i)),
+        ),
       )
       j.selectedIndex = Math.max(0, before)
       el('junctions').hidden = !a.hits
@@ -245,7 +250,7 @@ function load() {
   el('counts').textContent = el('note').textContent = ''
   preset()
   const w = (worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }))
-  w.onerror = (e) => {
+  w.onerror = e => {
     busy = false
     el('stats').textContent = e.message
   }

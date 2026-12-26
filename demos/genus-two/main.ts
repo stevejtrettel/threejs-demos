@@ -18,7 +18,7 @@ document.body.innerHTML = `<main>
 <div id="data"><h3>Period matrix Ω <span>Marked basis</span></h3>
 <div id="matrix"></div>
 <h3>Jacobian coordinates <span>Opposite edges identified</span></h3>
-<div class="pairs">${[1, 2].map((n) => `<div><div class="plot"><canvas aria-label="Coordinate pair ${n}"></canvas><i></i></div><div class="read"></div></div>`).join('')}</div>
+<div class="pairs">${[1, 2].map(n => `<div><div class="plot"><canvas aria-label="Coordinate pair ${n}"></canvas><i></i></div><div class="read"></div></div>`).join('')}</div>
 </div></section>
 <div class="tools panel"><label>Grid<select id="grid"><option>Left · u₁, v₁</option><option>Right · u₂, v₂</option><option>Both angles · u₁, u₂</option><option>Both meridians · v₁, v₂</option></select></label>
 <label><input type="checkbox" id="wire">Triangles</label><div id="guide">The same pink point appears in both projections. Each shows two of its four periodic coordinates.</div></div>
@@ -53,7 +53,7 @@ function probe(p: MeshPoint) {
   })
   viewer.render()
 }
-const viewer = await meshView(document.querySelector('canvas')!, (p) => {
+const viewer = await meshView(document.querySelector('canvas')!, p => {
   if (result) probe(p)
 })
 viewer.camera.position.set(0.25, -2.8, 6)
@@ -98,8 +98,8 @@ function draw(canvas: HTMLCanvasElement, j: number) {
   c.lineWidth = 0.002
   c.beginPath()
   for (let i = j; i < coords.length; i += 12) {
-    const u = [0, 4, 8].map((k) => coords[i + k]!),
-      v = [0, 4, 8].map((k) => coords[i + k + 2]!)
+    const u = [0, 4, 8].map(k => coords[i + k]!),
+      v = [0, 4, 8].map(k => coords[i + k + 2]!)
     for (let x = Math.floor(Math.min(...u)); x <= Math.floor(Math.max(...u)); x++)
       for (let y = Math.floor(Math.min(...v)); y <= Math.floor(Math.max(...v)); y++) {
         c.moveTo(u[0]! - x, v[0]! - y)
@@ -152,7 +152,12 @@ function solve() {
     let k = 0
     for (let i = 1; i < faces.length; i++) if (score(i) > score(k)) k = i
     marker.visible = true
-    probe(surface.point(Math.floor(k / 3), k % 3 === 0 ? [1, 0, 0] : k % 3 === 1 ? [0, 1, 0] : [0, 0, 1]))
+    probe(
+      surface.point(
+        Math.floor(k / 3),
+        k % 3 === 0 ? [1, 0, 0] : k % 3 === 1 ? [0, 1, 0] : [0, 0, 1],
+      ),
+    )
   }
   worker.postMessage({ h: +select('step').value, bend: +select('shape').value })
 }

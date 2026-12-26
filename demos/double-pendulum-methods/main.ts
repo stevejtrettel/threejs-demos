@@ -5,11 +5,21 @@ import { methods, release } from './model.ts'
 
 const page = lab({
   title: 'Double <em>pendulums</em>',
-  description: 'Pendulums released from rest at nearly the same angles. How long do they stay together?',
-  sidebar: tabs('plane', 'Phase plane', planes.map(plane => plane.name))
-    + tabs('method', 'Method', methods.map(method => method.name))
-    + slider('first', 'First angle', -180, 180, 120)
-    + slider('second', 'Second angle', -180, 180, -30),
+  description:
+    'Pendulums released from rest at nearly the same angles. How long do they stay together?',
+  sidebar:
+    tabs(
+      'plane',
+      'Phase plane',
+      planes.map(plane => plane.name),
+    ) +
+    tabs(
+      'method',
+      'Method',
+      methods.map(method => method.name),
+    ) +
+    slider('first', 'First angle', -180, 180, 120) +
+    slider('second', 'Second angle', -180, 180, -30),
   controls: slider('spread', 'Spread', 0, 30, 6) + slider('speed', 'Speed', 1, 60, 20),
   hint: 'Phase plane and physical space',
   math: `<h2>The mass matrix is a metric</h2>
@@ -24,7 +34,7 @@ const page = lab({
 })
 
 const count = 24
-const radians = Math.PI/180
+const radians = Math.PI / 180
 const art = drawing(page.canvas)
 let method = 0
 let plane = 0
@@ -34,8 +44,12 @@ let group = restart()
 function restart() {
   time = 0
   art.clear()
-  return release(method, count,
-    [page.value('first')*radians, page.value('second')*radians], page.value('spread')*radians)
+  return release(
+    method,
+    count,
+    [page.value('first') * radians, page.value('second') * radians],
+    page.value('spread') * radians,
+  )
 }
 function replay() {
   group = restart()
@@ -44,15 +58,18 @@ function replay() {
 
 for (const id of ['first', 'second', 'spread']) page.input(id).addEventListener('input', replay)
 page.el('reset').onclick = replay
-page.bind('plane', index => { plane = index })
+page.bind('plane', index => {
+  plane = index
+})
 page.bind('method', index => {
   method = index
   replay()
 })
 page.start(seconds => {
-  time += seconds*page.value('speed')/10
+  time += (seconds * page.value('speed')) / 10
   art.draw(group.at(time), planes[plane]!, seconds > 0)
   for (const id of ['first', 'second', 'spread']) page.output(id, page.value(id) + '°')
-  page.output('speed', (page.value('speed')/10).toFixed(1) + '×')
-  page.el('stats').textContent = `t = ${time.toFixed(1)} · energy error ${group.energyError().toExponential(1)}`
+  page.output('speed', (page.value('speed') / 10).toFixed(1) + '×')
+  page.el('stats').textContent =
+    `t = ${time.toFixed(1)} · energy error ${group.energyError().toExponential(1)}`
 })

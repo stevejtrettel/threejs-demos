@@ -22,8 +22,13 @@ const SHORT = 16
 /** Equal numbers and words, or short lists of them. Anything else must be the same object. */
 export function same(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true
-  return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.length <= SHORT &&
+  return (
+    Array.isArray(a) &&
+    Array.isArray(b) &&
+    a.length === b.length &&
+    a.length <= SHORT &&
     a.every((entry, i) => same(entry, b[i]))
+  )
 }
 
 /** Where a value contains NaN, such as '.area[3]', or undefined if it does not.
@@ -54,6 +59,7 @@ export function findNaN(value: unknown, levels = 4): string | undefined {
 /** Pass a value on, unless it contains NaN. */
 export function refuseNaN<T>(value: T): T {
   const place = findNaN(value)
-  if (place !== undefined) throw new RangeError(place ? `the result is NaN at ${place}` : 'the result is NaN')
+  if (place !== undefined)
+    throw new RangeError(place ? `the result is NaN at ${place}` : 'the result is NaN')
   return value
 }

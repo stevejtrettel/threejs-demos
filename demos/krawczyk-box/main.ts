@@ -4,17 +4,32 @@ import { surface } from 'kit/math'
 import { certifiedRadiusWindow, krawczyk, type KrawczykVerdict } from '@/math/certify'
 import { newton } from '@/math/rootfind'
 import { F, SOLUTIONS, height, intervalSystem, squareSystem } from '../_shared/fermatSystem'
-import { balls, boxes, cord, page, paint, rods, sheet, type Point3, type Segment } from '../_shared/page/index.ts'
+import {
+  balls,
+  boxes,
+  cord,
+  page,
+  paint,
+  rods,
+  sheet,
+  type Point3,
+  type Segment,
+} from '../_shared/page/index.ts'
 
 type Box = readonly (readonly [number, number])[]
 
 const p = page({
   title: 'From fifteen digits to a theorem',
-  about: 'The frame is a box X around an approximate root. The solid is its image K(X). If K(X) lies inside X, there is exactly one root in X. Drag the center, or take the radius, and see the two ways it can fail.',
+  about:
+    'The frame is a box X around an approximate root. The solid is its image K(X). If K(X) lies inside X, there is exactly one root in X. Drag the center, or take the radius, and see the two ways it can fail.',
 })
-const VERDICTS: Record<KrawczykVerdict, { words: string, color: string, rgb: RGBA }> = {
+const VERDICTS: Record<KrawczykVerdict, { words: string; color: string; rgb: RGBA }> = {
   certified: { words: 'One root, proved', color: '#3f8f5e', rgb: [63, 143, 94] },
-  'no-contraction': { words: 'Box too big, K does not contract', color: '#8e3d6b', rgb: [205, 170, 192] },
+  'no-contraction': {
+    words: 'Box too big, K does not contract',
+    color: '#8e3d6b',
+    rgb: [205, 170, 192],
+  },
   'center-off': { words: 'K(X) slips out', color: '#c25a35', rgb: [233, 188, 170] },
   singular: { words: 'Singular', color: '#777777', rgb: [200, 200, 200] },
 }
@@ -28,10 +43,14 @@ function toPoint(q: ArrayLike<number>): Point3 {
 
 const LEAST = -16
 const MOST = -0.8
-const center = p.state('center', [], (): Point3 => [root[0] + 0.012, root[1] - 0.009, root[2] + 0.006])
+const center = p.state('center', [], (): Point3 => [
+  root[0] + 0.012,
+  root[1] - 0.009,
+  root[2] + 0.006,
+])
 const sweep = p.state('sweep', [], () => ({ log: -1.5, direction: 1 }))
 p.motion('Sweep the radius', sweep, [], ({ log, direction }, dt) => {
-  const next = log + 0.22*direction*dt
+  const next = log + 0.22 * direction * dt
   if (next > MOST) return { log: MOST, direction: -1 }
   // From a tiny radius set by hand it climbs back. By itself it does not go below 10^{-2}.
   if (next < -2) return { log: next, direction: 1 }
@@ -39,55 +58,91 @@ p.motion('Sweep the radius', sweep, [], ({ log, direction }, dt) => {
 })
 const moved = (log: number) => ({ log, direction: 1 })
 p.slider('Radius', {
-  of: sweep, read: ({ log }) => log, write: (_sweep, log) => moved(log),
-  min: LEAST, max: MOST, step: 0.01, format: log => (10**log).toExponential(1),
+  of: sweep,
+  read: ({ log }) => log,
+  write: (_sweep, log) => moved(log),
+  min: LEAST,
+  max: MOST,
+  step: 0.01,
+  format: log => (10 ** log).toExponential(1),
 })
-p.button('Newton step', () => center.change(c => toPoint(newton(squareSystem, [...c], { maxIterations: 1 }).point)))
+p.button('Newton step', () =>
+  center.change(c => toPoint(newton(squareSystem, [...c], { maxIterations: 1 }).point)),
+)
 
-const test = p.step('test', [center, sweep], (center, { log }) => krawczyk(intervalSystem, [...center], 10**log))
-const provedFor = p.step('proved for', [center], center => certifiedRadiusWindow(intervalSystem, [...center]))
+const test = p.step('test', [center, sweep], (center, { log }) =>
+  krawczyk(intervalSystem, [...center], 10 ** log),
+)
+const provedFor = p.step('proved for', [center], center =>
+  certifiedRadiusWindow(intervalSystem, [...center]),
+)
 
 p.readout('Verdict', [test], ({ verdict }) => VERDICTS[verdict].words)
 p.readout('‖G(center)‖', [test], ({ residual }) => residual.toExponential(1))
 p.readout('‖I − Y·DG(X)‖', [test], ({ contraction }) => contraction.toFixed(3))
-p.readout('Proved for r in', [provedFor], ({ min, max }) => min && max ? `[${min.toExponential(1)}, ${max.toExponential(1)}]` : null)
+p.readout('Proved for r in', [provedFor], ({ min, max }) =>
+  min && max ? `[${min.toExponential(1)}, ${max.toExponential(1)}]` : null,
+)
 
 const strip = p.chart({
-  x: [LEAST, 0], y: [0, 1], zoom: false, height: 180,
+  x: [LEAST, 0],
+  y: [0, 1],
+  zoom: false,
+  height: 180,
   caption: 'Every radius for this center. A green one proves the root. Drag the line',
 })
-const space = await p.space({ radius: 1.2, from: [3, -1.2, 1.6], caption: 'Magnified 8 times. Drag the dark center' })
+const space = await p.space({
+  radius: 1.2,
+  from: [3, -1.2, 1.6],
+  caption: 'Magnified 8 times. Drag the dark center',
+})
 
 // Space, magnified about the root
 
 const MAGNIFICATION = 8
 const magnified = (q: ArrayLike<number>): Point3 => [
-  MAGNIFICATION*(q[0]! - root[0]), MAGNIFICATION*(q[1]! - root[1]), MAGNIFICATION*(q[2]! - root[2]),
+  MAGNIFICATION * (q[0]! - root[0]),
+  MAGNIFICATION * (q[1]! - root[1]),
+  MAGNIFICATION * (q[2]! - root[2]),
 ]
-const cornersOf = (box: Box): Segment => [magnified(box.map(([low]) => low)), magnified(box.map(([, high]) => high))]
+const cornersOf = (box: Box): Segment => [
+  magnified(box.map(([low]) => low)),
+  magnified(box.map(([, high]) => high)),
+]
 
 /** The twelve edges of a box with these opposite corners. */
 function edges([a, b]: Segment): Segment[] {
-  return [0, 1, 2].flatMap(k => [0, 1, 2, 3].map((side): Segment => {
-    const start = [...a] as [number, number, number]
-    if (side & 1) start[(k + 1)%3] = b[(k + 1)%3]!
-    if (side & 2) start[(k + 2)%3] = b[(k + 2)%3]!
-    const end = [...start] as [number, number, number]
-    end[k] = b[k]!
-    return [start, end]
-  }))
+  return [0, 1, 2].flatMap(k =>
+    [0, 1, 2, 3].map((side): Segment => {
+      const start = [...a] as [number, number, number]
+      if (side & 1) start[(k + 1) % 3] = b[(k + 1) % 3]!
+      if (side & 2) start[(k + 2) % 3] = b[(k + 2) % 3]!
+      const end = [...start] as [number, number, number]
+      end[k] = b[k]!
+      return [start, end]
+    }),
+  )
 }
 
 const HALF = 0.15
-const patch = surface([root[0] - HALF, root[0] + HALF], [root[1] - HALF, root[1] + HALF], (x, y) => magnified([x, y, height(x, y)]))
+const patch = surface([root[0] - HALF, root[0] + HALF], [root[1] - HALF, root[1] + HALF], (x, y) =>
+  magnified([x, y, height(x, y)]),
+)
 const triangles = triangulate(patch, { samples: [81, 81] })
 /** The curve on the surface where one component of F has a value. */
 const level = (component: 0 | 1, value: number) =>
-  sections(triangles.sampleField((x, y) => F.value([x, y, height(x, y)])[component]!), [value])[0]!
-    .lines.map(({ path }) => path.points as readonly (Point3 | null)[])
+  sections(
+    triangles.sampleField((x, y) => F.value([x, y, height(x, y)])[component]!),
+    [value],
+  )[0]!.lines.map(({ path }) => path.points as readonly (Point3 | null)[])
 
 const cloth = paint('#cfd8d8', { opacity: 0.55, roughness: 0.9, bothSides: true })
-const glass = Object.fromEntries(Object.entries(VERDICTS).map(([verdict, { color }]) => [verdict, paint(color, { opacity: 0.45 })]))
+const glass = Object.fromEntries(
+  Object.entries(VERDICTS).map(([verdict, { color }]) => [
+    verdict,
+    paint(color, { opacity: 0.45 }),
+  ]),
+)
 
 space.draw('equations', [], () => [
   level(0, 0).map(path => cord(path, 0.012, '#7a1f2c')),
@@ -96,13 +151,16 @@ space.draw('equations', [], () => [
 ])
 space.draw('surface', [], () => sheet(patch, cloth, { samples: [81, 81] }))
 space.draw('box X', [test], ({ box }) => rods(edges(cornersOf(box)), 0.012, '#2c2c2c'))
-space.draw('image K(X)', [test], ({ image, verdict }) => image.length ? boxes([cornersOf(image)], glass[verdict]!) : null)
+space.draw('image K(X)', [test], ({ image, verdict }) =>
+  image.length ? boxes([cornersOf(image)], glass[verdict]!) : null,
+)
 space.draw('center', [center], center => balls([magnified(center)], 0.03, '#2c2c2c'))
 space.grab(center, {
-  press: (pointer, center) => pointer.near([magnified(center)]) === null ? null : magnified(center),
+  press: (pointer, center) =>
+    pointer.near([magnified(center)]) === null ? null : magnified(center),
   move(pointer, _center, plane) {
     const [x, y, z] = pointer.beside(plane)
-    return [root[0] + x/MAGNIFICATION, root[1] + y/MAGNIFICATION, root[2] + z/MAGNIFICATION]
+    return [root[0] + x / MAGNIFICATION, root[1] + y / MAGNIFICATION, root[2] + z / MAGNIFICATION]
   },
 })
 
@@ -110,9 +168,16 @@ space.grab(center, {
 
 const RADII = 400
 const stripes = p.step('stripes', [center], center => {
-  const colors = Array.from({ length: RADII }, (_, i) =>
-    VERDICTS[krawczyk(intervalSystem, [...center], 10**(LEAST*(1 - (i + 0.5)/RADII))).verdict].rgb)
-  return field(log => colors[Math.min(RADII - 1, Math.max(0, Math.floor(RADII*(1 - log/LEAST))))]!)
+  const colors = Array.from(
+    { length: RADII },
+    (_, i) =>
+      VERDICTS[
+        krawczyk(intervalSystem, [...center], 10 ** (LEAST * (1 - (i + 0.5) / RADII))).verdict
+      ].rgb,
+  )
+  return field(
+    log => colors[Math.min(RADII - 1, Math.max(0, Math.floor(RADII * (1 - log / LEAST))))]!,
+  )
 })
 const decades = [-16, -12, -8, -4, 0].map(n => [n, `10^{${n}}`] as const)
 strip.draw('strip', [stripes, sweep], (stripes, { log }) => [

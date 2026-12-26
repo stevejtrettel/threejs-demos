@@ -10,7 +10,11 @@ import { assembly, values, type MeshMetric } from './metric.ts'
  * With `weights`, one positive number per edge, the value at each vertex inside
  * is instead the weighted average of its neighbors. Equal weights ignore the
  * shape of the surface and see only its connectivity, after Tutte (1963). */
-export function harmonicExtension(g: MeshMetric, u: MeshField, { weights }: { weights?: Float64Array } = {}) {
+export function harmonicExtension(
+  g: MeshMetric,
+  u: MeshField,
+  { weights }: { weights?: Float64Array } = {},
+) {
   const S = assembly(g)
   const H = S.connectivity
   if (weights && !(weights.length === H.edges && weights.every(w => w > 0 && w < Infinity)))
@@ -29,7 +33,10 @@ export function harmonicExtension(g: MeshMetric, u: MeshField, { weights }: { we
   }
   // Write the answer as rim + w, with w zero on the boundary and Kw = −K rim inside.
   const load = new Float64Array(n)
-  stiffness(rim.map(v => -v), load)
+  stiffness(
+    rim.map(v => -v),
+    load,
+  )
   clearBoundary(load)
   const inside: Apply = (w, out) => {
     stiffness(w, out)

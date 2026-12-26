@@ -24,17 +24,17 @@ function picture(draw: (ctx: CanvasRenderingContext2D) => void) {
 function drawLoops(ctx: CanvasRenderingContext2D) {
   const half = 0.03
   ctx.fillStyle = colors.b
-  for (const x of [0, 1]) ctx.fillRect(x - half, 0, 2*half, 1)
+  for (const x of [0, 1]) ctx.fillRect(x - half, 0, 2 * half, 1)
   ctx.fillStyle = colors.a
-  for (const y of [0, 1]) ctx.fillRect(0, y - half, 1, 2*half)
+  for (const y of [0, 1]) ctx.fillRect(0, y - half, 1, 2 * half)
 }
 
 function drawSquares(ctx: CanvasRenderingContext2D) {
   for (let i = 0; i < 8; i++) {
     for (let j = 0; j < 8; j++) {
       if ((i + j) % 2) continue
-      ctx.fillStyle = (i >> 1) + (j >> 1) & 1 ? colors.a : colors.b
-      ctx.fillRect(i/8, j/8, 1/8, 1/8)
+      ctx.fillStyle = ((i >> 1) + (j >> 1)) & 1 ? colors.a : colors.b
+      ctx.fillRect(i / 8, j / 8, 1 / 8, 1 / 8)
     }
   }
 }
@@ -61,27 +61,27 @@ function drawFace(ctx: CanvasRenderingContext2D) {
   const disk = (x: number, y: number, rx: number, ry: number, color: string) => {
     ctx.fillStyle = color
     ctx.beginPath()
-    ctx.ellipse(x, y, rx, ry, 0, 0, 2*Math.PI)
+    ctx.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI)
     ctx.fill()
   }
   for (const side of [-1, 1]) {
     ctx.fillStyle = colors.a
     ctx.beginPath()
-    ctx.moveTo(0.34*side, 0.42)
-    ctx.lineTo(0.06*side, 0.22)
-    ctx.lineTo(0.36*side, -0.02)
+    ctx.moveTo(0.34 * side, 0.42)
+    ctx.lineTo(0.06 * side, 0.22)
+    ctx.lineTo(0.36 * side, -0.02)
     ctx.fill()
   }
   disk(0, -0.04, 0.37, 0.32, colors.a)
   ctx.strokeStyle = colors.ink
   ctx.lineWidth = 0.012
   for (const side of [-1, 1]) {
-    disk(0.15*side, 0.03, 0.075, 0.085, colors.paper)
-    disk(0.15*side, 0.03, 0.025, 0.075, colors.ink)
+    disk(0.15 * side, 0.03, 0.075, 0.085, colors.paper)
+    disk(0.15 * side, 0.03, 0.025, 0.075, colors.ink)
     for (const tilt of [-0.05, 0, 0.05]) {
       ctx.beginPath()
-      ctx.moveTo(0.1*side, -0.14 + tilt/3)
-      ctx.lineTo(0.44*side, -0.14 + tilt)
+      ctx.moveTo(0.1 * side, -0.14 + tilt / 3)
+      ctx.lineTo(0.44 * side, -0.14 + tilt)
       ctx.stroke()
     }
   }

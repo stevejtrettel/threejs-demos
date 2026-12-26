@@ -15,17 +15,26 @@ class FakeElement extends EventTarget {
   max = 0
   step = 0
   valueAsNumber = 0
-  append(...children: FakeElement[]) { this.children.push(...children) }
+  append(...children: FakeElement[]) {
+    this.children.push(...children)
+  }
   setAttribute() {}
   /** Send events, as a browser would. */
-  send(...types: string[]) { for (const type of types) this.dispatchEvent(new Event(type)) }
+  send(...types: string[]) {
+    for (const type of types) this.dispatchEvent(new Event(type))
+  }
 }
-Object.assign(globalThis, { HTMLInputElement: FakeElement, document: { createElement: () => new FakeElement() } })
+Object.assign(globalThis, {
+  HTMLInputElement: FakeElement,
+  document: { createElement: () => new FakeElement() },
+})
 
 function setup() {
   const bar = new FakeElement()
   const model = makeModel(() => {})
-  const controls = makeControls(model, bar as unknown as HTMLElement, error => { throw error })
+  const controls = makeControls(model, bar as unknown as HTMLElement, error => {
+    throw error
+  })
   /** The input element of the last control. */
   const input = () => bar.children.at(-1)!.children[1]!
   return { model, controls, input }
@@ -33,13 +42,13 @@ function setup() {
 
 test('A slider reaches its greatest value although its steps round past it', () => {
   const { controls, input } = setup()
-  const angle = controls.slider('angle', { min: 0, max: 2*Math.PI, value: 1 })
+  const angle = controls.slider('angle', { min: 0, max: 2 * Math.PI, value: 1 })
   const { max, step } = input()
-  assert.ok(200*step > 2*Math.PI)
-  assert.ok(200*step <= max)
-  input().valueAsNumber = 200*step
+  assert.ok(200 * step > 2 * Math.PI)
+  assert.ok(200 * step <= max)
+  input().valueAsNumber = 200 * step
   input().send('input', 'change')
-  assert.equal(angle.value, 2*Math.PI)
+  assert.equal(angle.value, 2 * Math.PI)
 })
 
 test('An arrow key that is held down is one undo', () => {
@@ -65,7 +74,7 @@ test('Typing something and taking it back leaves undo working', () => {
     input().value = text
     input().send('input')
   }
-  input().send('blur')                 // and no change, because the text is what it was
+  input().send('blur') // and no change, because the text is what it was
   assert.equal(f.value(1), Math.sin(1))
   assert.ok(model.undo())
   assert.equal(n.value, 0)
@@ -88,7 +97,13 @@ test('Starting again clears words that could not be read', () => {
 test('A state that leaves the limits of its slider is refused, however it left them', () => {
   const { model, controls } = setup()
   const point = model.state('point', [], () => [1, 2] as const)
-  controls.slider('x', { of: point, min: 0, max: 5, read: ([x]) => x, write: ([, y], x) => [x, y] as const })
+  controls.slider('x', {
+    of: point,
+    min: 0,
+    max: 5,
+    read: ([x]) => x,
+    write: ([, y], x) => [x, y] as const,
+  })
   point.set([5, 2])
   point.set([5.1, 2])
   assert.deepEqual(point.value, [5, 2])

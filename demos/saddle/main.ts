@@ -9,12 +9,14 @@ const icons = {
   moon: '<path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>',
   expand: '<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>',
   restore: '<path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/>',
-  settings:'<path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>',
-  play:'<path fill="currentColor" d="M7 4.9a.8.8 0 0 1 1.2-.7l11 7.1a.8.8 0 0 1 0 1.4l-11 7.1a.8.8 0 0 1-1.2-.7z"/>',
-  pause:'<path stroke-width="4" d="M8 5v14M16 5v14"/>',
-  close:'<path d="m6 6 12 12M6 18 18 6"/>',
-  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.5"/>',
-  orbit:'<ellipse cx="12" cy="12" rx="11" ry="5.5" transform="rotate(-25 12 12)"/><circle cx="12" cy="12" r="3"/>',
+  settings:
+    '<path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>',
+  play: '<path fill="currentColor" d="M7 4.9a.8.8 0 0 1 1.2-.7l11 7.1a.8.8 0 0 1 0 1.4l-11 7.1a.8.8 0 0 1-1.2-.7z"/>',
+  pause: '<path stroke-width="4" d="M8 5v14M16 5v14"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.5"/>',
+  orbit:
+    '<ellipse cx="12" cy="12" rx="11" ry="5.5" transform="rotate(-25 12 12)"/><circle cx="12" cy="12" r="3"/>',
 }
 const icon = (name: keyof typeof icons) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`
@@ -22,7 +24,7 @@ const button = (id: string, glyph: keyof typeof icons, title: string) =>
   `<button id="${id}" aria-label="${title}" title="${title}">${icon(glyph)}</button>`
 const mark = Array.from({ length: 10 }, (_, i) => {
   const t = i / 9
-  return `<path d="M${2+16*t} ${10+23*t}L${22+16*t} ${5+9*t} M${2+20*t} ${10-5*t}L${18+20*t} ${33-19*t}"/>`
+  return `<path d="M${2 + 16 * t} ${10 + 23 * t}L${22 + 16 * t} ${5 + 9 * t} M${2 + 20 * t} ${10 - 5 * t}L${18 + 20 * t} ${33 - 19 * t}"/>`
 }).join('')
 const names = Object.keys(palettes) as PaletteName[]
 const root = document.createElement('main')
@@ -31,9 +33,9 @@ root.innerHTML = `
   <header>
     <div class="brand"><svg viewBox="0 0 40 38" aria-hidden="true">${mark}</svg>Steve Trettel</div>
     <div class="tools">
-      ${button('reset','reset','Reset view')}
-      ${button('mode','moon','Dark mode')}
-      ${button('hide','expand','Hide controls')}
+      ${button('reset', 'reset', 'Reset view')}
+      ${button('mode', 'moon', 'Dark mode')}
+      ${button('hide', 'expand', 'Hide controls')}
       <button id="display" aria-label="Display" aria-expanded="false" aria-controls="options">${icon('settings')}<span>Display</span></button>
     </div>
   </header>
@@ -64,19 +66,19 @@ root.innerHTML = `
     <input id="reflection" type="range" min="0" max="100" value="80" aria-keyshortcuts="w">
   </section>
   <section class="transport" aria-label="Line angle">
-    ${button('play','play','Play rotation')}
+    ${button('play', 'play', 'Play rotation')}
     <div class="track">
       <input id="angle" type="range" min="0" max="180" step="1" value="45" aria-label="Line angle in degrees">
       <div class="ticks"></div>
-      <div class="labels">${[0,45,90,135,180].map(v => `<button data-degrees="${v}">${v}°</button>`).join('')}</div>
+      <div class="labels">${[0, 45, 90, 135, 180].map(v => `<button data-degrees="${v}">${v}°</button>`).join('')}</div>
     </div>
     <label class="degrees"><span><i>θ</i> = </span><input id="degrees" type="number" min="0" max="180" aria-label="Exact angle in degrees">°</label>
   </section>
   <div class="hint">${icon('orbit')}Drag to orbit</div>
-  ${button('show','restore','Show controls')}
+  ${button('show', 'restore', 'Show controls')}
   <div id="status" role="status">Preparing the surface…</div>
   <dialog>
-    ${button('close','close','Close')}
+    ${button('close', 'close', 'Close')}
     <h2>When is the lift straight?</h2>
     <p>A line through the origin at angle <i>θ</i> has coordinates</p>
     <div class="formula">x = t cos θ, &nbsp; y = t sin θ.</div>
@@ -103,10 +105,15 @@ const scene = await createScene(canvas).catch(error => {
   throw error
 })
 
-const home = { az: -.065, el: .345, zoom: 1, degrees: 45 }
+const home = { az: -0.065, el: 0.345, zoom: 1, degrees: 45 }
 let orbit = { ...home }
-let angle = home.degrees, dark = false, running = false, clean = false, palette: PaletteName = 'Lagoon'
-let frame = 0, last = 0
+let angle = home.degrees,
+  dark = false,
+  running = false,
+  clean = false,
+  palette: PaletteName = 'Lagoon'
+let frame = 0,
+  last = 0
 
 function invalidate() {
   if (!frame) frame = requestAnimationFrame(render)
@@ -114,7 +121,7 @@ function invalidate() {
 function render(now: number) {
   frame = 0
   if (running) {
-    angle = (angle + Math.min(now-last, 60)*.018) % 180
+    angle = (angle + Math.min(now - last, 60) * 0.018) % 180
     updateLine()
     invalidate()
   }
@@ -125,20 +132,23 @@ function render(now: number) {
 
 function updateLine() {
   // Interpolate smoothly between whole-degree stops while the animation runs.
-  scene.setAngle(angle * Math.PI/180)
+  scene.setAngle((angle * Math.PI) / 180)
   const degrees = Math.round(angle)
-  const theta = degrees * Math.PI/180
+  const theta = (degrees * Math.PI) / 180
   range.value = String(degrees)
-  root.style.setProperty('--angle', angle/1.8 + '%')
+  root.style.setProperty('--angle', angle / 1.8 + '%')
   if (document.activeElement !== number) number.value = range.value
   dial.querySelector('#chord')!.setAttribute('transform', 'rotate(' + -degrees + ')')
-  dial.querySelector('#sweep')!.setAttribute('d', `M0 0H21A21 21 0 0 0 ${21*Math.cos(theta)} ${-21*Math.sin(theta)}Z`)
-  const k = Math.sin(2*theta)/2
-  const straight = Math.abs(k)<1e-10
+  dial
+    .querySelector('#sweep')!
+    .setAttribute('d', `M0 0H21A21 21 0 0 0 ${21 * Math.cos(theta)} ${-21 * Math.sin(theta)}Z`)
+  const k = Math.sin(2 * theta) / 2
+  const straight = Math.abs(k) < 1e-10
   get('kind').textContent = straight ? 'Straight line' : 'Parabola'
   const value = Math.abs(k).toFixed(3).replace(/0+$/, '').replace(/\.$/, '')
-  get('equation').innerHTML = straight ? '<i>z</i> = 0' :
-    `<i>z</i> ${Math.abs(k - Number(k.toFixed(3))) < 1e-10 ? '=' : '≈'} ${k<0?'−':''}${value}<i>t</i>²`
+  get('equation').innerHTML = straight
+    ? '<i>z</i> = 0'
+    : `<i>z</i> ${Math.abs(k - Number(k.toFixed(3))) < 1e-10 ? '=' : '≈'} ${k < 0 ? '−' : ''}${value}<i>t</i>²`
 }
 
 function updateStyle() {
@@ -151,7 +161,8 @@ function updateStyle() {
   for (const b of root.querySelectorAll<HTMLButtonElement>('[data-name]')) {
     const name = b.dataset.name as PaletteName
     b.setAttribute('aria-pressed', String(name === palette))
-    b.querySelector('span')!.style.background = `linear-gradient(115deg,${palettes[name][mode].stops.join(',')})`
+    b.querySelector('span')!.style.background =
+      `linear-gradient(115deg,${palettes[name][mode].stops.join(',')})`
   }
   describe('mode', dark ? 'sun' : 'moon', dark ? 'Light mode' : 'Dark mode')
   invalidate()
@@ -170,7 +181,7 @@ function describe(id: string, glyph: keyof typeof icons, label: string) {
   const b = get(id)
   b.innerHTML = icon(glyph)
   b.title = label
-  b.setAttribute('aria-label',label)
+  b.setAttribute('aria-label', label)
 }
 function play(on: boolean) {
   if (running && !on) {
@@ -185,18 +196,18 @@ function play(on: boolean) {
 function choose(value: number) {
   if (!Number.isFinite(value)) return
   if (running) play(false)
-  angle = Math.max(0,Math.min(180,Math.round(value)))
+  angle = Math.max(0, Math.min(180, Math.round(value)))
   updateLine()
   invalidate()
 }
 function options(open: boolean) {
   get('options').hidden = !open
-  get('display').setAttribute('aria-expanded',String(open))
+  get('display').setAttribute('aria-expanded', String(open))
 }
 function toggle() {
   clean = !clean
   options(false)
-  root.classList.toggle('clean',clean)
+  root.classList.toggle('clean', clean)
   get(clean ? 'show' : 'hide').focus()
   invalidate()
 }
@@ -205,20 +216,35 @@ function reset() {
   choose(home.degrees)
 }
 get('play').onclick = () => play(!running)
-get('mode').onclick = () => { dark = !dark; updateStyle() }
+get('mode').onclick = () => {
+  dark = !dark
+  updateStyle()
+}
 get('reset').onclick = reset
 get('hide').onclick = get('show').onclick = toggle
 get('display').onclick = () => options(get('options').hidden)
-get('explain').onclick = () => { play(false); dialog.showModal() }
+get('explain').onclick = () => {
+  play(false)
+  dialog.showModal()
+}
 get('close').onclick = () => dialog.close()
 dialog.onclick = e => {
   const rect = dialog.getBoundingClientRect()
-  if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) dialog.close()
+  if (
+    e.clientX < rect.left ||
+    e.clientX > rect.right ||
+    e.clientY < rect.top ||
+    e.clientY > rect.bottom
+  )
+    dialog.close()
 }
 grid.oninput = updateStyle
 reflection.oninput = updateReflections
 for (const b of root.querySelectorAll<HTMLButtonElement>('[data-name]')) {
-  b.onclick = () => { palette = b.dataset.name as PaletteName; updateStyle() }
+  b.onclick = () => {
+    palette = b.dataset.name as PaletteName
+    updateStyle()
+  }
 }
 for (const b of root.querySelectorAll<HTMLButtonElement>('[data-degrees]')) {
   b.onclick = () => choose(Number(b.dataset.degrees))
@@ -226,74 +252,107 @@ for (const b of root.querySelectorAll<HTMLButtonElement>('[data-degrees]')) {
 range.oninput = () => choose(range.valueAsNumber)
 number.onfocus = () => play(false)
 number.oninput = () => choose(number.valueAsNumber)
-number.onblur = () => { number.value = range.value }
-number.onkeydown = e => { if (e.key === 'Enter') number.blur() }
+number.onblur = () => {
+  number.value = range.value
+}
+number.onkeydown = e => {
+  if (e.key === 'Enter') number.blur()
+}
 function pointAngle(e: PointerEvent) {
   const r = dial.getBoundingClientRect()
-  const x = e.clientX-r.left-r.width/2, y = r.top+r.height/2-e.clientY
-  if (Math.hypot(x,y) > 4) choose((Math.atan2(y,x)*180/Math.PI+180)%180)
+  const x = e.clientX - r.left - r.width / 2,
+    y = r.top + r.height / 2 - e.clientY
+  if (Math.hypot(x, y) > 4) choose(((Math.atan2(y, x) * 180) / Math.PI + 180) % 180)
 }
-dial.onpointerdown = e => { dial.setPointerCapture(e.pointerId); pointAngle(e) }
-dial.onpointermove = e => { if (dial.hasPointerCapture(e.pointerId)) pointAngle(e) }
-function turn(dx: number,dy: number) {
-  orbit.az -= dx*.007
-  orbit.el = Math.max(.06,Math.min(1.56,orbit.el+dy*.007))
+dial.onpointerdown = e => {
+  dial.setPointerCapture(e.pointerId)
+  pointAngle(e)
+}
+dial.onpointermove = e => {
+  if (dial.hasPointerCapture(e.pointerId)) pointAngle(e)
+}
+function turn(dx: number, dy: number) {
+  orbit.az -= dx * 0.007
+  orbit.el = Math.max(0.06, Math.min(1.56, orbit.el + dy * 0.007))
   invalidate()
 }
-const touches = new Map<number,[number,number]>()
+const touches = new Map<number, [number, number]>()
 function separation() {
-  const [a,b] = [...touches.values()]
-  return a && b ? Math.hypot(b[0]-a[0], b[1]-a[1]) : 0
+  const [a, b] = [...touches.values()]
+  return a && b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0
 }
 function scale(ratio: number) {
-  orbit.zoom = Math.min(2.5,Math.max(.5,orbit.zoom*ratio))
+  orbit.zoom = Math.min(2.5, Math.max(0.5, orbit.zoom * ratio))
   invalidate()
 }
 canvas.onpointerdown = e => {
   canvas.setPointerCapture(e.pointerId)
-  touches.set(e.pointerId,[e.clientX,e.clientY])
+  touches.set(e.pointerId, [e.clientX, e.clientY])
 }
 canvas.onpointermove = e => {
   const old = touches.get(e.pointerId)
   if (!old) return
   const before = separation()
-  touches.set(e.pointerId,[e.clientX,e.clientY])
-  if (touches.size === 1) turn(e.clientX-old[0],e.clientY-old[1])
-  else if (before) scale(separation()/before)
+  touches.set(e.pointerId, [e.clientX, e.clientY])
+  if (touches.size === 1) turn(e.clientX - old[0], e.clientY - old[1])
+  else if (before) scale(separation() / before)
 }
 canvas.onlostpointercapture = e => touches.delete(e.pointerId)
-canvas.onwheel = e => { e.preventDefault(); scale(Math.exp(-e.deltaY*.001)) }
+canvas.onwheel = e => {
+  e.preventDefault()
+  scale(Math.exp(-e.deltaY * 0.001))
+}
 canvas.onkeydown = e => {
   if (e.key.startsWith('Arrow')) {
     e.preventDefault()
-    turn(e.key === 'ArrowLeft' ? -10 : e.key === 'ArrowRight' ? 10 : 0,
-      e.key === 'ArrowDown' ? -10 : e.key === 'ArrowUp' ? 10 : 0)
+    turn(
+      e.key === 'ArrowLeft' ? -10 : e.key === 'ArrowRight' ? 10 : 0,
+      e.key === 'ArrowDown' ? -10 : e.key === 'ArrowUp' ? 10 : 0,
+    )
   }
 }
-window.addEventListener('pointerdown', e => {
-  if (!(e.target as Element).closest('#display, #options')) options(false)
-}, { signal })
-window.addEventListener('keydown', e => {
-  if (dialog.open || e.target === number || e.ctrlKey || e.altKey || e.metaKey) return
-  if (e.key === 'Escape') { options(false); if (clean) toggle() }
-  if (e.key === 'h') toggle()
-  if (e.key === 'r') reset()
-  if (e.key === 'w' && !e.repeat) {
-    reflection.valueAsNumber = reflection.valueAsNumber ? 0 : lastStrength
-    updateReflections()
-  }
-  if (e.key === ' ' && !(e.target as Element).closest('button')) { e.preventDefault(); play(!running) }
-}, { signal })
-const observer = new ResizeObserver(() => { scene.resize(); invalidate() })
+window.addEventListener(
+  'pointerdown',
+  e => {
+    if (!(e.target as Element).closest('#display, #options')) options(false)
+  },
+  { signal },
+)
+window.addEventListener(
+  'keydown',
+  e => {
+    if (dialog.open || e.target === number || e.ctrlKey || e.altKey || e.metaKey) return
+    if (e.key === 'Escape') {
+      options(false)
+      if (clean) toggle()
+    }
+    if (e.key === 'h') toggle()
+    if (e.key === 'r') reset()
+    if (e.key === 'w' && !e.repeat) {
+      reflection.valueAsNumber = reflection.valueAsNumber ? 0 : lastStrength
+      updateReflections()
+    }
+    if (e.key === ' ' && !(e.target as Element).closest('button')) {
+      e.preventDefault()
+      play(!running)
+    }
+  },
+  { signal },
+)
+const observer = new ResizeObserver(() => {
+  scene.resize()
+  invalidate()
+})
 observer.observe(canvas)
 updateLine()
 updateStyle()
 updateReflections()
 scene.resize()
-if (import.meta.hot) import.meta.hot.dispose(() => {
-  cancelAnimationFrame(frame)
-  observer.disconnect()
-  events.abort()
-  scene.dispose()
-  root.remove()
-})
+if (import.meta.hot)
+  import.meta.hot.dispose(() => {
+    cancelAnimationFrame(frame)
+    observer.disconnect()
+    events.abort()
+    scene.dispose()
+    root.remove()
+  })

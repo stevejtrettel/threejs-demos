@@ -50,17 +50,28 @@ function toSU2(R: SO3): SU2 {
   if (!row) throw new RangeError('Expected a finite rotation matrix')
   const size = Math.hypot(...row) * (row[0] < 0 ? -1 : 1)
   const q: SU2 = [row[0] / size, row[1] / size, row[2] / size, row[3] / size]
-  const error = Math.max(...SU2.toSO3(q).flatMap((p, j) => p.map((x, k) => Math.abs(x - R[j]![k]!))))
+  const error = Math.max(
+    ...SU2.toSO3(q).flatMap((p, j) => p.map((x, k) => Math.abs(x - R[j]![k]!))),
+  )
   // Loose enough for a matrix that has been through single precision.
   if (!(error < 1e-5)) throw new RangeError('Expected a rotation matrix')
   return q
 }
 
-const identity: SO3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+const identity: SO3 = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+]
 
 /** Rotations of space. The Lie algebra is R³: ω stands for v ↦ ω × v. */
 export const SO3 = {
-  identity, mul, exp, log, act, toSU2,
+  identity,
+  mul,
+  exp,
+  log,
+  act,
+  toSU2,
   inverse: transpose,
   Ad: act,
 }

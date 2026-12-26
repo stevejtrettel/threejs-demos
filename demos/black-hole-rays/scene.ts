@@ -30,9 +30,16 @@ export async function scene(canvas: HTMLCanvasElement) {
   const ball = new T.SphereGeometry(1, 64, 32)
   const hole = new T.Mesh(ball, new T.MeshBasicMaterial({ color: 0x000000 }))
   hole.scale.setScalar(horizon)
-  const glass = new T.Mesh(ball, new T.MeshStandardMaterial({
-    color: 0x9fd0ff, transparent: true, opacity: 0.1, roughness: 0.2, depthWrite: false,
-  }))
+  const glass = new T.Mesh(
+    ball,
+    new T.MeshStandardMaterial({
+      color: 0x9fd0ff,
+      transparent: true,
+      opacity: 0.1,
+      roughness: 0.2,
+      depthWrite: false,
+    }),
+  )
   glass.scale.setScalar(photonSphere)
   const lamp = new T.Mesh(ball, new T.MeshBasicMaterial({ color: 0xfff3d0 }))
   lamp.scale.setScalar(0.16)
@@ -40,7 +47,7 @@ export async function scene(canvas: HTMLCanvasElement) {
   world.add(hole, glass, lamp)
 
   const materials = colors.map(color => new T.MeshStandardMaterial({ color, roughness: 0.45 }))
-  let rays: { mesh: ReturnType<typeof tube>, reached: number }[] = []
+  let rays: { mesh: ReturnType<typeof tube>; reached: number }[] = []
 
   /** Draw three cones of light, each a little wider than the last. */
   function aimAt(aim: number) {
@@ -48,29 +55,31 @@ export async function scene(canvas: HTMLCanvasElement) {
       world.remove(mesh)
       mesh.dispose()
     }
-    rays = materials.flatMap((material, k) => cone(aim*(1 - 0.1*k), raysPerCone).map(ray => {
-      const path = curve([0, ray.t], t => {
-        const [x, y, z] = ray.trajectory.evaluate(t)
-        return [x!, y!, z!]
-      })
-      const mesh = tube(path, { radius: 0.035, segments, sides, material })
-      world.add(mesh)
-      return { mesh, reached: ray.t }
-    }))
+    rays = materials.flatMap((material, k) =>
+      cone(aim * (1 - 0.1 * k), raysPerCone).map(ray => {
+        const path = curve([0, ray.t], t => {
+          const [x, y, z] = ray.trajectory.evaluate(t)
+          return [x!, y!, z!]
+        })
+        const mesh = tube(path, { radius: 0.035, segments, sides, material })
+        world.add(mesh)
+        return { mesh, reached: ray.t }
+      }),
+    )
     return rays.filter(ray => ray.reached < duration).length
   }
 
   /** Show how far the light has come by time t. */
   function draw(time: number) {
     for (const { mesh, reached } of rays) {
-      const drawn = Math.round(segments*Math.min(1, time/reached))
+      const drawn = Math.round(segments * Math.min(1, time / reached))
       mesh.visible = drawn > 0
-      mesh.geometry.setDrawRange(0, 6*sides*drawn)
+      mesh.geometry.setDrawRange(0, 6 * sides * drawn)
     }
     const { clientWidth: width, clientHeight: height } = canvas
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     renderer.setSize(width, height, false)
-    camera.aspect = width/height
+    camera.aspect = width / height
     camera.updateProjectionMatrix()
     controls.update()
     renderer.render(world, camera)

@@ -18,8 +18,9 @@ export function complexFamily(
   const equations = formula(coords, space('complex residual', 2), (x, y, u, v) =>
     components(build(holomorphicVariable(x, y), holomorphicVariable(u, v))),
   )
-  const compiled = family(rootSpace, parameterSpace, equations, (local) => {
-    const jet = (k: number) => complexJet(parameterSpace, rootSpace, local.base, local.series([1, 0], k))
+  const compiled = family(rootSpace, parameterSpace, equations, local => {
+    const jet = (k: number) =>
+      complexJet(parameterSpace, rootSpace, local.base, local.series([1, 0], k))
     return Object.assign(local, { jet })
   })
   const branch = (z: Coordinates, w: Coordinates, options?: BranchOptions): ComplexBranch =>
@@ -35,7 +36,14 @@ function complexJet(source: Space, target: Space, origin: Vector, series: Jet): 
   function read(derivative: boolean, alpha: number[]) {
     const a = alpha[0]!,
       b = alpha[1]!
-    if (alpha.length !== 2 || !Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 || a + b > order)
+    if (
+      alpha.length !== 2 ||
+      !Number.isInteger(a) ||
+      !Number.isInteger(b) ||
+      a < 0 ||
+      b < 0 ||
+      a + b > order
+    )
       throw new RangeError('Expected two powers within the jet order')
     const k = a + b
     let x = coeff[k]![0]!,
@@ -47,7 +55,8 @@ function complexJet(source: Space, target: Space, origin: Vector, series: Jet): 
     } else {
       for (let j = 1; j <= Math.min(a, b); j++) scale = (scale * (k - j + 1)) / j
     }
-    if (!Number.isFinite(scale * x) || !Number.isFinite(scale * y)) throw new RangeError('Jet overflow')
+    if (!Number.isFinite(scale * x) || !Number.isFinite(scale * y))
+      throw new RangeError('Jet overflow')
     return Float64Array.of(scale * x, scale * y)
   }
   return {

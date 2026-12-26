@@ -33,12 +33,17 @@ let data: ReturnType<typeof experiment> | ReturnType<typeof packet>,
   gain = 1
 function restart() {
   time = 0
-  data = (quantum ? packet : experiment)(value('angle'), value('width'), value('sigma'), value('power'))
+  data = (quantum ? packet : experiment)(
+    value('angle'),
+    value('width'),
+    value('sigma'),
+    value('power'),
+  )
   page.output('angle', value('angle') + '°')
   page.invalidate()
 }
-page.bind('layer', (k) => (hidden = !!k))
-page.bind('detail', (k) => {
+page.bind('layer', k => (hidden = !!k))
+page.bind('detail', k => {
   stretch = k === 1
   if (quantum !== (k === 2)) {
     quantum = k === 2
@@ -46,9 +51,9 @@ page.bind('detail', (k) => {
   }
   el('gain')
     .querySelectorAll('button')
-    .forEach((b) => (b.disabled = stretch))
+    .forEach(b => (b.disabled = stretch))
 })
-page.bind('gain', (k) => (gain = 10 ** k))
+page.bind('gain', k => (gain = 10 ** k))
 for (const id of ['angle', 'width', 'sigma', 'power']) page.input(id).oninput = restart
 el('reset').onclick = () => {
   time = 0
@@ -57,19 +62,20 @@ el('reset').onclick = () => {
 function scrub(e: PointerEvent) {
   const box = canvas.getBoundingClientRect()
   time =
-    Math.min(1, Math.max(0, (((e.clientX - box.left) / box.width) * 640 - 24) / 592)) * (data.frames - 1)
+    Math.min(1, Math.max(0, (((e.clientX - box.left) / box.width) * 640 - 24) / 592)) *
+    (data.frames - 1)
   page.toggle(false)
 }
-canvas.onpointerdown = (e) => {
+canvas.onpointerdown = e => {
   canvas.setPointerCapture(e.pointerId)
   scrub(e)
 }
-canvas.onpointermove = (e) => {
+canvas.onpointermove = e => {
   if (canvas.hasPointerCapture(e.pointerId)) scrub(e)
 }
 const colors = ['#ff9369', '#ffdc86', '#54e4d1']
 restart()
-page.start((dtReal) => {
+page.start(dtReal => {
   begin()
   const { frames, results, end, dt } = data
   time = (time + (dtReal * frames) / 9) % frames
@@ -116,7 +122,7 @@ page.start((dtReal) => {
     line(24, 531, 616, 531)
     results.forEach(({ echo }, i) =>
       curve(
-        echo.map((x) => x * gain),
+        echo.map(x => x * gain),
         531,
         72,
         colors[i]!,

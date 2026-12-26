@@ -6,7 +6,14 @@ import { color, mix } from 'three-study/tsl'
 import { edgeInk, fieldColor, meshDrawing } from 'kit/three'
 
 const material = new MeshPhysicalNodeMaterial({ roughness: 0.4, side: DoubleSide })
-const heat = fieldColor('temperature', { range: [0, 2], palette: [[26,61,108], [247,244,224], [160,46,44]] })
+const heat = fieldColor('temperature', {
+  range: [0, 2],
+  palette: [
+    [26, 61, 108],
+    [247, 244, 224],
+    [160, 46, 44],
+  ],
+})
 material.colorNode = mix(heat, color('black'), edgeInk(1))
 
 const drawing = meshDrawing(mesh, { material, vertex: { temperature: u } })
@@ -25,11 +32,11 @@ Import from `kit/three/mesh-drawing` for a page that must not load the mathemati
 
 ## Which drawing?
 
-| You have | Use |
-| --- | --- |
-| A surface given by a function of two variables | [`sheet`](README.md), which has exact normals and can move |
-| A computed or saved mesh, with your own material | `meshDrawing` |
-| A field whose colors a reader should measure | `fieldSheet` from `kit/three/field`, below |
+| You have                                         | Use                                                        |
+| ------------------------------------------------ | ---------------------------------------------------------- |
+| A surface given by a function of two variables   | [`sheet`](README.md), which has exact normals and can move |
+| A computed or saved mesh, with your own material | `meshDrawing`                                              |
+| A field whose colors a reader should measure     | `fieldSheet` from `kit/three/field`, below                 |
 
 `fieldSheet(u, { range, palette })` is a mesh drawing with a material already made: unlit and without tone mapping, so one color always means one value. `show(v)` draws another field, on the same mesh or a new one, and `recolor({ range, palette })` changes the colors. It disposes its own material.
 

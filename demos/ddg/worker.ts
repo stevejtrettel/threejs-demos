@@ -4,8 +4,13 @@ import { fit, staged, lengths, target, chordErrors } from './embedding.ts'
 import { flow } from './flow.ts'
 
 type Request = {
-  shape: number; level: number; view: string; source: number
-  amount: number; full: boolean; id: number
+  shape: number
+  level: number
+  view: string
+  source: number
+  amount: number
+  full: boolean
+  id: number
 }
 export type Data = {
   modes?: ReturnType<typeof harmonics>
@@ -24,7 +29,12 @@ function solve(s: Surface, { shape, view, source, amount, full }: Request): Data
     goal = lengths(s, ref)
   const path = view === 'Direct fit' ? fit(s, goal) : staged(s, goal)
   return {
-    frames: path.map(({ x, error, strain }) => ({ x, error, strain, chord: chordErrors(s, x, ref) })),
+    frames: path.map(({ x, error, strain }) => ({
+      x,
+      error,
+      strain,
+      chord: chordErrors(s, x, ref),
+    })),
   }
 }
 

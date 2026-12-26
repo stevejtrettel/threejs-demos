@@ -3,12 +3,24 @@ import { axes, curve, figure, graph, label, points, region, vertical, type Pair 
 import { figurePage } from '../_shared/figurePage'
 import { bars, readFormula, runningSums } from './model'
 
-const page = figurePage('Riemann sums',
-  'Each bar is as high as the graph at its midpoint. Below, the signed area of the bars so far. Drag the point along either picture.')
+const page = figurePage(
+  'Riemann sums',
+  'Each bar is as high as the graph at its midpoint. Below, the signed area of the bars so far. Drag the point along either picture.',
+)
 page.figures.classList.add('stacked')
 const view = { x: [-11, 11] as Pair, zoom: 'x' as const }
-const above = figure(page.panel(3), { ...view, y: [-1.8, 1.8], title: 'Bars under a graph', onView: ({ x }) => below.setView({ x }, { home: false }) })
-const below = figure(page.panel(2), { ...view, y: [-2, 2], title: 'The running sum', onView: ({ x }) => above.setView({ x }, { home: false }) })
+const above = figure(page.panel(3), {
+  ...view,
+  y: [-1.8, 1.8],
+  title: 'Bars under a graph',
+  onView: ({ x }) => below.setView({ x }, { home: false }),
+})
+const below = figure(page.panel(2), {
+  ...view,
+  y: [-2, 2],
+  title: 'The running sum',
+  onView: ({ x }) => above.setView({ x }, { home: false }),
+})
 
 const formula = page.text('f(x) =', 'cos(x) + x/(1 + x^2)', () => {
   try {
@@ -33,13 +45,15 @@ let marker = 0
 function draw() {
   const [a, b, n] = [from.value, Math.max(to.value, from.value + 0.1), count.value]
   const boxes = bars(f, a, b, n)
-  const done = Math.round(progress*n)
+  const done = Math.round(progress * n)
   const next = runningSums(f, a, b, n)
   const bad = next.findIndex(([, height]) => !Number.isFinite(height))
   if (bad > 0) {
     // Both pictures stay as they were.
-    const x = (next[bad - 1]![0] + next[bad]![0])/2
-    page.say(`There is no bar at x = ${+x.toFixed(4)}, where this function has no finite value. Change the formula or the interval.`)
+    const x = (next[bad - 1]![0] + next[bad]![0]) / 2
+    page.say(
+      `There is no bar at x = ${+x.toFixed(4)}, where this function has no finite value. Change the formula or the interval.`,
+    )
     return
   }
   sums = next
@@ -51,7 +65,10 @@ function draw() {
 
   above.draw([
     region(boxes.slice(0, done).filter(isAbove), { role: 'second', fill: 0.55, outline, width: 1 }),
-    region(boxes.slice(0, done).filter(box => !isAbove(box)), { role: 'accent', fill: 0.55, outline, width: 1 }),
+    region(
+      boxes.slice(0, done).filter(box => !isAbove(box)),
+      { role: 'accent', fill: 0.55, outline, width: 1 },
+    ),
     region(boxes.slice(done), { role: 'muted', fill: 0.15, outline, width: 0.6 }),
     axes({ x: 'x', y: 'f' }),
     showGraph.value ? graph(f, { from: a, to: b }) : [],
@@ -62,7 +79,7 @@ function draw() {
   const heights = sums.map(([, height]) => height)
   const low = Math.min(0, ...heights)
   const high = Math.max(0, ...heights)
-  const room = 0.15*(high - low) || 1
+  const room = 0.15 * (high - low) || 1
   below.setView({ y: [low - room, high + room] })
   below.draw([
     axes({ x: 'x', y: 'S' }),
@@ -80,8 +97,9 @@ for (const chart of [above, below]) {
   chart.grab({
     press: pointer => pointer.near([[marker, pointer.at[1]]]),
     move(pointer) {
-      const a = sums[0]![0], b = sums.at(-1)![0]
-      progress = Math.max(0, Math.min(1, (pointer.at[0] - a)/(b - a)))
+      const a = sums[0]![0],
+        b = sums.at(-1)![0]
+      progress = Math.max(0, Math.min(1, (pointer.at[0] - a) / (b - a)))
       draw()
     },
   })

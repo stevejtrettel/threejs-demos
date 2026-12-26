@@ -12,8 +12,11 @@ export function flow(mesh: Mesh, duration: number, steps = 24, extrapolate = tru
   const frames = []
   for (let j = 0; j <= steps; j++) {
     frames.push({
-      x: g.mesh.geometry().x, mean: curvature(g).mean.coefficients(), area: g.area,
-      time: j * duration / steps, error,
+      x: g.mesh.geometry().x,
+      mean: curvature(g).mean.coefficients(),
+      area: g.area,
+      time: (j * duration) / steps,
+      error,
     })
     if (j === steps) break
     const run = meanCurvatureStep(g, duration / steps, { extrapolate })

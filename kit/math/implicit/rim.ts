@@ -15,7 +15,12 @@ interface Station {
 /** Follow the curve F = 0, G = 0 once around from a point on it and place
  * charts evenly along it. The region G < 0 lies to the left. Undefined if the
  * curve does not close, touches the surface tangentially, or bends too fast. */
-function traceRim(local: Local, G: Equations, start: Vector, sizes: Required<Spacing>): Chart[] | undefined {
+function traceRim(
+  local: Local,
+  G: Equations,
+  start: Vector,
+  sizes: Required<Spacing>,
+): Chart[] | undefined {
   function station(point: Vector): Station | undefined {
     const frame = local.frame(point)
     if (!frame) return undefined
@@ -27,7 +32,11 @@ function traceRim(local: Local, G: Equations, start: Vector, sizes: Required<Spa
     if (slope < 1e-6 * Math.sqrt(dot(gradient, gradient))) return undefined
     const spacing = spacingAt(local, point, frame, sizes)
     if (!spacing) return undefined
-    const tangent = along(frame.e.map((x) => (-b / slope) * x), frame.f, a / slope)
+    const tangent = along(
+      frame.e.map(x => (-b / slope) * x),
+      frame.f,
+      a / slope,
+    )
     return { point, tangent, frame, spacing }
   }
 
@@ -35,7 +44,12 @@ function traceRim(local: Local, G: Equations, start: Vector, sizes: Required<Spa
     const guess = along(from.point, from.tangent, length)
     const point = correct(guess, length, local.F, G, plane(guess, from.tangent))
     const next = point && station(point)
-    if (!next || distance(next.point, guess) > 0.15 * length || dot(next.tangent, from.tangent) < 0.98) return undefined
+    if (
+      !next ||
+      distance(next.point, guess) > 0.15 * length ||
+      dot(next.tangent, from.tangent) < 0.98
+    )
+      return undefined
     return next
   }
 
@@ -59,7 +73,11 @@ function traceRim(local: Local, G: Equations, start: Vector, sizes: Required<Spa
     const last = path.at(-1)!
     const home = along(first.point, last.point, -1)
     const ahead = dot(home, last.tangent)
-    const closing = i > 3 && ahead > 0 && Math.sqrt(dot(home, home)) <= length && dot(last.tangent, first.tangent) > 0.9
+    const closing =
+      i > 3 &&
+      ahead > 0 &&
+      Math.sqrt(dot(home, home)) <= length &&
+      dot(last.tangent, first.tangent) > 0.9
     if (closing) return append(first) ? place() : undefined
 
     const next = step(last, length)
@@ -90,7 +108,12 @@ function traceRim(local: Local, G: Equations, start: Vector, sizes: Required<Spa
       const at = point && station(point)
       if (!at) return undefined
       const spacing = distance(a.point, b.point) / (count[j + 1]! - count[j]!)
-      charts.push({ point: at.point, frame: at.frame, spacing: Math.min(sizes.spacing, spacing), rim: true })
+      charts.push({
+        point: at.point,
+        frame: at.frame,
+        spacing: Math.min(sizes.spacing, spacing),
+        rim: true,
+      })
     }
     return charts
   }
@@ -99,7 +122,12 @@ function traceRim(local: Local, G: Equations, start: Vector, sizes: Required<Spa
 /** Growth has to start from the edge of the region for triangles to end there
  * neatly, but the edge is only discovered by growing. So grow, trace each new
  * loop that was crossed, and start again from the loops. */
-export function growToRims(local: Local, seeds: readonly Chart[], sizes: Required<Spacing>, limit: number): Growth {
+export function growToRims(
+  local: Local,
+  seeds: readonly Chart[],
+  sizes: Required<Spacing>,
+  limit: number,
+): Growth {
   const { region } = local
   const rims: Chart[][] = []
   const untraced: Vector[] = []
@@ -110,18 +138,18 @@ export function growToRims(local: Local, seeds: readonly Chart[], sizes: Require
     for (const exit of growth.exits) {
       const start = correct(exit, sizes.spacing, local.F, region)
       if (!start || isNear(start, rims.flat())) continue
-      if (untraced.some((p) => distance(p, start) < sizes.spacing)) continue
+      if (untraced.some(p => distance(p, start) < sizes.spacing)) continue
       const loop = whereDefined(() => traceRim(local, region, start, sizes))
       if (loop) rims.push(loop)
       else untraced.push(start)
     }
     if (rims.length === known || growth.limited) {
-      const lost = untraced.map((point) => ({ reason: 'rim' as const, point }))
+      const lost = untraced.map(point => ({ reason: 'rim' as const, point }))
       return { ...growth, stops: [...growth.stops, ...lost] }
     }
   }
 }
 
 function isNear(p: Vector, charts: readonly Chart[]) {
-  return charts.some((chart) => distance(chart.point, p) < 0.75 * chart.spacing)
+  return charts.some(chart => distance(chart.point, p) < 0.75 * chart.spacing)
 }

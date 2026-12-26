@@ -68,7 +68,7 @@ export function experiment(angle: number, width: number, strength: number, power
   }
   const ref = run('Reference').trace
   const incident = ref.reduce((a, x) => Math.max(a, Math.abs(x)), 0)
-  const results = (['Wall', 'Sponge', 'PML'] as const).map((method) => {
+  const results = (['Wall', 'Sponge', 'PML'] as const).map(method => {
     const { trace, snapshots } = run(method)
     const echo = trace.map((x, i) => (x - ref[i]!) / incident)
     const peak = echo.reduce((a, x) => Math.max(a, Math.abs(x)), 0)

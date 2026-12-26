@@ -23,7 +23,7 @@ function near(x, y, tol = 1e-10) {
   assert.ok(Math.abs(x - y) <= tol * Math.max(1, Math.abs(y)), x + ' vs ' + y)
 }
 const plane = space('two variables', 2)
-const square = scalar(real, (x) => x.square())
+const square = scalar(real, x => x.square())
 const sqrt = implicitFamily(
   real,
   real,
@@ -32,12 +32,12 @@ const sqrt = implicitFamily(
 
 test('nonlinear parameter jets pass through implicit maps away from the seed', () => {
   const input = scalar(plane, (u, v) => u.mul(v).exp().add(u.square()))
-  const outer = scalar(real, (x) => x.sin().mul(2))
+  const outer = scalar(real, x => x.sin().mul(2))
   const f = compose(outer, compose(sqrt.lift, input))
   const reference = compose(
     outer,
     compose(
-      scalar(real, (x) => x.sqrt()),
+      scalar(real, x => x.sqrt()),
       input,
     ),
   )
@@ -53,7 +53,11 @@ test('nonlinear parameter jets pass through implicit maps away from the seed', (
       near(g.partial(i, j)[0], K.partial(i, j)[0], 2e-8)
     }
   near(J.atOffset([0.001, -0.002])[0], evaluate(f, [0.131, -0.272])[0])
-  near(series(f, p, [0.4, -0.7], 5).partial(5)[0], series(reference, p, [0.4, -0.7], 5).partial(5)[0], 2e-8)
+  near(
+    series(f, p, [0.4, -0.7], 5).partial(5)[0],
+    series(reference, p, [0.4, -0.7], 5).partial(5)[0],
+    2e-8,
+  )
   near(jet(compose(square, sqrt.lift), [1], 5).partial(5)[0], 0)
 })
 
@@ -65,13 +69,15 @@ test('custom rule receives all nonlinear input terms at a nonzero center', () =>
       out[0] = 2 * x[0]
     },
     pushJet(input) {
-      return makeJet(input.source, real, input.point, input.order, (...a) => [2 * input.coefficient(...a)[0]])
+      return makeJet(input.source, real, input.point, input.order, (...a) => [
+        2 * input.coefficient(...a)[0],
+      ])
     },
   }
   const f = compose(square, compose(twice, numerical(square)))
   const r = jet(f, [2], 4)
   assert.deepEqual(
-    [0, 1, 2, 3, 4].map((i) => r.coefficient(i)[0]),
+    [0, 1, 2, 3, 4].map(i => r.coefficient(i)[0]),
     [64, 128, 96, 32, 4],
   )
   assert.throws(() => linearize(f, [2]), /unavailable/)
@@ -151,14 +157,16 @@ test('indexed energy carries nonlinear jets without a full ambient tensor', () =
   faces.fill(0)
   const x = new Float64Array(source.size)
   x.set([1, 2, 4])
-  const v = x.map((u) => u * u)
+  const v = x.map(u => u * u)
   const L = linearize(energy, x),
     J = series(energy, x, v, 4)
   near(evaluate(energy, x)[0], 5)
   near(J.partial(1)[0], L.push(v)[0])
   near(J.coefficient(2)[0], 153)
   near(L.pull([1])[1], -2)
-  const bend = makeJet(real, source, [0], 4, (k) => (k === 0 || k === 2 ? x : new Float64Array(source.size)))
+  const bend = makeJet(real, source, [0], 4, k =>
+    k === 0 || k === 2 ? x : new Float64Array(source.size),
+  )
   near(pushJet(energy, bend).coefficient(4)[0], 5)
   const force = partial(energy, 1)
   near(evaluate(force, x)[0], -2)

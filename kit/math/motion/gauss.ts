@@ -13,16 +13,16 @@ interface Tableau {
   weights: readonly number[]
 }
 
-const oneStage: Tableau = { nodes: [1/2], matrix: [[1/2]], weights: [1] }
+const oneStage: Tableau = { nodes: [1 / 2], matrix: [[1 / 2]], weights: [1] }
 
-const r = Math.sqrt(3)/6
+const r = Math.sqrt(3) / 6
 const twoStage: Tableau = {
-  nodes: [1/2 - r, 1/2 + r],
+  nodes: [1 / 2 - r, 1 / 2 + r],
   matrix: [
-    [1/4, 1/4 - r],
-    [1/4 + r, 1/4],
+    [1 / 4, 1 / 4 - r],
+    [1 / 4 + r, 1 / 4],
   ],
-  weights: [1/2, 1/2],
+  weights: [1 / 2, 1 / 2],
 }
 
 /** The implicit midpoint rule, y₁ = y + h f((y + y₁)/2). Second order. */
@@ -38,7 +38,11 @@ export function gauss4(system: OdeSystem, options: FixedStepOptions) {
 
 const maxIterations = 100
 
-function collocation(n: number, rhs: OdeSystem['rhs'], { nodes, matrix, weights }: Tableau): Advance {
+function collocation(
+  n: number,
+  rhs: OdeSystem['rhs'],
+  { nodes, matrix, weights }: Tableau,
+): Advance {
   const stages = nodes.map(() => new Float64Array(n))
   const next = new Float64Array(n)
   const point = new Float64Array(n)
@@ -46,8 +50,8 @@ function collocation(n: number, rhs: OdeSystem['rhs'], { nodes, matrix, weights 
   function combine(y: Float64Array, h: number, coefficients: readonly number[], out: Float64Array) {
     for (let i = 0; i < n; i++) {
       let sum = 0
-      for (const [j, a] of coefficients.entries()) sum += a*stages[j]![i]!
-      out[i] = y[i]! + h*sum
+      for (const [j, a] of coefficients.entries()) sum += a * stages[j]![i]!
+      out[i] = y[i]! + h * sum
     }
   }
 
@@ -57,8 +61,8 @@ function collocation(n: number, rhs: OdeSystem['rhs'], { nodes, matrix, weights 
     let change = 0
     for (const [j, k] of stages.entries()) {
       combine(y, h, matrix[j]!, point)
-      rhs(t + nodes[j]!*h, point, next)
-      for (let i = 0; i < n; i++) change = Math.max(change, Math.abs(h*(next[i]! - k[i]!)))
+      rhs(t + nodes[j]! * h, point, next)
+      for (let i = 0; i < n; i++) change = Math.max(change, Math.abs(h * (next[i]! - k[i]!)))
       k.set(next)
     }
     return change
@@ -73,10 +77,10 @@ function collocation(n: number, rhs: OdeSystem['rhs'], { nodes, matrix, weights 
   // so with different scales every other change can be the larger one.
   return (t, y, slope, h, out) => {
     for (const k of stages) k.set(slope)
-    const size = y.reduce((max, x, i) => Math.max(max, Math.abs(x), Math.abs(h*slope[i]!)), 0)
+    const size = y.reduce((max, x, i) => Math.max(max, Math.abs(x), Math.abs(h * slope[i]!)), 0)
     // Growing changes mean divergence, unless they are as small as rounding. The
     // second bound is for rounding in equations with constants of size about 1.
-    const rounding = Math.max(1e-10*size, 1e-14)
+    const rounding = Math.max(1e-10 * size, 1e-14)
     let previous = Infinity
     let beforePrevious = Infinity
     for (let count = 0; count < maxIterations; count++) {

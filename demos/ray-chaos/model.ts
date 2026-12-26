@@ -14,7 +14,11 @@ export const mirrors: readonly Ball[] = [
   { center: [3, -3.5, 0], radius: 1.5, color: '#d18324' },
   { center: [-2, -3, -2], radius: 2, color: '#eb4034' },
 ]
-export const lamps: readonly Triple[] = [[0, 4, 2], [2, 4, 0], [-2, 4, 0]]
+export const lamps: readonly Triple[] = [
+  [0, 4, 2],
+  [2, 4, 0],
+  [-2, 4, 0],
+]
 export const lampRadius = 0.5
 
 const scene: Body[] = [

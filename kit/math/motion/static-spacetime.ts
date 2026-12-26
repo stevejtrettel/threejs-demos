@@ -25,21 +25,25 @@ export function staticSpacetime(lapseSquared: Formula, h: MetricField): StaticSp
   }
   const n = h.space.size
 
-  const metric = metricField(components(space(`t and ${h.space.name}`, n + 1), ([, ...x]) => {
-    const N2 = apply(lapseSquared, ...x)[0]!
-    const spatial = apply(h.components, ...x)
-    return [
-      [N2.mul(-1), ...x.map(() => 0)],
-      ...x.map((_, i) => [0, ...spatial.slice(i*n, (i + 1)*n)]),
-    ]
-  }))
+  const metric = metricField(
+    components(space(`t and ${h.space.name}`, n + 1), ([, ...x]) => {
+      const N2 = apply(lapseSquared, ...x)[0]!
+      const spatial = apply(h.components, ...x)
+      return [
+        [N2.mul(-1), ...x.map(() => 0)],
+        ...x.map((_, i) => [0, ...spatial.slice(i * n, (i + 1) * n)]),
+      ]
+    }),
+  )
 
-  const optical = metricField(components(h.space, x => {
-    // The root fails where N² < 0, so no path can start behind a horizon or step over it.
-    const N = apply(lapseSquared, ...x)[0]!.sqrt()
-    const spatial = apply(h.components, ...x)
-    return x.map((_, i) => spatial.slice(i*n, (i + 1)*n).map(entry => entry.div(N.square())))
-  }))
+  const optical = metricField(
+    components(h.space, x => {
+      // The root fails where N² < 0, so no path can start behind a horizon or step over it.
+      const N = apply(lapseSquared, ...x)[0]!.sqrt()
+      const spatial = apply(h.components, ...x)
+      return x.map((_, i) => spatial.slice(i * n, (i + 1) * n).map(entry => entry.div(N.square())))
+    }),
+  )
 
   const evaluateLapse = prepare(lapseSquared)
   return {
@@ -49,10 +53,11 @@ export function staticSpacetime(lapseSquared: Formula, h: MetricField): StaticSp
     light(x, direction) {
       const N2 = new Float64Array(1)
       evaluateLapse(Float64Array.from(x), N2)
-      if (!(N2[0]! > 0)) throw new RangeError('Expected a point outside every horizon, where N² > 0')
+      if (!(N2[0]! > 0))
+        throw new RangeError('Expected a point outside every horizon, where N² > 0')
       const length2 = h.at(x).inner(direction, direction)
       if (!(length2 > 0)) throw new RangeError('Expected a nonzero direction')
-      return Float64Array.of(Math.sqrt(length2/N2[0]!), ...Array.from(direction))
+      return Float64Array.of(Math.sqrt(length2 / N2[0]!), ...Array.from(direction))
     },
   }
 }

@@ -11,14 +11,16 @@ import { disk } from '../../demos/harmonic-map/model.ts'
 function near(actual, expected, tolerance) {
   assert.ok(Math.abs(actual - expected) <= tolerance, actual + ' vs ' + expected)
 }
-const lowest = (mesh, options) => requireComplete(eigenfunctions(meshMetric(triangleMesh(mesh)), options))
+const lowest = (mesh, options) =>
+  requireComplete(eigenfunctions(meshMetric(triangleMesh(mesh)), options))
 const values = (mesh, options) => lowest(mesh, options).map(m => m.eigenvalue)
 
 /** The torus ℝ²/ℤ² on an n by n grid, folded flat into a square. Triangles
  * overlap in space but keep their shapes, so the metric is exactly flat. */
 function foldedTorus(n) {
   const fold = i => Math.min(i, n - i) / n
-  const x = [], faces = []
+  const x = [],
+    faces = []
   const id = (i, j) => (j % n) * n + (i % n)
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
@@ -31,7 +33,7 @@ function foldedTorus(n) {
 
 test('a flat torus has exactly the eigenvalues of the five-point stencil', () => {
   const n = 16
-  const side = k => 4 * n * n * Math.sin(Math.PI * k / n) ** 2
+  const side = k => 4 * n * n * Math.sin((Math.PI * k) / n) ** 2
   const expected = []
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) expected.push(side(i) + side(j))
   expected.sort((a, b) => a - b)
@@ -42,7 +44,8 @@ test('a flat torus has exactly the eigenvalues of the five-point stencil', () =>
 
 test('the sphere has eigenvalues l(l+1), each 2l+1 times, at second order', () => {
   const exact = [1, 2, 3].flatMap(l => Array(2 * l + 1).fill(l * (l + 1)))
-  const worst = level => Math.max(...values(sphere(level), { count: 15 }).map((v, k) => Math.abs(v / exact[k] - 1)))
+  const worst = level =>
+    Math.max(...values(sphere(level), { count: 15 }).map((v, k) => Math.abs(v / exact[k] - 1)))
   const [coarse, fine] = [worst(2), worst(3)]
   assert.ok(fine < 0.02 && fine < 0.3 * coarse)
 })
@@ -64,9 +67,20 @@ test('functions for a repeated eigenvalue span the spherical harmonics', () => {
 })
 
 test('a disk held at its rim has the squared zeros of Bessel functions', () => {
-  const exact = [[0, 1], [1, 1], [1, 1], [2, 1], [2, 1], [0, 2]].map(([n, k]) => besselZero(n, k) ** 2)
-  const worst = rings => Math.max(...values(disk('plane', rings), { count: 6, boundary: 'zero' })
-    .map((v, k) => Math.abs(v / exact[k] - 1)))
+  const exact = [
+    [0, 1],
+    [1, 1],
+    [1, 1],
+    [2, 1],
+    [2, 1],
+    [0, 2],
+  ].map(([n, k]) => besselZero(n, k) ** 2)
+  const worst = rings =>
+    Math.max(
+      ...values(disk('plane', rings), { count: 6, boundary: 'zero' }).map((v, k) =>
+        Math.abs(v / exact[k] - 1),
+      ),
+    )
   const [coarse, fine] = [worst(12), worst(24)]
   assert.ok(fine < 0.006 && fine < 0.3 * coarse)
 })
@@ -78,8 +92,13 @@ test('a free disk has the squared zeros of the derivatives of Bessel functions',
 })
 
 test('functions solve the equation, are orthonormal and miss the constants', () => {
-  for (const [mesh, boundary] of [[torus(12), 'free'], [disk('waves', 10), 'free'], [disk('waves', 10), 'zero']]) {
-    const g = meshMetric(triangleMesh(mesh)), C = connectivity(g.mesh)
+  for (const [mesh, boundary] of [
+    [torus(12), 'free'],
+    [disk('waves', 10), 'free'],
+    [disk('waves', 10), 'zero'],
+  ]) {
+    const g = meshMetric(triangleMesh(mesh)),
+      C = connectivity(g.mesh)
     const modes = requireComplete(eigenfunctions(g, { count: 6, boundary }))
     const one = sample(g.mesh, () => 1)
     modes.forEach(({ eigenvalue, field }, i) => {
@@ -88,29 +107,45 @@ test('functions solve the equation, are orthonormal and miss the constants', () 
       else for (let v = 0; v < C.vertices; v++) if (C.onBoundary(v)) assert.equal(field.at(v), 0)
       // The weak equation, tested with functions the solver never saw.
       const test = sample(g.mesh, (x, y, z) => Math.sin(3 * x + i) + y * z)
-      const v = g.mesh.field(test.coefficients().map((a, k) => boundary === 'zero' && C.onBoundary(k) ? 0 : a))
+      const v = g.mesh.field(
+        test.coefficients().map((a, k) => (boundary === 'zero' && C.onBoundary(k) ? 0 : a)),
+      )
       near(g.dirichlet(field, v), eigenvalue * g.inner(field, v), 1e-5)
     })
   }
   const S = assemble(torus(12))
   for (const { eigenvalue, field } of lowest(torus(12), { count: 6 })) {
-    const u = field.coefficients(), Ku = new Float64Array(S.n)
+    const u = field.coefficients(),
+      Ku = new Float64Array(S.n)
     S.stiffness(u, Ku)
-    assert.ok(kernels.relative(Ku, u.map((a, i) => eigenvalue * S.mass[i] * a)) < 2e-7)
+    assert.ok(
+      kernels.relative(
+        Ku,
+        u.map((a, i) => eigenvalue * S.mass[i] * a),
+      ) < 2e-7,
+    )
   }
 })
 
 test('separate pieces each keep their own functions, and units do not matter', () => {
-  const { x, faces } = sphere(2), n = x.length / 3
-  const two = { x: Float64Array.of(...x, ...x.map(v => 2 * v)), faces: Uint32Array.of(...faces, ...faces.map(i => i + n)) }
+  const { x, faces } = sphere(2),
+    n = x.length / 3
+  const two = {
+    x: Float64Array.of(...x, ...x.map(v => 2 * v)),
+    faces: Uint32Array.of(...faces, ...faces.map(i => i + n)),
+  }
   // Eigenvalues 2/4 three times, 6/4 five times, then 2 for the small sphere.
   const one = values({ x, faces }, { count: 8 })
   const expected = [...one.map(v => v / 4), ...one.slice(0, 3)].sort((a, b) => a - b)
   values(two, { count: 11 }).forEach((v, k) => near(v / expected[k], 1, 1e-9))
-  const effort = s => eigenfunctions(meshMetric(triangleMesh({ x: x.map(v => s * v), faces })), { count: 8 }).report.iterations
+  const effort = s =>
+    eigenfunctions(meshMetric(triangleMesh({ x: x.map(v => s * v), faces })), { count: 8 }).report
+      .iterations
   for (const s of [1e-6, 1e6]) {
     assert.ok(Math.abs(effort(s) - effort(1)) <= 1)
-    values({ x: x.map(v => s * v), faces }, { count: 8 }).forEach((v, k) => near(v * s * s / one[k], 1, 1e-9))
+    values({ x: x.map(v => s * v), faces }, { count: 8 }).forEach((v, k) =>
+      near((v * s * s) / one[k], 1, 1e-9),
+    )
   }
 })
 
@@ -126,7 +161,9 @@ test('every eigenvalue of a small mesh can be asked for', () => {
 
   // The sum of all eigenvalues is the trace.
   const all = values(sphere(2), { count: 161 })
-  const S = assemble(sphere(2)), unit = new Float64Array(S.n), column = new Float64Array(S.n)
+  const S = assemble(sphere(2)),
+    unit = new Float64Array(S.n),
+    column = new Float64Array(S.n)
   let trace = 0
   for (let i = 0; i < S.n; i++) {
     unit[i] = 1

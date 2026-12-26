@@ -78,7 +78,7 @@ async function run() {
       P.generators
         .map((g, i) => {
           const [x, y] = point(g.critical, scale())
-          return `<path data-loop="${i}" class="loop" d="M${g.vertices.map((p) => point(p, scale())).join(' L')}"/>
+          return `<path data-loop="${i}" class="loop" d="M${g.vertices.map(p => point(p, scale())).join(' L')}"/>
       <path class="cross" d="M${x - 4} ${y - 4}l8 8m-8 0l8 -8"/>`
         })
         .join('') +
@@ -88,7 +88,9 @@ async function run() {
       path.at(j / 64).points.forEach((q, i) => lines[i].push(point(q, 42).join(',')))
     z.innerHTML =
       axes +
-      lines.map((line, i) => `<path stroke="${colors[i]}" class="trace" d="M${line.join(' L')}"/>`).join('') +
+      lines
+        .map((line, i) => `<path stroke="${colors[i]}" class="trace" d="M${line.join(' L')}"/>`)
+        .join('') +
       '<g id="dots"></g>'
   }
   function displayTime() {
@@ -96,7 +98,10 @@ async function run() {
       k = Math.floor(t)
     for (const p of svg('parameter').querySelectorAll('path.loop')) {
       const i = Number(p.getAttribute('data-loop'))
-      p.setAttribute('class', 'loop' + (i === word[k] ? ' active' : word.includes(i) ? ' planned' : ''))
+      p.setAttribute(
+        'class',
+        'loop' + (i === word[k] ? ' active' : word.includes(i) ? ' planned' : ''),
+      )
     }
     svg('parameter').querySelector('#moving')!.innerHTML = dot(point(w, scale()), '#142f43', 5.7)
     svg('roots').querySelector('#dots')!.innerHTML = points
@@ -133,11 +138,13 @@ async function run() {
     word = next
     path = P.route(word)
     view.set(path)
-    get('#word').innerHTML = word.map((i) => '<span>' + names[i] + '</span>').join(' → ') || 'No loops yet'
+    get('#word').innerHTML =
+      word.map(i => '<span>' + names[i] + '</span>').join(' → ') || 'No loops yet'
     get('#perm').innerHTML = path.permutation
       .map((j, i) => `<span style="color:${colors[i]}">${tag(i)} → ${tag(j)}</span>`)
       .join('')
-    get('#group').innerHTML = '<small>Cycle notation</small><div>' + cycles(path.permutation) + '</div>'
+    get('#group').innerHTML =
+      '<small>Cycle notation</small><div>' + cycles(path.permutation) + '</div>'
     button('undo').disabled =
       button('clear').disabled =
       button('play').disabled =
@@ -146,7 +153,7 @@ async function run() {
     button('flip').disabled = word.length < 2
     get('#generators')
       .querySelectorAll('button')
-      .forEach((b) => (b.disabled = word.length >= 8))
+      .forEach(b => (b.disabled = word.length >= 8))
     slider.max = String(path.length || 1)
     plot()
     seek(0)
@@ -199,4 +206,4 @@ async function run() {
   slider.oninput = () => seek(slider.valueAsNumber)
   select(3)
 }
-run().catch((e) => (get('#note').textContent = 'Unable to load the study. ' + String(e)))
+run().catch(e => (get('#note').textContent = 'Unable to load the study. ' + String(e)))

@@ -28,11 +28,13 @@ import {
 const plane = space('chart', 2),
   xyz = space('position', 3)
 const saddle = formula(plane, xyz, (u, v) => [u, v, u.mul(v)])
-const path = formula(real, plane, (t) => [t, t.square()])
+const path = formula(real, plane, t => [t, t.square()])
 const height = scalar(xyz, (_x, _y, z) => z)
 const lifted = compose(saddle, path)
-const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-12 * Math.max(1, Math.abs(b)), a + ' vs ' + b)
-const load = async (text) => (await import('data:text/javascript,' + encodeURIComponent(text))).default
+const close = (a, b) =>
+  assert.ok(Math.abs(a - b) < 1e-12 * Math.max(1, Math.abs(b)), a + ' vs ' + b)
+const load = async text =>
+  (await import('data:text/javascript,' + encodeURIComponent(text))).default
 
 test('one definition supplies a point, push, pull and higher derivatives', () => {
   const L = linearize(saddle, [2, 4])
@@ -140,7 +142,7 @@ test('formula surfaces share charts with sampling, and give true second partials
   )
   const samples = sample(root, grid(D, { samples: [3, 3] }))
   assert.equal(samples.issues.size, 3)
-  assert.ok([...samples.issues.values()].every((e) => e.kind === 'nonfinite'))
+  assert.ok([...samples.issues.values()].every(e => e.kind === 'nonfinite'))
   assert.throws(() => root.partials(0, 0), RangeError)
   assert.throws(() => surfaceFromFormula(D, path), TypeError)
 })
@@ -170,11 +172,18 @@ test('indexed kernel failures identify the local element coordinates', async () 
   const indices = Uint32Array.of(1, 0, 0, 2)
   for (const bind of [elementSum(edge, 1), await load(emitElementSum(edge, 1))]) {
     const run = bind(3, indices)
-    assert.throws(() => run(Float64Array.of(2, 4, 3), new Float64Array(3)), error => {
-      assert.ok(error instanceof EvaluationError)
-      assert.deepEqual(error.problem, { kind: 'nonfinite', operation: 'log', coordinates: [2, 3] })
-      return true
-    })
+    assert.throws(
+      () => run(Float64Array.of(2, 4, 3), new Float64Array(3)),
+      error => {
+        assert.ok(error instanceof EvaluationError)
+        assert.deepEqual(error.problem, {
+          kind: 'nonfinite',
+          operation: 'log',
+          coordinates: [2, 3],
+        })
+        return true
+      },
+    )
   }
 })
 

@@ -9,14 +9,18 @@ import { arrows, type Arrow } from 'kit/three'
 
 const steps = [-2, -1, 1, 2]
 const points = steps.flatMap(x => steps.flatMap(y => [-1, 0, 1].map(z => [x, y, z] as const)))
-const field = (current: number) => points.map(([x, y, z]): Arrow => {
-  const s = current/(x*x + y*y)
-  return [[x, y, z], [-s*y, s*x, 0]]
-})
+const field = (current: number) =>
+  points.map(([x, y, z]): Arrow => {
+    const s = current / (x * x + y * y)
+    return [
+      [x, y, z],
+      [-s * y, s * x, 0],
+    ]
+  })
 
 const drawing = arrows(field(1), { anchor: 'middle' })
 scene.add(drawing)
-drawing.update(field(0.5))   // each frame, if you like
+drawing.update(field(0.5)) // each frame, if you like
 ```
 
 And in a flat figure:
@@ -26,25 +30,33 @@ import { arrows, axes, figure, type Arrow } from 'kit/figure'
 
 const chart = figure(host, { x: [-3, 3], y: [-3, 3], equal: true })
 const lattice = [-2, -1, 0, 1, 2].flatMap(x => [-2, -1, 0, 1, 2].map(y => [x, y] as const))
-const spin = lattice.map(([x, y]): Arrow => [[x, y], [-y, x]])
+const spin = lattice.map(([x, y]): Arrow => [
+  [x, y],
+  [-y, x],
+])
 chart.draw([axes(), arrows(spin, { length: 18, anchor: 'middle', role: 'muted' })])
 ```
 
 ## Options
 
-| | In space | In the plane |
-| --- | --- | --- |
-| `length` | Draw every arrow this long, in the units of the scene | The same, in pixels |
-| `anchor` | `'tail'` or `'middle'`: what sits at the point. The tail if you say nothing | The same |
-| Thickness | `radius` of the shaft, 0.02 if you say nothing. The head is 2.5 times as wide | `width` in pixels |
-| Color | `color` is one color, or a function of the index in the list, read again at each `update` | `role`, `color` and `opacity`, one for the whole list. Draw several lists for several colors |
-| Material | `material`, multiplied by the color. You dispose of it | |
+|           | In space                                                                                  | In the plane                                                                                 |
+| --------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `length`  | Draw every arrow this long, in the units of the scene                                     | The same, in pixels                                                                          |
+| `anchor`  | `'tail'` or `'middle'`: what sits at the point. The tail if you say nothing               | The same                                                                                     |
+| Thickness | `radius` of the shaft, 0.02 if you say nothing. The head is 2.5 times as wide             | `width` in pixels                                                                            |
+| Color     | `color` is one color, or a function of the index in the list, read again at each `update` | `role`, `color` and `opacity`, one for the whole list. Draw several lists for several colors |
+| Material  | `material`, multiplied by the color. You dispose of it                                    |                                                                                              |
 
 **True or equal lengths.** Without `length`, an arrow is as long as its vector and its tip is exactly at the point plus the vector. In space the tail is rounded by a ball centered at the point. With `length`, only the direction shows. For anything between, scale the vectors yourself before drawing. This makes the longest one 0.5:
 
 ```ts
 const longest = Math.max(...list.map(([, v]) => Math.hypot(...v)))
-drawing.update(list.map(([p, v]): Arrow => [p, [0.5*v[0]/longest, 0.5*v[1]/longest, 0.5*v[2]/longest]]))
+drawing.update(
+  list.map(([p, v]): Arrow => [
+    p,
+    [(0.5 * v[0]) / longest, (0.5 * v[1]) / longest, (0.5 * v[2]) / longest],
+  ]),
+)
 ```
 
 Options are fixed when the drawing is made. To offer both kinds, make two drawings and switch `visible`. In a flat figure, draw the new list.
@@ -73,7 +85,7 @@ import type { Window } from 'kit/figure'
 
 const filled = (window: Window) => {
   const cell = window.toPixel([spacing, 0])[0] - window.toPixel([0, 0])[0]
-  return arrows(list, { length: 0.8*cell, anchor: 'middle' })
+  return arrows(list, { length: 0.8 * cell, anchor: 'middle' })
 }
 chart.draw([axes(), filled])
 ```

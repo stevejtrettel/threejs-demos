@@ -9,7 +9,7 @@ import {
   substitute,
   multiplicities,
 } from '../../demos/blow-ups/embedded.ts'
-const embedded = (text) => graph(resolve(polynomial(text), 16, true))
+const embedded = text => graph(resolve(polynomial(text), 16, true))
 
 test('the ordinary cusp requires a tangency and then a corner blow-up', () => {
   const curve = polynomial('y^2-x^3')
@@ -18,7 +18,7 @@ test('the ordinary cusp requires a tangency and then a corner blow-up', () => {
   const [a, b, c] = divisors.values()
   assert.equal(divisors.size, 3)
   assert.deepEqual(
-    [a, b, c].map((d) => [d.weight, d.total]),
+    [a, b, c].map(d => [d.weight, d.total]),
     [
       [-3, 2],
       [-2, 3],
@@ -47,11 +47,11 @@ test('series pulled back from the strict transform solve every preset through de
   for (const [, text] of examples) {
     const p = polynomial(text)
     const tree = resolve(p, 16, true)
-    assert.ok(nodes(tree).every((n) => !n.limited))
+    assert.ok(nodes(tree).every(n => !n.limited))
     const { branches, divisors } = graph(tree)
     for (const d of divisors.values()) {
       const adjacent = [...d.neighbors].reduce((sum, n) => sum + n.total, 0)
-      const contacts = branches.filter((b) => b.parent === d.center).length
+      const contacts = branches.filter(b => b.parent === d.center).length
       if (contacts || adjacent) assert.equal(d.weight * d.total + adjacent + contacts, 0, text)
     }
     for (const b of branches) {
@@ -61,7 +61,7 @@ test('series pulled back from the strict transform solve every preset through de
       y[0] += center.y
       const residual = substitute(p, x, y, 12)
       assert.ok(
-        residual.every((v) => Math.abs(v) < 1e-8),
+        residual.every(v => Math.abs(v) < 1e-8),
         text + ' ' + residual,
       )
     }
@@ -73,12 +73,12 @@ test('Puiseux normalization selects the correct longitudinal coordinate and shee
   assert.equal(v.primary, 'y')
   assert.equal(v.y[2], 1)
   assert.equal(v.x[3], 1)
-  const pair = embedded('(y^2-x^3)^2-x^7').branches.map((n) => series(n))
+  const pair = embedded('(y^2-x^3)^2-x^7').branches.map(n => series(n))
   assert.deepEqual(
-    pair.map((s) => s.m),
+    pair.map(s => s.m),
     [2, 2],
   )
-  assert.deepEqual(pair.map((s) => s.y[4]).sort(), [-0.5, 0.5])
+  assert.deepEqual(pair.map(s => s.y[4]).sort(), [-0.5, 0.5])
   const [ramified] = embedded('y^3-x^5').branches
   const s = series(ramified)
   assert.equal(s.x[3], 1)

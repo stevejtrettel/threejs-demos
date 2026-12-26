@@ -1,12 +1,12 @@
-import { flow } from "../../demos/ddg/flow.ts"
+import { flow } from '../../demos/ddg/flow.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { sphere, torus, assemble, curvature } from '../../demos/ddg/mesh.ts'
 import { distance, impulse, diffuse, harmonics, reconstruct } from '../../demos/ddg/fields.ts'
 import { fit, staged, target, lengths, linearize, chordErrors } from '../../demos/ddg/embedding.ts'
 import { dot, relative } from '../../demos/laplacian/solve.ts'
-const sum = (v) => v.reduce((a, b) => a + b, 0)
-const norm = (v) => Math.sqrt(dot(v, v))
+const sum = v => v.reduce((a, b) => a + b, 0)
+const norm = v => Math.sqrt(dot(v, v))
 for (const [name, mesh, chi] of [
   ['sphere', sphere(2), 2],
   ['torus', torus(12), 0],
@@ -141,16 +141,16 @@ test('dense sphere distance resolves the far side even with a tiny local heat si
 
 test('mixed dual cells partition area and reduce curvature spikes on the sphere', () => {
   const skew = sphere(2)
-  skew.x = skew.x.map((v, i) => i % 3 === 0 ? v * 4 : v)
+  skew.x = skew.x.map((v, i) => (i % 3 === 0 ? v * 4 : v))
   for (const mesh of [sphere(4), torus(16), skew]) {
     const s = assemble(mesh)
-    assert.ok(s.mixed.every((v) => v > 0))
+    assert.ok(s.mixed.every(v => v > 0))
     assert.ok(Math.abs(sum(s.mixed) - s.area) < 1e-10)
     const c = curvature(s, s.mixed)
     assert.ok(Math.abs(dot(c.gaussian, s.mixed) - 2 * Math.PI * s.chi) < 1e-10)
     if (s.n === 2562) {
-      assert.ok(c.mean.every((v) => Math.abs(v - 1) < 1e-5))
-      assert.ok(c.gaussian.every((v) => Math.abs(v - 1) < 0.0015))
+      assert.ok(c.mean.every(v => Math.abs(v - 1) < 1e-5))
+      assert.ok(c.gaussian.every(v => Math.abs(v - 1) < 0.0015))
     }
   }
 })
@@ -159,8 +159,9 @@ test('flow converges toward the shrinking sphere under time refinement', () => {
   const s = assemble(sphere(3))
   function error(steps, extrapolate) {
     const { x } = flow(s.mesh, 0.16, steps, extrapolate).at(-1)
-    return Math.max(...s.mass.map((_, i) =>
-      Math.abs(Math.hypot(x[3 * i], x[3 * i + 1], x[3 * i + 2]) - 0.6)))
+    return Math.max(
+      ...s.mass.map((_, i) => Math.abs(Math.hypot(x[3 * i], x[3 * i + 1], x[3 * i + 2]) - 0.6)),
+    )
   }
   const fine = error(24, true)
   assert.ok(fine < 0.00045)

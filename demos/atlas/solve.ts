@@ -4,7 +4,7 @@ export type System = (p: V) => [number, V][]
 export type Frame = [V, V]
 const unit = (a: V) => {
   const n = Math.sqrt(dot(a, a))
-  return a.map((x) => x / n)
+  return a.map(x => x / n)
 }
 export function dist2(a: V, b: V) {
   let r = 0
@@ -72,7 +72,13 @@ export function buckets(width: number) {
   }
   return { insert, visit }
 }
-export function grow(system: System, seed: V, h: number, limit = 12000, inside?: (p: V) => boolean) {
+export function grow(
+  system: System,
+  seed: V,
+  h: number,
+  limit = 12000,
+  inside?: (p: V) => boolean,
+) {
   if (!(h > 0)) throw Error('Invalid spacing')
   const initial = tangent(system, seed)
   const base = initial && correct(system, seed, initial)
@@ -100,7 +106,7 @@ export function growFrom(
     if (!(r > 0 && r <= (sizing?.max ?? h))) throw Error('Invalid chart spacing')
     return r
   }
-  const spacing = initial.map((c) => size(c.p))
+  const spacing = initial.map(c => size(c.p))
   charts.forEach(({ p }, i) => grid.insert(p, i))
   let rejected = 0
   for (let i = 0; i < charts.length; i++) {
@@ -117,7 +123,7 @@ export function growFrom(
         step = (local + size(guess)) / 2
         guess = predict(step)
       }
-      if (grid.visit(guess, (l) => dist2(charts[l]!.p, guess) < 0.4 * step * step)) continue
+      if (grid.visit(guess, l => dist2(charts[l]!.p, guess) < 0.4 * step * step)) continue
       const q = correct(system, guess, frame)
       if (!q || dist2(q, guess) > 0.16 * step * step) {
         rejected++
@@ -126,7 +132,7 @@ export function growFrom(
       if (inside && !inside(q)) continue
       const r = size(q)
       // Use symmetric exclusion so either front can arrive first.
-      if (grid.visit(q, (l) => dist2(charts[l]!.p, q) < 0.75 * ((r + spacing[l]!) / 2) ** 2)) continue
+      if (grid.visit(q, l => dist2(charts[l]!.p, q) < 0.75 * ((r + spacing[l]!) / 2) ** 2)) continue
       const next = tangent(system, q, frame)
       if (!next) {
         rejected++

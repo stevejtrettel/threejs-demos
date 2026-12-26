@@ -16,7 +16,7 @@ export function chart(C: MeshConnectivity, center: number, radius: number, disk:
     faces.forEach((f, k) =>
       sheet.set(
         f,
-        [0, 1, 2].map((j) => {
+        [0, 1, 2].map(j => {
           const i = patch.faces[3 * k + j]!
           return [coords.u[i]!, coords.v[i]!]
         }) as Tri,

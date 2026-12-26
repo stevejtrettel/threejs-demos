@@ -1,4 +1,14 @@
-import { study, plot, el, gold, mint, rose, muted, blue, type Pair } from '../_shared/equations/study.ts'
+import {
+  study,
+  plot,
+  el,
+  gold,
+  mint,
+  rose,
+  muted,
+  blue,
+  type Pair,
+} from '../_shared/equations/study.ts'
 import { models, run } from './models.ts'
 import { correct } from '../_shared/equations/branch.ts'
 import { dot, shift } from '../_shared/equations/rows.ts'
@@ -12,7 +22,7 @@ const ui = study(
     subtitle: '',
     back: '<a href="../homotopy/">← Homotopy</a>',
     link: '<a href="../periodic-orbits/">Periodic orbits →</a>',
-    names: models.map((m) => m.name),
+    names: models.map(m => m.name),
     panels: ['Solution branch', 'At fixed λ', 'Predict & correct'],
     controls:
       '<select aria-label="Jacobian" id="method"><option>Analytic Jacobian</option><option>Finite differences</option></select><select aria-label="Maximum step" id="size"><option>Standard steps</option><option>Half steps</option><option>Double steps</option></select><button id="fold">Next fold</button>',
@@ -25,7 +35,7 @@ const ui = study(
  <p>The tilted sine turns four times. The symmetry-breaking example follows the trivial solution u = 0 toward λ = 1, where the full gradient vanishes. Its other branches are visible in the residual equation for λ above 1. The tracker does not select a new branch automatically.</p>
  <p>Switch Jacobians to replace all supplied derivatives with central differences. The row independence score is the smallest relative row length left after orthogonalization. It depends on the equation order.</p>`,
   },
-  (i) => {
+  i => {
     foldIndex = -1
     index = i
     path = run(i, !!select('method').selectedIndex, [1, 0.5, 2][select('size').selectedIndex]!)
@@ -38,10 +48,10 @@ const ui = study(
 select('method').onchange = select('size').onchange = ui.reset
 el('fold').onclick = () => {
   const { nodes, folds } = path
-  const positions = folds.map((f) =>
-    nodes.findIndex((n) => n.x[models[index]!.axis]! >= f.x[models[index]!.axis]!),
+  const positions = folds.map(f =>
+    nodes.findIndex(n => n.x[models[index]!.axis]! >= f.x[models[index]!.axis]!),
   )
-  foldIndex = positions.findIndex((j) => j > +(el('position') as HTMLInputElement).value)
+  foldIndex = positions.findIndex(j => j > +(el('position') as HTMLInputElement).value)
   if (foldIndex < 0) foldIndex = 0
   ui.go(positions[foldIndex]!)
 }
@@ -87,11 +97,11 @@ function show(j: number) {
     )
   }
   graph.line(
-    nodes.map((n) => pair(n.x)),
+    nodes.map(n => pair(n.x)),
     muted,
   )
   graph.line(
-    nodes.slice(0, j + 1).map((n) => pair(n.x)),
+    nodes.slice(0, j + 1).map(n => pair(n.x)),
     mint,
     2.7,
   )
@@ -103,7 +113,7 @@ function show(j: number) {
       ' fold' +
       (folds.length > 1 ? 's' : '') +
       ' at λ ≈ ' +
-      folds.map((f) => f.x.at(-1)!.toFixed(4)).join(', ')
+      folds.map(f => f.x.at(-1)!.toFixed(4)).join(', ')
     : 'Possible rank loss near λ = 1 · dashed reference branches'
   if (index === 0) {
     const p = plot(1, 0, 1, 0, 4.4, 'position', 'u')
@@ -177,7 +187,11 @@ function show(j: number) {
     local.mark(points.at(-1)!)
   }
   el('info2').textContent = j
-    ? 'Blue prediction · gold correction ' + d.toExponential(2) + ' · ' + b.iterations + ' Newton steps'
+    ? 'Blue prediction · gold correction ' +
+      d.toExponential(2) +
+      ' · ' +
+      b.iterations +
+      ' Newton steps'
     : 'Initial solution'
   el('readout').textContent =
     'λ = ' +

@@ -13,10 +13,14 @@ const names = Object.keys(examples) as (keyof typeof examples)[]
 const rules = ['left', 'midpoint', 'right'] as const
 const page = lab({
   title: 'A staircase becomes a <em>graph</em>',
-  description: 'A hundred Riemann sums of one function stand one behind another. The first has one bar and the last has a thousand.',
-  sidebar: tabs('example', 'Function', names) + tabs('rule', 'Height measured at', ['left edge', 'middle', 'right edge']) +
+  description:
+    'A hundred Riemann sums of one function stand one behind another. The first has one bar and the last has a thousand.',
+  sidebar:
+    tabs('example', 'Function', names) +
+    tabs('rule', 'Height measured at', ['left edge', 'middle', 'right edge']) +
     '<section><div>Distance from the integral, for n bars</div><div id="errors" class="graph"></div></section>',
-  controls: slider('shown', 'Sums shown', 1, SUMS, SUMS) + slider('chosen', 'Follow a sum', 1, SUMS, 30),
+  controls:
+    slider('shown', 'Sums shown', 1, SUMS, SUMS) + slider('chosen', 'Follow a sum', 1, SUMS, 30),
   hint: 'Drag to orbit',
   math: `<h2>Convergence of Riemann sums</h2>
   <div class="formula">∫ f(x) dx = lim Σ f(xₖ) Δx</div>
@@ -37,30 +41,46 @@ let time = 0
 /** The first sums, from front to back, as one list of boxes. */
 function build(shown: number, chosen: number) {
   const f = example.f(time)
-  const sums = sizes.slice(0, shown).map((n, i) => bars(f, n, rules[rule]!, [-DEPTH*i, -DEPTH*(i + 1)]))
+  const sums = sizes
+    .slice(0, shown)
+    .map((n, i) => bars(f, n, rules[rule]!, [-DEPTH * i, -DEPTH * (i + 1)]))
   const list = sums.flatMap(({ boxes }) => boxes)
   const colors = sums.flatMap(({ boxes }, i) =>
-    boxes.map(([, [, height]]) => i === chosen ? FOLLOWED : height < 0 ? BELOW : ABOVE))
+    boxes.map(([, [, height]]) => (i === chosen ? FOLLOWED : height < 0 ? BELOW : ABOVE)),
+  )
   return { list, colors, sums: sums.map(({ sum }) => sum) }
 }
 let built = build(SUMS, 0)
 const drawing = boxes(built.list, { color: k => built.colors[k]! })
 for (const part of drawing.children) part.castShadow = part.receiveShadow = true
-drawing.position.z = DEPTH*SUMS/2
+drawing.position.z = (DEPTH * SUMS) / 2
 const model = new Group().add(drawing)
 model.scale.setScalar(0.55)
 stage.scene.add(model)
 
 const look = {
-  background: { color: 'transparent' }, axis: { color: 'var(--muted)' }, number: { color: 'var(--muted)', font: 11 },
-  grid: { color: 'var(--line)' }, label: { color: 'var(--text)', font: 13 }, curve: { color: '#35a5a9' },
+  background: { color: 'transparent' },
+  axis: { color: 'var(--muted)' },
+  number: { color: 'var(--muted)', font: 11 },
+  grid: { color: 'var(--line)' },
+  label: { color: 'var(--text)', font: 13 },
+  curve: { color: '#35a5a9' },
 }
-const chart = figure(page.el('errors'), { x: [1, MOST], y: [1e-8, 100], log: 'xy', zoom: false, look, title: 'Error against number of bars' })
+const chart = figure(page.el('errors'), {
+  x: [1, MOST],
+  y: [1e-8, 100],
+  log: 'xy',
+  zoom: false,
+  look,
+  title: 'Error against number of bars',
+})
 
 function drawErrors(chosen: number) {
   const exact = example.integral(time)
   // An error of exactly 0 has no place on a logarithmic axis.
-  const track = built.sums.map((sum, i): Pair | null => sum === exact ? null : [sizes[i]!, Math.abs(sum - exact)])
+  const track = built.sums.map((sum, i): Pair | null =>
+    sum === exact ? null : [sizes[i]!, Math.abs(sum - exact)],
+  )
   const found = track[chosen]
   chart.draw([
     axes({ x: 'n', grid: 'xy' }),
@@ -69,8 +89,16 @@ function drawErrors(chosen: number) {
   ])
 }
 
-page.bind('example', index => { example = examples[names[index]!] })
-page.bind('rule', index => { rule = index }, rule)
+page.bind('example', index => {
+  example = examples[names[index]!]
+})
+page.bind(
+  'rule',
+  index => {
+    rule = index
+  },
+  rule,
+)
 page.el('reset').onclick = () => {
   time = 0
   stage.resetView()
@@ -80,13 +108,14 @@ stage.onOrbit(page.invalidate)
 addEventListener('resize', page.invalidate)
 
 page.start(seconds => {
-  time += 0.5*seconds
+  time += 0.5 * seconds
   const shown = page.value('shown')
   const chosen = Math.min(shown, page.value('chosen')) - 1
   built = build(shown, chosen)
   drawing.update(built.list)
   drawErrors(chosen)
   page.output('chosen', sizes[chosen] === 1 ? '1 bar' : `${sizes[chosen]} bars`)
-  page.el('stats').textContent = `sum ${built.sums[chosen]!.toFixed(5)} · integral ${example.integral(time).toFixed(5)}`
+  page.el('stats').textContent =
+    `sum ${built.sums[chosen]!.toFixed(5)} · integral ${example.integral(time).toFixed(5)}`
   stage.render()
 })

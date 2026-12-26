@@ -6,24 +6,32 @@ import { dirname, join } from 'node:path'
 import { checkKitImports } from '../../scripts/check-kit-imports.mjs'
 
 const entries = {
-  './paths':'./paths/index.ts', './mesh-fields':'./mesh-fields/index.ts',
-  './mesh':'./mesh/index.ts', './three':'./three/index.ts',
-  './math':'./math/index.ts', './math/discrete':'./math/discrete/index.ts',
-  './math/lie':'./math/lie/index.ts', './math/problems':'./math/problems/index.ts',
+  './paths': './paths/index.ts',
+  './mesh-fields': './mesh-fields/index.ts',
+  './mesh': './mesh/index.ts',
+  './three': './three/index.ts',
+  './math': './math/index.ts',
+  './math/discrete': './math/discrete/index.ts',
+  './math/lie': './math/lie/index.ts',
+  './math/problems': './math/problems/index.ts',
 }
 
 function fixture(t) {
   const kit = mkdtempSync(join(tmpdir(), 'kit-imports-'))
-  t.after(() => rmSync(kit, { recursive:true, force:true }))
+  t.after(() => rmSync(kit, { recursive: true, force: true }))
   function write(file, source) {
     const path = join(kit, file)
-    mkdirSync(dirname(path), { recursive:true })
+    mkdirSync(dirname(path), { recursive: true })
     writeFileSync(path, source)
   }
-  write('package.json', JSON.stringify({exports:entries}))
-  for (const entry of ['math', 'math/discrete', 'math/lie', 'math/problems']) write(entry+'/index.ts', 'export {}')
+  write('package.json', JSON.stringify({ exports: entries }))
+  for (const entry of ['math', 'math/discrete', 'math/lie', 'math/problems'])
+    write(entry + '/index.ts', 'export {}')
   write('mesh/metric.ts', "import 'kit/math/discrete'; import type {} from 'kit/mesh-fields'")
-  write('mesh/index.ts', "export * from './metric.ts'; import 'kit/math'; import 'kit/math/problems'")
+  write(
+    'mesh/index.ts',
+    "export * from './metric.ts'; import 'kit/math'; import 'kit/math/problems'",
+  )
   write('math/domain.ts', 'export type Pair = [number,number]')
   write('math/sampling.ts', "import type { Pair } from './domain.ts'")
   write('math/discrete/solver.ts', "import '../sampling.ts'")
@@ -32,19 +40,22 @@ function fixture(t) {
   write('mesh-fields/index.ts', 'export const version = 1')
   write('interactive/index.ts', 'export {}')
   write('geometry/grid.ts', "import '../math/sampling.ts'")
-  write('geometry/index.ts', "export * from './grid.ts'; import 'kit/mesh-fields'; import('kit/paths')")
+  write(
+    'geometry/index.ts',
+    "export * from './grid.ts'; import 'kit/mesh-fields'; import('kit/paths')",
+  )
   write('figure/index.ts', "import type {} from 'kit/paths'")
-  return { kit, write, check:() => checkKitImports(kit) }
+  return { kit, write, check: () => checkKitImports(kit) }
 }
 
 test('portable imports allow local modules and the declared dependencies', t => {
-  const {check} = fixture(t)
+  const { check } = fixture(t)
   check()
 })
 
 test('source checks reject forbidden dependencies even in nested, type-only or unused code', t => {
-  const {write,check} = fixture(t)
-  for (const [file,source] of [
+  const { write, check } = fixture(t)
+  for (const [file, source] of [
     ['geometry/drawing.ts', "import 'three-study/webgpu'"],
     ['geometry/solver.ts', "export * from '../math/discrete/solver.ts'"],
     ['mesh-fields/nested/load.ts', "import '../../math/discrete/solver.ts'"],
@@ -69,8 +80,13 @@ test('source checks reject forbidden dependencies even in nested, type-only or u
     ['interactive/require.ts', "require('three')"],
   ]) {
     write(file, '\n' + source)
-    assert.throws(check, error => error.message.startsWith('kit/'+file+':2:') &&
-      error.message.includes('nonportable import'), source)
+    assert.throws(
+      check,
+      error =>
+        error.message.startsWith('kit/' + file + ':2:') &&
+        error.message.includes('nonportable import'),
+      source,
+    )
     write(file, 'export {}')
   }
   write('paths/directive.ts', '/// <reference lib="dom" />')
@@ -78,14 +94,21 @@ test('source checks reject forbidden dependencies even in nested, type-only or u
 })
 
 test('geometry cannot follow a reader package export redirected to a solver', t => {
-  const {write,check} = fixture(t)
-  write('package.json', JSON.stringify({exports:{...entries, './paths':'./math/discrete/solver.ts'}}))
+  const { write, check } = fixture(t)
+  write(
+    'package.json',
+    JSON.stringify({ exports: { ...entries, './paths': './math/discrete/solver.ts' } }),
+  )
   assert.throws(check, /geometry\/index.ts.*kit\/paths/)
 })
 
-test('relative imports cannot escape a portable root through a directory link', {skip:process.platform==='win32'}, t => {
-  const {kit,write,check} = fixture(t)
-  symlinkSync(join(kit,'math/discrete'),join(kit,'paths/linked'),'dir')
-  write('paths/index.ts', "import './linked/solver.ts'")
-  assert.throws(check, /paths\/index.ts.*linked\/solver.ts/)
-})
+test(
+  'relative imports cannot escape a portable root through a directory link',
+  { skip: process.platform === 'win32' },
+  t => {
+    const { kit, write, check } = fixture(t)
+    symlinkSync(join(kit, 'math/discrete'), join(kit, 'paths/linked'), 'dir')
+    write('paths/index.ts', "import './linked/solver.ts'")
+    assert.throws(check, /paths\/index.ts.*linked\/solver.ts/)
+  },
+)

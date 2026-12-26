@@ -25,7 +25,7 @@ export function conformal(mesh: Mesh) {
     const x = [-1 / t.l, 1 / t.l, 0],
       y = [(t.d / t.l - 1) / t.h, -t.d / t.l / t.h, 1 / t.h]
     for (const row of [
-      [...x, ...y.map((v) => -v)],
+      [...x, ...y.map(v => -v)],
       [...y, ...x],
     ]) {
       const start = indices.length
@@ -67,7 +67,7 @@ export function conformal(mesh: Mesh) {
 function basis(mesh: Mesh, s: Surface) {
   const p = point(mesh.x, 0),
     q = shape(s, p)
-  const [a, b, c] = [0, 1, 2].map((i) => point(mesh.x, mesh.faces[i]!))
+  const [a, b, c] = [0, 1, 2].map(i => point(mesh.x, mesh.faces[i]!))
   const sign = dot(q.n, cross(sub(b!, a!), sub(c!, a!))) < 0 ? -1 : 1
   return { p, q, sign }
 }
@@ -134,7 +134,7 @@ export function normalize({ u, v }: Chart) {
   let r = 0
   for (let i = 0; i < u.length; i++) r = Math.max(r, Math.abs(u[i]! - x), Math.abs(v[i]! - y))
   if (!(r > 0)) throw Error('Collapsed chart')
-  return { u: u.map((a) => (a - x) / r), v: v.map((b) => (b - y) / r) }
+  return { u: u.map(a => (a - x) / r), v: v.map(b => (b - y) / r) }
 }
 
 // Strict crossings of nonadjacent rim edges. Tangencies and coincidences
@@ -142,7 +142,8 @@ export function normalize({ u, v }: Chart) {
 export function rimCrossings(mesh: Mesh, { u, v }: Chart) {
   const C = connectivity(triangleMesh(mesh))
   const edges: [number, number][] = []
-  for (let h = 0; h < 2 * C.edges; h++) if (C.face(h) === undefined) edges.push([C.tail(h), C.head(h)])
+  for (let h = 0; h < 2 * C.edges; h++)
+    if (C.face(h) === undefined) edges.push([C.tail(h), C.head(h)])
   const side = (a: number, b: number, c: number) =>
     (u[b]! - u[a]!) * (v[c]! - v[a]!) - (v[b]! - v[a]!) * (u[c]! - u[a]!)
   let count = 0

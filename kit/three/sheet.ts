@@ -1,7 +1,15 @@
 import * as T from 'three-study/webgpu'
 import { fract, fwidth, max, mix, smoothstep, uv, vec2 } from 'three-study/tsl'
-import { grid, sampleInto, openSurfaceSnapshot, type GridPlan, type Pair, type Problem,
-  type Surface, type SurfaceSnapshot } from 'kit/math'
+import {
+  grid,
+  sampleInto,
+  openSurfaceSnapshot,
+  type GridPlan,
+  type Pair,
+  type Problem,
+  type Surface,
+  type SurfaceSnapshot,
+} from 'kit/math'
 import type { FormulaSurface } from 'kit/math/functions'
 import { sampleFormula } from './formula-grid.ts'
 import { drawing } from './mesh.ts'
@@ -18,14 +26,18 @@ export interface SheetOptions {
 export function gridInk(cells: T.Node<'vec2'>, width = 1) {
   const footprint = max(fwidth(cells), 0.00001)
   const pixels = fract(cells.add(0.5)).sub(0.5).abs().div(footprint)
-  const ink = smoothstep(width / 2 - 0.5, width / 2 + 0.5, pixels).oneMinus()
+  const ink = smoothstep(width / 2 - 0.5, width / 2 + 0.5, pixels)
+    .oneMinus()
     .mul(smoothstep(0.25, 0.55, footprint).oneMinus())
   return max(ink.x, ink.y)
 }
 
 function finish(counts?: Pair) {
   const material = new T.MeshPhysicalNodeMaterial({
-    color: 0x35a5a9, roughness: 0.36, clearcoat: 0.2, side: T.DoubleSide,
+    color: 0x35a5a9,
+    roughness: 0.36,
+    clearcoat: 0.2,
+    side: T.DoubleSide,
   })
   if (counts) {
     const lines = gridInk(uv().mul(vec2(...counts)))
@@ -38,7 +50,8 @@ type Appearance = Omit<SheetOptions, 'samples'>
 
 function checkAppearance(options: Appearance) {
   if (options.material && options.grid) throw new TypeError('Use gridInk in a custom material')
-  if (options.grid?.some(n => !Number.isFinite(n) || n <= 0)) throw new RangeError('Invalid grid spacing')
+  if (options.grid?.some(n => !Number.isFinite(n) || n <= 0))
+    throw new RangeError('Invalid grid spacing')
 }
 
 /** Draw a surface. Normals are exact if X has partials, and come from the
@@ -46,7 +59,7 @@ function checkAppearance(options: Appearance) {
 export function sheet(X: Surface | SmoothSurface, options: SheetOptions = {}) {
   checkAppearance(options)
   const plan = grid(X.domain, { samples: options.samples ?? [129, 129] })
-  const { values, valid, normals } = blankSamples(plan.samples[0]*plan.samples[1])
+  const { values, valid, normals } = blankSamples(plan.samples[0] * plan.samples[1])
   const issues = resample(X, plan, { values, valid, normals })
   return movable(draw(plan, values, valid, issues, options, normals), valid)
 }
@@ -57,13 +70,16 @@ function movable(mesh: ReturnType<typeof draw>, drawn: Uint8Array) {
   const position = geometry.getAttribute('position') as T.BufferAttribute
   let next: ReturnType<typeof blankSamples> | undefined
   let disposed = false
-  mesh.addEventListener('dispose', () => { disposed = true })
+  mesh.addEventListener('dispose', () => {
+    disposed = true
+  })
 
   /** Redraw the sheet as X, keeping its buffers, material and sample counts.
    * If X throws, the drawing stays as it was. */
   function update(X: Surface | SmoothSurface) {
     if (disposed) throw new Error('Cannot update a disposed sheet')
-    const plan = X.domain === mesh.plan.domain ? mesh.plan : grid(X.domain, { samples: mesh.plan.samples })
+    const plan =
+      X.domain === mesh.plan.domain ? mesh.plan : grid(X.domain, { samples: mesh.plan.samples })
     // A surface that throws halfway through must not leave half a drawing, so
     // sample it here first. A sheet that never moves needs no second copy.
     next ??= blankSamples(drawn.length)
@@ -85,11 +101,19 @@ function movable(mesh: ReturnType<typeof draw>, drawn: Uint8Array) {
 }
 
 function blankSamples(n: number) {
-  return { values: new Float32Array(3*n), normals: new Float32Array(3*n), valid: new Uint8Array(n) }
+  return {
+    values: new Float32Array(3 * n),
+    normals: new Float32Array(3 * n),
+    valid: new Uint8Array(n),
+  }
 }
 
 /** Sample X and its exact normals. A zero normal means that X gives none. */
-function resample(X: Surface | SmoothSurface, plan: GridPlan, { values, normals, valid }: ReturnType<typeof blankSamples>) {
+function resample(
+  X: Surface | SmoothSurface,
+  plan: GridPlan,
+  { values, normals, valid }: ReturnType<typeof blankSamples>,
+) {
   if ('formula' in X) {
     const issues = sampleFormula((X as FormulaSurface).formula, plan, values, valid, normals)
     continueNormals(plan.samples, valid, normals)
@@ -114,7 +138,7 @@ function shade(geometry: T.BufferGeometry, valid: Uint8Array, exact: Float32Arra
   }
   geometry.computeVertexNormals()
   for (let k = 0; k < valid.length; k++) {
-    if (hasNormal(exact, k)) normal.setXYZ(k, exact[3*k]!, exact[3*k + 1]!, exact[3*k + 2]!)
+    if (hasNormal(exact, k)) normal.setXYZ(k, exact[3 * k]!, exact[3 * k + 1]!, exact[3 * k + 2]!)
   }
 }
 
@@ -122,7 +146,7 @@ function shade(geometry: T.BufferGeometry, valid: Uint8Array, exact: Float32Arra
 // first time its holes change, give it room for all of them, once.
 function retriangulate(geometry: T.BufferGeometry, samples: Pair, valid: Uint8Array) {
   const [nu, nv] = samples
-  const room = 6*(nu - 1)*(nv - 1)
+  const room = 6 * (nu - 1) * (nv - 1)
   let index = geometry.index!
   if (index.count < room) {
     index.dispose()
@@ -142,12 +166,12 @@ function triangulate([nu, nv]: Pair, valid: Uint8Array, out: { [n: number]: numb
   let used = 0
   for (let j = 0; j < nv - 1; j++) {
     for (let i = 0; i < nu - 1; i++) {
-      const a = j*nu + i
+      const a = j * nu + i
       const b = a + 1
       const c = a + nu
       const d = c + 1
       if (!(valid[a] && valid[b] && valid[c] && valid[d])) continue
-      for (const k of [a,b,c, c,b,d]) out[used++] = k
+      for (const k of [a, b, c, c, b, d]) out[used++] = k
     }
   }
   return used
@@ -159,7 +183,8 @@ export function sheetFromSnapshot(data: SurfaceSnapshot, options: Appearance = {
   checkAppearance(options)
   const { source, revision, plan, values, valid, issues, bilinear } = openSurfaceSnapshot(data)
   const positions = new Float32Array(values)
-  if (!positions.every(Number.isFinite)) throw new RangeError('Surface exceeds Float32 display range')
+  if (!positions.every(Number.isFinite))
+    throw new RangeError('Surface exceeds Float32 display range')
   const mesh = draw(plan, positions, valid, issues, options)
   const [nu] = plan.samples
   function readHit(hit: T.Intersection) {
@@ -172,27 +197,47 @@ export function sheetFromSnapshot(data: SurfaceSnapshot, options: Appearance = {
     const j = Math.floor(Math.min(face.a, face.b, face.c) / nu)
     const vertices = [face.a, face.b, face.c] as const
     const weights = barycoord.toArray()
-    const s = T.MathUtils.clamp(vertices.reduce((a,k,l) => a + weights[l]!*(k%nu-i), 0), 0, 1)
-    const t = T.MathUtils.clamp(vertices.reduce((a,k,l) => a + weights[l]!*(Math.floor(k/nu)-j), 0), 0, 1)
-    const [u0,v0] = plan.coordinate(i,j), [u1,v1] = plan.coordinate(i+1,j+1)
+    const s = T.MathUtils.clamp(
+      vertices.reduce((a, k, l) => a + weights[l]! * ((k % nu) - i), 0),
+      0,
+      1,
+    )
+    const t = T.MathUtils.clamp(
+      vertices.reduce((a, k, l) => a + weights[l]! * (Math.floor(k / nu) - j), 0),
+      0,
+      1,
+    )
+    const [u0, v0] = plan.coordinate(i, j),
+      [u1, v1] = plan.coordinate(i + 1, j + 1)
     return {
-      source, revision, faceIndex, vertices, weights, cell: [i,j] as const,
-      coordinates: [(1-s)*u0+s*u1, (1-t)*v0+t*v1] as const,
+      source,
+      revision,
+      faceIndex,
+      vertices,
+      weights,
+      cell: [i, j] as const,
+      coordinates: [(1 - s) * u0 + s * u1, (1 - t) * v0 + t * v1] as const,
       worldPoint: hit.point.toArray(),
-      reconstructed: bilinear?.(i,j,s,t),
+      reconstructed: bilinear?.(i, j, s, t),
     }
   }
   return Object.assign(mesh, { readHit })
 }
 
-function draw(plan: GridPlan, values: Float32Array, valid: Uint8Array,
-  issues: ReadonlyMap<number, Problem>, options: Appearance, normals = new Float32Array(values.length)) {
+function draw(
+  plan: GridPlan,
+  values: Float32Array,
+  valid: Uint8Array,
+  issues: ReadonlyMap<number, Problem>,
+  options: Appearance,
+  normals = new Float32Array(values.length),
+) {
   const [nu, nv] = plan.samples
   const n = nu * nv
-  const tex = new Float32Array(2*n)
+  const tex = new Float32Array(2 * n)
   plan.forEach((_u, _v, k) => {
-    tex[2*k] = (k % nu) / (nu - 1)
-    tex[2*k + 1] = Math.floor(k / nu) / (nv - 1)
+    tex[2 * k] = (k % nu) / (nu - 1)
+    tex[2 * k + 1] = Math.floor(k / nu) / (nv - 1)
   })
   const indices: number[] = []
   triangulate(plan.samples, valid, indices)

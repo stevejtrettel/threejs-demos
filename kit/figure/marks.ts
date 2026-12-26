@@ -102,9 +102,16 @@ function strokesOf(path: Path): Pair[][] {
 }
 
 /** The inside of a closed loop. Among several loops, a place inside an even number of them is outside. */
-export function region(loops: readonly Pair[] | readonly (readonly Pair[])[], style: RegionStyle = {}): Region {
+export function region(
+  loops: readonly Pair[] | readonly (readonly Pair[])[],
+  style: RegionStyle = {},
+): Region {
   const single = typeof loops[0]?.[0] === 'number'
-  return { ...style, mark: 'region', loops: (single ? [loops] : loops) as readonly (readonly Pair[])[] }
+  return {
+    ...style,
+    mark: 'region',
+    loops: (single ? [loops] : loops) as readonly (readonly Pair[])[],
+  }
 }
 
 export function points(at: readonly Pair[], style: PointStyle = {}): Points {

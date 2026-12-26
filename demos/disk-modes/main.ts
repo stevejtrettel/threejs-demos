@@ -16,8 +16,11 @@ function drum(m: number, n: number) {
   const zero = besselZero(m, n)
   const lambda = zero / radius
   const scale = 10 / Math.sqrt(zero)
-  const shape = surface([0, radius], [0, 2 * Math.PI], (r, theta) =>
-    [r * Math.cos(theta), scale * besselJ(m, lambda * r) * Math.cos(m * theta), -r * Math.sin(theta)])
+  const shape = surface([0, radius], [0, 2 * Math.PI], (r, theta) => [
+    r * Math.cos(theta),
+    scale * besselJ(m, lambda * r) * Math.cos(m * theta),
+    -r * Math.sin(theta),
+  ])
   return { shape, lambda }
 }
 

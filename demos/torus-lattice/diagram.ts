@@ -117,11 +117,11 @@ export function diagram(canvas: HTMLCanvasElement, select: (x: Pair) => void) {
       0.5 + (((e.clientX - r.left) / r.width - 0.5) * canvas.width) / scale - period[0] * (v - 0.5)
     select([u, v])
   }
-  canvas.onpointerdown = (e) => {
+  canvas.onpointerdown = e => {
     canvas.setPointerCapture(e.pointerId)
     pointer(e)
   }
-  canvas.onpointermove = (e) => {
+  canvas.onpointermove = e => {
     if (canvas.hasPointerCapture(e.pointerId)) pointer(e)
   }
   return draw

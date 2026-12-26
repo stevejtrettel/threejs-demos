@@ -28,7 +28,9 @@ export function makeModel(wake: () => void) {
   function known<T>(node: Node): Known<T> {
     const result = {
       label: node.label,
-      get value() { return engine.read(node) as T },
+      get value() {
+        return engine.read(node) as T
+      },
     }
     nodeOf.set(result, node)
     return result
@@ -36,7 +38,9 @@ export function makeModel(wake: () => void) {
   function changeable<T>(source: Source): Changeable<T> {
     const result: Changeable<T> = {
       label: source.label,
-      get value() { return engine.read(source) as T },
+      get value() {
+        return engine.read(source) as T
+      },
       set: next => engine.change(source, () => next),
       change: rule => engine.change(source, rule),
     }
@@ -50,7 +54,8 @@ export function makeModel(wake: () => void) {
   }
   function sourceOf(value: Known<any>): Source {
     const node = find(value)
-    if (!isSource(node)) throw new TypeError(`“${value.label}” is worked out by a step, so it cannot be changed`)
+    if (!isSource(node))
+      throw new TypeError(`“${value.label}” is worked out by a step, so it cannot be changed`)
     return node
   }
 
@@ -61,25 +66,61 @@ export function makeModel(wake: () => void) {
       return changeable(engine.add(control(label, value, fit as Source['fit'])))
     },
     /** A value worked out from the listed ones. */
-    step<const I extends readonly Known<any>[], T>(label: string, inputs: I, rule: (...inputs: Values<I>) => T): Known<T> {
+    step<const I extends readonly Known<any>[], T>(
+      label: string,
+      inputs: I,
+      rule: (...inputs: Values<I>) => T,
+    ): Known<T> {
       return known(engine.add(step(label, inputs.map(find), rule as (...inputs: any[]) => T)))
     },
     /** A value with a past: dragged, moved by a button, or moving by itself. */
-    state<const I extends readonly Known<any>[], T>(label: string, inputs: I, start: (...inputs: Values<I>) => T, { carry }: StateOptions<NoInfer<T>, I> = {}): Changeable<T> {
-      return changeable(engine.add(state(label, inputs.map(find), start as (...inputs: any[]) => T, carry)))
+    state<const I extends readonly Known<any>[], T>(
+      label: string,
+      inputs: I,
+      start: (...inputs: Values<I>) => T,
+      { carry }: StateOptions<NoInfer<T>, I> = {},
+    ): Changeable<T> {
+      return changeable(
+        engine.add(state(label, inputs.map(find), start as (...inputs: any[]) => T, carry)),
+      )
     },
     /** A step whose answer is put on the page. `apply` may return something to clean up. It is
      * called again with the earlier answer if the page has to go back. */
-    drawing<const I extends readonly Known<any>[], T>(label: string, inputs: I, rule: (...inputs: Values<I>) => T, blank: T, apply: (value: T) => (() => void) | void) {
-      engine.add(step(label, inputs.map(find), rule as (...inputs: any[]) => T, { blank, apply: apply as Node['apply'] & {} }))
+    drawing<const I extends readonly Known<any>[], T>(
+      label: string,
+      inputs: I,
+      rule: (...inputs: Values<I>) => T,
+      blank: T,
+      apply: (value: T) => (() => void) | void,
+    ) {
+      engine.add(
+        step(label, inputs.map(find), rule as (...inputs: any[]) => T, {
+          blank,
+          apply: apply as Node['apply'] & {},
+        }),
+      )
     },
     /** Let a state move by itself. */
-    motion<S, const I extends readonly Known<any>[]>(label: string, moved: Changeable<S>, inputs: I,
-      rule: (state: S, dt: number, ...inputs: Values<I>) => NoInfer<S>, { running = true }: { running?: boolean } = {}): Motion {
-      const motion = engine.addMotion({ label, state: sourceOf(moved), inputs: inputs.map(find), rule: rule as MotionNode['rule'], running, runsAtFirst: running })
+    motion<S, const I extends readonly Known<any>[]>(
+      label: string,
+      moved: Changeable<S>,
+      inputs: I,
+      rule: (state: S, dt: number, ...inputs: Values<I>) => NoInfer<S>,
+      { running = true }: { running?: boolean } = {},
+    ): Motion {
+      const motion = engine.addMotion({
+        label,
+        state: sourceOf(moved),
+        inputs: inputs.map(find),
+        rule: rule as MotionNode['rule'],
+        running,
+        runsAtFirst: running,
+      })
       return {
         label,
-        get running() { return motion.running },
+        get running() {
+          return motion.running
+        },
         start: () => engine.start(motion),
         stop: () => engine.stop(motion),
         advance: dt => engine.advance([motion], dt),
@@ -102,7 +143,9 @@ export function makeModel(wake: () => void) {
       const all = [...nodeOf.keys()]
       const found = all.filter(value => value.label === label)
       if (found.length === 1) return found[0]!
-      throw new RangeError(`${found.length ? 'Several values are' : 'Nothing is'} called “${label}”. There are ${all.map(value => value.label).join(', ')}`)
+      throw new RangeError(
+        `${found.length ? 'Several values are' : 'Nothing is'} called “${label}”. There are ${all.map(value => value.label).join(', ')}`,
+      )
     },
     /** Take hold of a value, as a drag does. */
     take: <T>(value: Changeable<T>): Hold<T> => engine.hold(sourceOf(value)),

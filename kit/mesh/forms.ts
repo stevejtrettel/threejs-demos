@@ -19,7 +19,8 @@ export function edgeWeights(g: MeshMetric) {
 export function harmonicForm(g: MeshMetric, form: Float64Array) {
   const S = assembly(g)
   const { connectivity: H, weights } = S
-  if (form.length !== H.edges || !form.every(Number.isFinite)) throw new RangeError('Expected one number per edge')
+  if (form.length !== H.edges || !form.every(Number.isFinite))
+    throw new RangeError('Expected one number per edge')
   if (!reaches(H, [0])) throw new RangeError('The surface is not connected')
   checkClosed(S, form)
   const load = new Float64Array(H.vertices)
@@ -31,7 +32,11 @@ export function harmonicForm(g: MeshMetric, form: Float64Array) {
   const { x: f, status, ...report } = solveUpToConstant(S, load, 1e-11)
   if (status !== 'converged') return { kind: 'failed' as const, reason: status, report }
   const harmonic = form.map((z, e) => z + f[H.tail[2 * e + 1]!]! - f[H.tail[2 * e]!]!)
-  return { kind: 'complete' as const, solution: { form: harmonic, potential: g.mesh.field(f) }, report }
+  return {
+    kind: 'complete' as const,
+    solution: { form: harmonic, potential: g.mesh.field(f) },
+    report,
+  }
 }
 
 function checkClosed({ connectivity: H }: ReturnType<typeof assembly>, form: Float64Array) {
@@ -40,6 +45,7 @@ function checkClosed({ connectivity: H }: ReturnType<typeof assembly>, form: Flo
     const h = H.first[f]!
     const sides = [along(h), along(H.next[h]!), along(H.previous[h]!)]
     const sum = sides[0]! + sides[1]! + sides[2]!
-    if (Math.abs(sum) > 1e-9 * Math.max(...sides.map(Math.abs))) throw new RangeError('The form is not closed on triangle ' + f)
+    if (Math.abs(sum) > 1e-9 * Math.max(...sides.map(Math.abs)))
+      throw new RangeError('The form is not closed on triangle ' + f)
   }
 }

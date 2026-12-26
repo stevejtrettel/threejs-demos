@@ -5,8 +5,8 @@ interface Run {
   readonly italic: boolean
 }
 
-const SCRIPT = 0.7     // size of a subscript or superscript
-const RISE = { line: 0, up: -0.38, down: 0.22 }     // in units of the full size, downward
+const SCRIPT = 0.7 // size of a subscript or superscript
+const RISE = { line: 0, up: -0.38, down: 0.22 } // in units of the full size, downward
 
 /** Read x_1, x_{12} and e^{-t}. Single letters are italic. Words and numbers are upright. */
 function runs(source: string): Run[] {
@@ -18,7 +18,9 @@ function runs(source: string): Run[] {
       result.push({ text: piece, level, italic: /^[a-zA-Zα-ω]$/.test(piece) })
     }
   }
-  for (const [whole, sign, braced, single] of source.matchAll(/([_^])(?:\{([^}]*)\}|(.))|[^_^]+|[_^]/gsu)) {
+  for (const [whole, sign, braced, single] of source.matchAll(
+    /([_^])(?:\{([^}]*)\}|(.))|[^_^]+|[_^]/gsu,
+  )) {
     if (sign) add(braced ?? single!, sign === '^' ? 'up' : 'down')
     else add(whole, 'line')
   }
@@ -29,7 +31,7 @@ function runs(source: string): Run[] {
 export function textWidth(source: string, size: number): number {
   return runs(source).reduce((sum, run) => {
     const letters = [...run.text].reduce((total, letter) => total + letterWidth(letter), 0)
-    return sum + letters*size*(run.level === 'line' ? 1 : SCRIPT)
+    return sum + letters * size * (run.level === 'line' ? 1 : SCRIPT)
   }, 0)
 }
 
@@ -42,17 +44,19 @@ function letterWidth(letter: string) {
 /** The contents of an SVG text element. */
 export function textMarkup(source: string): string {
   let level = 0
-  return runs(source).map(run => {
-    const size = run.level === 'line' ? 1 : SCRIPT
-    const shift = (RISE[run.level] - level)/size
-    level = RISE[run.level]
-    const attributes = [
-      shift ? ` dy="${+shift.toFixed(3)}em"` : '',
-      size === 1 ? '' : ` font-size="${100*size}%"`,
-      run.italic ? ' font-style="italic"' : '',
-    ].join('')
-    return `<tspan${attributes}>${escapeXML(run.text)}</tspan>`
-  }).join('')
+  return runs(source)
+    .map(run => {
+      const size = run.level === 'line' ? 1 : SCRIPT
+      const shift = (RISE[run.level] - level) / size
+      level = RISE[run.level]
+      const attributes = [
+        shift ? ` dy="${+shift.toFixed(3)}em"` : '',
+        size === 1 ? '' : ` font-size="${100 * size}%"`,
+        run.italic ? ' font-style="italic"' : '',
+      ].join('')
+      return `<tspan${attributes}>${escapeXML(run.text)}</tspan>`
+    })
+    .join('')
 }
 
 export function escapeXML(text: string): string {

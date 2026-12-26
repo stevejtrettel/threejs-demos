@@ -64,7 +64,10 @@ export function fluid(r: T.WebGPURenderer) {
     advected
       .element(id)
       .assign(
-        vec4(back.add(force.zw.mul(weight)), mix(ink, vec2(1, 1), weight.mul(force.zw.length().min(1)))),
+        vec4(
+          back.add(force.zw.mul(weight)),
+          mix(ink, vec2(1, 1), weight.mul(force.zw.length().min(1))),
+        ),
       )
   })().compute(size)
   const diffuse = Fn(() => {

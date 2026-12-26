@@ -47,94 +47,122 @@ root.innerHTML = `
 </details>`
 document.body.append(root)
 
-const el = (id:string) => document.getElementById(id)!
-const input = (id:string) => root.querySelector<HTMLInputElement>('#'+id)!
-const num = (id:string) => input(id).valueAsNumber
+const el = (id: string) => document.getElementById(id)!
+const input = (id: string) => root.querySelector<HTMLInputElement>('#' + id)!
+const num = (id: string) => input(id).valueAsNumber
 const canvas = root.querySelector('canvas')!
 const context = canvas.getContext('2d')!
 const mesh = root.querySelector('select')!
-const attr = (id:string,name:string,x:number) => el(id).setAttribute(name,String(x))
-const run = study({intervals:Number(mesh.value),contrast:num('contrast'),strength:num('strength')})
+const attr = (id: string, name: string, x: number) => el(id).setAttribute(name, String(x))
+const run = study({
+  intervals: Number(mesh.value),
+  contrast: num('contrast'),
+  strength: num('strength'),
+})
 let field = run.current
 let maximum = 1
 
 function paint() {
   maximum = 0
-  for (const v of field.u.coefficients()) maximum = Math.max(maximum,v)
+  for (const v of field.u.coefficients()) maximum = Math.max(maximum, v)
   el('max').textContent = maximum.toFixed(4)
-  const size = canvas.width, image = context.createImageData(size,size)
-  const ramp = [[13,45,61],[18,94,112],[45,151,143],[149,202,152],[255,232,150]]
-  for (let j=0;j<size;j++) for (let i=0;i<size;i++) {
-    const v = field.read.evaluate([i/(size-1),1-j/(size-1)])/maximum
-    const t = Math.min(4,v*4), k = Math.min(3,Math.floor(t)), a = t-k
-    const line = v>.02 && v<.98 ? Math.max(0,1-22*Math.abs(12*v-Math.round(12*v))) : 0
-    const p = 4*(j*size+i)
-    for (let c=0;c<3;c++) {
-      const color = (1-a)*ramp[k]![c]!+a*ramp[k+1]![c]!
-      image.data[p+c] = color+(255-color)*line*.42
+  const size = canvas.width,
+    image = context.createImageData(size, size)
+  const ramp = [
+    [13, 45, 61],
+    [18, 94, 112],
+    [45, 151, 143],
+    [149, 202, 152],
+    [255, 232, 150],
+  ]
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      const v = field.read.evaluate([i / (size - 1), 1 - j / (size - 1)]) / maximum
+      const t = Math.min(4, v * 4),
+        k = Math.min(3, Math.floor(t)),
+        a = t - k
+      const line =
+        v > 0.02 && v < 0.98 ? Math.max(0, 1 - 22 * Math.abs(12 * v - Math.round(12 * v))) : 0
+      const p = 4 * (j * size + i)
+      for (let c = 0; c < 3; c++) {
+        const color = (1 - a) * ramp[k]![c]! + a * ramp[k + 1]![c]!
+        image.data[p + c] = color + (255 - color) * line * 0.42
+      }
+      image.data[p + 3] = 255
     }
-    image.data[p+3] = 255
-  }
-  context.putImageData(image,0,0)
+  context.putImageData(image, 0, 0)
 }
 
 function counts() {
-  const {method,residual,iterations} = field.report
-  el('method').textContent = (method==='sine' ? 'Sine inverse' : 'Sine CG · '+iterations+' iterations')+
-    '   ·   Relative residual '+residual.toExponential(2)
-  el('counts').textContent = 'Preparations '+run.preparations+'   ·   Solves '+run.solves
+  const { method, residual, iterations } = field.report
+  el('method').textContent =
+    (method === 'sine' ? 'Sine inverse' : 'Sine CG · ' + iterations + ' iterations') +
+    '   ·   Relative residual ' +
+    residual.toExponential(2)
+  el('counts').textContent = 'Preparations ' + run.preparations + '   ·   Solves ' + run.solves
 }
 
-let sectionHeight:number|undefined
+let sectionHeight: number | undefined
 function probe() {
-  const x = num('x'), y = num('y'), n = run.intervals
-  const {value,dx,dy} = field.read.probe([x,y])
-  el('height').textContent = 'y = '+y.toFixed(3)
-  el('point').textContent = '('+x.toFixed(3)+', '+y.toFixed(3)+')'
-  el('value').textContent = 'u = '+value.toFixed(6)
-  el('guide').style.top = el('pin').style.top = 100*(1-y)+'%'
-  el('pin').style.left = 100*x+'%'
-  const X = (x:number) => 26+428*x
-  const Y = (v:number) => 130-116*v/maximum
-  if (sectionHeight!==y) {
-    sectionHeight=y
+  const x = num('x'),
+    y = num('y'),
+    n = run.intervals
+  const { value, dx, dy } = field.read.probe([x, y])
+  el('height').textContent = 'y = ' + y.toFixed(3)
+  el('point').textContent = '(' + x.toFixed(3) + ', ' + y.toFixed(3) + ')'
+  el('value').textContent = 'u = ' + value.toFixed(6)
+  el('guide').style.top = el('pin').style.top = 100 * (1 - y) + '%'
+  el('pin').style.left = 100 * x + '%'
+  const X = (x: number) => 26 + 428 * x
+  const Y = (v: number) => 130 - (116 * v) / maximum
+  if (sectionHeight !== y) {
+    sectionHeight = y
     let d = ''
-    for (let i=0;i<=n;i++) d += (i?'L':'M')+X(i/n)+' '+Y(field.read.evaluate([i/n,y]))
-    el('curve').setAttribute('d',d)
-    el('area').setAttribute('d',d+'Z')
+    for (let i = 0; i <= n; i++)
+      d += (i ? 'L' : 'M') + X(i / n) + ' ' + Y(field.read.evaluate([i / n, y]))
+    el('curve').setAttribute('d', d)
+    el('area').setAttribute('d', d + 'Z')
   }
-  attr('dot','cx',X(x)); attr('dot','cy',Y(value))
-  attr('drop','x1',X(x)); attr('drop','x2',X(x)); attr('drop','y1',Y(value))
-  const partial = (v:number|undefined) => v===undefined ? 'unspecified on grid line' : v.toFixed(6)
-  el('spatial').textContent = 'Spatial derivatives at this sensor   ∂u/∂x = '+partial(dx)+'   ·   ∂u/∂y = '+partial(dy)
+  attr('dot', 'cx', X(x))
+  attr('dot', 'cy', Y(value))
+  attr('drop', 'x1', X(x))
+  attr('drop', 'x2', X(x))
+  attr('drop', 'y1', Y(value))
+  const partial = (v: number | undefined) =>
+    v === undefined ? 'unspecified on grid line' : v.toFixed(6)
+  el('spatial').textContent =
+    'Spatial derivatives at this sensor   ∂u/∂x = ' + partial(dx) + '   ·   ∂u/∂y = ' + partial(dy)
   el('result').textContent = 'Two solves compare the forward and adjoint derivatives.'
 }
 
 function display() {
-  el('a').textContent = 'a = '+num('contrast').toFixed(1)
-  el('s').textContent = 's = '+num('strength').toFixed(2)
+  el('a').textContent = 'a = ' + num('contrast').toFixed(1)
+  el('s').textContent = 's = ' + num('strength').toFixed(2)
   paint()
-  sectionHeight=undefined
+  sectionHeight = undefined
   probe()
   counts()
 }
 
-let edits=0, updates=0, paints=1
-const frames=frameEdits<Settings>(window,(changes,count)=>{
-  const next=run.update(changes)
-  if (field!==next) {
-    field=next
+let edits = 0,
+  updates = 0,
+  paints = 1
+const frames = frameEdits<Settings>(window, (changes, count) => {
+  const next = run.update(changes)
+  if (field !== next) {
+    field = next
     display()
     paints++
   } else probe()
-  edits+=count
+  edits += count
   updates++
-  el('batches').textContent='Edits '+edits+' · Updates '+updates+' · Field images '+paints
+  el('batches').textContent =
+    'Edits ' + edits + ' · Updates ' + updates + ' · Field images ' + paints
 })
-const moveProbe=()=>frames.edit({})
-mesh.onchange = ()=>frames.edit({intervals:Number(mesh.value)})
-input('contrast').oninput = ()=>frames.edit({contrast:num('contrast')})
-input('strength').oninput = ()=>frames.edit({strength:num('strength')})
+const moveProbe = () => frames.edit({})
+mesh.onchange = () => frames.edit({ intervals: Number(mesh.value) })
+input('contrast').oninput = () => frames.edit({ contrast: num('contrast') })
+input('strength').oninput = () => frames.edit({ strength: num('strength') })
 input('x').oninput = input('y').oninput = moveProbe
 el('center').onclick = () => {
   input('x').value = input('y').value = '.5'
@@ -142,18 +170,32 @@ el('center').onclick = () => {
 }
 el('compare').onclick = () => {
   frames.flush()
-  const {forward,adjoint} = field.sensitivity([num('x'),num('y')])
-  el('result').textContent = 'Forward '+forward.toFixed(8)+' · Adjoint '+adjoint.toFixed(8)+
-    ' · Gap '+Math.abs(forward-adjoint).toExponential(1)
+  const { forward, adjoint } = field.sensitivity([num('x'), num('y')])
+  el('result').textContent =
+    'Forward ' +
+    forward.toFixed(8) +
+    ' · Adjoint ' +
+    adjoint.toFixed(8) +
+    ' · Gap ' +
+    Math.abs(forward - adjoint).toExponential(1)
   counts()
 }
-function move(event:PointerEvent) {
+function move(event: PointerEvent) {
   const r = canvas.getBoundingClientRect()
-  input('x').valueAsNumber = (event.clientX-r.left)/r.width
-  input('y').valueAsNumber = 1-(event.clientY-r.top)/r.height
+  input('x').valueAsNumber = (event.clientX - r.left) / r.width
+  input('y').valueAsNumber = 1 - (event.clientY - r.top) / r.height
   moveProbe()
 }
-canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); move(e) }
-canvas.onpointermove = e => { if (canvas.hasPointerCapture(e.pointerId)) move(e) }
+canvas.onpointerdown = e => {
+  canvas.setPointerCapture(e.pointerId)
+  move(e)
+}
+canvas.onpointermove = e => {
+  if (canvas.hasPointerCapture(e.pointerId)) move(e)
+}
 display()
-if (import.meta.hot) import.meta.hot.dispose(()=>{frames.dispose();root.remove()})
+if (import.meta.hot)
+  import.meta.hot.dispose(() => {
+    frames.dispose()
+    root.remove()
+  })

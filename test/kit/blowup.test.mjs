@@ -16,7 +16,7 @@ test('the nodal loop continues through both distinct points over the origin', ()
       [1, trace.right],
     ]) {
       assert.equal(side.status, 'edge')
-      const i = side.points.findIndex((p) => p.x === 0)
+      const i = side.points.findIndex(p => p.x === 0)
       assert.ok(i > 0 && i < side.points.length - 1)
       assert.equal(side.points[i].y, sign * Math.sqrt(a))
       const before = project(side.points[i - 1], l),
@@ -33,7 +33,7 @@ test('higher contact follows the same Taylor coefficient rather than the same si
       const start = { x: -0.75, y: sign * (-0.75) ** k }
       const { right } = follow(l, start, view, 0.14)
       assert.equal(right.status, 'edge')
-      const origin = right.points.find((p) => p.x === 0)
+      const origin = right.points.find(p => p.x === 0)
       for (let j = 0; j < k; j++) assert.equal(Math.abs(project(origin, l, j).y), 0)
       assert.equal(project(origin, l, k).y, sign)
       for (const p of right.points) assert.equal(project(p, l).y, sign * p.x ** k)
@@ -43,13 +43,15 @@ test('higher contact follows the same Taylor coefficient rather than the same si
 test('a regular lifted cusp reverses x and has zero projected velocity', () => {
   const l = resolve(parse('y^2-x^3'), 1)
   const path = follow(l, { x: 1, y: 1 }, view, 0.1).left.points
-  const i = path.findIndex((p) => p.x === 0)
+  const i = path.findIndex(p => p.x === 0)
   assert.ok(path[i - 1].y > 0 && path[i + 1].y < 0)
-  assert.ok(path.every((p) => p.x >= 0))
+  assert.ok(path.every(p => p.x >= 0))
   const g = field(strictTransform(l, 1), 1).gradient(path[i])
   assert.ok(Math.abs(g.x + 1) < 1e-8)
   const h = 1e-5
-  assert.ok(distance(project({ x: h * h, y: h }, l), project({ x: h * h, y: -h }, l)) / (2 * h) < 1e-8)
+  assert.ok(
+    distance(project({ x: h * h, y: h }, l), project({ x: h * h, y: -h }, l)) / (2 * h) < 1e-8,
+  )
 })
 test('every chart satisfies its own equation with a shared sample order', () => {
   for (const e of examples) {

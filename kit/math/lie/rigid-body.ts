@@ -9,7 +9,11 @@ export interface RigidBodyState {
   readonly L: Triple
 }
 
-const axes: readonly [Triple, Triple, Triple] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+const axes: readonly [Triple, Triple, Triple] = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+]
 
 /**
  * A rigid body with principal moments of inertia I₁, I₂, I₃, turning about its
@@ -34,7 +38,11 @@ export function rigidBody(inertia: Triple, torque?: (R: SO3) => Triple) {
   if (!inertia.every(I => I > 0 && Number.isFinite(I))) {
     throw new RangeError(`Expected positive moments of inertia, received (${inertia})`)
   }
-  const [low, middle, high] = [0, 1, 2].sort((i, j) => inertia[i]! - inertia[j]!) as [number, number, number]
+  const [low, middle, high] = [0, 1, 2].sort((i, j) => inertia[i]! - inertia[j]!) as [
+    number,
+    number,
+    number,
+  ]
 
   /** The motion for the energy (1/Iᵢ - 1/m) Lᵢ²/2. */
   function turn({ R, L }: RigidBodyState, i: number, h: number): RigidBodyState {

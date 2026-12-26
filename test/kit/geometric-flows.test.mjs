@@ -10,7 +10,14 @@ import {
   normalizedStep,
   willmoreStep,
 } from '../../demos/geometric-flows/surface.ts'
-import { geodesicLength, loop, shorten, intrinsicStep, R, r } from '../../demos/geometric-flows/loop.ts'
+import {
+  geodesicLength,
+  loop,
+  shorten,
+  intrinsicStep,
+  R,
+  r,
+} from '../../demos/geometric-flows/loop.ts'
 const tau = 2 * Math.PI
 
 for (const ring of [false, true]) {
@@ -23,15 +30,15 @@ for (const ring of [false, true]) {
     const g = gradient(s),
       { x, faces } = s.mesh.geometry()
     assert.ok(Math.abs(dot(g, x)) < 1e-10)
-    const energy = (y) => bending(meshMetric(triangleMesh({ faces, x: y }))).energy
+    const energy = y => bending(meshMetric(triangleMesh({ faces, x: y }))).energy
     assert.ok(Math.abs(energy(x.map((a, i) => 2 * a + (i % 3))) - bending(s).energy) < 1e-10)
     const v = x.map((_, i) => Math.sin(i))
-    const F = (h) => energy(x.map((a, i) => a + h * v[i]))
+    const F = h => energy(x.map((a, i) => a + h * v[i]))
     assert.ok(Math.abs((F(1e-6) - F(-1e-6)) / 2e-6 - dot(g, v)) < 2e-6)
   })
   test(name + ' · quadrature approaches smooth energy and descent reduces discrete bending', () => {
     const exact = ring ? (Math.PI ** 2 * R ** 2) / (r * Math.sqrt(R ** 2 - r ** 2)) : 4 * Math.PI
-    const err = (l) => Math.abs(bending(seed(ring, l, 0)).energy - exact)
+    const err = l => Math.abs(bending(seed(ring, l, 0)).energy - exact)
     assert.ok(err(4) < 0.3 * err(3))
     let s = seed(ring, 3, 0.18)
     const initial = bending(s).energy
@@ -92,7 +99,7 @@ test('mixed windings approach independent Clairaut geodesics under spatial refin
     [2, 3],
   ]) {
     const reference = geodesicLength(w, false)
-    const error = (n) => Math.abs(shorten(w, false, 0.68, n).at(-1).length - reference)
+    const error = n => Math.abs(shorten(w, false, 0.68, n).at(-1).length - reference)
     const fine = error(256)
     assert.ok(fine < 0.0004 && fine < 0.3 * error(128))
   }

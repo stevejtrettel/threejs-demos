@@ -10,7 +10,7 @@ test('implicit gradient includes the metric-changing shear', () => {
   ]) {
     const [, g] = F(p)[0]
     for (let i = 0; i < 3; i++) {
-      const sample = (t) => F(p.map((v, j) => (j === i ? v + t : v)))[0][0]
+      const sample = t => F(p.map((v, j) => (j === i ? v + t : v)))[0][0]
       assert.ok(Math.abs(g[i] - (sample(1e-6) - sample(-1e-6)) / 2e-6) < 1e-8)
     }
   }
@@ -27,7 +27,10 @@ function solve(h, bend) {
   assert.ok(Y[0][0] > 0 && Y[0][0] * Y[1][1] > Y[0][1] ** 2)
   for (let i = 0; i < 4; i++)
     for (let j = 0; j < 4; j++) {
-      const v = H[i].reduce((sum, x, k) => sum + x * J[k].reduce((s, y, l) => s + y * H[l][j], 0), 0)
+      const v = H[i].reduce(
+        (sum, x, k) => sum + x * J[k].reduce((s, y, l) => s + y * H[l][j], 0),
+        0,
+      )
       assert.ok(Math.abs(v - J[i][j]) < 1e-11)
     }
   // A shared edge has the same integer translation at both ends.
@@ -43,7 +46,7 @@ function solve(h, bend) {
     }
     edges.delete(b + ',' + a)
     for (let k = 0; k < 4; k++) {
-      const q = (i) => r.coords[i * 4 + k]
+      const q = i => r.coords[i * 4 + k]
       const shift = q(i) - q(other[1])
       assert.ok(
         Math.abs(shift - Math.round(shift)) < 1e-11 && Math.abs(shift - q(j) + q(other[0])) < 1e-11,
@@ -57,7 +60,7 @@ test('refining the symmetric double reduces Hodge defect and preserves handle ex
   const coarse = solve(0.095, 0),
     fine = solve(0.05, 0)
   assert.ok(fine.defect < 0.4 * coarse.defect)
-  assert.ok(fine.X.flat().every((x) => Math.abs(x) < 0.0002))
+  assert.ok(fine.X.flat().every(x => Math.abs(x) < 0.0002))
   assert.ok(Math.abs(fine.Y[0][0] - fine.Y[1][1]) < 0.0004)
   assert.ok(Math.abs(fine.Y[0][1] - 0.0515) < 0.0005)
 })

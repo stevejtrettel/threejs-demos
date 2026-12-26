@@ -42,7 +42,7 @@ export function neighborhood(C: MeshConnectivity, center: number, radius: number
     return Array.from(mesh.faces.subarray(3 * f, 3 * f + 3))
   }
   function score(f: number) {
-    return Math.max(...ids(f).map((i) => dist[i]!))
+    return Math.max(...ids(f).map(i => dist[i]!))
   }
   let changed = true
   while (changed) {
@@ -58,20 +58,20 @@ export function neighborhood(C: MeshConnectivity, center: number, radius: number
       }
       if (
         chosen.size &&
-        !(shared === 2 || (shared === 1 && vertices.filter((i) => used.has(i)).length === 2))
+        !(shared === 2 || (shared === 1 && vertices.filter(i => used.has(i)).length === 2))
       )
         continue
       chosen.add(f)
-      vertices.forEach((i) => used.add(i))
+      vertices.forEach(i => used.add(i))
       changed = true
     }
   }
   if (!chosen.size) throw Error('No complete triangles. Increase the patch radius.')
-  const vertices = order.filter((i) => used.has(i))
+  const vertices = order.filter(i => used.has(i))
   const local = new Map(vertices.map((i, j) => [i, j]))
   const patch = {
-    x: Float64Array.from(vertices.flatMap((i) => point(mesh.x, i))),
-    faces: Uint32Array.from([...chosen].flatMap((f) => ids(f).map((i) => local.get(i)!))),
+    x: Float64Array.from(vertices.flatMap(i => point(mesh.x, i))),
+    faces: Uint32Array.from([...chosen].flatMap(f => ids(f).map(i => local.get(i)!))),
   }
   const disk = connectivity(triangleMesh(patch))
   if (disk.euler !== 1 || disk.loops().length !== 1) throw Error('Patch lost disk topology')

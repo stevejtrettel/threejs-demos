@@ -44,10 +44,11 @@ export function copies<Item>(items: readonly Item[], options: Copies<Item>) {
     place(item, matrices, k)
     matrices.forEach((matrix, i) => {
       const target = next.matrices[i]!
-      matrix.toArray(target, 16*k)
+      matrix.toArray(target, 16 * k)
       // The GPU stores 32-bit floats, so look at the numbers it will receive.
-      for (let j = 16*k; j < 16*k + 16; j++) {
-        if (!Number.isFinite(target[j])) throw new RangeError(`${noun} ${k} cannot be drawn: ${item}`)
+      for (let j = 16 * k; j < 16 * k + 16; j++) {
+        if (!Number.isFinite(target[j]))
+          throw new RangeError(`${noun} ${k} cannot be drawn: ${item}`)
       }
     })
     const paint = typeof color === 'function' ? color(k) : color
@@ -55,18 +56,19 @@ export function copies<Item>(items: readonly Item[], options: Copies<Item>) {
     // cannot read the color.
     tint.setRGB(NaN, NaN, NaN)
     if (!Number.isNaN(paint)) tint.set(paint)
-    if (!tint.toArray().every(Number.isFinite)) throw new RangeError(`${noun} ${k} has no color: received ${paint}`)
-    tint.toArray(next.colors, 3*k)
+    if (!tint.toArray().every(Number.isFinite))
+      throw new RangeError(`${noun} ${k} has no color: received ${paint}`)
+    tint.toArray(next.colors, 3 * k)
   }
 
   /** Draw another list, of any length. If an item cannot be drawn, this throws
    * and the drawing stays as it was. */
   function update(items: readonly Item[]) {
     if (disposed) throw new Error('Cannot update a disposed drawing')
-    if (3*items.length > next.colors.length) next = blank(shapes.length, 2*items.length)
+    if (3 * items.length > next.colors.length) next = blank(shapes.length, 2 * items.length)
     items.forEach(write)
 
-    const capacity = next.colors.length/3
+    const capacity = next.colors.length / 3
     meshes = shapes.map((shape, i) => {
       const old = meshes[i]
       if (old && old.instanceMatrix.count >= items.length) return old
@@ -102,25 +104,25 @@ export function copies<Item>(items: readonly Item[], options: Copies<Item>) {
 function blank(shapes: number, items: number): Buffers {
   const capacity = Math.max(1, items)
   return {
-    matrices: Array.from({ length: shapes }, () => new Float32Array(16*capacity)),
-    colors: new Float32Array(3*capacity),
+    matrices: Array.from({ length: shapes }, () => new Float32Array(16 * capacity)),
+    colors: new Float32Array(3 * capacity),
   }
 }
 
 function instances(shape: T.BufferGeometry, material: T.Material, capacity: number) {
   const mesh = new T.InstancedMesh(shape, material, capacity)
-  mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(3*capacity), 3)
+  mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(3 * capacity), 3)
   return mesh
 }
 
 function show(mesh: T.InstancedMesh, matrices: Float32Array, colors: Float32Array, count: number) {
   mesh.count = count
-  mesh.instanceMatrix.array.set(matrices.subarray(0, 16*count))
+  mesh.instanceMatrix.array.set(matrices.subarray(0, 16 * count))
   mesh.instanceMatrix.needsUpdate = true
-  mesh.instanceColor!.array.set(colors.subarray(0, 3*count))
+  mesh.instanceColor!.array.set(colors.subarray(0, 3 * count))
   mesh.instanceColor!.needsUpdate = true
   mesh.computeBoundingSphere()
-  mesh.boundingBox = null  // Three.js computes it when asked
+  mesh.boundingBox = null // Three.js computes it when asked
 }
 
 const up = new T.Vector3(0, 1, 0)

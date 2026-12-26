@@ -21,7 +21,7 @@ export function hamiltonianSystem(H: Formula): HamiltonianSystem {
   const phase = H.source
   if (H.target.size !== 1) throw new TypeError('Expected a scalar Hamiltonian')
   if (phase.size % 2 !== 0) throw new TypeError('Expected as many momenta as positions')
-  const n = phase.size/2
+  const n = phase.size / 2
   const dH = differential(H)
   const field = formula(phase as Space<number>, phase as Space<number>, (...state) => {
     const d = apply(dH, ...state)
@@ -58,7 +58,7 @@ export function odeSystem(phase: Space, run: Kernel): OdeSystem {
 }
 
 function isSeparable(field: Formula) {
-  const n = field.source.size/2
+  const n = field.source.size / 2
   const velocity = inputsOf(field, field.outputs.slice(0, n))
   const force = inputsOf(field, field.outputs.slice(n))
   return velocity.every(i => i >= n) && force.every(i => i < n)

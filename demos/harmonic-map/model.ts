@@ -77,7 +77,8 @@ export function chartPoint(
   { mesh, chart }: { mesh: Mesh; chart: Chart },
   { face, weights }: { face: number; weights: readonly number[] },
 ) {
-  const at = (values: Float64Array) => weights.reduce((sum, w, k) => sum + w * values[mesh.faces[3 * face + k]!]!, 0)
+  const at = (values: Float64Array) =>
+    weights.reduce((sum, w, k) => sum + w * values[mesh.faces[3 * face + k]!]!, 0)
   return [at(chart.u), at(chart.v)] as const
 }
 // Uniform weights average neighboring vertices and ignore the metric.
@@ -88,13 +89,16 @@ export function harmonic(mesh: Mesh, uniform = false, warp = 0) {
   const g = meshMetric(surface)
   const rim = circle(C, warp)
   const options = uniform ? { weights: new Float64Array(C.edges).fill(1) } : {}
-  const runs = [rim.u, rim.v].map((values) => harmonicExtension(g, surface.field(values), options))
-  const [u, v] = runs.map((run) => requireComplete(run).coefficients()) as [Float64Array, Float64Array]
+  const runs = [rim.u, rim.v].map(values => harmonicExtension(g, surface.field(values), options))
+  const [u, v] = runs.map(run => requireComplete(run).coefficients()) as [
+    Float64Array,
+    Float64Array,
+  ]
   return {
     u,
     v,
-    residual: Math.max(...runs.map((run) => run.report.residual)),
-    iterations: Math.max(...runs.map((run) => run.report.iterations)),
+    residual: Math.max(...runs.map(run => run.report.residual)),
+    iterations: Math.max(...runs.map(run => run.report.iterations)),
   }
 }
 export function distortion(mesh: Mesh, chart: Chart) {

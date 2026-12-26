@@ -3,10 +3,7 @@ import { sinhSquared, type SL2C } from './sl2c.ts'
 import { sinc } from './triple.ts'
 
 /** The rows of a real 2×2 matrix. */
-export type Matrix2 = readonly [
-  readonly [a: number, b: number],
-  readonly [c: number, d: number],
-]
+export type Matrix2 = readonly [readonly [a: number, b: number], readonly [c: number, d: number]]
 
 /** A real 2×2 matrix of determinant 1. */
 export type SL2R = Matrix2
@@ -27,7 +24,10 @@ function mul([[a, b], [c, d]]: Matrix2, [[p, q], [r, s]]: Matrix2): Matrix2 {
 }
 
 function inverse([[a, b], [c, d]]: SL2R): SL2R {
-  return [[d, -b], [-c, a]]
+  return [
+    [d, -b],
+    [-c, a],
+  ]
 }
 
 /** Since tr X = 0, X² = -det(X) and exp(X) = cosh(λ) + (sinh(λ)/λ) X with λ² = -det X.
@@ -49,9 +49,21 @@ function exp(X: Matrix2, t = 1): SL2R {
   // When the exponential is large, one of these is a small difference of large
   // numbers. The determinant gives it accurately from the other.
   const larger = Math.abs(first) > Math.abs(last) ? first : last
-  if (Math.abs(larger) <= 1) return [[first, upper], [lower, last]]
+  if (Math.abs(larger) <= 1)
+    return [
+      [first, upper],
+      [lower, last],
+    ]
   const smaller = (1 + upper * lower) / larger
-  return larger === first ? [[first, upper], [lower, smaller]] : [[smaller, upper], [lower, last]]
+  return larger === first
+    ? [
+        [first, upper],
+        [lower, smaller],
+      ]
+    : [
+        [smaller, upper],
+        [lower, last],
+      ]
 }
 
 function sinhc(x: number): number {
@@ -66,7 +78,10 @@ function log(g: SL2R): Matrix2 {
   checkSL2R(g)
   const [[a, b], [c, d]] = g
   const cosine = (a + d) / 2
-  const { value: { re: square }, rounding } = sinhSquared(toSL2C(g))
+  const {
+    value: { re: square },
+    rounding,
+  } = sinhSquared(toSL2C(g))
   if (cosine < 0 && square >= -rounding) {
     throw new RangeError(`A matrix of trace ${a + d} has no preferred logarithm in SL(2,R)`)
   }
@@ -91,7 +106,10 @@ function toSL2C([[a, b], [c, d]]: SL2R): SL2C {
   ]
 }
 
-const identity: SL2R = [[1, 0], [0, 1]]
+const identity: SL2R = [
+  [1, 0],
+  [0, 1],
+]
 
 /** Real 2×2 matrices of determinant 1. The Lie algebra is the matrices of trace 0. */
 export const SL2R = { identity, mul, inverse, exp, log, Ad, toSL2C }

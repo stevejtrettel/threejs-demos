@@ -8,7 +8,7 @@ const reference = 1.1
 const event = peak.shootDirection([reference], [1], { record: true })
 const fixed = orbit.atTime(event.t)
 const derivative = event.fixedVariation[1]!
-const motion = event.value[3]!*event.timeVariation
+const motion = event.value[3]! * event.timeVariation
 
 document.title = 'When to measure an orbit'
 document.body.innerHTML = `<main>
@@ -58,45 +58,52 @@ document.querySelector('pre')!.textContent = license
 
 const id = (key: string) => document.getElementById(key)!
 const slider = document.querySelector('input')!
-const horizontal = (s: number) => 254 + 20000*(s-reference)
-const vertical = (y: number) => 190 - 136*y
-const point = (v: Float64Array) => [275 + 124*v[0]!,190 - 124*v[1]!]
-const marker = (x: number,y: number,r: number,color: string) =>
+const horizontal = (s: number) => 254 + 20000 * (s - reference)
+const vertical = (y: number) => 190 - 136 * y
+const point = (v: Float64Array) => [275 + 124 * v[0]!, 190 - 124 * v[1]!]
+const marker = (x: number, y: number, r: number, color: string) =>
   `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="white" stroke-width="1.8"/>`
-const orange = '#bb4f23', teal = '#007f76'
+const orange = '#bb4f23',
+  teal = '#007f76'
 
 function trace(s: number) {
   const run = s === reference ? event : peak.record([s])
   const path = run.trajectory!
   // Starting at periapsis, the fifth apocenter occurs after 4½ revolutions.
-  const d = Array.from({length:241},(_,i)=>point(path.evaluate(run.t*i/1080)))
-  return { t: run.t, y: 'value' in run ? run.value : run.y, d:'M'+d.join('L')+'Z' }
+  const d = Array.from({ length: 241 }, (_, i) => point(path.evaluate((run.t * i) / 1080)))
+  return { t: run.t, y: 'value' in run ? run.value : run.y, d: 'M' + d.join('L') + 'Z' }
 }
-id('base').setAttribute('d',trace(reference).d)
-const samples = Array.from({length:41},(_,i)=>1.09+i/2000)
-function graph(key: string, y: (s: number)=>number) {
-  id(key).setAttribute('d','M'+samples.map(s=>[horizontal(s),vertical(y(s))]).join('L'))
+id('base').setAttribute('d', trace(reference).d)
+const samples = Array.from({ length: 41 }, (_, i) => 1.09 + i / 2000)
+function graph(key: string, y: (s: number) => number) {
+  id(key).setAttribute('d', 'M' + samples.map(s => [horizontal(s), vertical(y(s))]).join('L'))
 }
-const atReferenceTime = (s:number) => s === reference ? event.value : evaluate(fixed,[s])
-graph('response',s=>atReferenceTime(s)[1]!)
-graph('moving',s=>s === reference ? event.value[1]! : evaluate(peak,[s])[1]!)
-graph('tangent',s=>derivative*(s-reference))
+const atReferenceTime = (s: number) => (s === reference ? event.value : evaluate(fixed, [s]))
+graph('response', s => atReferenceTime(s)[1]!)
+graph('moving', s => (s === reference ? event.value[1]! : evaluate(peak, [s])[1]!))
+graph('tangent', s => derivative * (s - reference))
 
 function draw() {
   const s = slider.valueAsNumber
   const run = trace(s)
   const now = atReferenceTime(s)
-  const [x,y] = point(now), [u,v] = point(run.y)
-  id('orbit').setAttribute('d',run.d)
-  id('height').setAttribute('d',`M${x} ${y}V190`)
-  id('positions').innerHTML = marker(u!,v!,8,teal)+marker(x!,y!,5.5,orange)
+  const [x, y] = point(now),
+    [u, v] = point(run.y)
+  id('orbit').setAttribute('d', run.d)
+  id('height').setAttribute('d', `M${x} ${y}V190`)
+  id('positions').innerHTML = marker(u!, v!, 8, teal) + marker(x!, y!, 5.5, orange)
   const a = horizontal(s)
-  id('readings').innerHTML = `<path class="guide" d="M${a} 25V344"/>`+
-    marker(a,vertical(run.y[1]!),8,teal)+marker(a,vertical(now[1]!),5.5,orange)
+  id('readings').innerHTML =
+    `<path class="guide" d="M${a} 25V344"/>` +
+    marker(a, vertical(run.y[1]!), 8, teal) +
+    marker(a, vertical(now[1]!), 5.5, orange)
   id('s').textContent = s.toFixed(4)
-  id('now').textContent = 'y = '+(Math.abs(now[1]!)<1e-6?0:now[1]!).toFixed(5)
-  id('later').textContent = 'T = '+run.t.toFixed(5)
+  id('now').textContent = 'y = ' + (Math.abs(now[1]!) < 1e-6 ? 0 : now[1]!).toFixed(5)
+  id('later').textContent = 'T = ' + run.t.toFixed(5)
 }
 slider.oninput = draw
-document.querySelector('button')!.onclick = () => { slider.value = String(reference); draw() }
+document.querySelector('button')!.onclick = () => {
+  slider.value = String(reference)
+  draw()
+}
 draw()

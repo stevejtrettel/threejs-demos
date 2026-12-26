@@ -37,11 +37,18 @@ export interface PaintOptions {
 }
 
 /** A soft, slightly polished material. Make it once, outside the drawing. */
-export function paint(color: string, { opacity = 1, roughness = 0.4, bothSides = false }: PaintOptions = {}) {
+export function paint(
+  color: string,
+  { opacity = 1, roughness = 0.4, bothSides = false }: PaintOptions = {},
+) {
   return new T.MeshPhysicalNodeMaterial({
-    color, roughness, clearcoat: 0.3,
+    color,
+    roughness,
+    clearcoat: 0.3,
     side: bothSides ? T.DoubleSide : T.FrontSide,
-    transparent: opacity < 1, opacity, depthWrite: opacity === 1,
+    transparent: opacity < 1,
+    opacity,
+    depthWrite: opacity === 1,
   })
 }
 
@@ -51,7 +58,7 @@ function materialOf(color: Paint, bothSides = false): T.Material {
   if (typeof color !== 'string') return color
   const name = bothSides ? `${color}, both sides` : color
   let material = paints.get(name)
-  if (!material) paints.set(name, material = paint(color, { bothSides }))
+  if (!material) paints.set(name, (material = paint(color, { bothSides })))
   return material
 }
 
@@ -63,7 +70,8 @@ function checkPoint(point: Point3, name: () => string): Point3 {
 }
 
 function checkSize(size: number, name: string) {
-  if (!(size > 0 && Number.isFinite(size))) throw new RangeError(`${name} need a positive radius, not ${size}`)
+  if (!(size > 0 && Number.isFinite(size)))
+    throw new RangeError(`${name} need a positive radius, not ${size}`)
 }
 
 /** An item and its place in the author's list, which a hit reports. */
@@ -73,7 +81,10 @@ interface Numbered<Item> {
 }
 
 /** Drop the absent items and check the others. */
-function present<Item>(items: readonly (Item | null)[], check: (item: Item, i: number) => void): Numbered<Item>[] {
+function present<Item>(
+  items: readonly (Item | null)[],
+  check: (item: Item, i: number) => void,
+): Numbered<Item>[] {
   return items.flatMap((item, number) => {
     if (item === null) return []
     check(item, number)
@@ -88,9 +99,17 @@ const start = new T.Vector3()
 const end = new T.Vector3()
 const up = new T.Vector3(0, 1, 0)
 
-function crowd<Item>(kind: string, shape: () => T.BufferGeometry, color: Paint, items: readonly Numbered<Item>[], put: (item: Item) => void): Mark {
+function crowd<Item>(
+  kind: string,
+  shape: () => T.BufferGeometry,
+  color: Paint,
+  items: readonly Numbered<Item>[],
+  put: (item: Item) => void,
+): Mark {
   return {
-    kind, material: materialOf(color), size: items.length,
+    kind,
+    material: materialOf(color),
+    size: items.length,
     make(room) {
       const mesh = new T.InstancedMesh(shape(), this.material, room)
       shadow(mesh)
@@ -108,7 +127,7 @@ function crowd<Item>(kind: string, shape: () => T.BufferGeometry, color: Paint, 
       mesh.count = items.length
       mesh.userData.numbers = items.map(({ number }) => number)
       mesh.instanceMatrix.needsUpdate = true
-      mesh.boundingSphere = null       // picking works it out again
+      mesh.boundingSphere = null // picking works it out again
     },
     release(object) {
       const mesh = object as T.InstancedMesh
@@ -132,10 +151,16 @@ function putBetween(a: Point3, b: Point3, width: number) {
 export function balls(centers: readonly (Point3 | null)[], radius: number, color: Paint): Mark {
   checkSize(radius, 'balls')
   const items = present(centers, (center, i) => checkPoint(center, () => `ball ${i}`))
-  return crowd('balls', () => new T.SphereGeometry(1, 32, 20), color, items, center => {
-    place.position.set(...center)
-    place.scale.setScalar(radius)
-  })
+  return crowd(
+    'balls',
+    () => new T.SphereGeometry(1, 32, 20),
+    color,
+    items,
+    center => {
+      place.position.set(...center)
+      place.scale.setScalar(radius)
+    },
+  )
 }
 
 const shaft = () => new T.CylinderGeometry(1, 1, 1, 12)
@@ -150,37 +175,61 @@ export function rods(segments: readonly (Segment | null)[], radius: number, colo
 }
 
 /** Arrows from the first point of each pair to the second. */
-export function arrows(segments: readonly (Segment | null)[], radius: number, color: Paint): Mark[] {
+export function arrows(
+  segments: readonly (Segment | null)[],
+  radius: number,
+  color: Paint,
+): Mark[] {
   checkSize(radius, 'arrows')
   const items = present(segments, checkEnds('arrow')).filter(hasLength)
   // The head is ten radii long, or most of a short arrow.
   function neck([a, b]: Segment): Point3 {
-    const t = Math.max(0.35, 1 - 10*radius/lengthOf([a, b]))
-    return [a[0] + t*(b[0] - a[0]), a[1] + t*(b[1] - a[1]), a[2] + t*(b[2] - a[2])]
+    const t = Math.max(0.35, 1 - (10 * radius) / lengthOf([a, b]))
+    return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])]
   }
   return [
     crowd('rods', shaft, color, items, segment => putBetween(segment[0], neck(segment), radius)),
-    crowd('cones', () => new T.ConeGeometry(1, 1, 20), color, items, segment => putBetween(neck(segment), segment[1], 2.6*radius)),
+    crowd(
+      'cones',
+      () => new T.ConeGeometry(1, 1, 20),
+      color,
+      items,
+      segment => putBetween(neck(segment), segment[1], 2.6 * radius),
+    ),
   ]
 }
 
 /** One rod after another through a list of points. null lifts the pen. */
 export function cord(points: readonly (Point3 | null)[], radius: number, color: Paint): Mark {
   present(points, (point, i) => checkPoint(point, () => `point ${i} of the cord`))
-  return rods(points.slice(1).map((b, i) => {
-    const a = points[i]!
-    return a && b && [a, b]
-  }), radius, color)
+  return rods(
+    points.slice(1).map((b, i) => {
+      const a = points[i]!
+      return a && b && [a, b]
+    }),
+    radius,
+    color,
+  )
 }
 
 /** Boxes with their sides along the axes, each given by two opposite corners. */
 export function boxes(corners: readonly (Segment | null)[], color: Paint): Mark {
   const items = present(corners, checkEnds('box'))
-  return crowd('boxes', () => new T.BoxGeometry(1, 1, 1), color, items, ([a, b]) => {
-    place.position.set((a[0] + b[0])/2, (a[1] + b[1])/2, (a[2] + b[2])/2)
-    // Three.js cannot invert a matrix with a zero scale.
-    place.scale.set(Math.abs(b[0] - a[0]) || 1e-9, Math.abs(b[1] - a[1]) || 1e-9, Math.abs(b[2] - a[2]) || 1e-9)
-  })
+  return crowd(
+    'boxes',
+    () => new T.BoxGeometry(1, 1, 1),
+    color,
+    items,
+    ([a, b]) => {
+      place.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+      // Three.js cannot invert a matrix with a zero scale.
+      place.scale.set(
+        Math.abs(b[0] - a[0]) || 1e-9,
+        Math.abs(b[1] - a[1]) || 1e-9,
+        Math.abs(b[2] - a[2]) || 1e-9,
+      )
+    },
+  )
 }
 
 function checkEnds(name: string) {
@@ -197,14 +246,24 @@ const hasLength = ({ item }: Numbered<Segment>) => lengthOf(item) > 1e-12
 
 /** One smooth ball. `turn` is a unit quaternion [w, x, y, z], as in SU2 from kit/math/lie, and
  * turns the pattern of its material. */
-export function ball(center: Point3, radius: number, color: Paint, { turn = [1, 0, 0, 0] }: { turn?: readonly [number, number, number, number] } = {}): Mark {
+export function ball(
+  center: Point3,
+  radius: number,
+  color: Paint,
+  { turn = [1, 0, 0, 0] }: { turn?: readonly [number, number, number, number] } = {},
+): Mark {
   checkSize(radius, 'ball')
   checkPoint(center, () => 'the ball')
-  if (!(Math.abs(Math.hypot(...turn) - 1) < 1e-6)) throw new RangeError(`the ball's turn (${turn.join(', ')}) is not a unit quaternion`)
+  if (!(Math.abs(Math.hypot(...turn) - 1) < 1e-6))
+    throw new RangeError(`the ball's turn (${turn.join(', ')}) is not a unit quaternion`)
   const [w, x, y, z] = turn
   return {
-    kind: 'ball', material: materialOf(color), size: 1,
-    make() { return solid(new T.SphereGeometry(1, 96, 64), this.material) },
+    kind: 'ball',
+    material: materialOf(color),
+    size: 1,
+    make() {
+      return solid(new T.SphereGeometry(1, 96, 64), this.material)
+    },
     fill(object) {
       object.position.set(...center)
       object.scale.setScalar(radius)
@@ -216,20 +275,28 @@ export function ball(center: Point3, radius: number, color: Paint, { turn = [1, 
 
 /** Triangles. `corners` lists x, y, z of each corner, and `faces` three corner numbers for each triangle. */
 export function mesh(corners: ArrayLike<number>, faces: ArrayLike<number>, color: Paint): Mark {
-  const count = corners.length/3
+  const count = corners.length / 3
   for (let i = 0; i < count; i++) {
-    checkPoint([corners[3*i]!, corners[3*i + 1]!, corners[3*i + 2]!], () => `corner ${i} of the mesh`)
+    checkPoint(
+      [corners[3 * i]!, corners[3 * i + 1]!, corners[3 * i + 2]!],
+      () => `corner ${i} of the mesh`,
+    )
   }
   for (let i = 0; i < faces.length; i++) {
-    if (!(faces[i]! >= 0 && faces[i]! < count)) throw new RangeError(`triangle ${Math.floor(i/3)} of the mesh uses corner ${faces[i]}, and there are ${count}`)
+    if (!(faces[i]! >= 0 && faces[i]! < count))
+      throw new RangeError(
+        `triangle ${Math.floor(i / 3)} of the mesh uses corner ${faces[i]}, and there are ${count}`,
+      )
   }
   return {
-    kind: 'mesh', material: materialOf(color, true), size: Math.max(count, faces.length/3),
+    kind: 'mesh',
+    material: materialOf(color, true),
+    size: Math.max(count, faces.length / 3),
     make(room) {
       const geometry = new T.BufferGeometry()
-      geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(3*room), 3))
-      geometry.setAttribute('normal', new T.BufferAttribute(new Float32Array(3*room), 3))
-      geometry.setIndex(new T.BufferAttribute(new Uint32Array(3*room), 1))
+      geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(3 * room), 3))
+      geometry.setAttribute('normal', new T.BufferAttribute(new Float32Array(3 * room), 3))
+      geometry.setIndex(new T.BufferAttribute(new Uint32Array(3 * room), 1))
       const object = solid(geometry, this.material)
       object.frustumCulled = false
       return object
@@ -240,7 +307,7 @@ export function mesh(corners: ArrayLike<number>, faces: ArrayLike<number>, color
       position.array.set(corners)
       position.needsUpdate = true
       const index = geometry.index!
-      index.array.fill(0)              // a triangle on one corner is neither drawn nor picked
+      index.array.fill(0) // a triangle on one corner is neither drawn nor picked
       index.array.set(faces)
       index.needsUpdate = true
       geometry.setDrawRange(0, faces.length)
@@ -258,11 +325,18 @@ export interface TubeMarkOptions {
 }
 
 /** A smooth tube around a curve from kit/math, drawn by kit/three and bent in place when it changes. */
-export function tube(curve: Curve<Vec3>, radius: number, color: Paint, { segments = 256, sides = 16, closed = false }: TubeMarkOptions = {}): Mark {
+export function tube(
+  curve: Curve<Vec3>,
+  radius: number,
+  color: Paint,
+  { segments = 256, sides = 16, closed = false }: TubeMarkOptions = {},
+): Mark {
   checkSize(radius, 'tubes')
   type Tube = ReturnType<typeof kitTube>
   return {
-    kind: `tube ${radius} ${segments} ${sides} ${closed}`, material: materialOf(color), size: 1,
+    kind: `tube ${radius} ${segments} ${sides} ${closed}`,
+    material: materialOf(color),
+    size: 1,
     make() {
       const object = kitTube(curve, { radius, segments, sides, closed, material: this.material })
       shadow(object)
@@ -270,8 +344,8 @@ export function tube(curve: Curve<Vec3>, radius: number, color: Paint, { segment
       return object
     },
     fill(object) {
-      if (object.userData.curve === curve) return;
-      (object as Tube).update(curve)
+      if (object.userData.curve === curve) return
+      ;(object as Tube).update(curve)
       object.userData.curve = curve
     },
     release: object => (object as Tube).dispose(),
@@ -286,10 +360,16 @@ export interface SheetMarkOptions {
 }
 
 /** A surface from kit/math, drawn by kit/three and moved in place when it changes. */
-export function sheet(surface: Surface, color: Paint, { samples = [97, 97], holes = false }: SheetMarkOptions = {}): Mark {
+export function sheet(
+  surface: Surface,
+  color: Paint,
+  { samples = [97, 97], holes = false }: SheetMarkOptions = {},
+): Mark {
   type Sheet = ReturnType<typeof kitSheet>
   return {
-    kind: `sheet ${samples}`, material: materialOf(color, true), size: 1,
+    kind: `sheet ${samples}`,
+    material: materialOf(color, true),
+    size: 1,
     make() {
       const object = kitSheet(surface, { samples, material: this.material })
       shadow(object)
@@ -305,7 +385,10 @@ export function sheet(surface: Surface, color: Paint, { samples = [97, 97], hole
       const [missing] = drawn.issues.keys()
       if (missing === undefined || holes) return
       const { plan } = drawn
-      const [u, v] = plan.coordinate(missing%plan.samples[0], Math.floor(missing/plan.samples[0]))
+      const [u, v] = plan.coordinate(
+        missing % plan.samples[0],
+        Math.floor(missing / plan.samples[0]),
+      )
       throw new RangeError(`the surface has no value at (${short(u)}, ${short(v)})`)
     },
     release: object => (object as Sheet).dispose(),
@@ -330,10 +413,11 @@ const short = (x: number) => String(+x.toPrecision(4))
 export function moved(mark: Mark, by: Point3): Mark {
   checkPoint(by, () => 'the shift')
   return {
-    ...mark, kind: `moved ${mark.kind}`,
+    ...mark,
+    kind: `moved ${mark.kind}`,
     make: room => mark.make(room),
     fill(object) {
-      object.position.set(0, 0, 0)     // some marks set this themselves, and others leave it alone
+      object.position.set(0, 0, 0) // some marks set this themselves, and others leave it alone
       mark.fill(object)
       object.position.add(new T.Vector3(...by))
     },

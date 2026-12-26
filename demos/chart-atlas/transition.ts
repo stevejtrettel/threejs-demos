@@ -15,7 +15,7 @@ export function bary([p, q, r]: Tri, x: XY): XY {
   return [cross(d, v) / det, cross(u, d) / det]
 }
 export function position([p, q, r]: Tri, [u, v]: XY): XY {
-  return [0, 1].map((i) => p[i]! * (1 - u - v) + q[i]! * u + r[i]! * v) as XY
+  return [0, 1].map(i => p[i]! * (1 - u - v) + q[i]! * u + r[i]! * v) as XY
 }
 export function derivative(src: Tri, dst: Tri) {
   const u = delta(src[1], src[0]),
@@ -24,7 +24,7 @@ export function derivative(src: Tri, dst: Tri) {
   const a = delta(dst[1], dst[0]),
     b = delta(dst[2], dst[0])
   return [0, 1].map(
-    (i) => [(a[i]! * v[1] - b[i]! * u[1]) / det, (b[i]! * u[0] - a[i]! * v[0]) / det] as XY,
+    i => [(a[i]! * v[1] - b[i]! * u[1]) / det, (b[i]! * u[0] - a[i]! * v[0]) / det] as XY,
   ) as [XY, XY]
 }
 export function locate(sheet: Sheet, x: XY): Anchor | undefined {

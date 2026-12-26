@@ -36,29 +36,29 @@ function reset() {
   clock = 0
   page.invalidate()
 }
-page.bind('law', (k) => {
+page.bind('law', k => {
   law = k
   input('param').disabled = k === 2
   input('param').value = k === 0 ? '.4' : '.65'
   page.output('param', k === 2 ? '—' : String(value('param')))
   reset()
 })
-page.bind('grid', (k) => (grid = k), grid)
-page.bind('panel', (k) => (panel = k))
+page.bind('grid', k => (grid = k), grid)
+page.bind('panel', k => (panel = k))
 input('time').oninput = () => {
   clock = value('time')
   page.toggle(false)
 }
 el('reset').onclick = reset
 const errorText = (x: number) => (Number.isFinite(x) ? 'RMS ' + x.toExponential(2) : 'Diverged')
-page.start((dt) => {
+page.start(dt => {
   if (dt) clock = (clock + dt * 85) % 1000
   const t = (clock * horizon[law]!) / 1000,
     p = value('param'),
     mode = value('mode')
   input('time').value = String(Math.round(clock))
   page.output('time', t.toFixed(law === 1 ? 3 : 5))
-  const runs = grids.map((n) => compare(law, n, t, p, mode))
+  const runs = grids.map(n => compare(law, n, t, p, mode))
   const { a, b, reference, errorA, errorB } = runs[grid]!
   begin()
   const names =
@@ -83,7 +83,7 @@ page.start((dt) => {
   line(0, 388, 640, 388)
   if (panel === 0) {
     label('RMS error at fixed time', 24, 425)
-    const e = runs.map((z) => z.errorB)
+    const e = runs.map(z => z.errorB)
     const order = Math.log2(e[2]! / e[3]!)
     label(
       e[3]! > 1e-13 && Number.isFinite(order) ? 'Order ≈ ' + order.toFixed(2) : 'At roundoff',
@@ -110,7 +110,7 @@ page.start((dt) => {
     }
     if (!law)
       series(
-        runs.map((z) => z.errorA),
+        runs.map(z => z.errorA),
         blue,
       )
     series(e, gold)
@@ -132,7 +132,7 @@ page.start((dt) => {
     for (let j = 0; j < 2; j++) {
       const scale = law ? 1 : 3
       curve(
-        symbol(law, p, j).map((x) => x / scale),
+        symbol(law, p, j).map(x => x / scale),
         y,
         h * scale,
         j ? gold : blue,
@@ -144,5 +144,6 @@ page.start((dt) => {
     label('Wave number →', 275, 620)
     label('π/h', 616, 620, undefined, true)
   }
-  el('stats').textContent = law === 0 ? 'r = Δt / h²' : law === 1 ? 'r = Δt / h' : 'Exact phase in time'
+  el('stats').textContent =
+    law === 0 ? 'r = Δt / h²' : law === 1 ? 'r = Δt / h' : 'Exact phase in time'
 })

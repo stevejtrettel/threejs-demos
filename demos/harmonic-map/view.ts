@@ -1,5 +1,15 @@
 import * as T from 'three-study/webgpu'
-import { abs, attribute, color, fract, fwidth, min, mix, smoothstep, uniform } from 'three-study/tsl'
+import {
+  abs,
+  attribute,
+  color,
+  fract,
+  fwidth,
+  min,
+  mix,
+  smoothstep,
+  uniform,
+} from 'three-study/tsl'
 import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
 import { edgeInk, meshDrawing } from 'kit/three/mesh-drawing'
 import { triangleMesh, type MeshPoint, type TriangleMesh } from 'kit/mesh-fields'
@@ -62,12 +72,15 @@ export async function view(canvas: HTMLCanvasElement, flat: boolean, pick: (p: M
 
   const ray = new T.Raycaster(),
     down = new T.Vector2()
-  canvas.addEventListener('pointerdown', (e) => down.set(e.clientX, e.clientY))
-  canvas.onclick = (e) => {
+  canvas.addEventListener('pointerdown', e => down.set(e.clientX, e.clientY))
+  canvas.onclick = e => {
     if (!object || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return
     const r = canvas.getBoundingClientRect()
     ray.setFromCamera(
-      new T.Vector2((2 * (e.clientX - r.left)) / r.width - 1, 1 - (2 * (e.clientY - r.top)) / r.height),
+      new T.Vector2(
+        (2 * (e.clientX - r.left)) / r.width - 1,
+        1 - (2 * (e.clientY - r.top)) / r.height,
+      ),
       camera,
     )
     const hit = ray.intersectObject(object)[0]
@@ -109,14 +122,22 @@ export async function view(canvas: HTMLCanvasElement, flat: boolean, pick: (p: M
     const { mesh, chart } = drawing
     const { faces } = mesh
     if (source !== mesh || !surface) {
-      const plane = () => Float64Array.from({ length: mesh.x.length }, (_, k) =>
-        [chart.u, chart.v][k % 3]?.[Math.floor(k / 3)] ?? 0)
+      const plane = () =>
+        Float64Array.from(
+          { length: mesh.x.length },
+          (_, k) => [chart.u, chart.v][k % 3]?.[Math.floor(k / 3)] ?? 0,
+        )
       surface = triangleMesh({ x: flat ? plane() : mesh.x, faces })
       source = mesh
     }
-    const uv = Float64Array.from({ length: 2 * chart.u.length }, (_, k) => (k % 2 ? chart.v : chart.u)[k >> 1]!)
+    const uv = Float64Array.from(
+      { length: 2 * chart.u.length },
+      (_, k) => (k % 2 ? chart.v : chart.u)[k >> 1]!,
+    )
     const at = colors(drawing, mode)
-    const tint = Float64Array.from(Array.from(faces, (i, k) => at(Math.floor(k / 3), i).toArray()).flat())
+    const tint = Float64Array.from(
+      Array.from(faces, (i, k) => at(Math.floor(k / 3), i).toArray()).flat(),
+    )
     const values = { vertex: { chart: uv }, corner: { paint: tint } }
     if (object) object.show(surface, values)
     else world.add((object = meshDrawing(surface, { material, ...values })))

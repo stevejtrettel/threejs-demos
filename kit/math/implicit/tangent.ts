@@ -13,11 +13,14 @@ export interface Frame {
  * For one equation in space, e × f points along ∇F. This rule is the same at
  * every regular point, so charts grown from different seeds agree. */
 export function tangentFrame(rows: readonly Row[]): Frame | undefined {
-  const normals = orthonormal(rows)?.map((row) => row.gradient)
+  const normals = orthonormal(rows)?.map(row => row.gradient)
   if (!normals) return undefined
   const e = furthestAxis(normals)
   const f = furthestAxis([...normals, e])
-  const positive = matrix([...normals, e, f]).lu().det() > 0
+  const positive =
+    matrix([...normals, e, f])
+      .lu()
+      .det() > 0
   return positive ? { e, f } : { e: f, f: e }
 }
 
@@ -32,7 +35,7 @@ function furthestAxis(basis: readonly Vector[]) {
     for (const b of basis) v = along(v, b, -dot(v, b))
     const size = Math.sqrt(dot(v, v))
     if (size > length) {
-      best = v.map((x) => x / size)
+      best = v.map(x => x / size)
       length = size
     }
   }

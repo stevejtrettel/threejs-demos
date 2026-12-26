@@ -29,7 +29,7 @@ export function equations(F: Formula): Equations {
   const m = F.target.size
   const run = prepare(stack(F, jacobian(F, 'pull')))
   const out = new Float64Array(m * (n + 1))
-  return (p) => {
+  return p => {
     run(p, out)
     return Array.from({ length: m }, (_, i) => ({
       value: out[i]!,
@@ -40,7 +40,7 @@ export function equations(F: Formula): Equations {
 
 /** The plane through p perpendicular to v. */
 export function plane(p: Vector, v: Vector): Equations {
-  return (q) => [{ value: dot(q, v) - dot(p, v), gradient: v }]
+  return q => [{ value: dot(q, v) - dot(p, v), gradient: v }]
 }
 
 /** Gram–Schmidt on the gradients, carrying the values along, so the new rows
@@ -57,7 +57,7 @@ export function orthonormal(rows: readonly Row[]): Row[] | undefined {
     const length = Math.sqrt(dot(gradient, gradient))
     const original = Math.sqrt(dot(row.gradient, row.gradient))
     if (!(length > 1e-9 * original)) return undefined
-    basis.push({ value: value / length, gradient: gradient.map((x) => x / length) })
+    basis.push({ value: value / length, gradient: gradient.map(x => x / length) })
   }
   return basis
 }
@@ -89,7 +89,7 @@ export function whereDefined<T>(calculate: () => T): T | undefined {
 export function correct(guess: Vector, scale: number, ...systems: Equations[]): Vector | undefined {
   let p = guess
   for (let i = 0; i < 12; i++) {
-    const rows = whereDefined(() => systems.flatMap((system) => system(p)))
+    const rows = whereDefined(() => systems.flatMap(system => system(p)))
     const step = rows && shortestStep(rows)
     if (!step) return undefined
     p = along(p, step, 1)

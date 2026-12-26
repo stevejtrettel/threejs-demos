@@ -10,7 +10,7 @@ test('Clebsch seed and analytic differential', () => {
   assert.ok(Math.abs(field(...seed)) < 1e-12)
   const p = [0.35, -0.7, 0.25]
   for (const [i, g] of gradient(...p).entries()) {
-    const sample = (h) => field(...p.map((x, j) => (i === j ? x + h : x)))
+    const sample = h => field(...p.map((x, j) => (i === j ? x + h : x)))
     assert.ok(Math.abs((sample(1e-5) - sample(-1e-5)) / 2e-5 - g) < 1e-7)
   }
 })
@@ -38,7 +38,7 @@ for (const [method, levels] of [
           assert.equal(m.poor, 0)
           assert.ok(m.longest / m.shortest < (method === 3 ? 1.002 : 1.7))
           assert.ok(m.chordError < 0.55 * h * h)
-          assert.ok(m.scores.every((q) => q >= 0.3 && q <= 1))
+          assert.ok(m.scores.every(q => q >= 0.3 && q <= 1))
         }
         previous = m.rms
         for (let k = 0; k < m.x.length; k += 3) {
@@ -52,7 +52,7 @@ for (const [method, levels] of [
 }
 
 test('A plane can trim a sphere and seed its cap independently of the cubic', () => {
-  const pair = [(p) => [(p.reduce((s, x) => s + x * x, 0) - 1) / 2, p], (p) => [p[2] - 0.2, [0, 0, 1]]]
+  const pair = [p => [(p.reduce((s, x) => s + x * x, 0) - 1) / 2, p], p => [p[2] - 0.2, [0, 0, 1]]]
   const raw = boundaryFirst(pair, [0.98, 0, 0.2], 0.12)
   const mesh = new Topology(raw.points.length, Uint32Array.from(raw.faces.flat()))
   assert.equal(mesh.chi, 1)
@@ -73,7 +73,7 @@ test('A plane can trim a sphere and seed its cap independently of the cubic', ()
     pair,
   )
   assert.equal(triangle.faces.length, 2)
-  assert.equal(triangle.points.filter((p) => Math.abs(p[2] - 0.2) < 1e-10).length, 2)
+  assert.equal(triangle.points.filter(p => Math.abs(p[2] - 0.2) < 1e-10).length, 2)
   const exact = clip(
     {
       points: [
@@ -83,7 +83,7 @@ test('A plane can trim a sphere and seed its cap independently of the cubic', ()
       ],
       faces: [[0, 1, 2]],
     },
-    [pair[0], (p) => [p[0] - p[1], [1, -1, 0]]],
+    [pair[0], p => [p[0] - p[1], [1, -1, 0]]],
   )
   assert.equal(exact.points.length, 3)
   assert.equal(exact.faces.length, 1)
@@ -94,7 +94,7 @@ test('Hessian matches the differential and tangent restriction recovers sphere a
   const p = [0.29, -0.71, 0.4],
     H = hessian(p)
   for (let i = 0; i < 3; i++) {
-    const sample = (t) => gradient(...p.map((x, j) => (i === j ? x + t : x)))
+    const sample = t => gradient(...p.map((x, j) => (i === j ? x + t : x)))
     const plus = sample(1e-5),
       minus = sample(-1e-5)
     for (let j = 0; j < 3; j++) assert.ok(Math.abs(H[i][j] - (plus[j] - minus[j]) / 2e-5) < 1e-7)
@@ -137,20 +137,20 @@ test('Curvature-adaptive charts improve error at comparable triangle counts with
     assert.ok(Math.abs(m.faces.length / base.faces.length - 1) < 0.05)
     assert.ok(m.rms < base.rms * 0.75)
     assert.ok(m.worst < base.worst * 0.5)
-    assert.ok(m.errors.every((x) => Number.isFinite(x)))
-    const meanEdge = (predicate) => {
+    assert.ok(m.errors.every(x => Number.isFinite(x)))
+    const meanEdge = predicate => {
       let sum = 0,
         n = 0
       for (let k = 0; k < m.faces.length; k++) {
         const a = m.faces[k],
           b = m.faces[k % 3 === 2 ? k - 2 : k + 1]
         if (predicate(m.curvature[a])) {
-          sum += Math.hypot(...[0, 1, 2].map((i) => m.x[3 * a + i] - m.x[3 * b + i]))
+          sum += Math.hypot(...[0, 1, 2].map(i => m.x[3 * a + i] - m.x[3 * b + i]))
           n++
         }
       }
       return sum / n
     }
-    assert.ok(meanEdge((k) => k > 6) < 0.65 * meanEdge((k) => k < 1))
+    assert.ok(meanEdge(k => k > 6) < 0.65 * meanEdge(k => k < 1))
   }
 })

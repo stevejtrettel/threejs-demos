@@ -30,7 +30,8 @@ export const implicit: System = ([x = 0, y = 0, z = 0]) => {
   ]
 }
 export function example(id: number, n: number): { mesh: TriangleMesh; reference: Period | null } {
-  if (id === 0) return { mesh: triangleMesh(torus(n)), reference: [0, Math.sqrt(0.9 ** 2 - 0.38 ** 2) / 0.38] }
+  if (id === 0)
+    return { mesh: triangleMesh(torus(n)), reference: [0, Math.sqrt(0.9 ** 2 - 0.38 ** 2) / 0.38] }
   if (id === 3) {
     const spacing = 1.8 / n
     const { charts, limited } = grow(implicit, [R + r / Math.sqrt(1 + twist), 0, 0], spacing, 60000)
@@ -38,7 +39,7 @@ export function example(id: number, n: number): { mesh: TriangleMesh; reference:
     const { faces } = triangulate(implicit, charts, spacing)
     return {
       mesh: triangleMesh({
-        x: Float64Array.from(charts.flatMap((c) => c.p)),
+        x: Float64Array.from(charts.flatMap(c => c.p)),
         faces: Uint32Array.from(faces.flat()),
       }),
       reference: null,

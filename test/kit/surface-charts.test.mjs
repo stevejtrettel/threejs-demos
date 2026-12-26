@@ -49,11 +49,13 @@ test('A hemisphere can turn past the tangent plane while the spherical log remai
   const log = logarithm(patch, surfaces[1], 2.1)
   assert.ok(log.valid.every(Boolean))
   for (let i = 1; i < log.u.length; i++)
-    assert.ok(Math.abs(Math.hypot(log.u[i], log.v[i]) - Math.acos(dot(p, point(patch.x, i)))) < 3e-7)
+    assert.ok(
+      Math.abs(Math.hypot(log.u[i], log.v[i]) - Math.acos(dot(p, point(patch.x, i)))) < 3e-7,
+    )
   assert.equal(distortion(patch, log).flips, 0)
   assert.equal(distortion(patch, harmonic(patch)).flips, 0)
-  const clipped = logarithm(patch, { ...surfaces[1], inside: (q) => dot(q, p) > 0.9 }, 2.1)
-  assert.ok(clipped.valid.some((v) => !v))
+  const clipped = logarithm(patch, { ...surfaces[1], inside: q => dot(q, p) > 0.9 }, 2.1)
+  assert.ok(clipped.valid.some(v => !v))
 })
 
 test('A crossed rim is detected separately from face orientation', () => {

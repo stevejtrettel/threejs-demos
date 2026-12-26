@@ -14,7 +14,7 @@ function center(system: System, p: V, u: V, v: V) {
 export function triangulate(system: System, charts: Chart[], h: number, spacing?: number[]) {
   const faces: Face[] = []
   const dual: V[] = []
-  const bounds = spacing ? spacing.map((r) => 2.4 * r) : undefined
+  const bounds = spacing ? spacing.map(r => 2.4 * r) : undefined
   const grid = buckets(bounds ? bounds.reduce((a, b) => Math.max(a, b), 0) : 2.25 * h)
   charts.forEach(({ p }, i) => grid.insert(p, i))
   for (let i = 0; i < charts.length; i++) {
@@ -24,7 +24,7 @@ export function triangulate(system: System, charts: Chart[], h: number, spacing?
     } = charts[i]!
     const max = bounds?.[i] ?? 2.25 * h
     const near: number[] = []
-    grid.visit(p, (j) => {
+    grid.visit(p, j => {
       if (i !== j && dist2(p, charts[j]!.p) < max * max) near.push(j)
       return false
     })
@@ -32,8 +32,8 @@ export function triangulate(system: System, charts: Chart[], h: number, spacing?
     // have a search ball too small to reach the opposite edge. Keep all
     // sites in near for the empty-ball test, including non-anchor sites.
     const candidates = bounds
-      ? near.filter((j) => bounds[j]! < max || (bounds[j] === max && j > i))
-      : near.filter((j) => j > i)
+      ? near.filter(j => bounds[j]! < max || (bounds[j] === max && j > i))
+      : near.filter(j => j > i)
     for (const j of candidates) {
       const q = charts[j]!.p,
         u = shift(q, p, -1)
@@ -49,7 +49,7 @@ export function triangulate(system: System, charts: Chart[], h: number, spacing?
         const radius = dist2(p, o)
         if (
           radius > (max * max) / 4 ||
-          near.some((l) => l !== j && l !== k && dist2(o, charts[l]!.p) < radius - 1e-11)
+          near.some(l => l !== j && l !== k && dist2(o, charts[l]!.p) < radius - 1e-11)
         )
           continue
         const sign = dot(e, u) * dot(f, v) - dot(e, v) * dot(f, u)

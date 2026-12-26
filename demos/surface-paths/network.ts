@@ -25,11 +25,11 @@ function locate(samples: Sample[], x: V) {
 }
 function pairs(hit: Meeting) {
   const { x, p } = hit
-  return [0, 1, 2].map((i) => ({ p, x: [x[(i + 1) % 3]!, x[(i + 2) % 3]!, x[3]!], third: x[i]! }))
+  return [0, 1, 2].map(i => ({ p, x: [x[(i + 1) % 3]!, x[(i + 2) % 3]!, x[3]!], third: x[i]! }))
 }
 export function network(s: Surface, p: V, limit: number, count = 96, budget = 32) {
   const { rays, seeds } = discover(s, p, limit, count, 0.012)
-  const queue = seeds.map((z) => ({ ...z, child: false }))
+  const queue = seeds.map(z => ({ ...z, child: false }))
   const traces: { line: Sample[]; transitions: number[] }[] = [],
     hits: Meeting[] = []
   let failed = 0,
@@ -37,7 +37,8 @@ export function network(s: Surface, p: V, limit: number, count = 96, budget = 32
     attempts = 0
   while (queue.length && attempts < budget) {
     const seed = queue.shift()!
-    if (traces.some(({ line }) => locate(line, seed.x).error < (seed.child ? 0.009 : 0.035))) continue
+    if (traces.some(({ line }) => locate(line, seed.x).error < (seed.child ? 0.009 : 0.035)))
+      continue
     attempts++
     const result = branch(s, p, seed.x, seed.p, limit)
     if (!result || result.samples.length < 2) {
@@ -48,11 +49,12 @@ export function network(s: Surface, p: V, limit: number, count = 96, budget = 32
     const transitions: number[] = []
     traces.push({ line: result.samples, transitions })
     for (const hit of junctions(s, p, result.samples, rays, limit, transitions)) {
-      if (hits.some((h) => distance(h.p, hit.p) < 1e-5 && Math.abs(h.x[3]! - hit.x[3]!) < 1e-5)) continue
-      if (!pairs(hit).some((z) => locate(result.samples, z.x).error < 0.009)) continue
+      if (hits.some(h => distance(h.p, hit.p) < 1e-5 && Math.abs(h.x[3]! - hit.x[3]!) < 1e-5))
+        continue
+      if (!pairs(hit).some(z => locate(result.samples, z.x).error < 0.009)) continue
       if (shorter(s, p, hit.p, hit.x[3]!, rays)) continue
       hits.push(hit)
-      queue.unshift(...pairs(hit).map((z) => ({ ...z, child: true })))
+      queue.unshift(...pairs(hit).map(z => ({ ...z, child: true })))
     }
   }
   const shoot = shooter(s, p)
@@ -62,7 +64,7 @@ export function network(s: Surface, p: V, limit: number, count = 96, budget = 32
   let ends = 0
   for (const { line, transitions } of traces) {
     const cuts = hits.flatMap((hit, id) =>
-      pairs(hit).flatMap((z) => {
+      pairs(hit).flatMap(z => {
         const { error, at } = locate(line, z.x)
         if (error >= 0.009) return []
         const a = shoot(z.x[0]!, z.x[2]!)!,
@@ -72,7 +74,7 @@ export function network(s: Surface, p: V, limit: number, count = 96, budget = 32
     )
     // Preserve the winning part if the triple correction could not resolve a switch.
     for (const at of transitions) {
-      if (at > 0 && at < line.length - 1 && !cuts.some((c) => Math.abs(c.at - at) <= 1))
+      if (at > 0 && at < line.length - 1 && !cuts.some(c => Math.abs(c.at - at) <= 1))
         cuts.push({ at, id: -1, p: line[at]!.p, gradient: [0, 0, 0] })
     }
     cuts.sort((a, b) => a.at - b.at)
@@ -83,9 +85,10 @@ export function network(s: Surface, p: V, limit: number, count = 96, budget = 32
         end = right?.at ?? line.length - 1
       if (end - start < 1e-5) continue
       const samples = line.slice(Math.floor(start) + 1, Math.ceil(end))
-      const points = [left?.p ?? line[0]!.p, ...samples.map((z) => z.p), right?.p ?? line.at(-1)!.p]
+      const points = [left?.p ?? line[0]!.p, ...samples.map(z => z.p), right?.p ?? line.at(-1)!.p]
       // First variation of L_third - L_pair on either side of a junction.
-      const loses = (cut: typeof left, near: V) => cut && dot(cut.gradient, sub(near, cut.p)) < -1e-9
+      const loses = (cut: typeof left, near: V) =>
+        cut && dot(cut.gradient, sub(near, cut.p)) < -1e-9
       const mid = line[Math.round((start + end) / 2)]!
       if (
         loses(left, points[1]!) ||

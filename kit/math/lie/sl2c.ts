@@ -31,7 +31,10 @@ function mul([[a, b], [c, d]]: ComplexMatrix2, [[p, q], [r, s]]: ComplexMatrix2)
 }
 
 function inverse([[a, b], [c, d]]: SL2C): SL2C {
-  return [[d, b.neg()], [c.neg(), a]]
+  return [
+    [d, b.neg()],
+    [c.neg(), a],
+  ]
 }
 
 /** exp(X) = cosh(λ) + (sinh(λ)/λ) X with λ² = -det X, as in SL(2,R). */
@@ -49,9 +52,21 @@ function exp(X: ComplexMatrix2, t = 1): SL2C {
   const last = cosine.sub(sine.mul(a))
   // As in SL(2,R), the determinant gives the smaller entry accurately.
   const larger = first.abs() > last.abs() ? first : last
-  if (larger.abs() <= 1) return [[first, upper], [lower, last]]
+  if (larger.abs() <= 1)
+    return [
+      [first, upper],
+      [lower, last],
+    ]
   const smaller = upper.mul(lower).add(1).div(larger)
-  return larger === first ? [[first, upper], [lower, smaller]] : [[smaller, upper], [lower, last]]
+  return larger === first
+    ? [
+        [first, upper],
+        [lower, smaller],
+      ]
+    : [
+        [smaller, upper],
+        [lower, last],
+      ]
 }
 
 /** sinh(λ)² for g with eigenvalues e^λ and e^-λ, and a bound for its rounding
@@ -101,7 +116,10 @@ function Ad(g: SL2C, X: ComplexMatrix2): ComplexMatrix2 {
   return mul(mul(g, X), inverse(g))
 }
 
-const identity: SL2C = [[one, zero], [zero, one]]
+const identity: SL2C = [
+  [one, zero],
+  [zero, one],
+]
 
 /** Complex 2×2 matrices of determinant 1. The Lie algebra is the matrices of trace 0. */
 export const SL2C = { identity, mul, inverse, exp, log, Ad }

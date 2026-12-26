@@ -7,28 +7,34 @@ import { absorb, ball, box, glass, ray, seeded, trace } from 'kit/math/rays'
 import { rods } from 'kit/three'
 
 const scene = [
-  { shape: box([-5, -5, -5], [5, 5, 5]), surface: absorb },   // a room, seen from inside
+  { shape: box([-5, -5, -5], [5, 5, 5]), surface: absorb }, // a room, seen from inside
   { shape: ball([0, 0, 0], 2), surface: glass(1.5) },
 ]
-const aim = ray([4, 1, 0], [-1, 0, 0])           // from a point, in a direction of any length
+const aim = ray([4, 1, 0], [-1, 0, 0]) // from a point, in a direction of any length
 const paths = Array.from({ length: 200 }, (_, k) =>
-  trace(scene, aim, { bounces: 50, random: seeded(k) }))
+  trace(scene, aim, { bounces: 50, random: seeded(k) }),
+)
 
-paths[0]!.points     // the start, then every point where the light met something
-paths[0]!.end        // 'absorbed', 'left' or 'bounces'
-threeScene.add(rods(paths.map(path => path.points), { radius: 0.02 }))   // see kit/three/rods.md
+paths[0]!.points // the start, then every point where the light met something
+paths[0]!.end // 'absorbed', 'left' or 'bounces'
+threeScene.add(
+  rods(
+    paths.map(path => path.points),
+    { radius: 0.02 },
+  ),
+) // see kit/three/rods.md
 ```
 
 ## A path
 
 `trace(scene, ray, { bounces, random })` follows one ray and returns
 
-| Field | Meaning |
-| --- | --- |
-| `points` | The start, then every point where the light met a surface or scattered, including the one where it was absorbed. |
-| `end` | `'absorbed'` by a surface, `'left'` because nothing more was in the way, or `'bounces'` because it has `bounces` points after the start. |
-| `absorbedBy` | The entry of `scene` that absorbed it. |
-| `direction` | The direction of travel at the end. If the light left, `points` stops at the last thing it met. Draw the rest with `pointAt({ point: points.at(-1)!, direction }, 10)`. |
+| Field        | Meaning                                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `points`     | The start, then every point where the light met a surface or scattered, including the one where it was absorbed.                                                        |
+| `end`        | `'absorbed'` by a surface, `'left'` because nothing more was in the way, or `'bounces'` because it has `bounces` points after the start.                                |
+| `absorbedBy` | The entry of `scene` that absorbed it.                                                                                                                                  |
+| `direction`  | The direction of travel at the end. If the light left, `points` stops at the last thing it met. Draw the rest with `pointAt({ point: points.at(-1)!, direction }, 10)`. |
 
 `bounces` counts every point after the start, including those where light passes through a surface or scatters inside a medium. A generous number costs nothing, since a path stops when it is absorbed or leaves.
 
@@ -40,20 +46,20 @@ To draw paths growing from the start, use `show` from [rods](../../three/rods.md
 
 A body is `{ shape, surface }`, with an optional `medium`. Add any other fields you like, such as a name or a color, and read them from `absorbedBy`.
 
-| Shape | |
-| --- | --- |
-| `ball(center, radius)` | |
-| `wall(point, normal)` | A plane. The normal points to the open side, and everything behind it is solid. |
-| `box(low, high)` | Between two opposite corners. |
-| `implicitSolid(F, { within, step })` | Where a kit [formula](../functions/README.md) is negative. See below. |
+| Shape                                |                                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------------- |
+| `ball(center, radius)`               |                                                                                 |
+| `wall(point, normal)`                | A plane. The normal points to the open side, and everything behind it is solid. |
+| `box(low, high)`                     | Between two opposite corners.                                                   |
+| `implicitSolid(F, { within, step })` | Where a kit [formula](../functions/README.md) is negative. See below.           |
 
-| Surface | What light does there |
-| --- | --- |
-| `mirror(roughness = 0)` | Is reflected. |
+| Surface                       | What light does there                                                                                                                                                       |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mirror(roughness = 0)`       | Is reflected.                                                                                                                                                               |
 | `glass(index, roughness = 0)` | Is reflected or refracted by chance. The index is relative to the surroundings, so a bubble in water is `glass(1 / 1.33)`. Where two bodies overlap their indices multiply. |
-| `matte` | Leaves in a random direction by Lambert's cosine law. |
-| `clear` | Goes straight through. |
-| `absorb` | Stops. |
+| `matte`                       | Leaves in a random direction by Lambert's cosine law.                                                                                                                       |
+| `clear`                       | Goes straight through.                                                                                                                                                      |
+| `absorb`                      | Stops.                                                                                                                                                                      |
 
 **Roughness** is the median slope of the tiny facets that make up a surface. At 0.1, half of them are tilted by less than 5.7°. Reflection and refraction are exact at each facet. When a facet would send light the wrong way through the surface, another is drawn in its place. This keeps all the light, but it only approximates light bouncing between facets, and it is not reversible: too much light leaves at grazing angles. A mirror in even light should look evenly bright. In the most grazing fifth of directions, by projected area, it is 1% too bright at roughness 0.1, 20% at 0.3 and more than twice too bright at 1.
 
@@ -65,8 +71,7 @@ import { matte, mirror, type SurfaceLaw } from 'kit/math/rays'
 const paint: SurfaceLaw = (arrival, random) =>
   (random() < 0.1 ? mirror(0.05) : matte)(arrival, random)
 
-const grey: SurfaceLaw = (arrival, random) =>
-  random() < 0.1 ? undefined : matte(arrival, random)      // absorbs a tenth
+const grey: SurfaceLaw = (arrival, random) => (random() < 0.1 ? undefined : matte(arrival, random)) // absorbs a tenth
 ```
 
 An `arrival` has `point`, `direction`, `normal` and `entering`, which says whether the light comes from outside the body. The law is called once for each arrival, in order, so it may count them. To follow one chosen path through a raindrop, refract on the first arrival, reflect on the second and refract on the third, with the functions [below](#one-ray-at-a-time).
@@ -76,7 +81,11 @@ An `arrival` has `point`, `direction`, `normal` and `entering`, which says wheth
 ```ts
 import { clear } from 'kit/math/rays'
 
-const wax = { shape: ball([0, 0, 0], 2), surface: clear, medium: { meanFreePath: 0.2, forward: 0.8 } }
+const wax = {
+  shape: ball([0, 0, 0], 2),
+  surface: clear,
+  medium: { meanFreePath: 0.2, forward: 0.8 },
+}
 ```
 
 `meanFreePath` is the average distance between scatterings, with exponential steps. `forward` is the average cosine of the angle turned: 0 is the same in all directions, and 0.9 barely turns. Without a `medium` the inside is empty. Where media overlap, light scatters in both, so the rates 1/`meanFreePath` add.
@@ -130,11 +139,15 @@ A ray may always advance by its distance to the nearest object. `march` does thi
 ```ts
 import { march } from 'kit/math/rays'
 
-const planet = ball([0, 0, 0], 1), moon = ball([3, 0, 0], 0.3)
-const { steps, end } = march(p => Math.min(planet.distance(p), moon.distance(p)),
-  ray([-5, 0.9, 0], [1, 0, 0]), { reach: 20 })
-steps[0]    // { point, radius }, an empty ball about each point visited
-end         // 'met', 'left' or 'tooManySteps'
+const planet = ball([0, 0, 0], 1),
+  moon = ball([3, 0, 0], 0.3)
+const { steps, end } = march(
+  p => Math.min(planet.distance(p), moon.distance(p)),
+  ray([-5, 0.9, 0], [1, 0, 0]),
+  { reach: 20 },
+)
+steps[0] // { point, radius }, an empty ball about each point visited
+end // 'met', 'left' or 'tooManySteps'
 ```
 
 Balls, walls and boxes have a `distance(p)`, negative inside. From inside a room use `-room.distance(p)`. A ray that skims a surface can run out of steps, which is why `trace` does not march.

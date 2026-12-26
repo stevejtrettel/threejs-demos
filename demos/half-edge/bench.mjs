@@ -9,7 +9,7 @@ function time(run, count = 1) {
   return (performance.now() - start) / count
 }
 function median(fn, count = 1) {
-  time(fn,count)
+  time(fn, count)
   return Array.from({ length: 5 }, () => time(fn, count)).sort((a, b) => a - b)[2]
 }
 for (const level of [4, 5, 6]) {

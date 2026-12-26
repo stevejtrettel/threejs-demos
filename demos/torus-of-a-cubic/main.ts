@@ -12,10 +12,14 @@ import './style.css'
 
 const page = lab({
   title: 'The torus of a <em>cubic</em>',
-  description: 'The complex points of a cubic curve form a torus. Weierstrass’s ℘ wraps the plane around it, and points that add to 0 lie on a line.',
-  sidebar: tabs('line', 'Line through the points', ['Hidden', 'Shown']) +
+  description:
+    'The complex points of a cubic curve form a torus. Weierstrass’s ℘ wraps the plane around it, and points that add to 0 lie on a line.',
+  sidebar:
+    tabs('line', 'Line through the points', ['Hidden', 'Shown']) +
     '<section><div id="periods"></div><div id="lattice" class="graph"></div></section>',
-  controls: slider('a', 'a', -3, 3, -1, 0.02) + slider('b', 'b', -3, 3, 0.2, 0.02) +
+  controls:
+    slider('a', 'a', -3, 3, -1, 0.02) +
+    slider('b', 'b', -3, 3, 0.2, 0.02) +
     slider('turn', 'Turn', 0, 360, 40),
   hint: '',
   math: `<h2>A cubic curve is a torus</h2>
@@ -35,36 +39,71 @@ let P: Pair = [0.2, 0.32]
 let Q: Pair = [0.66, 0.14]
 let problem = ''
 
-const turned = () => cycle(page.value('turn') * Math.PI / 180)
+const turned = () => cycle((page.value('turn') * Math.PI) / 180)
 let surface = torus(E)
 
 const CELLS = 12
-const material = new T.MeshPhysicalNodeMaterial({ roughness: 0.38, clearcoat: 0.5, side: T.DoubleSide })
+const material = new T.MeshPhysicalNodeMaterial({
+  roughness: 0.38,
+  clearcoat: 0.5,
+  side: T.DoubleSide,
+})
 const along = gridInk(vec2(uv().y, uv().y).mul(CELLS), 2.2)
 const across = gridInk(vec2(uv().x, uv().x).mul(CELLS), 2.2)
 const paper = new T.Color('#e9e2d3')
-material.colorNode = mix(mix(paper, new T.Color(colors.first), along), new T.Color(colors.second), across)
+material.colorNode = mix(
+  mix(paper, new T.Color(colors.first), along),
+  new T.Color(colors.second),
+  across,
+)
 const mesh = sheet(surface(turned()), { samples: [SIDE + 1, SIDE + 1], material })
 mesh.castShadow = mesh.receiveShadow = true
 
 const lineMaterial = new T.MeshPhysicalNodeMaterial({
-  color: '#9fb7ff', transparent: true, opacity: 0.32, roughness: 0.2, side: T.DoubleSide, depthWrite: false,
+  color: '#9fb7ff',
+  transparent: true,
+  opacity: 0.32,
+  roughness: 0.2,
+  side: T.DoubleSide,
+  depthWrite: false,
 })
-const sphere = sheet(line(E, E.lattice.at(...P), E.lattice.at(...Q))(turned()), { samples: [33, 49], material: lineMaterial })
+const sphere = sheet(line(E, E.lattice.at(...P), E.lattice.at(...Q))(turned()), {
+  samples: [33, 49],
+  material: lineMaterial,
+})
 sphere.visible = false
 
 // The coordinate points [1:0:0], [0:1:0] and [0:0:1] when nothing is turned.
-const corners = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0, 0]].map(([x, y, w]) =>
-  new T.Vector3(...picture(cycle(0)).place([complex(x!), complex(y!), complex(w!)])))
-const triangle = new T.Line(new T.BufferGeometry().setFromPoints(corners), new T.LineBasicMaterial({ color: '#8795a1' }))
+const corners = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+  [1, 0, 0],
+].map(
+  ([x, y, w]) => new T.Vector3(...picture(cycle(0)).place([complex(x!), complex(y!), complex(w!)])),
+)
+const triangle = new T.Line(
+  new T.BufferGeometry().setFromPoints(corners),
+  new T.LineBasicMaterial({ color: '#8795a1' }),
+)
 const ball = new T.SphereGeometry(0.11, 32, 20)
 const balls = ['#ffffff', colors.P, colors.Q, colors.R].map(color => {
-  const solid = new T.Mesh(ball, new T.MeshPhysicalNodeMaterial({ color, roughness: 0.3, clearcoat: 1 }))
+  const solid = new T.Mesh(
+    ball,
+    new T.MeshPhysicalNodeMaterial({ color, roughness: 0.3, clearcoat: 1 }),
+  )
   solid.castShadow = true
   // A point behind the surface still shows faintly.
-  const ghost = new T.Mesh(ball, new T.MeshBasicNodeMaterial({
-    color, transparent: true, opacity: 0.4, depthTest: false, depthWrite: false,
-  }))
+  const ghost = new T.Mesh(
+    ball,
+    new T.MeshBasicNodeMaterial({
+      color,
+      transparent: true,
+      opacity: 0.4,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  )
   ghost.renderOrder = 2
   solid.add(ghost)
   return solid
@@ -72,7 +111,11 @@ const balls = ['#ffffff', colors.P, colors.Q, colors.R].map(color => {
 stage.scene.add(mesh, sphere, triangle, ...balls)
 
 const plane = figure(page.el('lattice'), {
-  x: [-1, 1], y: [-1, 1], equal: true, zoom: false, title: 'The lattice and three points that add to 0',
+  x: [-1, 1],
+  y: [-1, 1],
+  equal: true,
+  zoom: false,
+  title: 'The lattice and three points that add to 0',
   look: { background: { color: 'transparent' }, label: { color: 'var(--text)' } },
 })
 
@@ -84,8 +127,15 @@ function drawPlane() {
   const corner = L.at(1, 1)
   const middle = corner.div(2)
   const reach = 0.62 * Math.max(corner.abs(), w1.sub(w2).abs())
-  plane.setView({ x: [middle.re - reach, middle.re + reach], y: [middle.im - reach, middle.im + reach] })
-  const rest = L.mod(L.at(...P).add(L.at(...Q)).neg())
+  plane.setView({
+    x: [middle.re - reach, middle.re + reach],
+    y: [middle.im - reach, middle.im + reach],
+  })
+  const rest = L.mod(
+    L.at(...P)
+      .add(L.at(...Q))
+      .neg(),
+  )
   plane.draw([
     points(L.pointsWithin(3 * reach + middle.abs()).map(pair), { color: 'var(--muted)', size: 4 }),
     region([[0, 0], pair(w1), pair(corner), pair(w2)], { color: 'var(--muted)', fill: 0.14 }),
@@ -130,9 +180,15 @@ for (const id of ['a', 'b']) {
   page.output(id, page.value(id).toFixed(2))
 }
 page.input('turn').addEventListener('input', () => page.toggle(false))
-page.bind('line', index => { sphere.visible = index === 1 })
+page.bind('line', index => {
+  sphere.visible = index === 1
+})
 page.el('reset').onclick = () => {
-  for (const [id, value] of [['a', '-1'], ['b', '0.2'], ['turn', '40']] as const) {
+  for (const [id, value] of [
+    ['a', '-1'],
+    ['b', '0.2'],
+    ['turn', '40'],
+  ] as const) {
     page.input(id).value = value
     page.output(id, id === 'turn' ? value + '°' : Number(value).toFixed(2))
   }
@@ -148,7 +204,8 @@ function signed(x: number, digits = 2) {
   const size = Math.abs(x).toFixed(digits)
   return (x < 0 && Number(size) > 0 ? '− ' : '+ ') + size
 }
-const written = (z: Complex) => `${signed(z.re, 3).replace('+ ', '').replace(' ', '')} ${signed(z.im, 3)}i`
+const written = (z: Complex) =>
+  `${signed(z.re, 3).replace('+ ', '').replace(' ', '')} ${signed(z.im, 3)}i`
 
 let angle = page.value('turn')
 page.toggle(false)

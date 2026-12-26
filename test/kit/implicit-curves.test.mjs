@@ -1,7 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { roots } from '../../demos/_shared/equations/roots.ts'
-import { polynomial, local, slice, evaluate, intersections } from '../../demos/implicit-curves/model.ts'
+import {
+  polynomial,
+  local,
+  slice,
+  evaluate,
+  intersections,
+} from '../../demos/implicit-curves/model.ts'
 
 test('count each distinct root once, including tangent and boundary cases', () => {
   assert.deepEqual(roots([1, 0, -2, 0, 1], 1), [-1, 1])

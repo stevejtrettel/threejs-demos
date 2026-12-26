@@ -5,8 +5,12 @@ import type { KineticMetric } from './kinetic.ts'
 
 /** The rigidity matrix J, with a row for each bar and a column for each free
  * coordinate. free[p] is the place of column p in a pose. */
-export function rigidityMatrix({ dimension, pinned, bars }: Skeleton, equations: BarEquations, pose: Vector) {
-  const free = Array.from(pose.keys()).filter(i => !pinned[Math.floor(i/dimension)])
+export function rigidityMatrix(
+  { dimension, pinned, bars }: Skeleton,
+  equations: BarEquations,
+  pose: Vector,
+) {
+  const free = Array.from(pose.keys()).filter(i => !pinned[Math.floor(i / dimension)])
   const u = equations.directions(pose)
   const J = new Matrix(bars.length, free.length)
   for (let e = 0; e < bars.length; e++) {
@@ -20,7 +24,12 @@ export function rigidityMatrix({ dimension, pinned, bars }: Skeleton, equations:
 
 /** What J says about a pose, from one pivoted QR factorization of Jᵀ. A row
  * counts as dependent when removing the others leaves less than the tolerance. */
-export function rigidity(skeleton: Skeleton, equations: BarEquations, pose: Vector, tolerance: number) {
+export function rigidity(
+  skeleton: Skeleton,
+  equations: BarEquations,
+  pose: Vector,
+  tolerance: number,
+) {
   const { J, free } = rigidityMatrix(skeleton, equations, pose)
   const factors = J.transpose().qr({ rtol: tolerance })
   const { rank } = factors
@@ -35,7 +44,9 @@ export function rigidity(skeleton: Skeleton, equations: BarEquations, pose: Vect
       return Array.from({ length: free.length - rank }, (_, j) => {
         const column = factors.applyQ(free.map((_, p) => Number(p === rank + j)))
         const v = new Float64Array(pose.length)
-        free.forEach((i, p) => { v[i] = column.get(p) })
+        free.forEach((i, p) => {
+          v[i] = column.get(p)
+        })
         return v
       })
     },
@@ -54,7 +65,7 @@ export function orthonormal(metric: KineticMetric, vectors: readonly Vector[]) {
       for (const e of basis) v = add(v, -dot(metric.lower(e), v), e)
     }
     const length = Math.sqrt(dot(metric.lower(v), v))
-    if (length > 1e-8*before) basis.push(v.map(x => x/length))
+    if (length > 1e-8 * before) basis.push(v.map(x => x / length))
   }
   return basis
 }

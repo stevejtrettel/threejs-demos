@@ -11,8 +11,8 @@ import { atlas, radius, field, gradient, equation, type Raw } from './cubic.ts'
 import { grid, cross } from './grid.ts'
 
 export const pair: Pair = [
-  (p) => [field(...p), gradient(...p)],
-  (p) => [(dot(p, p) - radius ** 2) / 2, p],
+  p => [field(...p), gradient(...p)],
+  p => [(dot(p, p) - radius ** 2) / 2, p],
 ]
 function rim(a: V, b: V, constraints: Pair) {
   const d = shift(b, a, -1)
@@ -36,7 +36,7 @@ export function clip(raw: Raw, constraints: Pair = pair): Raw {
     faces: Face[] = [],
     ids = new Map<number, number>()
   const n = raw.points.length
-  const values = raw.points.map((p) => constraints[1](p as Point)[0])
+  const values = raw.points.map(p => constraints[1](p as Point)[0])
   function vertex(i: number, j = i) {
     // All incoming cuts at a level vertex must use the same index.
     if (values[j] === 0) i = j
@@ -47,7 +47,7 @@ export function clip(raw: Raw, constraints: Pair = pair): Raw {
     ids.set(key, points.length)
     return points.push(i === j ? p : rim(p, raw.points[j]!, constraints)) - 1
   }
-  const inside = values.map((v) => v < 0)
+  const inside = values.map(v => v < 0)
   // Reveal triangles only once all their samples have been discovered.
   const ordered = raw.faces.slice().sort((a, b) => Math.max(...a) - Math.max(...b))
   for (const f of ordered) {
@@ -81,7 +81,8 @@ export function solve(method: number, res: number) {
   const loops = C.loops()
   let rimError = 0
   for (const loop of loops)
-    for (const i of loop) rimError = Math.max(rimError, Math.abs(Math.hypot(...points[i]!) - radius))
+    for (const i of loop)
+      rimError = Math.max(rimError, Math.abs(Math.hypot(...points[i]!) - radius))
   let chordError = 0,
     shortest = Infinity,
     longest = 0
@@ -132,7 +133,7 @@ export function solve(method: number, res: number) {
     if (dot(normal, g) < 0) negative++
     const quality = (4 * Math.sqrt(3) * weight) / (dot(u, u) + dot(v, v) + dot(w, w))
     const d = Math.abs(f) / Math.sqrt(dot(g, g))
-    const peak = Math.max(d, ...[0, 1, 2].map((k) => edgeErrors[C.side(index, k) >> 1]!))
+    const peak = Math.max(d, ...[0, 1, 2].map(k => edgeErrors[C.side(index, k) >> 1]!))
     worst = Math.max(worst, peak)
     errors[index] = peak
     scores[index] = quality

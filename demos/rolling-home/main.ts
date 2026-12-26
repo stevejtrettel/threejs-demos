@@ -5,25 +5,38 @@ import { distance, rollAround, rollTo, scaled, setOut, turned, unit, type Point3
 
 const p = page({
   title: 'Roll a ball home',
-  about: 'The small ball rolls without slipping and without spinning in place. Drag it around any loop and bring it back to its ghost. It returns turned.',
+  about:
+    'The small ball rolls without slipping and without spinning in place. Drag it around any loop and bring it back to its ghost. It returns turned.',
 })
 const radius = p.slider('Ball radius', { min: 0.08, max: 0.5, step: 0.01, value: 0.22 })
 const speed = p.slider('Speed', { min: 0.1, max: 3, step: 0.05, value: 0.8 })
 
 // A ball of another size would have turned differently, so its trip starts again.
 const trip = p.state('trip', [radius], () => setOut(unit([Math.sqrt(3), 0, 1])))
-p.motion('Round a latitude', trip, [speed, radius], (trip, dt, speed, r) => rollAround(trip, speed*dt, r), { running: false })
+p.motion(
+  'Round a latitude',
+  trip,
+  [speed, radius],
+  (trip, dt, speed, r) => rollAround(trip, speed * dt, r),
+  { running: false },
+)
 
 p.button('Start from here', () => trip.change(({ contact }) => setOut(contact)))
 p.button('Roll to the ghost', () => trip.change(trip => rollTo(trip, trip.home, radius.value)))
-p.readout('Turned by', [trip], trip => `${(turned(trip)*180/Math.PI).toFixed(1)}°`)
-p.readout('Distance from the ghost', [trip], ({ contact, home }) => distance(contact, home).toFixed(3))
+p.readout('Turned by', [trip], trip => `${((turned(trip) * 180) / Math.PI).toFixed(1)}°`)
+p.readout('Distance from the ghost', [trip], ({ contact, home }) =>
+  distance(contact, home).toFixed(3),
+)
 
 const space = await p.space({ radius: 1.3, from: [3, 2, 2], caption: 'Drag the ball' })
 
 const globe = paint('#5f7f95', { roughness: 0.6 })
 const quarters = paint('white', { roughness: 0.3 })
-quarters.colorNode = mix(color('#f3ecd9'), color('#d9481c'), positionLocal.x.mul(positionLocal.y).mul(positionLocal.z).step(0))
+quarters.colorNode = mix(
+  color('#f3ecd9'),
+  color('#d9481c'),
+  positionLocal.x.mul(positionLocal.y).mul(positionLocal.z).step(0),
+)
 const ghostly = paint('#f3ecd9', { opacity: 0.35 })
 const axes = [
   { along: [1, 0, 0], solid: paint('#d9481c'), faint: paint('#d9481c', { opacity: 0.4 }) },
@@ -33,7 +46,7 @@ const axes = [
 
 const centerOver = (contact: Point3, r: number) => scaled(contact, 1 + r)
 const spoke = (center: Point3, r: number, direction: Point3) =>
-  [center, center.map((x, i) => x + 1.7*r*direction[i]!) as unknown as Point3] as const
+  [center, center.map((x, i) => x + 1.7 * r * direction[i]!) as unknown as Point3] as const
 
 space.draw('globe', [], () => ball([0, 0, 0], 1, globe))
 space.draw('rolling ball', [trip, radius], ({ contact, turn }, r) => {
@@ -50,7 +63,13 @@ space.draw('ghost', [trip, radius], ({ home }, r) => {
     axes.map(({ along, faint }) => arrows([spoke(center, r, along)], 0.014, faint)),
   ]
 })
-space.draw('path', [trip], ({ path }) => cord(path.map(q => q && scaled(q, 1.004)), 0.01, '#7a1f2c'))
+space.draw('path', [trip], ({ path }) =>
+  cord(
+    path.map(q => q && scaled(q, 1.004)),
+    0.01,
+    '#7a1f2c',
+  ),
+)
 
 // The hand moves on the sphere of centers. The grip is the way from there to the center of the
 // ball, so that taking the ball by its edge does not roll it.

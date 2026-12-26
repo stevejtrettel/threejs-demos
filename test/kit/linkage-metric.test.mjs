@@ -19,13 +19,13 @@ function differenced(psi4Position, phi, t, L) {
     const { p1, p2, p3 } = psi4Position(a, b, L)
     return [...p1, ...p2, ...p3]
   }
-  const derivative = (at) => {
-    const [back2, back, forward, forward2] = [-2, -1, 1, 2].map((k) => at(k * h))
+  const derivative = at => {
+    const [back2, back, forward, forward2] = [-2, -1, 1, 2].map(k => at(k * h))
     return back.map((_, i) => (8 * (forward[i] - back[i]) - (forward2[i] - back2[i])) / (12 * h))
   }
   const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0)
-  const dPhi = derivative((k) => hinges(phi + k, t))
-  const dT = derivative((k) => hinges(phi, t + k))
+  const dPhi = derivative(k => hinges(phi + k, t))
+  const dT = derivative(k => hinges(phi, t + k))
   return [dot(dPhi, dPhi), dot(dPhi, dT), dot(dT, dT)]
 }
 
@@ -39,7 +39,10 @@ for (const demo of demos) {
         for (const t of [-Math.PI / 2, 0, 0.3, 1, Math.PI / 2 - 1e-7, Math.PI / 2, 2, 4]) {
           const actual = entries(metric4(phi, t, L))
           differenced(psi4Position, phi, t, L).forEach((expected, i) => {
-            worst = Math.max(worst, Math.abs(actual[i] - expected) / Math.max(1, Math.abs(expected)))
+            worst = Math.max(
+              worst,
+              Math.abs(actual[i] - expected) / Math.max(1, Math.abs(expected)),
+            )
           })
         }
     assert.ok(worst < 5e-7, `worst difference ${worst}`)

@@ -11,9 +11,18 @@ export type Formula = ((...values: number[]) => number) & { readonly text: strin
 type Evaluate = (values: readonly number[]) => number
 
 const FUNCTIONS: Record<string, (x: number) => number> = {
-  sin: Math.sin, cos: Math.cos, tan: Math.tan, atan: Math.atan,
-  sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
-  exp: Math.exp, log: Math.log, ln: Math.log, sqrt: Math.sqrt, abs: Math.abs,
+  sin: Math.sin,
+  cos: Math.cos,
+  tan: Math.tan,
+  atan: Math.atan,
+  sinh: Math.sinh,
+  cosh: Math.cosh,
+  tanh: Math.tanh,
+  exp: Math.exp,
+  log: Math.log,
+  ln: Math.log,
+  sqrt: Math.sqrt,
+  abs: Math.abs,
 }
 const CONSTANTS: Record<string, number> = { pi: Math.PI, e: Math.E }
 
@@ -31,9 +40,12 @@ export function formula(text: string, names: readonly string[]): Formula {
   }
   /** Read xy as x times y, when x and y are names and xy is nothing. */
   function split(token: string): string[] {
-    const known = names.includes(token) || Object.hasOwn(FUNCTIONS, token) || Object.hasOwn(CONSTANTS, token)
+    const known =
+      names.includes(token) || Object.hasOwn(FUNCTIONS, token) || Object.hasOwn(CONSTANTS, token)
     const letters = [...token]
-    return !known && letters.length > 1 && letters.every(letter => names.includes(letter)) ? letters : [token]
+    return !known && letters.length > 1 && letters.every(letter => names.includes(letter))
+      ? letters
+      : [token]
   }
   function sum(): Evaluate {
     let left = product()
@@ -54,13 +66,13 @@ export function formula(text: string, names: readonly string[]): Formula {
       const before = left
       if (accept('*')) {
         const right = signed()
-        left = values => before(values)*right(values)
+        left = values => before(values) * right(values)
       } else if (accept('/')) {
         const right = signed()
-        left = values => before(values)/right(values)
+        left = values => before(values) / right(values)
       } else if (/^[a-z(]/i.test(tokens[position] ?? '')) {
         const right = power()
-        left = values => before(values)*right(values)
+        left = values => before(values) * right(values)
       } else return left
     }
   }
@@ -73,7 +85,7 @@ export function formula(text: string, names: readonly string[]): Formula {
     const base = atom()
     if (!accept('^')) return base
     const exponent = signed()
-    return values => base(values)**exponent(values)
+    return values => base(values) ** exponent(values)
   }
   function atom(): Evaluate {
     const token = tokens[position++]

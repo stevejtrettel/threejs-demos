@@ -4,7 +4,19 @@ import { fromDemo } from './demo-source.mjs'
 
 /** The demo's moving chain, with its own copy of the state q and v. */
 function chain(L) {
-  const names = ['q', 'v', 'g4', 'J', 'constraints', 'solveJJt', 'project', 'tangent', 'norm6', 'seed', 'qPrev']
+  const names = [
+    'q',
+    'v',
+    'g4',
+    'J',
+    'constraints',
+    'solveJJt',
+    'project',
+    'tangent',
+    'norm6',
+    'seed',
+    'qPrev',
+  ]
   const start = [...names, 'startJ', 'step']
   const page = {
     L,
@@ -32,7 +44,7 @@ const distance = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]))
 for (const L of [1.7, 2.2, 3]) {
   test(`L = ${L}: halving the step divides the error by four`, () => {
     const reference = travel(L, 6400).q
-    const errors = [50, 100, 200, 400].map((steps) => distance(travel(L, steps).q, reference))
+    const errors = [50, 100, 200, 400].map(steps => distance(travel(L, steps).q, reference))
     for (let i = 1; i < errors.length; i++) {
       const order = Math.log2(errors[i - 1] / errors[i])
       assert.ok(Math.abs(order - 2) < 0.1, `order ${order}, errors ${errors}`)

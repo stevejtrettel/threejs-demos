@@ -8,20 +8,31 @@ Four unit rods hang in a chain between two pins:
 import { drag, dynamics, gaussCurvature, mechanism } from 'kit/math/mechanisms'
 
 const rods = mechanism({
-  points: [[0, 0], [0, -1], [1.5, -1.5], [3, -1], [3, 0]],   // a rough drawing
-  pins: [0, 4],                                              // joints 0 and 4 stay fixed
-  bars: [[0, 1], [1, 2], [2, 3], [3, 4]],                    // pairs of joints
-  lengths: [1, 1, 1, 1],                                     // so the drawing is corrected
+  points: [
+    [0, 0],
+    [0, -1],
+    [1.5, -1.5],
+    [3, -1],
+    [3, 0],
+  ], // a rough drawing
+  pins: [0, 4], // joints 0 and 4 stay fixed
+  bars: [
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+  ], // pairs of joints
+  lengths: [1, 1, 1, 1], // so the drawing is corrected
 })
 
 const law = dynamics(rods, { step: 0.01, gravity: [0, -1] })
-const run = law.run(law.launch(rods.start), 10)              // released from rest, for time 10
-run.status                                                   // 'ok'
-rods.joints(run.at(4.2).pose)                                // five points [x, y] at time 4.2
+const run = law.run(law.launch(rods.start), 10) // released from rest, for time 10
+run.status // 'ok'
+rods.joints(run.at(4.2).pose) // five points [x, y] at time 4.2
 
-const moved = drag(rods, rods.start, 2, [1.3, -1])           // bring joint 2 to (1.3, −1)
-moved.status                                                 // 'arrived', and moved.pose is the pose
-gaussCurvature(rods, rods.start)                             // the poses form a surface
+const moved = drag(rods, rods.start, 2, [1.3, -1]) // bring joint 2 to (1.3, −1)
+moved.status // 'arrived', and moved.pose is the pose
+gaussCurvature(rods, rods.start) // the poses form a surface
 ```
 
 **A pose is one list of coordinates:** joint 0, then joint 1, and so on, pins included. A velocity has the same layout. Its entries at pins are ignored. `rods.joints(pose)` splits a pose into points. Poses, velocities and states are `Float64Array`s. Coordinate k of joint j is entry `d*j + k`, where the dimension d is 2 or 3, as many as the points have.
@@ -49,19 +60,25 @@ In space, rigid bodies need bracing in space too. A flat piece of triangles can 
 
 ```ts
 // Time the swings of joint 2 by its crossings of the line x = 1.5, moving right.
-const middle = { name: 'middle', g: (_t: number, state: Float64Array) => state[2*2]! - 1.5, direction: 1 as const }
-const swings = law.run(law.launch(rods.start, [0, 0, 1, 0, 1, 0, 1, 0, 0, 0]), 20, { events: [middle] })
+const middle = {
+  name: 'middle',
+  g: (_t: number, state: Float64Array) => state[2 * 2]! - 1.5,
+  direction: 1 as const,
+}
+const swings = law.run(law.launch(rods.start, [0, 0, 1, 0, 1, 0, 1, 0, 0, 0]), 20, {
+  events: [middle],
+})
 swings.events.map(event => event.t)
 ```
 
-| `run.status` | Meaning |
-| --- | --- |
-| `'ok'` | It reached the time asked for |
-| `'event'` | A terminal [event](../motion/README.md#running-and-reading-a-system) stopped it |
-| `'singular'` | The bars became dependent. See [below](#singular-poses). |
-| `'locked'` | A bar would have to stretch |
-| `'tooManySteps'` | More steps than `maxSteps`, 100,000 by default, or more halvings than that |
-| `'stepTooSmall'` | The step is lost in rounding |
+| `run.status`     | Meaning                                                                         |
+| ---------------- | ------------------------------------------------------------------------------- |
+| `'ok'`           | It reached the time asked for                                                   |
+| `'event'`        | A terminal [event](../motion/README.md#running-and-reading-a-system) stopped it |
+| `'singular'`     | The bars became dependent. See [below](#singular-poses).                        |
+| `'locked'`       | A bar would have to stretch                                                     |
+| `'tooManySteps'` | More steps than `maxSteps`, 100,000 by default, or more halvings than that      |
+| `'stepTooSmall'` | The step is lost in rounding                                                    |
 
 In every case `run.t` and `run.y` are the last good time and state, and `run.at(t)` gives `{ pose, velocity, state }` up to there. `run.events` lists the events found. At the end of each step the bars have their lengths to rounding. Between steps `run.at` uses a cubic, which misses them by about step⁴. That is fine for drawing. To drag or measure curvature from such a pose, correct it first with `rods.assemble(rods.joints(pose))`. The last state `run.y` needs no correction, even where an event stopped the run.
 
@@ -85,20 +102,32 @@ Without gravity or damping, motion is a **geodesic** on the space of poses with 
 Where the bars are dependent, two motions can cross, and the bars do not say which to follow. **The mechanism stops there and says so.** It never chooses for you. A run stops within a step of it, with status `'singular'`, and so does a drag. Launching from a singular pose throws `SingularPose`.
 
 ```ts
-const flat = mechanism({                                     // a parallelogram, lying flat
-  points: [[0, 0], [1, 0], [3, 0], [2, 0]], pins: [0, 3], bars: [[0, 1], [1, 2], [2, 3]],
+const flat = mechanism({
+  // a parallelogram, lying flat
+  points: [
+    [0, 0],
+    [1, 0],
+    [3, 0],
+    [2, 0],
+  ],
+  pins: [0, 3],
+  bars: [
+    [0, 1],
+    [1, 2],
+    [2, 3],
+  ],
 })
-flat.inspect(flat.start).kind                                // 'crossing'
+flat.inspect(flat.start).kind // 'crossing'
 ```
 
-| `kind` | Meaning |
-| --- | --- |
-| `'regular'` | Independent bars |
-| `'redundant'` | Dependent bars, but every motion keeps them all to second order. Motion works, and refuses if a bar would stretch after all. |
-| `'rigid'` | Nothing moves, even to first order |
-| `'locked'` | The shape can start to change, but nothing passes to second order. So the shape is rigid. It is refused even where it could swing or tumble as one body. |
-| `'crossing'` | The shapes nearby form a quadratic cone |
-| `'undecided'` | Dependent bars, and this test cannot tell. Look for joints in line, or start from another pose. |
+| `kind`        | Meaning                                                                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `'regular'`   | Independent bars                                                                                                                                         |
+| `'redundant'` | Dependent bars, but every motion keeps them all to second order. Motion works, and refuses if a bar would stretch after all.                             |
+| `'rigid'`     | Nothing moves, even to first order                                                                                                                       |
+| `'locked'`    | The shape can start to change, but nothing passes to second order. So the shape is rigid. It is refused even where it could swing or tumble as one body. |
+| `'crossing'`  | The shapes nearby form a quadratic cone                                                                                                                  |
+| `'undecided'` | Dependent bars, and this test cannot tell. Look for joints in line, or start from another pose.                                                          |
 
 At a crossing, or where it cannot tell, the mechanism is refused.
 

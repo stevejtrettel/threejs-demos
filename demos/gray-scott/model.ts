@@ -43,7 +43,10 @@ export function step(a: Float32Array, b: Float32Array, feed: number, kill: numbe
           a[2 * (top + x) + c]! +
           a[2 * (bot + x) + c]!
         const diag =
-          a[2 * (top + l) + c]! + a[2 * (top + r) + c]! + a[2 * (bot + l) + c]! + a[2 * (bot + r) + c]!
+          a[2 * (top + l) + c]! +
+          a[2 * (top + r) + c]! +
+          a[2 * (bot + l) + c]! +
+          a[2 * (bot + r) + c]!
         const lap = (4 * cross + diag - 20 * a[i + c]!) / 6
         b[i + c] = c
           ? v + 0.08 * lap + reaction - (feed + kill) * v

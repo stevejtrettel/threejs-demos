@@ -52,7 +52,9 @@ const mod = (x: number) => x - Math.floor(x)
 const viewer = await meshView(canvas[0]!, ({ face, weights }) => {
   if (!result) return
   const { coords } = result
-  move([0, 1].map((j) => weights.reduce((a, w, i) => a + w * coords[6 * face + 2 * i + j]!, 0)) as Pair)
+  move(
+    [0, 1].map(j => weights.reduce((a, w, i) => a + w * coords[6 * face + 2 * i + j]!, 0)) as Pair,
+  )
 })
 const draw = diagram(canvas[1]!, move)
 const tau = uniform(new T.Vector2()),
@@ -96,12 +98,13 @@ function render() {
   direction.value.set(...route)
   disks.value = Number(checked('disks'))
   wire.value = Number(checked('tri'))
-  el('coords').textContent = '(u, v) = (' + at.map((x) => x.toFixed(3)).join(', ') + ')'
+  el('coords').textContent = '(u, v) = (' + at.map(x => x.toFixed(3)).join(', ') + ')'
   draw(result.tau, at, route, !!disks.value)
   viewer.render()
 }
 new ResizeObserver(render).observe(canvas[1]!)
-const fmt = ([a, b]: Pair) => (Math.abs(a) < 0.000005 ? 0 : a).toFixed(5) + ' + ' + b.toFixed(5) + 'i'
+const fmt = ([a, b]: Pair) =>
+  (Math.abs(a) < 0.000005 ? 0 : a).toFixed(5) + ' + ' + b.toFixed(5) + 'i'
 function show(data: Result) {
   result = data
   const { mesh, coords, reference } = data
@@ -165,7 +168,7 @@ function load() {
   worker?.terminate()
   const w = (worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }))
   status.textContent = 'Computing harmonic forms…'
-  w.onerror = (e) => (status.textContent = e.message)
+  w.onerror = e => (status.textContent = e.message)
   w.onmessage = ({ data }: MessageEvent<Result | string>) => {
     if (w !== worker) return
     if (typeof data === 'string') {

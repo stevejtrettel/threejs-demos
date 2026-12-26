@@ -63,169 +63,200 @@ root.innerHTML = `
   <details><summary>DOP853 license</summary><pre></pre></details>
 </details>`
 document.body.append(root)
-const el = (id:string) => document.getElementById(id)!
-const slider = (id:string) => root.querySelector<HTMLInputElement>('#'+id)!
+const el = (id: string) => document.getElementById(id)!
+const slider = (id: string) => root.querySelector<HTMLInputElement>('#' + id)!
 root.querySelector('pre')!.textContent = license
 
-const scale = 204/Math.PI
-function chart(answer:Answer) {
+const scale = 204 / Math.PI
+function chart(answer: Answer) {
   let d = ''
-  for (let i=0; i<=128; i++) {
-    const [u,v] = answer.shot.curve.at(i/128).point
-    d += (i ? 'L' : 'M') + scale*u + ' ' + (-scale*v)
-    if (!i) el('launch').setAttribute('cx',String(scale*u))
+  for (let i = 0; i <= 128; i++) {
+    const [u, v] = answer.shot.curve.at(i / 128).point
+    d += (i ? 'L' : 'M') + scale * u + ' ' + -scale * v
+    if (!i) el('launch').setAttribute('cx', String(scale * u))
   }
-  el('trace').setAttribute('d',d)
+  el('trace').setAttribute('d', d)
 }
 
 const run = study()
-let resolution:Resolution = 160
-const art = drawing(run.current,resolution)
+let resolution: Resolution = 160
+const art = drawing(run.current, resolution)
 const canvas = root.querySelector('canvas')!
-const renderer = new T.WebGPURenderer({canvas,alpha:true,antialias:true})
-renderer.setClearColor(0,0)
+const renderer = new T.WebGPURenderer({ canvas, alpha: true, antialias: true })
+renderer.setClearColor(0, 0)
 const scene = new T.Scene()
-const view = new T.OrthographicCamera(-4,4,4,-4,.1,60)
-view.up.set(0,0,1)
-view.position.set(9,3,4)
+const view = new T.OrthographicCamera(-4, 4, 4, -4, 0.1, 60)
+view.up.set(0, 0, 1)
+view.position.set(9, 3, 4)
 // The addon's declaration imports the repository's older bare "three".
 // Vite resolves that import to three-study for this addon.
 const controls = new OrbitControls(
-  view as unknown as ConstructorParameters<typeof OrbitControls>[0], canvas,
-) as OrbitControls & { addEventListener(type:'change', fn:()=>void):void, dispose():void }
+  view as unknown as ConstructorParameters<typeof OrbitControls>[0],
+  canvas,
+) as OrbitControls & { addEventListener(type: 'change', fn: () => void): void; dispose(): void }
 controls.enablePan = false
-controls.minZoom = .5
+controls.minZoom = 0.5
 controls.maxZoom = 6
-const fill = new T.HemisphereLight(0xf4fbff,0xffecd9,1.65)
-fill.position.set(0,0,1)
-const light = new T.DirectionalLight(0xfff4e4,2.1)
-light.position.set(6,-3,8)
-const rim = new T.DirectionalLight(0xdaedff,1.25)
-rim.position.set(-4,5,2)
-scene.add(art.group,fill,light,rim)
+const fill = new T.HemisphereLight(0xf4fbff, 0xffecd9, 1.65)
+fill.position.set(0, 0, 1)
+const light = new T.DirectionalLight(0xfff4e4, 2.1)
+light.position.set(6, -3, 8)
+const rim = new T.DirectionalLight(0xdaedff, 1.25)
+rim.position.set(-4, 5, 2)
+scene.add(art.group, fill, light, rim)
 let closed = false
-let uploads:ReturnType<typeof observePositions> | undefined
-let edits = 0, updates = 0
-type Change = Inputs & { time:number, resolution:Resolution, indigo:boolean }
-const frames = frameEdits<Change>(window, (change,count)=>{
-  const {time,resolution:mesh,indigo:color,...inputs} = change
-  if (inputs.angle!==undefined || inputs.dv!==undefined || inputs.stretch!==undefined) {
-    applyInputs(inputs,time)
+let uploads: ReturnType<typeof observePositions> | undefined
+let edits = 0,
+  updates = 0
+type Change = Inputs & { time: number; resolution: Resolution; indigo: boolean }
+const frames = frameEdits<Change>(window, (change, count) => {
+  const { time, resolution: mesh, indigo: color, ...inputs } = change
+  if (inputs.angle !== undefined || inputs.dv !== undefined || inputs.stretch !== undefined) {
+    applyInputs(inputs, time)
   } else {
-    if (mesh!==undefined) {
-      art.show(run.current,mesh)
+    if (mesh !== undefined) {
+      art.show(run.current, mesh)
       counts()
     }
-    if (time!==undefined) probe(time)
+    if (time !== undefined) probe(time)
   }
-  if (color!==undefined) art.recolor(color ? 'indigo' : 'lagoon')
-  edits+=count
+  if (color !== undefined) art.recolor(color ? 'indigo' : 'lagoon')
+  edits += count
   updates++
-  el('batches').textContent = edits+' requests including camera changes · '+updates+' frame updates'
+  el('batches').textContent =
+    edits + ' requests including camera changes · ' + updates + ' frame updates'
   if (!uploads) return
-  renderer.render(scene,view)
-  const {sheet,tube} = uploads.counts
-  el('uploads').textContent = sheet+' sheet · '+tube+' tube'
+  renderer.render(scene, view)
+  const { sheet, tube } = uploads.counts
+  el('uploads').textContent = sheet + ' sheet · ' + tube + ' tube'
 })
-function invalidate() { frames.edit({}) }
+function invalidate() {
+  frames.edit({})
+}
 function resize() {
-  const w = canvas.clientWidth, h = canvas.clientHeight
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight
   if (!w || !h || !uploads) return
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2))
-  renderer.setSize(w,h,false)
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  renderer.setSize(w, h, false)
   fit()
   invalidate()
 }
 function fit() {
-  const w = canvas.clientWidth, h = canvas.clientHeight
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight
   if (!w || !h) return
   // Keep one scale through the entire bend, including the extreme corners.
-  const radius = Math.hypot(Math.cosh(extent),run.current.inputs.stretch*Math.hypot(Math.PI,extent))
-  const half = (radius+.08)*Math.max(1,h/w)
-  Object.assign(view,{left:-half*w/h, right:half*w/h, top:half, bottom:-half})
+  const radius = Math.hypot(
+    Math.cosh(extent),
+    run.current.inputs.stretch * Math.hypot(Math.PI, extent),
+  )
+  const half = (radius + 0.08) * Math.max(1, h / w)
+  Object.assign(view, { left: (-half * w) / h, right: (half * w) / h, top: half, bottom: -half })
   view.updateProjectionMatrix()
 }
-function probe(t:number) {
+function probe(t: number) {
   const p = run.current.probe(t)
-  el('sample').setAttribute('cx',String(scale*p.u))
-  el('sample').setAttribute('cy',String(-scale*p.v))
-  el('coords').textContent = '(u, v) = ('+p.u.toFixed(4)+', '+p.v.toFixed(4)+')'
-  el('time').textContent = 't = '+t.toFixed(3)
+  el('sample').setAttribute('cx', String(scale * p.u))
+  el('sample').setAttribute('cy', String(-scale * p.v))
+  el('coords').textContent = '(u, v) = (' + p.u.toFixed(4) + ', ' + p.v.toFixed(4) + ')'
+  el('time').textContent = 't = ' + t.toFixed(3)
   art.mark(p)
 }
 function counts() {
-  const {sheetPoints,replacements,blends,tubePasses} = art.counts
+  const { sheetPoints, replacements, blends, tubePasses } = art.counts
   el('points').textContent = sheetPoints.toLocaleString()
   el('rebuilds').textContent = String(replacements)
   el('solves').textContent = String(run.solves)
-  el('mesh').textContent = 'Mesh '+resolution+' × '+resolution/2
-  el('work').textContent = 'Sheet blends '+blends+' · Tube passes '+tubePasses+
-    ' · Accepted steps on this path '+run.current.shot.report.stats.accepted
+  el('mesh').textContent = 'Mesh ' + resolution + ' × ' + resolution / 2
+  el('work').textContent =
+    'Sheet blends ' +
+    blends +
+    ' · Tube passes ' +
+    tubePasses +
+    ' · Accepted steps on this path ' +
+    run.current.shot.report.stats.accepted
 }
-function applyInputs(change:Partial<Inputs>,time=slider('t').valueAsNumber) {
+function applyInputs(change: Partial<Inputs>, time = slider('t').valueAsNumber) {
   const previous = run.current
   const answer = run.update(change)
   if (answer.shot !== previous.shot || !el('trace').hasAttribute('d')) chart(answer)
-  art.show(answer,resolution)
-  const {dv,angle,stretch} = answer.inputs
+  art.show(answer, resolution)
+  const { dv, angle, stretch } = answer.inputs
   if (stretch !== previous.inputs.stretch) fit()
-  el('velocity').textContent = '(3, '+dv.toFixed(2)+')'
-  el('degrees').textContent = +(angle*180/Math.PI).toFixed(1)+'°'
-  el('original').setAttribute('aria-pressed',String(stretch === 1))
-  el('stretch').setAttribute('aria-pressed',String(stretch !== 1))
-  el('explain').textContent = stretch === 1
-    ? 'Bend a catenoid into a helicoid. The metric stays fixed. Watch the same geodesic travel with the sheet.'
-    : dv === 0
-      ? 'The waist stays geodesic even under this stretch. Move the launch slider off zero to see how the endpoint changes with the bend.'
-      : 'The vertical stretch changes the metric. Now each bend requires a fresh geodesic. Watch the endpoint move in the chart.'
+  el('velocity').textContent = '(3, ' + dv.toFixed(2) + ')'
+  el('degrees').textContent = +((angle * 180) / Math.PI).toFixed(1) + '°'
+  el('original').setAttribute('aria-pressed', String(stretch === 1))
+  el('stretch').setAttribute('aria-pressed', String(stretch !== 1))
+  el('explain').textContent =
+    stretch === 1
+      ? 'Bend a catenoid into a helicoid. The metric stays fixed. Watch the same geodesic travel with the sheet.'
+      : dv === 0
+        ? 'The waist stays geodesic even under this stretch. Move the launch slider off zero to see how the endpoint changes with the bend.'
+        : 'The vertical stretch changes the metric. Now each bend requires a fresh geodesic. Watch the endpoint move in the chart.'
   counts()
   probe(time)
 }
 const edit = frames.edit
-function bend() { edit({angle:slider('angle').valueAsNumber*Math.PI/180}) }
+function bend() {
+  edit({ angle: (slider('angle').valueAsNumber * Math.PI) / 180 })
+}
 slider('angle').oninput = bend
-el('cat').onclick = () => { slider('angle').value = '0'; bend() }
-el('hel').onclick = () => { slider('angle').value = '90'; bend() }
-slider('dv').oninput = () => edit({dv:slider('dv').valueAsNumber})
-slider('t').oninput = () => edit({time:slider('t').valueAsNumber})
-el('original').onclick = () => edit({stretch:1})
-el('stretch').onclick = () => edit({stretch:1.4})
-function example(degrees:number,dv:number) {
+el('cat').onclick = () => {
+  slider('angle').value = '0'
+  bend()
+}
+el('hel').onclick = () => {
+  slider('angle').value = '90'
+  bend()
+}
+slider('dv').oninput = () => edit({ dv: slider('dv').valueAsNumber })
+slider('t').oninput = () => edit({ time: slider('t').valueAsNumber })
+el('original').onclick = () => edit({ stretch: 1 })
+el('stretch').onclick = () => edit({ stretch: 1.4 })
+function example(degrees: number, dv: number) {
   slider('angle').valueAsNumber = degrees
   slider('dv').valueAsNumber = dv
-  edit({angle:degrees*Math.PI/180,dv})
+  edit({ angle: (degrees * Math.PI) / 180, dv })
 }
-el('waist').onclick = () => example(90,0)
-el('example').onclick = () => example(30,initial.dv)
+el('waist').onclick = () => example(90, 0)
+el('example').onclick = () => example(30, initial.dv)
 el('reset').onclick = () => controls.reset()
 let indigo = false
 el('color').onclick = () => {
   indigo = !indigo
-  edit({indigo})
+  edit({ indigo })
 }
 el('mesh').onclick = () => {
   resolution = resolution === 160 ? 48 : 160
-  edit({resolution})
+  edit({ resolution })
 }
 applyInputs({})
 const observer = new ResizeObserver(resize)
-controls.addEventListener('change',invalidate)
-renderer.init().then(() => {
-  if (closed) { renderer.dispose(); return }
-  uploads = observePositions(renderer,art)
-  observer.observe(canvas)
-  resize()
-}).catch(error => {
-  el('uploads').textContent = '3D unavailable'
-  console.error(error)
-})
-if (import.meta.hot) import.meta.hot.dispose(() => {
-  closed = true
-  frames.dispose()
-  observer.disconnect()
-  controls.dispose()
-  uploads?.dispose()
-  art.dispose()
-  if (uploads) renderer.dispose()
-  root.remove()
-})
+controls.addEventListener('change', invalidate)
+renderer
+  .init()
+  .then(() => {
+    if (closed) {
+      renderer.dispose()
+      return
+    }
+    uploads = observePositions(renderer, art)
+    observer.observe(canvas)
+    resize()
+  })
+  .catch(error => {
+    el('uploads').textContent = '3D unavailable'
+    console.error(error)
+  })
+if (import.meta.hot)
+  import.meta.hot.dispose(() => {
+    closed = true
+    frames.dispose()
+    observer.disconnect()
+    controls.dispose()
+    uploads?.dispose()
+    art.dispose()
+    if (uploads) renderer.dispose()
+    root.remove()
+  })

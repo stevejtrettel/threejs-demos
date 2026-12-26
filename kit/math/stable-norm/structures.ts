@@ -46,7 +46,13 @@ export function innerArea(cutoff: number) {
     for (const { left, right, opposite } of insertions) {
       traces.push(traces[left]!.mul(traces[right]!).sub(traces[opposite]!))
     }
-    const lengths = traces.map(t => t.add(t.sub(2).mul(t.add(2)).sqrt()).div(2).log().mul(2))
+    const lengths = traces.map(t =>
+      t
+        .add(t.sub(2).mul(t.add(2)).sqrt())
+        .div(2)
+        .log()
+        .mul(2),
+    )
     return gaps
       .map(({ left, right }) => lengths[left]!.mul(lengths[right]!).reciprocal())
       .reduce((sum, term) => sum.add(term))
@@ -63,9 +69,11 @@ export function innerArea(cutoff: number) {
  * increases from there, and is eventually positive.
  */
 export function tracesAbove([a, b]: Pair): Triple {
-  if (!Number.isFinite(a) || !Number.isFinite(b)) throw new RangeError(`Expected a point of the plane, received (${a}, ${b})`)
+  if (!Number.isFinite(a) || !Number.isFinite(b))
+    throw new RangeError(`Expected a point of the plane, received (${a}, ${b})`)
   // Newton's start is about √|(a,b)|, and from 1e29 its rounding error swamps e.
-  if (Math.max(Math.abs(a), Math.abs(b)) > 1e25) throw new RangeError(`The point (${a}, ${b}) is too far out for Float64`)
+  if (Math.max(Math.abs(a), Math.abs(b)) > 1e25)
+    throw new RangeError(`The point (${a}, ${b}) is too far out for Float64`)
   // The traces are these numbers plus a common height.
   const x0 = a / Math.SQRT2 + b / Math.sqrt(6)
   const y0 = -a / Math.SQRT2 + b / Math.sqrt(6)

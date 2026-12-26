@@ -38,7 +38,7 @@ export const models: Model[] = [
     h: 0.22,
     formula: 'x² + y² + z² = 1',
     system: ([x = 0, y = 0, z = 0]) => [[x * x + y * y + z * z - 1, [2 * x, 2 * y, 2 * z]]],
-    view: (p) => p,
+    view: p => p,
   },
   {
     name: 'Torus',
@@ -47,9 +47,11 @@ export const models: Model[] = [
     formula: '(√(x² + y²) − 1)² + z² = 0.45²',
     system: ([x = 0, y = 0, z = 0]) => {
       const r = Math.hypot(x, y)
-      return [[(r - 1) ** 2 + z * z - 0.45 ** 2, [(2 * (r - 1) * x) / r, (2 * (r - 1) * y) / r, 2 * z]]]
+      return [
+        [(r - 1) ** 2 + z * z - 0.45 ** 2, [(2 * (r - 1) * x) / r, (2 * (r - 1) * y) / r, 2 * z]],
+      ]
     },
-    view: (p) => p,
+    view: p => p,
   },
   {
     name: 'Clifford',
@@ -89,8 +91,10 @@ export const models: Model[] = [
     seed: [Math.sqrt(1 + Math.sqrt(1.5)), 1, 1],
     h: 0.18,
     formula: 'Σ (xᵢ² − 1)² = 3/2',
-    system: (p) => [[p.reduce((s, x) => s + (x * x - 1) ** 2, -1.5), p.map((x) => 4 * x * (x * x - 1))]],
-    view: (p) => p,
+    system: p => [
+      [p.reduce((s, x) => s + (x * x - 1) ** 2, -1.5), p.map(x => 4 * x * (x * x - 1))],
+    ],
+    view: p => p,
   },
   {
     name: 'Sextic',
@@ -98,12 +102,12 @@ export const models: Model[] = [
     seed: [2.05, Math.sqrt(3), Math.sqrt(3)],
     h: 0.16,
     formula: 'Σ (xᵢ³ − 3xᵢ)² = 6',
-    system: (p) => [
+    system: p => [
       [
         p.reduce((s, x) => s + ((x ** 3 - 3 * x) / 2) ** 2, -1.5),
-        p.map((x) => 1.5 * (x ** 3 - 3 * x) * (x * x - 1)),
+        p.map(x => 1.5 * (x ** 3 - 3 * x) * (x * x - 1)),
       ],
     ],
-    view: (p) => p,
+    view: p => p,
   },
 ]

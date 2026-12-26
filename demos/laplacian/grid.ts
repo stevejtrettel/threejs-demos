@@ -2,11 +2,12 @@ import { kernels, type Stencil as Grid, type Apply, type Vector } from 'kit/math
 export type { Grid, Apply, Vector }
 
 export function grid(n: number, hole: boolean | ((i: number, j: number) => boolean) = false) {
-  if (typeof hole === 'function') return kernels.grid(n,hole)
+  if (typeof hole === 'function') return kernels.grid(n, hole)
   if (!hole) return kernels.grid(n)
-  return kernels.grid(n,(i,j) => {
-    const x = i/n-.5, y = j/n-.5
-    return x*x+y*y >= .25 || (x-.13)**2+(y+.08)**2 <= .18**2
+  return kernels.grid(n, (i, j) => {
+    const x = i / n - 0.5,
+      y = j / n - 0.5
+    return x * x + y * y >= 0.25 || (x - 0.13) ** 2 + (y + 0.08) ** 2 <= 0.18 ** 2
   })
 }
 
@@ -50,7 +51,11 @@ export function problem(g: Grid, source: 'manufactured' | 'point' | 'uniform') {
         y = j / n,
         k = j * w + i
       exact[k] =
-        x * (1 - x) * y * (1 - y) * (1 + 0.4 * Math.cos(13 * x * y) + 0.15 * Math.sin(23 * x + 17 * y))
+        x *
+        (1 - x) *
+        y *
+        (1 - y) *
+        (1 + 0.4 * Math.cos(13 * x * y) + 0.15 * Math.sin(23 * x + 17 * y))
       b[k] =
         source === 'uniform'
           ? 1 / (n * n)

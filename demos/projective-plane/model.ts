@@ -6,7 +6,7 @@ import { formula, space, surfaceFromFormula } from 'kit/math/functions'
 
 const polar = space('radius and angle', 2)
 const xyz = space('space', 3)
-const turn = [0, 2*Math.PI] as const
+const turn = [0, 2 * Math.PI] as const
 
 /**
  * The projective plane is the disk |z| ≤ 1 with z and -z joined when |z| = 1.
@@ -20,7 +20,12 @@ const turn = [0, 2*Math.PI] as const
  */
 const boy = formula(polar, xyz, (r, angle) => {
   const z = complexExpr(r.mul(angle.cos()), r.mul(angle.sin()))
-  const [a, b] = parts(z.pow(6).add(z.pow(3).mul(Math.sqrt(5))).sub(1))
+  const [a, b] = parts(
+    z
+      .pow(6)
+      .add(z.pow(3).mul(Math.sqrt(5)))
+      .sub(1),
+  )
   const length2 = a.square().add(b.square())
 
   // Multiply everything by |D|², so that only the last step divides. Then w/D
@@ -62,11 +67,11 @@ export function rim(cut: number) {
 export function enter([x, y]: Pair): Pair {
   const r = Math.hypot(x, y)
   if (r <= 1) return [x, y]
-  const inside = -Math.max(2 - r, 0)/r
-  return [inside*x, inside*y]
+  const inside = -Math.max(2 - r, 0) / r
+  return [inside * x, inside * y]
 }
 
 export function place([x, y]: Pair) {
   const angle = Math.atan2(y, x)
-  return surface.evaluate(Math.hypot(x, y), angle < 0 ? angle + 2*Math.PI : angle)
+  return surface.evaluate(Math.hypot(x, y), angle < 0 ? angle + 2 * Math.PI : angle)
 }

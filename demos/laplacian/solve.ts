@@ -19,7 +19,8 @@ export const { dot, relative } = kernels
 export function plan(g: Grid, method: Method) {
   const { n } = g
   const direct = method === 'Sine inverse'
-  if (direct && g.excluded.length) throw Error('The direct sine inverse requires the complete square')
+  if (direct && g.excluded.length)
+    throw Error('The direct sine inverse requires the complete square')
   const csr = method === 'CSR CG' ? sparse(g) : null
   const A = csr?.apply ?? g.apply
   const inverse =
@@ -30,6 +31,6 @@ export function plan(g: Grid, method: Method) {
         : direct || method === 'Sine CG'
           ? sine(n)
           : null
-  const solver = kernels.iterationPlan(g,A,inverse,direct)
-  return { solve:solver.solve, bytes:solver.bytes+(csr?.bytes ?? 0) }
+  const solver = kernels.iterationPlan(g, A, inverse, direct)
+  return { solve: solver.solve, bytes: solver.bytes + (csr?.bytes ?? 0) }
 }

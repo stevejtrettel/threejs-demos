@@ -22,10 +22,10 @@ test('canonical pencil has degree two, branch values on the real structure and d
     ]) {
       const hits = fiber(data, t)
       assert.deepEqual(
-        hits.map((x) => x.sign),
+        hits.map(x => x.sign),
         [1, 1],
       )
-      const [a, c] = hits.map((x) => x.position)
+      const [a, c] = hits.map(x => x.position)
       assert.ok(Math.hypot(a[0] - c[0], a[1] + c[1], a[2] + c[2]) < 0.05)
     }
   }
@@ -38,7 +38,9 @@ test('two flat cones, a saddle connection and translated straight-line flow', ()
   assert.ok(saddle.travel > 0.27 && saddle.travel < 0.29)
   const { top } = b
   const h = top.side(0, 0)
-  const p = [0, 1].map((j) => (flat.z[h][j] + flat.z[top.next(h)][j] + flat.z[top.previous(h)][j]) / 3)
+  const p = [0, 1].map(
+    j => (flat.z[h][j] + flat.z[top.next(h)][j] + flat.z[top.previous(h)][j]) / 3,
+  )
   const angle = 0.41
   const path = trace(b, flat, h, p, angle, 2)
   assert.equal(path.stop, 'length')
@@ -58,12 +60,13 @@ test('uniformization flattens angle defects and recovers side pairings on both m
     assert.ok(Math.abs(area - 4 * Math.PI) < 1e-7)
     assert.equal(neighbors.length, polygon.length)
     for (const [i, g] of neighbors.entries()) {
-      const copy = polygon.map((x) => apply(g, x))
+      const copy = polygon.map(x => apply(g, x))
       const a = polygon[i],
         c = polygon[(i + 1) % polygon.length]
       assert.ok(
         copy.some(
-          (v, k) => abs(add(v, neg(c))) < 1e-7 && abs(add(copy[(k + 1) % copy.length], neg(a))) < 1e-7,
+          (v, k) =>
+            abs(add(v, neg(c))) < 1e-7 && abs(add(copy[(k + 1) % copy.length], neg(a))) < 1e-7,
         ),
       )
     }

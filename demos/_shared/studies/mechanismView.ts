@@ -10,7 +10,8 @@ export function stage(canvas: HTMLCanvasElement, position: readonly [number, num
   // The addon's types name the older three.js, and lose what it inherits from
   // Controls. Vite gives it this one.
   const controls = new OrbitControls(
-    camera as unknown as ConstructorParameters<typeof OrbitControls>[0], canvas,
+    camera as unknown as ConstructorParameters<typeof OrbitControls>[0],
+    canvas,
   ) as OrbitControls & T.EventDispatcher<{ change: {} }> & { enabled: boolean }
   controls.enablePan = false
   const sun = new T.DirectionalLight('#fff3e0', 2.6)
@@ -22,7 +23,7 @@ export function stage(canvas: HTMLCanvasElement, position: readonly [number, num
     const { clientWidth: width, clientHeight: height } = canvas
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     renderer.setSize(width, height, false)
-    camera.aspect = width/height
+    camera.aspect = width / height
     camera.updateProjectionMatrix()
     controls.update()
     renderer.render(scene, camera)
@@ -40,7 +41,11 @@ export interface LinkageStyle {
 }
 
 /** Rods and balls. The joint meshes are listed in order, for picking. */
-export function linkageDrawing(bars: readonly (readonly [number, number])[], count: number, style: LinkageStyle) {
+export function linkageDrawing(
+  bars: readonly (readonly [number, number])[],
+  count: number,
+  style: LinkageStyle,
+) {
   const group = new T.Group()
   const steel = new T.MeshStandardMaterial({ color: '#c3c9cf', metalness: 0.55, roughness: 0.35 })
   const red = new T.MeshStandardMaterial({ color: '#d2452d', roughness: 0.35 })
@@ -48,7 +53,10 @@ export function linkageDrawing(bars: readonly (readonly [number, number])[], cou
   const rod = new T.CylinderGeometry(style.bar, style.bar, 1, 16)
   const ball = new T.SphereGeometry(style.joint, 32, 20)
   const rods = bars.map(() => new T.Mesh(rod, steel))
-  const joints = Array.from({ length: count }, (_, i) => new T.Mesh(ball, style.pins.includes(i) ? dark : red))
+  const joints = Array.from(
+    { length: count },
+    (_, i) => new T.Mesh(ball, style.pins.includes(i) ? dark : red),
+  )
   group.add(...rods, ...joints)
 
   const up = new T.Vector3(0, 1, 0)
@@ -70,7 +78,9 @@ export function linkageDrawing(bars: readonly (readonly [number, number])[], cou
 /** A path as a row of beads. The oldest go first when it is full. */
 export function beads(capacity: number, radius: number, color: string) {
   const mesh = new T.InstancedMesh(
-    new T.SphereGeometry(radius, 8, 6), new T.MeshStandardMaterial({ color, roughness: 0.4 }), capacity,
+    new T.SphereGeometry(radius, 8, 6),
+    new T.MeshStandardMaterial({ color, roughness: 0.4 }),
+    capacity,
   )
   mesh.frustumCulled = false
   mesh.count = 0
@@ -107,19 +117,26 @@ export function grab(canvas: HTMLCanvasElement, { camera, controls }: Stage, act
   let held: T.Object3D | undefined
   function aim(event: PointerEvent) {
     const box = canvas.getBoundingClientRect()
-    const x = 2*(event.clientX - box.left)/box.width - 1
-    const y = 1 - 2*(event.clientY - box.top)/box.height
+    const x = (2 * (event.clientX - box.left)) / box.width - 1
+    const y = 1 - (2 * (event.clientY - box.top)) / box.height
     ray.setFromCamera(new T.Vector2(x, y), camera)
   }
   // Runs before the camera controls see the press.
-  canvas.addEventListener('pointerdown', event => {
-    aim(event)
-    held = action.press(ray)
-    if (!held) return
-    controls.enabled = false
-    canvas.setPointerCapture(event.pointerId)
-    plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()), held.getWorldPosition(point))
-  }, { capture: true })
+  canvas.addEventListener(
+    'pointerdown',
+    event => {
+      aim(event)
+      held = action.press(ray)
+      if (!held) return
+      controls.enabled = false
+      canvas.setPointerCapture(event.pointerId)
+      plane.setFromNormalAndCoplanarPoint(
+        camera.getWorldDirection(new T.Vector3()),
+        held.getWorldPosition(point),
+      )
+    },
+    { capture: true },
+  )
   canvas.addEventListener('pointermove', event => {
     if (!held) return
     aim(event)

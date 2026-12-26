@@ -68,10 +68,5 @@ export const SE3 = { identity, mul, inverse, exp, log, Ad, act }
 /** The 4×4 matrix of a rigid motion down its columns, the order three.js and
  * WebGPU store. In three.js, object.matrix.fromArray(matrix4(R, p)). */
 export function matrix4([p, q, r]: SO3, [x, y, z]: Triple = [0, 0, 0]): number[] {
-  return [
-    p[0], q[0], r[0], 0,
-    p[1], q[1], r[1], 0,
-    p[2], q[2], r[2], 0,
-    x, y, z, 1,
-  ]
+  return [p[0], q[0], r[0], 0, p[1], q[1], r[1], 0, p[2], q[2], r[2], 0, x, y, z, 1]
 }

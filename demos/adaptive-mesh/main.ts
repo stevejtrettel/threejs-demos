@@ -49,7 +49,7 @@ function compute() {
   for (const id of ['counts', 'range', 'result']) el(id).textContent = ''
   slider.disabled = play.disabled = true
   const w = (worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }))
-  w.onerror = (e) => {
+  w.onerror = e => {
     if (worker === w) el('stats').textContent = e.message
   }
   w.onmessage = (e: MessageEvent<Frame[]>) => {
@@ -73,7 +73,7 @@ function draw() {
     v = [f.goal, f.field, f.exact, f.error][k]!
   const high = k === 0 ? 0.24 : k === 3 ? 0.2 : 1
   const low = k === 0 ? 0.04 : 0
-  const scalar = v.map((a) => Math.max(0, Math.min(1, (a - low) / (high - low))))
+  const scalar = v.map(a => Math.max(0, Math.min(1, (a - low) / (high - low))))
   viewer.show(triangleMesh(f), { vertex: { scalar } })
   marker.position.fromArray(f.center)
   viewer.style({ edges: input('wire').checked })
@@ -125,9 +125,9 @@ el('why').onclick = () => {
 }
 slider.disabled = play.disabled = true
 meshView(document.querySelector('canvas')!)
-  .then((v) => {
+  .then(v => {
     viewer = v
     v.world.add(marker)
     compute()
   })
-  .catch((e) => (el('stats').textContent = String(e)))
+  .catch(e => (el('stats').textContent = String(e)))

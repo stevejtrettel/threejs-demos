@@ -14,13 +14,19 @@ export function index(i: number, n: number) {
 }
 
 export function slice(buffer: Float64Array, offset: number, n: number) {
-  if (!(buffer instanceof Float64Array) || !Number.isSafeInteger(offset) ||
-      offset < 0 || offset + size(n) > buffer.length) throw new RangeError('Invalid Float64 view')
+  if (
+    !(buffer instanceof Float64Array) ||
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    offset + size(n) > buffer.length
+  )
+    throw new RangeError('Invalid Float64 view')
   return buffer.subarray(offset, offset + n)
 }
 
 export function entries(v: VectorInput, n?: number) {
-  const a = 'length' in v ? v : v instanceof Vector ? v.data : slice(v.buffer, v.offset, v.dimension)
+  const a =
+    'length' in v ? v : v instanceof Vector ? v.data : slice(v.buffer, v.offset, v.dimension)
   if (n !== undefined && a.length !== n) throw new RangeError('Vector dimension mismatch')
   return a
 }
@@ -33,15 +39,16 @@ export function finite(x: number) {
 // Scaling avoids squaring large or tiny entries directly. The optional start
 // index lets QR reuse this operation on a trailing column without allocating.
 export function scaledNorm(x: Float64Array, start = 0) {
-  let scale = 0, sum = 0
+  let scale = 0,
+    sum = 0
   for (let i = start; i < x.length; i++) {
     const a = Math.abs(finite(x[i]!))
     if (a > scale) {
-      sum = 1 + sum*(scale/a)**2
+      sum = 1 + sum * (scale / a) ** 2
       scale = a
-    } else if (a > 0) sum += (a/scale)**2
+    } else if (a > 0) sum += (a / scale) ** 2
   }
-  return scale*Math.sqrt(sum)
+  return scale * Math.sqrt(sum)
 }
 
 export class Vector implements View {
@@ -66,37 +73,51 @@ export class Vector implements View {
     return out
   }
 
-  get dimension() { return this.data.length }
-  get(i: number) { return this.data[index(i, this.dimension)]! }
+  get dimension() {
+    return this.data.length
+  }
+  get(i: number) {
+    return this.data[index(i, this.dimension)]!
+  }
   set(i: number, value: number) {
     this.data[index(i, this.dimension)] = value
     return this
   }
-  [Symbol.iterator]() { return this.data.values() }
+  [Symbol.iterator]() {
+    return this.data.values()
+  }
 
-  add(v: VectorInput) { return this.combine(v, 1) }
-  sub(v: VectorInput) { return this.combine(v, -1) }
+  add(v: VectorInput) {
+    return this.combine(v, 1)
+  }
+  sub(v: VectorInput) {
+    return this.combine(v, -1)
+  }
   private combine(v: VectorInput, sign: number) {
     const b = entries(v, this.dimension)
     const result = new Vector(this.dimension)
-    for (let i = 0; i < b.length; i++) result.data[i] = this.data[i]! + sign*b[i]!
+    for (let i = 0; i < b.length; i++) result.data[i] = this.data[i]! + sign * b[i]!
     return result
   }
 
   scale(s: number) {
     const out = new Vector(this.dimension)
-    for (let i = 0; i < this.dimension; i++) out.data[i] = s*this.data[i]!
+    for (let i = 0; i < this.dimension; i++) out.data[i] = s * this.data[i]!
     return out
   }
 
   dot(v: VectorInput) {
     const b = entries(v, this.dimension)
     let sum = 0
-    for (let i = 0; i < b.length; i++) sum += this.data[i]!*b[i]!
+    for (let i = 0; i < b.length; i++) sum += this.data[i]! * b[i]!
     return sum
   }
 
-  norm() { return scaledNorm(this.data) }
+  norm() {
+    return scaledNorm(this.data)
+  }
 }
 
-export function vector(...values: number[]) { return Vector.from(values) }
+export function vector(...values: number[]) {
+  return Vector.from(values)
+}

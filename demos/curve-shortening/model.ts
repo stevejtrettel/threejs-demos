@@ -11,7 +11,13 @@ export function extinction(shape: Shape) {
   return (1 + amplitude ** 2 / 2) / 2
 }
 
-function parametric(shape: Shape, n: number, skew: number, time: number, angles?: Float64Array): Loop {
+function parametric(
+  shape: Shape,
+  n: number,
+  skew: number,
+  time: number,
+  angles?: Float64Array,
+): Loop {
   if (!Number.isInteger(n) || n < 4 || !(Math.abs(skew) < 1)) throw Error('Invalid sampling')
   const left = extinction(shape) - time
   if (!(left > 0) || time < 0) throw Error('Outside the smooth time interval')

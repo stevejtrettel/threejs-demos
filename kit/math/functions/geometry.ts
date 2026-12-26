@@ -8,7 +8,8 @@ export function chartPathFromFormula(range: Range, chart: Chart, f: Formula) {
   if (f.source.size !== 1 || f.target.size !== 2) throw new TypeError('Expected an R → R² formula')
   checkCoordinates(chart, { coordinateSpace: f.target })
   const run = prepare(stack(f, partial(f, 0)))
-  const input = new Float64Array(1), out = new Float64Array(4)
+  const input = new Float64Array(1),
+    out = new Float64Array(4)
   const path = chartPath(range, chart, t => {
     input[0] = t
     run(input, out)
@@ -25,7 +26,8 @@ export function metricFromFormula(chart: Chart, f: Formula) {
   checkCoordinates(chart, { coordinateSpace: f.source })
   const coframe = formula(f.source, space('coframe', 3), (...x) => {
     const [E, F, G] = apply(f, ...x)
-    const A = E!.sqrt(), B = F!.div(A)
+    const A = E!.sqrt(),
+      B = F!.div(A)
     return [A, B, G!.sub(B.square()).sqrt()]
   })
   const connection = formula(f.source, space('connection', 2), (...x) => {
@@ -45,11 +47,16 @@ export function metricFromFormula(chart: Chart, f: Formula) {
     return [A!, B!, C!, omegaU!, omegaV!, K]
   })
   const run = prepare(frame)
-  const input = new Float64Array(2), out = new Float64Array(6)
-  return metric(chart, (u, v) => {
-    input[0] = u
-    input[1] = v
-    run(input, out)
-    return { A: out[0]!, B: out[1]!, C: out[2]!, omegaU: out[3]!, omegaV: out[4]!, K: out[5]! }
-  }, f.source)
+  const input = new Float64Array(2),
+    out = new Float64Array(6)
+  return metric(
+    chart,
+    (u, v) => {
+      input[0] = u
+      input[1] = v
+      run(input, out)
+      return { A: out[0]!, B: out[1]!, C: out[2]!, omegaU: out[3]!, omegaV: out[4]!, K: out[5]! }
+    },
+    f.source,
+  )
 }

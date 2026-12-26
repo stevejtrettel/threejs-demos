@@ -71,10 +71,10 @@ export function resolve(p: Poly, maxDepth = 10, embedded = false) {
     }
     return node
   }
-  return singularities(p).map((q) => visit(p, q))
+  return singularities(p).map(q => visit(p, q))
 }
 export function nodes(tree: Node[]): Node[] {
-  return tree.flatMap((n) => [n, ...nodes(n.children)])
+  return tree.flatMap(n => [n, ...nodes(n.children)])
 }
 export function project(p: Point, from: Node, to?: Node) {
   let n = from
@@ -88,5 +88,5 @@ export function branch(n: Node) {
   if (n.m !== 1) return null
   const path = trace(field(n.p), n.center, { ...n.center, h: 1.6 }, 0.012, 640)
   if (!path) return null
-  return { before: path.left.steps.map((s) => s.p).reverse(), after: path.right.steps.map((s) => s.p) }
+  return { before: path.left.steps.map(s => s.p).reverse(), after: path.right.steps.map(s => s.p) }
 }

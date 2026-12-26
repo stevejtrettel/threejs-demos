@@ -23,7 +23,7 @@ const HEAD_RADIUS = 2.5
 const HEAD_LENGTH = 7
 const DOT_RADIUS = 2
 /** An arrow shorter than this is drawn smaller in every direction. */
-const FULL_LENGTH = 1.5*HEAD_LENGTH
+const FULL_LENGTH = 1.5 * HEAD_LENGTH
 
 /**
  * Draw a list of arrows. The tip is exactly at the end of the vector. A vector
@@ -42,21 +42,21 @@ export function arrows(list: readonly Arrow[], options: ArrowsOptions = {}) {
 
   function placeArrow([p, v]: Arrow, [shaft, head, ball]: readonly T.Matrix4[]) {
     const magnitude = Math.hypot(...v)
-    const drawn = magnitude === 0 ? 0 : length ?? magnitude
+    const drawn = magnitude === 0 ? 0 : (length ?? magnitude)
     // The ball rounds the end of the shaft. For a zero vector it is all there is.
-    const r = radius*Math.min(1, drawn/(FULL_LENGTH*radius))
-    const ballRadius = magnitude === 0 ? DOT_RADIUS*radius : r
+    const r = radius * Math.min(1, drawn / (FULL_LENGTH * radius))
+    const ballRadius = magnitude === 0 ? DOT_RADIUS * radius : r
 
-    direction.set(v[0]/magnitude, v[1]/magnitude, v[2]/magnitude)
+    direction.set(v[0] / magnitude, v[1] / magnitude, v[2] / magnitude)
     if (magnitude === 0) direction.set(0, 1, 0)
     turnTo(direction, turn)
     tail.set(...p)
-    if (anchor === 'middle') tail.addScaledVector(direction, -drawn/2)
+    if (anchor === 'middle') tail.addScaledVector(direction, -drawn / 2)
 
-    const shaftLength = drawn - HEAD_LENGTH*r
+    const shaftLength = drawn - HEAD_LENGTH * r
     shaft!.compose(tail, turn, size.set(thickness(r), thickness(shaftLength), thickness(r)))
     place.copy(tail).addScaledVector(direction, shaftLength)
-    size.set(thickness(HEAD_RADIUS*r), thickness(HEAD_LENGTH*r), thickness(HEAD_RADIUS*r))
+    size.set(thickness(HEAD_RADIUS * r), thickness(HEAD_LENGTH * r), thickness(HEAD_RADIUS * r))
     head!.compose(place, turn, size)
     ball!.compose(tail, turn, size.setScalar(thickness(ballRadius)))
   }
@@ -71,7 +71,8 @@ export function arrows(list: readonly Arrow[], options: ArrowsOptions = {}) {
     ],
     place: placeArrow,
     color,
-    material: options.material ?? new T.MeshPhysicalNodeMaterial({ roughness: 0.35, clearcoat: 0.3 }),
+    material:
+      options.material ?? new T.MeshPhysicalNodeMaterial({ roughness: 0.35, clearcoat: 0.3 }),
     ownsMaterial: !options.material,
   })
 }

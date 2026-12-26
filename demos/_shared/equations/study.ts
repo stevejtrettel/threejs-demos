@@ -22,7 +22,7 @@ export function study(
 ) {
   document.title = opts.title + ' · Steve Trettel'
   document.body.innerHTML = `<main><header>${opts.back}<button id="math">The mathematics</button>${opts.link}</header>
- <article><div><h1>${opts.title}</h1><div id="sub">${opts.subtitle}</div></div><div class="tools"><select aria-label="Example" id="choose">${opts.names.map((s) => '<option>' + s + '</option>').join('')}</select>${opts.controls}</div></article>
+ <article><div><h1>${opts.title}</h1><div id="sub">${opts.subtitle}</div></div><div class="tools"><select aria-label="Example" id="choose">${opts.names.map(s => '<option>' + s + '</option>').join('')}</select>${opts.controls}</div></article>
  <section>${opts.panels.map((s, i) => '<figure><figcaption>' + s + '</figcaption><canvas aria-label="' + s + '" id="plot' + i + '"></canvas><div id="info' + i + '"></div></figure>').join('')}</section>
  <footer><button id="play">Play</button><input aria-label="Branch sample" type="range" id="position" min="0"><output id="index"></output></footer><div id="readout"></div>
  <dialog><form method="dialog"><button>Close</button></form>${opts.math}</dialog></main>`
@@ -116,7 +116,7 @@ export function plot(
   ]
   function line(ps: Pair[], color: string, width = 1.6, dash = false) {
     g.beginPath()
-    ps.forEach((p) => g.lineTo(...xy(p)))
+    ps.forEach(p => g.lineTo(...xy(p)))
     g.lineJoin = 'round'
     g.lineCap = 'round'
     g.lineWidth = width

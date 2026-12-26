@@ -9,7 +9,8 @@ const colors = ['#ffc02e', '#35d6e6']
 
 const page = lab({
   title: 'Two rays among <em>mirrors</em>',
-  description: 'Two rays leave one point almost together. Every wall and ball is a mirror, and the lamps at the top absorb light. How many bounces until the rays have nothing to do with each other?',
+  description:
+    'Two rays leave one point almost together. Every wall and ball is a mirror, and the lamps at the top absorb light. How many bounces until the rays have nothing to do with each other?',
   sidebar: '',
   controls:
     slider('shown', 'Bounces', 0, LAST, 0, 0.01) +
@@ -24,12 +25,20 @@ const page = lab({
 const stage = await roomStage(page.canvas)
 
 for (const { center, radius, color } of mirrors) {
-  stage.addBall(center, radius, new T.MeshPhysicalMaterial({ color, metalness: 0.35, roughness: 0.18, clearcoat: 1 }))
+  stage.addBall(
+    center,
+    radius,
+    new T.MeshPhysicalMaterial({ color, metalness: 0.35, roughness: 0.18, clearcoat: 1 }),
+  )
 }
-for (const center of lamps) stage.addBall(center, lampRadius, new T.MeshBasicMaterial({ color: '#fff3cf' }))
+for (const center of lamps)
+  stage.addBall(center, lampRadius, new T.MeshBasicMaterial({ color: '#fff3cf' }))
 
 let paths = twoPaths(0, 0.125)
-const drawing = rods(paths.map(path => path.points), { radius: 0.04, joint: 0.085, color: k => colors[k]! })
+const drawing = rods(
+  paths.map(path => path.points),
+  { radius: 0.04, joint: 0.085, color: k => colors[k]! },
+)
 stage.scene.add(drawing)
 
 let shown = 0

@@ -8,7 +8,8 @@ export type Random = () => number
 /** A stream of random numbers fixed by its seed, an integer. Nearby seeds give
  * unrelated streams. This is Chris Doty-Humphrey's sfc32, from PractRand. */
 export function seeded(seed: number): Random {
-  if (!Number.isSafeInteger(seed)) throw new RangeError(`Expected an integer seed, received ${seed}`)
+  if (!Number.isSafeInteger(seed))
+    throw new RangeError(`Expected an integer seed, received ${seed}`)
   let a = seed | 0
   let b = Math.floor(seed / 2 ** 32) | 0
   let c = 0

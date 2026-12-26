@@ -144,9 +144,10 @@ export class Adaptive {
   private relax(i: number) {
     const { C } = this,
       p = this.point(i)
-    const adjacent = C.fan(i).map((h) => this.point(C.head(h)))
+    const adjacent = C.fan(i).map(h => this.point(C.head(h)))
     const center: P = [0, 0, 0]
-    for (const v of adjacent) for (let k = 0; k < 3; k++) center[k] = center[k]! + v[k]! / adjacent.length
+    for (const v of adjacent)
+      for (let k = 0; k < 3; k++) center[k] = center[k]! + v[k]! / adjacent.length
     const q = project(midpoint(p, center), this.ring)
     const delta = sub(q, p)
     if (norm(delta) < 0.025 * this.goal[i]!) return

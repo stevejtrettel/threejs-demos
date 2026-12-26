@@ -1,39 +1,39 @@
 # Lattices and elliptic functions
 
-**Conventions.** `lattice(ω₁, ω₂)` is Λ = ℤω₁ + ℤω₂. Here **ω₁ and ω₂ are whole periods**, and τ = ω₂/ω₁ must be in the upper half-plane. If it is in the lower one, `lattice` throws and asks you to exchange the periods. The curve is **y² = 4x³ − g₂x − g₃** with x = ℘(z), y = ℘′(z), g₂ = 60 Σ ω⁻⁴ and g₃ = 140 Σ ω⁻⁶. The invariant is j = 1728 g₂³/(g₂³ − 27g₃²), so j(i) = 1728. The quasi-periods are η_k = ζ(z + ω_k) − ζ(z), and η₁ω₂ − η₂ω₁ = 2πi. These are the conventions of Silverman, *The Arithmetic of Elliptic Curves*, chapter VI. Books differ. In [DLMF chapter 23](https://dlmf.nist.gov/23) the periods are 2ω₁ and 2ω₃, η₁ is half of ours, the invariant is J = j/1728, and q = e^{iπτ}.
+**Conventions.** `lattice(ω₁, ω₂)` is Λ = ℤω₁ + ℤω₂. Here **ω₁ and ω₂ are whole periods**, and τ = ω₂/ω₁ must be in the upper half-plane. If it is in the lower one, `lattice` throws and asks you to exchange the periods. The curve is **y² = 4x³ − g₂x − g₃** with x = ℘(z), y = ℘′(z), g₂ = 60 Σ ω⁻⁴ and g₃ = 140 Σ ω⁻⁶. The invariant is j = 1728 g₂³/(g₂³ − 27g₃²), so j(i) = 1728. The quasi-periods are η_k = ζ(z + ω_k) − ζ(z), and η₁ω₂ − η₂ω₁ = 2πi. These are the conventions of Silverman, _The Arithmetic of Elliptic Curves_, chapter VI. Books differ. In [DLMF chapter 23](https://dlmf.nist.gov/23) the periods are 2ω₁ and 2ω₃, η₁ is half of ours, the invariant is J = j/1728, and q = e^{iπτ}.
 
 ```ts
 import { complex } from 'kit/math/complex'
 import { kleinJ, lattice, periodLattice, weierstrass } from 'kit/math/lattices'
 
-const L = lattice(1, complex(0.4, 0.2))     // ℤ + ℤτ
-kleinJ(L.tau)                               // 1728 up to rounding, so this is a square lattice
-L.reduced.tau                               // i
-L.reduced.matrix                            // [[2, −1], [1, 0]], which takes τ to i
+const L = lattice(1, complex(0.4, 0.2)) // ℤ + ℤτ
+kleinJ(L.tau) // 1728 up to rounding, so this is a square lattice
+L.reduced.tau // i
+L.reduced.matrix // [[2, −1], [1, 0]], which takes τ to i
 
 const { wp, wpPrime, g2, point, parameter } = weierstrass(L)
 const z = complex(0.1, 0.05)
-wp(z)                                       // ℘(z) = 49.7945… − 66.3926…i
-const P = point(z)                          // [℘(z) : ℘′(z) : 1] on the curve
-parameter(P)                                // z again
-point(0)                                    // [0 : 1 : 0], the point at infinity
+wp(z) // ℘(z) = 49.7945… − 66.3926…i
+const P = point(z) // [℘(z) : ℘′(z) : 1] on the curve
+parameter(P) // z again
+point(0) // [0 : 1 : 0], the point at infinity
 
-periodLattice(4, 0).periods                 // the periods 2.6220… and 2.6220…i of y² = 4x³ − 4x
+periodLattice(4, 0).periods // the periods 2.6220… and 2.6220…i of y² = 4x³ − 4x
 ```
 
 Values are correct up to rounding. Results are the kit's [`Complex`](../complex/README.md), with `add`, `sub`, `mul`, `div`, `re`, `im` and `abs()`. Only areas, `coordinates` and the entries of `matrix` are plain numbers. As an argument, a real number will do for z, a period or a coordinate, but not for τ.
 
 ## A lattice
 
-| | |
-| --- | --- |
-| `L.periods`, `L.tau`, `L.area` | [ω₁, ω₂], ω₂/ω₁, and the area of ℂ/Λ |
-| `L.at(s, t)` | sω₁ + tω₂, for any real s and t |
-| `L.coordinates(z)` | [s, t] with z = sω₁ + tω₂ |
-| `L.mod(z)` | the point congruent to z with s and t in [0, 1) |
-| `L.shortest(z)` | the point congruent to z nearest to 0 |
-| `L.pointsWithin(r)` | the lattice points with \|ω\| ≤ r, including 0. Rounding decides for points exactly on the circle |
-| `L.reduced` | a short basis: its `periods`, its `tau` and the `matrix` that leads to it |
+|                                |                                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `L.periods`, `L.tau`, `L.area` | [ω₁, ω₂], ω₂/ω₁, and the area of ℂ/Λ                                                              |
+| `L.at(s, t)`                   | sω₁ + tω₂, for any real s and t                                                                   |
+| `L.coordinates(z)`             | [s, t] with z = sω₁ + tω₂                                                                         |
+| `L.mod(z)`                     | the point congruent to z with s and t in [0, 1)                                                   |
+| `L.shortest(z)`                | the point congruent to z nearest to 0                                                             |
+| `L.pointsWithin(r)`            | the lattice points with \|ω\| ≤ r, including 0. Rounding decides for points exactly on the circle |
+| `L.reduced`                    | a short basis: its `periods`, its `tau` and the `matrix` that leads to it                         |
 
 Rounding can put `mod(z)` beside ω₁ when z is a lattice point. To ask whether z and w are the same point of the torus, test that `L.shortest(z.sub(w)).abs()` is small. So z is in Λ when `L.shortest(z).abs()` is small. Two lattices are equal when their areas agree and both periods of one are in the other.
 
@@ -45,16 +45,16 @@ The reduced τ has |τ| ≥ 1 and −1/2 ≤ Re τ < 1/2, up to rounding. On the
 
 `weierstrass(L)` prepares the constants of L once and returns
 
-| | |
-| --- | --- |
-| `wp(z)`, `wpPrime(z)` | ℘ and ℘′. For the second derivative, ℘″ = 6℘² − g₂/2 |
-| `zeta(z)`, `sigma(z)` | ζ′ = −℘ and σ′/σ = ζ |
-| `point(z)` | the point of the curve, in homogeneous coordinates |
-| `parameter([X, Y, W])` | the inverse of `point` |
-| `g2`, `g3`, `discriminant` | g₂, g₃ and g₂³ − 27g₃² |
-| `roots` | [e₁, e₂, e₃], the values of ℘ at ω₁/2, ω₂/2 and (ω₁ + ω₂)/2 |
-| `quasiPeriods` | [η₁, η₂] |
-| `lattice` | L |
+|                            |                                                             |
+| -------------------------- | ----------------------------------------------------------- |
+| `wp(z)`, `wpPrime(z)`      | ℘ and ℘′. For the second derivative, ℘″ = 6℘² − g₂/2        |
+| `zeta(z)`, `sigma(z)`      | ζ′ = −℘ and σ′/σ = ζ                                        |
+| `point(z)`                 | the point of the curve, in homogeneous coordinates          |
+| `parameter([X, Y, W])`     | the inverse of `point`                                      |
+| `g2`, `g3`, `discriminant` | g₂, g₃ and g₂³ − 27g₃²                                      |
+| `roots`                    | [e₁, e₂, e₃], the values of ℘ at ω₁/2, ω₂/2 and (ω₁ + ω₂)/2 |
+| `quasiPeriods`             | [η₁, η₂]                                                    |
+| `lattice`                  | L                                                           |
 
 The basis you gave is used for `roots` and `quasiPeriods`. Nothing else depends on it.
 
@@ -89,19 +89,19 @@ As g₂ and g₃ move, the reduced basis jumps where a different vector becomes 
 
 This is Mumford's, for the lattice ℤ + ℤτ. It satisfies θ[a, b](z + 1) = e^{2πia} θ[a, b](z) and θ[a, b](z + τ) = e^{−πiτ − 2πi(z + b)} θ[a, b](z), and vanishes at z = (½ − a)τ + ½ − b. Jacobi's functions in the DLMF have **πz as their argument, and the first has the opposite sign**:
 
-| DLMF §20.2 | Here |
-| --- | --- |
+| DLMF §20.2  | Here           |
+| ----------- | -------------- |
 | θ₁(πz \| τ) | −θ[½, ½](z, τ) |
-| θ₂(πz \| τ) | θ[½, 0](z, τ) |
-| θ₃(πz \| τ) | θ[0, 0](z, τ) |
-| θ₄(πz \| τ) | θ[0, ½](z, τ) |
+| θ₂(πz \| τ) | θ[½, 0](z, τ)  |
+| θ₃(πz \| τ) | θ[0, 0](z, τ)  |
+| θ₄(πz \| τ) | θ[0, ½](z, τ)  |
 
 The N functions θ[k/N, 0](Nz, Nτ) for k = 0, …, N − 1 map the torus to projective space. For N = 3 the image is a cubic:
 
 ```ts
 const tau = complex(0.2, 0.9)
 const three = [0, 1, 2].map(k => theta(tau.mul(3), [k / 3, 0]))
-const image = z => three.map(f => f(z.mul(3)))   // homogeneous coordinates
+const image = z => three.map(f => f(z.mul(3))) // homogeneous coordinates
 ```
 
 These coordinates are not those of `point`, and here three points lie on a line when their z add to (1 + τ)/2 modulo Λ.
@@ -110,13 +110,13 @@ These coordinates are not those of `point`, and here three points lie on a line 
 
 Everything is computed in the reduced basis, where at most eight terms of a series matter, and carried back by the exact transformation law. It was compared with the defining series in arithmetic of 80 to 230 digits, without reduction, for 13 lattices with Im τ from 0.02 to 40, in [the tests](../../../test/kit/lattices.test.mjs).
 
-| | Relative error |
-| --- | --- |
-| ℘, ℘′, ζ, g₂, g₃, η | 4 × 10⁻¹⁵ when the periods are not nearly parallel |
-| Δ and j | 10⁻¹⁴ |
-| σ and θ | 5 × 10⁻¹⁵, and more where they are very large or small |
-| `parameter(point(z))` | 10⁻¹⁵ of the shortest period, for reduced Im τ below 3 |
-| g₂ and g₃ from `periodLattice` | 3 × 10⁻¹⁴ |
+|                                | Relative error                                         |
+| ------------------------------ | ------------------------------------------------------ |
+| ℘, ℘′, ζ, g₂, g₃, η            | 4 × 10⁻¹⁵ when the periods are not nearly parallel     |
+| Δ and j                        | 10⁻¹⁴                                                  |
+| σ and θ                        | 5 × 10⁻¹⁵, and more where they are very large or small |
+| `parameter(point(z))`          | 10⁻¹⁵ of the shortest period, for reduced Im τ below 3 |
+| g₂ and g₃ from `periodLattice` | 3 × 10⁻¹⁴                                              |
 
 Beside a zero of a function, read these as fractions of its usual size. Where it gets worse:
 
@@ -128,7 +128,7 @@ Beside a zero of a function, read these as fractions of its usual size. Where it
 
 ## Sources
 
-Series in q from DLMF §23.8 and §27.14, transformation laws of θ from Mumford, *Tata Lectures on Theta I*, reduction by Gauss, the inverse by Carlson's integral R_F (DLMF §19.36) and one Newton step. The reason for each is in its file.
+Series in q from DLMF §23.8 and §27.14, transformation laws of θ from Mumford, _Tata Lectures on Theta I_, reduction by Gauss, the inverse by Carlson's integral R_F (DLMF §19.36) and one Newton step. The reason for each is in its file.
 
 None of these functions can be used inside a [formula](../functions/README.md) yet. For exact normals use ℘′ and ℘″ as [the cubic curve demo](../../../demos/torus-of-a-cubic/model.ts) does.
 

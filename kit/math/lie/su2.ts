@@ -43,7 +43,8 @@ function log(q: SU2): Triple {
   const [w, x, y, z] = q
   const { length: sine, direction } = polar([x, y, z])
   // This close to -1 the direction is only rounding error.
-  if (sine < 1e-14 && w < 0) throw new RangeError('-1 in SU(2) has a whole sphere of shortest logarithms')
+  if (sine < 1e-14 && w < 0)
+    throw new RangeError('-1 in SU(2) has a whole sphere of shortest logarithms')
   return scale(2 * Math.atan2(sine, w), direction)
 }
 
@@ -83,6 +84,13 @@ const identity: SU2 = [1, 0, 0, 0]
 
 /** Unit quaternions. The Lie algebra is R³, with the same vectors as SO(3). */
 export const SU2 = {
-  identity, mul, inverse, exp, log, act, toSO3, toSL2C,
+  identity,
+  mul,
+  inverse,
+  exp,
+  log,
+  act,
+  toSO3,
+  toSL2C,
   Ad: act,
 }

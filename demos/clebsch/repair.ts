@@ -16,10 +16,14 @@ export function score(pair: Pair, a: V, b: V, c: V) {
     : -1
 }
 export function repair(pair: Pair, raw: Raw, h: number): Raw {
-  const work = meshEdits(connectivity(triangleMesh({
-    x: Float64Array.from(raw.points.flat()),
-    faces: new Uint32Array(raw.faces.flat()),
-  })))
+  const work = meshEdits(
+    connectivity(
+      triangleMesh({
+        x: Float64Array.from(raw.points.flat()),
+        faces: new Uint32Array(raw.faces.flat()),
+      }),
+    ),
+  )
   const { connectivity: C } = work
   const p = (i: number): V => work.position(i)
   const move = (i: number, q: V) => work.move(i, q as [number, number, number])
@@ -27,7 +31,7 @@ export function repair(pair: Pair, raw: Raw, h: number): Raw {
   const quality = (a: V, b: V, c: V) => score(pair, a, b, c)
   // Halfedges along the outside of each boundary loop, in order.
   function rims() {
-    return C.loops().map((loop) => {
+    return C.loops().map(loop => {
       const tails = loop.reverse()
       return tails.map((v, i) => C.find(v, tails[(i + 1) % tails.length]!)!)
     })
@@ -68,7 +72,7 @@ export function repair(pair: Pair, raw: Raw, h: number): Raw {
       around = C.fan(i)
     // On the rim the first halfedge runs outside, and so does the twin of the last.
     const ends = rim ? [around[0]!, around.at(-1)!] : around
-    const neighbors = ends.map((k) => p(C.head(k)))
+    const neighbors = ends.map(k => p(C.head(k)))
     const q = project(pair, mean([p(i), mean(neighbors)]), rim)
     if (!rim && pair[1](q as Point)[0] >= 0) return
     if (fan(i, q) >= Math.min(0.55, fan(i, p(i)))) move(i, q)
@@ -107,13 +111,14 @@ export function repair(pair: Pair, raw: Raw, h: number): Raw {
           c = p(u),
           d = p(v)
         const before = Math.min(quality(a, b, c), quality(b, a, d))
-        if (Math.min(quality(c, d, b), quality(d, c, a)) > before + 0.01 && C.flippable(k)) work.flip(k)
+        if (Math.min(quality(c, d, b), quality(d, c, a)) > before + 0.01 && C.flippable(k))
+          work.flip(k)
       }
   }
   const { faces: f } = work.finish().mesh.geometry(),
     faces: Raw['faces'] = []
   for (let i = 0; i < f.length; i += 3) faces.push([f[i]!, f[i + 1]!, f[i + 2]!])
-  const rank = (f: number[]) => Math.max(...f.map((i) => order[i]!))
+  const rank = (f: number[]) => Math.max(...f.map(i => order[i]!))
   faces.sort((a, b) => rank(a) - rank(b))
   return { points: order.map((_, i) => p(i)), faces }
 }

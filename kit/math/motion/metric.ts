@@ -37,12 +37,12 @@ type Coordinates<N extends number> = Parameters<Parameters<typeof scalar<N>>[1]>
  *     metricOn(polar, (r, theta) => [[1, 0], [0, r.square()]])
  */
 export function metricOn<N extends number>(space: Space<N>, rows: (...q: Coordinates<N>) => Rows) {
-  return metricField(components(space, q => rows(...q as Coordinates<N>)))
+  return metricField(components(space, q => rows(...(q as Coordinates<N>))))
 }
 
 /** Rows of a diagonal matrix. */
 export function diagonal(...entries: (Expr | number)[]): Rows {
-  return entries.map((entry, i) => entries.map((_, j) => i === j ? entry : 0))
+  return entries.map((entry, i) => entries.map((_, j) => (i === j ? entry : 0)))
 }
 
 /** The metric X*h pulled back by a map X. By default h is the Euclidean metric,
@@ -80,7 +80,7 @@ export function metricField(components: Formula): MetricField {
       },
       inner(u, v) {
         const a = lower(v)
-        return vector(u).reduce((sum, x, i) => sum + x*a[i]!, 0)
+        return vector(u).reduce((sum, x, i) => sum + x * a[i]!, 0)
       },
     }
   }
@@ -93,7 +93,8 @@ export function metricField(components: Formula): MetricField {
     components,
     at,
     gradient(f) {
-      if (f.source !== space || f.target.size !== 1) throw new TypeError('Expected a scalar formula on ' + space.name)
+      if (f.source !== space || f.target.size !== 1)
+        throw new TypeError('Expected a scalar formula on ' + space.name)
       const df = prepare(differential(f))
       return point => {
         const covector = new Float64Array(n)

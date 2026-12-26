@@ -1,5 +1,15 @@
 import * as T from 'three-study/webgpu'
-import { color, instancedArray, storage, mix, normalView, uniform, uint, varying, vertexIndex } from 'three-study/tsl'
+import {
+  color,
+  instancedArray,
+  storage,
+  mix,
+  normalView,
+  uniform,
+  uint,
+  varying,
+  vertexIndex,
+} from 'three-study/tsl'
 import { lab, tabs, slider } from '../_shared/studies/lab.ts'
 import { webgpu, ocean, resize } from '../_shared/studies/field.ts'
 import { n, m, R, r } from './model.ts'
@@ -54,7 +64,8 @@ function material(chart: boolean, field = sim.field) {
 }
 const ring = new T.Mesh(new T.TorusGeometry(R, r, m, n), material(false))
 const plane = new T.Mesh(new T.PlaneGeometry(6.4, 4, n, m), material(true))
-const live = plane.material, frozen = material(true, saved)
+const live = plane.material,
+  frozen = material(true, saved)
 world.add(ring, plane)
 const freeze = document.createElement('button')
 freeze.textContent = 'Freeze chart'
@@ -77,13 +88,13 @@ function reset(warm = false) {
   due = 0
   page.invalidate()
 }
-page.bind('law', (k) => {
+page.bind('law', k => {
   law.value = k
   page.input('rate').value = String([100, 38, 360][k])
   page.output('rate')
   reset(true)
 })
-page.bind('metric', (i) => {
+page.bind('metric', i => {
   flat = !!i
   reset(true)
 })
@@ -129,15 +140,15 @@ freeze.onclick = async () => {
   page.invalidate()
 }
 el('reset').onclick = () => reset()
-canvas.onpointerdown = (e) => canvas.setPointerCapture(e.pointerId)
-canvas.onpointermove = (e) => {
+canvas.onpointerdown = e => canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove = e => {
   if (!canvas.hasPointerCapture(e.pointerId) || !ring.visible) return
   angle += e.movementX * 0.01
   tilt += e.movementY * 0.01
   page.invalidate()
 }
 reset()
-page.start((dt) => {
+page.start(dt => {
   due += (dt * value('rate')) / 2
   const pairs = Math.floor(due)
   due -= pairs
@@ -147,5 +158,6 @@ page.start((dt) => {
   gain.value = value('gain')
   resize(renderer)
   renderer.render(world, camera)
-  el('stats').textContent = (report ? report + ' · Live ' : '') + sim.step.toLocaleString() + ' steps'
+  el('stats').textContent =
+    (report ? report + ' · Live ' : '') + sim.step.toLocaleString() + ' steps'
 })

@@ -1,10 +1,30 @@
-import { asInterval, checkCoordinates, EvaluationError, type Chart, type ChartCoordinates, type Interval, type Pair, type Range } from './domain.ts'
 import {
-  arcLength, checkedFrame, geodesic, parallelGuide, transportAlong,
-  type GeometryAccuracy, type GuidePoint, type RayOptions,
+  asInterval,
+  checkCoordinates,
+  EvaluationError,
+  type Chart,
+  type ChartCoordinates,
+  type Interval,
+  type Pair,
+  type Range,
+} from './domain.ts'
+import {
+  arcLength,
+  checkedFrame,
+  geodesic,
+  parallelGuide,
+  transportAlong,
+  type GeometryAccuracy,
+  type GuidePoint,
+  type RayOptions,
 } from './geodesics.ts'
 import { chartCurve } from './maps.ts'
-import { components, surfaceGeometry, type FrameField, type SurfaceJet } from './surface-geometry.ts'
+import {
+  components,
+  surfaceGeometry,
+  type FrameField,
+  type SurfaceJet,
+} from './surface-geometry.ts'
 
 /** Enough to measure a path. Velocity is d(u,v)/dt in the shared chart,
  * independent of the metric used to produce or measure the path. */
@@ -21,8 +41,12 @@ export function chartPath(range: Range, chart: Chart, rule: (t: number) => Guide
     if (!domain.contains(t)) throw new EvaluationError('outside', 'chartPath', t)
     const sample = rule(t)
     const { point, velocity } = sample
-    if (!Number.isFinite(point[0]) || !Number.isFinite(point[1]) ||
-        !Number.isFinite(velocity[0]) || !Number.isFinite(velocity[1])) {
+    if (
+      !Number.isFinite(point[0]) ||
+      !Number.isFinite(point[1]) ||
+      !Number.isFinite(velocity[0]) ||
+      !Number.isFinite(velocity[1])
+    ) {
       throw new EvaluationError('nonfinite', 'chartPath', t)
     }
     if (!chart.contains(...point)) throw new EvaluationError('outside', 'chartPath', ...point)
@@ -51,7 +75,9 @@ export function metric(chart: Chart, field: FrameField, coordinateSpace = chart.
     return (t: number) => c.at(t)
   }
   return {
-    chart, frame, coordinateSpace,
+    chart,
+    frame,
+    coordinateSpace,
     arcLength(c: ChartPath, accuracy?: GeometryAccuracy) {
       return arcLength(bounded, c.domain, guide(c), accuracy)
     },
@@ -70,8 +96,13 @@ export function metric(chart: Chart, field: FrameField, coordinateSpace = chart.
       })
       function at(s: number): GuidePoint {
         const y = ray.trajectory.evaluate(s)
-        const u = y[0]!, v = y[1]!, theta = y[2]!
-        return { point: [u, v], velocity: components(frame(u, v), Math.cos(theta), Math.sin(theta)) }
+        const u = y[0]!,
+          v = y[1]!,
+          theta = y[2]!
+        return {
+          point: [u, v],
+          velocity: components(frame(u, v), Math.cos(theta), Math.sin(theta)),
+        }
       }
       return { ...ray, curve: { ...positions, chart, coordinateSpace, at } }
     },
@@ -81,6 +112,8 @@ export function metric(chart: Chart, field: FrameField, coordinateSpace = chart.
 export type Metric = ReturnType<typeof metric>
 
 /** Takes either analytic partials or a surfaceFromFormula result. */
-export function inducedMetric(X: ChartCoordinates & { readonly domain: Chart, partials(u: number, v: number): SurfaceJet }) {
+export function inducedMetric(
+  X: ChartCoordinates & { readonly domain: Chart; partials(u: number, v: number): SurfaceJet },
+) {
   return metric(X.domain, (u, v) => surfaceGeometry(X.partials(u, v)), X.coordinateSpace)
 }

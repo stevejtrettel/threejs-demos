@@ -9,7 +9,7 @@ function collect(terms: Poly, trim = 0) {
     map.set(key, [i, j, c + (map.get(key)?.[2] ?? 0)])
   }
   return [...map.values()]
-    .filter((t) => Math.abs(t[2]) > trim)
+    .filter(t => Math.abs(t[2]) > trim)
     .sort(([i, j], [u, v]) => i + j - u - v || u - i)
 }
 function product(a: Poly, b: Poly) {
@@ -30,10 +30,10 @@ export function polynomial(text: string): Poly {
     x: [[1, 0, 1]],
     y: [[0, 1, 1]],
     a: [],
-    num: (c) => [[0, 0, c]],
+    num: c => [[0, 0, c]],
     sin: trig,
     cos: trig,
-    sq: (a) => product(a, a),
+    sq: a => product(a, a),
     '*': product,
     '+': (a, b) => collect([...a, ...b]),
     '-': (a, b) => collect([...a, ...b.map(([i, j, c]): Term => [i, j, -c])]),
@@ -48,8 +48,8 @@ export function value(p: Poly, { x, y }: Point) {
 }
 export function derivative(p: Poly, k: 0 | 1): Poly {
   return p
-    .filter((t) => t[k] > 0)
-    .map((t) => [t[0] - (k === 0 ? 1 : 0), t[1] - (k === 1 ? 1 : 0), t[2] * t[k]])
+    .filter(t => t[k] > 0)
+    .map(t => [t[0] - (k === 0 ? 1 : 0), t[1] - (k === 1 ? 1 : 0), t[2] * t[k]])
 }
 export function field(p: Poly) {
   const dx = derivative(p, 0),
@@ -72,7 +72,7 @@ export function translate(p: Poly, { x, y }: Point) {
         const d = c * choose(i, a) * choose(j, b) * x ** (i - a) * y ** (j - b)
         if (d) terms.push([a, b, d])
       }
-  const scale = Math.max(...p.map((t) => Math.abs(t[2])))
+  const scale = Math.max(...p.map(t => Math.abs(t[2])))
   return collect(terms, 1e-9 * scale)
 }
 export function order(p: Poly) {
@@ -96,7 +96,7 @@ export function format(p: Poly, x = 'x', y = 'y') {
           ? ''
           : String(n)
               .split('')
-              .map((i) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+i])
+              .map(i => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+i])
               .join(''))
       : ''
   return (

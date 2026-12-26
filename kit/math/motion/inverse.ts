@@ -27,7 +27,7 @@ export function checkInvertible(G: Matrix, q: ArrayLike<number>) {
     column.fill(0)
     column[i] = 1
     factors.solveInto(column, column)
-    const size = column.reduce((sum, x, j) => sum + Math.abs(x*G.data[i*n + j]!), 0)
+    const size = column.reduce((sum, x, j) => sum + Math.abs(x * G.data[i * n + j]!), 0)
     if (size > 1e13) throw new EvaluationError('nonfinite', 'inverse metric', ...Array.from(q))
   }
 }

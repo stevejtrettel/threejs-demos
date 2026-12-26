@@ -34,7 +34,7 @@ let worker: Worker,
   current: Result | undefined,
   center = 0,
   serial = 0
-const locator = await meshView(canvases[0]!, (p) => {
+const locator = await meshView(canvases[0]!, p => {
   if (base) {
     center = nearestVertex(p)
     request()
@@ -44,8 +44,8 @@ const marker = dot(0.035, 0xffffee)
 locator.world.add(marker)
 let surface: TriangleMesh
 const panels = await Promise.all(
-  [1, 2].map((i) =>
-    view(canvases[i]!, i === 2, (p) => {
+  [1, 2].map(i =>
+    view(canvases[i]!, i === 2, p => {
       if (!current) return
       for (const panel of panels) panel.mark(p)
       const [u, v] = chartPoint(current, p)
@@ -143,7 +143,7 @@ function load() {
   cache.clear()
   status.textContent = 'Building surface…'
   const w = (worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }))
-  w.onerror = (e) => {
+  w.onerror = e => {
     status.textContent = e.message
     active = undefined
   }

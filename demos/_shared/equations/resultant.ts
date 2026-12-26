@@ -2,7 +2,7 @@ import { choose, type Poly } from '../../blow-ups/polynomial.ts'
 type Z = bigint[]
 export function integers(p: Poly) {
   let scale = 1
-  while (scale < 1e8 && !p.every((t) => Math.abs(t[2] * scale - Math.round(t[2] * scale)) < 1e-7))
+  while (scale < 1e8 && !p.every(t => Math.abs(t[2] * scale - Math.round(t[2] * scale)) < 1e-7))
     scale *= 10
   const coeff = p.map(([, , c]) => {
     const k = Math.round(c * scale)

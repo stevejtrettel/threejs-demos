@@ -30,7 +30,7 @@ export function diagram(
     const y = children.length ? (children[0]!.y + children.at(-1)!.y) / 2 : 31 + row++ * 60
     const site = { node: d.center, x: 30 + depth * 70, y, label: 'E' + d.id, weight: d.weight }
     sites.push(site)
-    children.forEach((child) => edge(site, child))
+    children.forEach(child => edge(site, child))
     return site
   }
   for (const root of tree) {
@@ -39,7 +39,7 @@ export function diagram(
   }
   host.replaceChildren()
   if (!sites.length) return
-  width = Math.max(...sites.map((s) => s.x)) + 32
+  width = Math.max(...sites.map(s => s.x)) + 32
   const height = row * 60 + 8
   const board = document.createElement('div')
   board.style.cssText = 'position:relative;width:' + width + 'px;height:' + height + 'px'
@@ -78,7 +78,7 @@ const power = (n: number) =>
     ? ''
     : String(n)
         .split('')
-        .map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c])
+        .map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c])
         .join('')
 export function expansion(leaf: Node, order: number) {
   const s = series(leaf, 12)
@@ -95,7 +95,8 @@ export function expansion(leaf: Node, order: number) {
     }
     return out.trim() || '0'
   }
-  const evalAt = (a: number[], t: number) => a.slice(0, order + 1).reduceRight((r, c) => r * t + c, 0)
+  const evalAt = (a: number[], t: number) =>
+    a.slice(0, order + 1).reduceRight((r, c) => r * t + c, 0)
   const points = Array.from({ length: 301 }, (_, i) => {
     const t = 0.9 * (i / 150 - 1)
     return { x: s.center.x + evalAt(s.x, t), y: s.center.y + evalAt(s.y, t) }

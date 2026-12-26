@@ -9,7 +9,8 @@ export function partial(f: MathMap, axis: number): MathMap
 export function partial(f: MathMap, axis: number): MathMap {
   if ('nodes' in f) return symbolicPartial(f, axis)
   const { source, target } = f
-  if (!Number.isInteger(axis) || axis < 0 || axis >= source.size) throw new RangeError('Invalid axis')
+  if (!Number.isInteger(axis) || axis < 0 || axis >= source.size)
+    throw new RangeError('Invalid axis')
   if (!f.linearize && !f.pushJet) throw new TypeError('Differential unavailable')
   const unit = new Float64Array(source.size)
   unit[axis] = 1
@@ -17,7 +18,8 @@ export function partial(f: MathMap, axis: number): MathMap {
     source,
     target,
     run(x, out) {
-      if (x.length !== source.size || out.length !== target.size) throw new RangeError('Wrong buffer size')
+      if (x.length !== source.size || out.length !== target.size)
+        throw new RangeError('Wrong buffer size')
       if (f.linearize) f.linearize(x).push(unit, out)
       else out.set(series(f, x, unit, 1).partial(1))
     },
@@ -31,8 +33,8 @@ export function partial(f: MathMap, axis: number): MathMap {
       // path. This also works at a stationary point of that path.
       const x = input.value
       const J = jet(f, x, order + 1)
-      const derivative = makeJet(source, target, x, order, (i) =>
-        J.coefficient(i + 1).map((c) => (i + 1) * c),
+      const derivative = makeJet(source, target, x, order, i =>
+        J.coefficient(i + 1).map(c => (i + 1) * c),
       )
       return composeJets(derivative, input)
     }
@@ -47,7 +49,9 @@ export function partial(f: MathMap, axis: number): MathMap {
       return t === 1 && degree === 0 ? unit : zero
     })
     const result = pushJet(f, seed)
-    return makeJet(input.source, target, point, order, (...alpha) => result.coefficient(...alpha, 1))
+    return makeJet(input.source, target, point, order, (...alpha) =>
+      result.coefficient(...alpha, 1),
+    )
   }
 
   // For small charts, share one second jet across all pushes and pulls.

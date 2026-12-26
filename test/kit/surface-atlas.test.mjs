@@ -93,7 +93,7 @@ test('differentiate the discrete flow and distinguish solve tolerance from integ
     }
     assert.ok(Math.abs(Math.hypot(...m.view(x, 1)) - 1) < 1e-9)
     const ref = flow(q, p, 1, 384)
-    const error = (n) => {
+    const error = n => {
       const y = flow(q, p, 1, n)
       return Math.hypot(y.q - ref.q, y.p - ref.p)
     }

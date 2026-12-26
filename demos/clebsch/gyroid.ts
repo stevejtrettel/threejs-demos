@@ -10,7 +10,7 @@ const alpha = (frequency / R) ** 2
 // Trigonometric gyroid approximation plus a confining sixth power.
 // The origin lies on the surface and has normal parallel to (1,1,1).
 export const origin = [0, 0, 0]
-export const gyroid: System = (p) => {
+export const gyroid: System = p => {
   const [x, y, z] = p as [number, number, number]
   const k = frequency,
     q = alpha * dot(p, p),
@@ -72,5 +72,5 @@ export function shell(h: number, adaptive: boolean) {
   )
   if (limited) throw Error('Chart budget exhausted')
   const { faces } = triangulate(gyroid, charts, h, adaptive ? spacing : undefined)
-  return { points: charts.map((c) => c.p), faces }
+  return { points: charts.map(c => c.p), faces }
 }

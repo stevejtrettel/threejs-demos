@@ -13,11 +13,7 @@ export function dot(u: Triple, v: Triple): number {
 }
 
 export function cross(u: Triple, v: Triple): Triple {
-  return [
-    u[1] * v[2] - u[2] * v[1],
-    u[2] * v[0] - u[0] * v[2],
-    u[0] * v[1] - u[1] * v[0],
-  ]
+  return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
 }
 
 /** v = length · direction. The zero vector gets direction zero. */

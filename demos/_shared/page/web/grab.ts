@@ -15,10 +15,17 @@ export interface Grab<Pointer, S, Grip> {
 type TupleHint = readonly [never]
 
 /** Turn a grab into the three things a view needs. A failure is reported and holds nothing. */
-export function grabbing<Pointer, S, Grip>(model: Model, value: Changeable<S>, grab: Grab<Pointer, S, Grip>, report: (error: unknown) => void) {
+export function grabbing<Pointer, S, Grip>(
+  model: Model,
+  value: Changeable<S>,
+  grab: Grab<Pointer, S, Grip>,
+  report: (error: unknown) => void,
+) {
   let hold: Hold<S> | undefined
   return {
-    get holding() { return hold !== undefined },
+    get holding() {
+      return hold !== undefined
+    },
     /** A figure asks this again just after the press, to keep a finger from scrolling the page. */
     press(pointer: Pointer): Grip | null {
       try {

@@ -14,11 +14,12 @@ test('five-point eigenvalues and sine inverse agree from coarse to high frequenc
       [n - 1, n / 2],
     ]) {
       const v = new Float64Array(g.length)
-      const eigen = 4 * (Math.sin((Math.PI * a) / (2 * n)) ** 2 + Math.sin((Math.PI * b) / (2 * n)) ** 2)
+      const eigen =
+        4 * (Math.sin((Math.PI * a) / (2 * n)) ** 2 + Math.sin((Math.PI * b) / (2 * n)) ** 2)
       for (let y = 1; y < n; y++)
         for (let x = 1; x < n; x++)
           v[y * g.w + x] = Math.sin((a * x * Math.PI) / n) * Math.sin((b * y * Math.PI) / n)
-      const rhs = v.map((x) => x * eigen),
+      const rhs = v.map(x => x * eigen),
         actual = new Float64Array(v.length)
       g.apply(v, actual)
       assert.ok(relative(actual, rhs) < 1e-10)
@@ -27,24 +28,28 @@ test('five-point eigenvalues and sine inverse agree from coarse to high frequenc
   }
 })
 for (const hole of [false, true]) {
-  test('stencil and CSR agree, symmetric preconditioners on ' + (hole ? 'cut drum' : 'square'), () => {
-    const g = grid(64, hole),
-      a = problem(g, 'manufactured').exact,
-      b = problem(g, 'uniform').b
-    const x = new Float64Array(g.length),
-      y = new Float64Array(g.length)
-    g.apply(a, x)
-    sparse(g).apply(a, y)
-    assert.ok(relative(x, y) < 1e-13)
-    for (const op of [hierarchy(64), hierarchy(64, g.excluded), sine(64)]) {
-      op.apply(a, x)
-      op.apply(b, y)
-      assert.ok(dot(a, x) > 0)
-      assert.ok(Math.abs(dot(a, y) / dot(x, b) - 1) < 1e-12)
-    }
-  })
   test(
-    'reused plans handle known fields, Green functions and zero loads on ' + (hole ? 'drum' : 'square'),
+    'stencil and CSR agree, symmetric preconditioners on ' + (hole ? 'cut drum' : 'square'),
+    () => {
+      const g = grid(64, hole),
+        a = problem(g, 'manufactured').exact,
+        b = problem(g, 'uniform').b
+      const x = new Float64Array(g.length),
+        y = new Float64Array(g.length)
+      g.apply(a, x)
+      sparse(g).apply(a, y)
+      assert.ok(relative(x, y) < 1e-13)
+      for (const op of [hierarchy(64), hierarchy(64, g.excluded), sine(64)]) {
+        op.apply(a, x)
+        op.apply(b, y)
+        assert.ok(dot(a, x) > 0)
+        assert.ok(Math.abs(dot(a, y) / dot(x, b) - 1) < 1e-12)
+      }
+    },
+  )
+  test(
+    'reused plans handle known fields, Green functions and zero loads on ' +
+      (hole ? 'drum' : 'square'),
     () => {
       const g = grid(64, hole),
         { b, exact } = problem(g, 'manufactured')
@@ -78,7 +83,7 @@ test('multigrid keeps iteration counts bounded in the refinement study', () => {
 })
 test('reject incompatible domains and report iteration limits', () => {
   assert.throws(() => grid(7))
-  assert.throws(() => sine(7),/power of two/)
+  assert.throws(() => sine(7), /power of two/)
   const g = grid(32, true)
   assert.throws(() => plan(g, 'Sine inverse'))
   const s = plan(g, 'Stencil CG'),
@@ -89,25 +94,27 @@ test('reject incompatible domains and report iteration limits', () => {
 })
 
 test('R5: scale before squaring and reject overlapping previous solutions before clearing', () => {
-  const g = grid(16), {b} = problem(g,'uniform')
-  for (const name of ['Sine CG','Sine inverse','Stencil CG']) {
-    const p = plan(g,name)
-    for (const scale of [1e-160,1e160]) {
-      const rhs = b.map(v=>scale*v)
-      if (name!=='Sine inverse') {
-        const stopped = p.solve(rhs,1e-12,0)
-        assert.equal(stopped.status,'limit')
-        assert.equal(stopped.residual,1)
+  const g = grid(16),
+    { b } = problem(g, 'uniform')
+  for (const name of ['Sine CG', 'Sine inverse', 'Stencil CG']) {
+    const p = plan(g, name)
+    for (const scale of [1e-160, 1e160]) {
+      const rhs = b.map(v => scale * v)
+      if (name !== 'Sine inverse') {
+        const stopped = p.solve(rhs, 1e-12, 0)
+        assert.equal(stopped.status, 'limit')
+        assert.equal(stopped.residual, 1)
       }
-      const {x,status,residual} = p.solve(rhs,1e-12)
-      assert.equal(status,'converged')
+      const { x, status, residual } = p.solve(rhs, 1e-12)
+      assert.equal(status, 'converged')
       const r = new Float64Array(g.length)
-      g.apply(x,r)
-      const actual = Math.hypot(...r.map((v,i)=>v-rhs[i]))/Math.hypot(...rhs)
-      assert.ok(actual<1e-12 && Math.abs(actual-residual)<1e-18)
+      g.apply(x, r)
+      const actual = Math.hypot(...r.map((v, i) => v - rhs[i])) / Math.hypot(...rhs)
+      assert.ok(actual < 1e-12 && Math.abs(actual - residual) < 1e-18)
     }
-    const {x} = p.solve(b), original = x.slice()
-    assert.throws(()=>p.solve(x.subarray(0)),/overlap/)
-    assert.deepEqual(x,original)
+    const { x } = p.solve(b),
+      original = x.slice()
+    assert.throws(() => p.solve(x.subarray(0)), /overlap/)
+    assert.deepEqual(x, original)
   }
 })

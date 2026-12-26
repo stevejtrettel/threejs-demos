@@ -1,9 +1,34 @@
-export { makeWindow, zoomed, panned, type Pair, type View, type Window, type WindowOptions, type AxisNames } from './window.ts'
 export {
-  curve, region, points, field, label, resolve,
-  type Mark, type Drawing, type Path, type RGBA, type Side,
-  type Curve, type Region, type Points, type Field, type Label,
-  type Style, type CurveStyle, type RegionStyle, type PointStyle,
+  makeWindow,
+  zoomed,
+  panned,
+  type Pair,
+  type View,
+  type Window,
+  type WindowOptions,
+  type AxisNames,
+} from './window.ts'
+export {
+  curve,
+  region,
+  points,
+  field,
+  label,
+  resolve,
+  type Mark,
+  type Drawing,
+  type Path,
+  type RGBA,
+  type Side,
+  type Curve,
+  type Region,
+  type Points,
+  type Field,
+  type Label,
+  type Style,
+  type CurveStyle,
+  type RegionStyle,
+  type PointStyle,
 } from './marks.ts'
 export { graph, area, type RealFunction, type GraphOptions } from './graph.ts'
 export { line, vertical, horizontal } from './lines.ts'

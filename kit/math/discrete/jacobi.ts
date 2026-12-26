@@ -7,5 +7,10 @@ export function jacobi(apply: Apply, diagonal: Vector) {
   const inverse: Apply = (v, out) => {
     for (let i = 0; i < out.length; i++) out[i] = v[i]! / diagonal[i]!
   }
-  return iteration(diagonal.length, apply, { apply: inverse, bytes: diagonal.byteLength }, { verify: apply })
+  return iteration(
+    diagonal.length,
+    apply,
+    { apply: inverse, bytes: diagonal.byteLength },
+    { verify: apply },
+  )
 }

@@ -34,7 +34,7 @@ export interface Motion extends Omit<Recording, 'status'> {
   /** Pose and velocity at a time up to t. Between steps this is a cubic, which
    * misses the bar lengths by about step⁴. Drawing does not mind, but at() and
    * drag() can refuse such a pose. Pass it through assemble() first. */
-  at(time: number): { pose: Vector, velocity: Vector, state: Vector }
+  at(time: number): { pose: Vector; velocity: Vector; state: Vector }
 }
 
 export interface Dynamics {
@@ -50,8 +50,8 @@ export interface Dynamics {
 // Suzuki's composition of five steps of a symmetric second-order method. The
 // middle one goes backward. Hairer, Lubich and Wanner, Geometric Numerical
 // Integration, II.4.
-const outer = 1/(4 - 4**(1/3))
-const fractions = { 2: [1], 4: [outer, outer, 1 - 4*outer, outer, outer] }
+const outer = 1 / (4 - 4 ** (1 / 3))
+const fractions = { 2: [1], 4: [outer, outer, 1 - 4 * outer, outer, outer] }
 
 /** Motion under gravity with ideal bars. The state lists a pose, then its velocity.
  *
@@ -65,10 +65,11 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
     throw new RangeError(`Gravity needs ${arm.dimension} components`)
   }
   if (!(step > 0 && Number.isFinite(step))) throw new RangeError('Expected a positive finite step')
-  if (!(damping >= 0 && Number.isFinite(damping))) throw new RangeError('Expected damping of zero or more')
+  if (!(damping >= 0 && Number.isFinite(damping)))
+    throw new RangeError('Expected damping of zero or more')
   const { equations, metric } = arm
   const n = equations.size
-  const weight = Float64Array.from(metric.weights.flatMap(mass => gravity.map(g => mass*g)))
+  const weight = Float64Array.from(metric.weights.flatMap(mass => gravity.map(g => mass * g)))
   const fall = metric.raise(weight)
 
   // Each step begins at the pose where the last one ended. Factor it once.
@@ -80,20 +81,22 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
 
   /** The method for one step, or undefined if the way there is not certain. */
   function rattle(here: RegularPose, v: Vector, h: number) {
-    const slow = Math.exp(-damping*h/2)
-    const moved = here.move(v.map((x, i) => h*(slow*x + h/2*fall[i]!)))
+    const slow = Math.exp((-damping * h) / 2)
+    const moved = here.move(v.map((x, i) => h * (slow * x + (h / 2) * fall[i]!)))
     if (!moved) return undefined
     const there = arm.at(moved.pose, here)
-    const velocity = there.project(moved.displacement.map((x, i) => slow*(x/h + h/2*fall[i]!)))
+    const velocity = there.project(
+      moved.displacement.map((x, i) => slow * (x / h + (h / 2) * fall[i]!)),
+    )
     // The step back must pass the same test. If only the start decided when to
     // halve a step, the choice would depend on the direction of time, and
     // energy would leak in.
-    const back = there.project(velocity.map((x, i) => h*(h/2*fall[i]! - x)))
+    const back = there.project(velocity.map((x, i) => h * ((h / 2) * fall[i]! - x)))
     return there.canMove(back) ? { there, velocity } : undefined
   }
 
   const system: OdeSystem = {
-    dimension: 2*n,
+    dimension: 2 * n,
     // The slope of the state, used to interpolate between steps. With s the
     // forces in the bars, v′ = f − W⁻¹Jᵀs, where J v′ = −D²c(v, v).
     rhs(_t, state, out) {
@@ -103,26 +106,31 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
       const bending = metric.raise(equations.forces(u, here.balance(equations.second(v, v))))
       const free = here.project(fall)
       out.set(v)
-      for (let i = 0; i < n; i++) out[n + i] = free[i]! - bending[i]! - damping*v[i]!
+      for (let i = 0; i < n; i++) out[n + i] = free[i]! - bending[i]! - damping * v[i]!
     },
   }
 
   /** A stepper for one run, and what it has to report. */
   function stepperForRun(maxHalvings: number) {
-    const report: { halvings: number, stopped?: 'singular' | 'locked' | 'tooManySteps' } = { halvings: 0 }
+    const report: { halvings: number; stopped?: 'singular' | 'locked' | 'tooManySteps' } = {
+      halvings: 0,
+    }
 
     /** One step, halved as often as it takes to be sure of the way. Undefined
      * when that takes too many halvings. */
     function advance(
-      here: RegularPose, v: Vector, h: number, depth = 0,
-    ): { there: RegularPose, velocity: Vector } | undefined {
+      here: RegularPose,
+      v: Vector,
+      h: number,
+      depth = 0,
+    ): { there: RegularPose; velocity: Vector } | undefined {
       const whole = rattle(here, v, h)
       if (whole) return whole
       if (depth === 40) throw new SingularPose(here.margin)
       if (report.halvings === maxHalvings) return undefined
       report.halvings++
-      const half = advance(here, v, h/2, depth + 1)
-      return half && advance(half.there, half.velocity, h/2, depth + 1)
+      const half = advance(here, v, h / 2, depth + 1)
+      return half && advance(half.there, half.velocity, h / 2, depth + 1)
     }
 
     const stepper = fixedStepper(system, { step }, () => (_t, state, _slope, h, out) => {
@@ -130,7 +138,7 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
         let here = at(state.subarray(0, n))
         let velocity: Vector = state.slice(n)
         for (const fraction of fractions[order]) {
-          const next = advance(here, velocity, fraction*h)
+          const next = advance(here, velocity, fraction * h)
           if (!next) {
             report.stopped = 'tooManySteps'
             return false
@@ -160,7 +168,7 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
 
   function launch(pose: Vector, velocity: ArrayLike<number> = new Float64Array(n), speed?: number) {
     const allowed = arm.at(pose).project(velocity)
-    const state = new Float64Array(2*n)
+    const state = new Float64Array(2 * n)
     state.set(pose)
     state.set(speed === undefined ? allowed : rescale(allowed, velocity, speed), n)
     return state
@@ -171,10 +179,10 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
     if (!Number.isFinite(speed)) throw new RangeError('Expected a finite speed')
     const asked = Float64Array.from(velocity)
     const size = Math.sqrt(arm.inner(allowed, allowed))
-    if (size <= 1e-12*Math.sqrt(arm.inner(asked, asked))) {
+    if (size <= 1e-12 * Math.sqrt(arm.inner(asked, asked))) {
       throw new RangeError('The bars allow no motion in that direction')
     }
-    return allowed.map(x => x*speed/size)
+    return allowed.map(x => (x * speed) / size)
   }
 
   return {
@@ -185,11 +193,12 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
       const run = record(stepper, state, { from: 0, to: time, events, maxSteps })
       const { status, trajectory } = run
       const y = status === 'event' ? settle(run.y) : run.y
-      if (status === 'nonFinite' && !report.stopped) throw new RangeError('The motion left the range of the numbers')
+      if (status === 'nonFinite' && !report.stopped)
+        throw new RangeError('The motion left the range of the numbers')
       return {
         ...run,
         y,
-        status: report.stopped ?? status as Motion['status'],
+        status: report.stopped ?? (status as Motion['status']),
         halvings: report.halvings,
         at(t) {
           if (!trajectory && t !== 0) throw new RangeError('The motion stopped where it began')
@@ -202,7 +211,7 @@ export function dynamics(arm: Mechanism, options: DynamicsOptions): Dynamics {
     energy(state) {
       const pose = state.subarray(0, n)
       const velocity = state.subarray(n)
-      return arm.inner(velocity, velocity)/2 - dot(weight, pose)
+      return arm.inner(velocity, velocity) / 2 - dot(weight, pose)
     },
   }
 }

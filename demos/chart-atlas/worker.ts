@@ -13,7 +13,7 @@ self.onmessage = ({ data }: MessageEvent<Settings | { gyroid: boolean }>) => {
       const { x, faces } = data.gyroid ? solve(5, 0.05) : solve(4, 0.04)
       C = connectivity(triangleMesh({ x, faces }))
       self.postMessage({ mesh: { x, faces }, ...defaults(C, data.gyroid) })
-    } else self.postMessage(data.centers.map((i) => chart(C, i, data.radius, data.disk)))
+    } else self.postMessage(data.centers.map(i => chart(C, i, data.radius, data.disk)))
   } catch (e) {
     self.postMessage(String(e))
   }

@@ -22,7 +22,7 @@ Put A = JW⁻¹Jᵀ and R = W⁻¹JᵀA⁻¹. Then JR = 1 and |Rb|² = bᵀA⁻�
 
 It depends continuously on s, and J has full rank at all these poses.
 
-*Proof.* Apply R. The equation becomes ν = Φ(ν), where Φ(ν) = −½ R B(sx + ν, sx + ν). For |ν| ≤ ρ the derivative of Φ has size at most
+_Proof._ Apply R. The equation becomes ν = Φ(ν), where Φ(ν) = −½ R B(sx + ν, sx + ν). For |ν| ≤ ρ the derivative of Φ has size at most
 
     κ = turn + bend ρ/σ = (1 + turn)/2 < 1.
 

@@ -27,6 +27,14 @@ export function carlsonRF(x: Complex, y: Complex, z: Complex): Complex {
   const e2 = X.mul(Y).sub(Z.mul(Z))
   const e3 = X.mul(Y).mul(Z)
   // DLMF 19.36.1.
-  const series = e2.mul(e2.div(24).sub(0.1).sub(e3.mul(3 / 44))).add(e3.div(14)).add(1)
+  const series = e2
+    .mul(
+      e2
+        .div(24)
+        .sub(0.1)
+        .sub(e3.mul(3 / 44)),
+    )
+    .add(e3.div(14))
+    .add(1)
   return series.div(sqrt(mean))
 }

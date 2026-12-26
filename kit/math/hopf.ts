@@ -14,38 +14,39 @@ import { Vec3 } from './values.ts'
  * angle measured from the point nearest the origin, not the phase q.
  */
 export function hopfCircle(base: Vec3) {
-  const { x,y,z } = base
-  const length = Math.hypot(x,y,z)
-  if (!Number.isFinite(length) || Math.abs(length-1) > 1e-12) {
+  const { x, y, z } = base
+  const length = Math.hypot(x, y, z)
+  if (!Number.isFinite(length) || Math.abs(length - 1) > 1e-12) {
     throw new RangeError('Expected a unit vector on the Hopf base sphere')
   }
-  const rho = Math.hypot(x,y)
-  if (!rho && z > 0) throw new EvaluationError('outside','hopfCircle',x,y,z)
-  const c = rho ? x/rho : 1, s = rho ? y/rho : 0
+  const rho = Math.hypot(x, y)
+  if (!rho && z > 0) throw new EvaluationError('outside', 'hopfCircle', x, y, z)
+  const c = rho ? x / rho : 1,
+    s = rho ? y / rho : 0
   // Compute the smaller half-angle component from rho, avoiding cancellation
   // even if floating-point z has already rounded to ±1.
-  const large = Math.sqrt((1+Math.abs(z)/length)/2)
-  const small = rho/(2*large*length)
+  const large = Math.sqrt((1 + Math.abs(z) / length) / 2)
+  const small = rho / (2 * large * length)
   const a = z > 0 ? small : large
   const b = z > 0 ? large : small
-  if (!Number.isFinite(1/a)) throw new EvaluationError('nonfinite','hopfCircle',x,y,z)
-  const centered = (u: number) => u > Math.PI ? u - 2*Math.PI : u
-  const circle = curve([0,2*Math.PI], angle => {
+  if (!Number.isFinite(1 / a)) throw new EvaluationError('nonfinite', 'hopfCircle', x, y, z)
+  const centered = (u: number) => (u > Math.PI ? u - 2 * Math.PI : u)
+  const circle = curve([0, 2 * Math.PI], angle => {
     const u = centered(angle)
     const sin = Math.sin(u)
     // (cos u-b)/a with 1-b = a²/(1+b).
-    const v = a/(1+b) - 2*Math.sin(u/2)**2/a
-    return [s*v-c*sin, b*sin/a, c*v+s*sin]
+    const v = a / (1 + b) - (2 * Math.sin(u / 2) ** 2) / a
+    return [s * v - c * sin, (b * sin) / a, c * v + s * sin]
   })
   return Object.assign(circle, {
-    center: new Vec3(-s*b/a, 0, -c*b/a),
-    axis: new Vec3(-c*b, -a, s*b),
-    radius: 1/a,
+    center: new Vec3((-s * b) / a, 0, (-c * b) / a),
+    axis: new Vec3(-c * b, -a, s * b),
+    radius: 1 / a,
     // Stereographic length multiplier (1-b cos u)/a².
     magnification(u: number) {
-      if (!circle.domain.contains(u)) throw new EvaluationError('outside','magnification',u)
-      const m = 1/(1+b)+2*b*(Math.sin(centered(u)/2)/a)**2
-      if (!Number.isFinite(m)) throw new EvaluationError('nonfinite','magnification',u)
+      if (!circle.domain.contains(u)) throw new EvaluationError('outside', 'magnification', u)
+      const m = 1 / (1 + b) + 2 * b * (Math.sin(centered(u) / 2) / a) ** 2
+      if (!Number.isFinite(m)) throw new EvaluationError('nonfinite', 'magnification', u)
       return m
     },
   })

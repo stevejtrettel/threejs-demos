@@ -27,7 +27,8 @@ const upright = new T.Vector3(0, 1, 0)
 export function rods(paths: Paths, options: RodsOptions = {}) {
   const { radius = 0.025, joint = radius, color = 0xff5017 } = options
   if (!(radius > 0 && joint > 0)) throw new RangeError('Rods and joints need a positive radius')
-  const material = options.material ?? new T.MeshPhysicalNodeMaterial({ roughness: 0.28, clearcoat: 0.4 })
+  const material =
+    options.material ?? new T.MeshPhysicalNodeMaterial({ roughness: 0.28, clearcoat: 0.4 })
   const cylinder = new T.CylinderGeometry(radius, radius, 1, 12, 1, true)
   const sphere = new T.SphereGeometry(joint, 16, 12)
   const group = new T.Group()
@@ -56,8 +57,14 @@ export function rods(paths: Paths, options: RodsOptions = {}) {
   }
 
   function placeBall(k: number, p: Triple, q: Triple, part: number) {
-    balls.setMatrixAt(k, matrix.makeTranslation(
-      p[0] + part * (q[0] - p[0]), p[1] + part * (q[1] - p[1]), p[2] + part * (q[2] - p[2])))
+    balls.setMatrixAt(
+      k,
+      matrix.makeTranslation(
+        p[0] + part * (q[0] - p[0]),
+        p[1] + part * (q[1] - p[1]),
+        p[2] + part * (q[2] - p[2]),
+      ),
+    )
   }
 
   /** Place the rod that ends at point i of each path, and the ball there. If
@@ -95,7 +102,8 @@ export function rods(paths: Paths, options: RodsOptions = {}) {
     // Put the layer that was growing back to its full length.
     if (shown % 1 > 0) placeLayer(Math.ceil(shown))
     if (n % 1 > 0) placeLayer(Math.ceil(n), n % 1)
-    if (shown % 1 > 0 || n % 1 > 0) bars.instanceMatrix.needsUpdate = balls.instanceMatrix.needsUpdate = true
+    if (shown % 1 > 0 || n % 1 > 0)
+      bars.instanceMatrix.needsUpdate = balls.instanceMatrix.needsUpdate = true
     shown = n
     balls.count = countPoints(drawn, Math.ceil(n) + 1)
     bars.count = balls.count - countPoints(drawn, 1)
@@ -105,7 +113,8 @@ export function rods(paths: Paths, options: RodsOptions = {}) {
   function update(next: Paths) {
     if (disposed) throw new Error('Cannot update disposed rods')
     for (const p of next.flat()) {
-      if (!p.every(x => Number.isFinite(Math.fround(x)))) throw new RangeError(`Expected a finite point, received (${p})`)
+      if (!p.every(x => Number.isFinite(Math.fround(x))))
+        throw new RangeError(`Expected a finite point, received (${p})`)
     }
     drawn = next
     const points = countPoints(next, Infinity)
@@ -119,7 +128,7 @@ export function rods(paths: Paths, options: RodsOptions = {}) {
       mesh.instanceMatrix.needsUpdate = true
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
       mesh.boundingSphere = boundsOf(next, Math.max(radius, joint))
-      mesh.boundingBox = null  // Three.js computes it when asked
+      mesh.boundingBox = null // Three.js computes it when asked
     }
     const n = shown
     shown = Infinity

@@ -17,12 +17,19 @@ const F = scalar(xyz, (x, y, z) => {
     .sub(s.mul(9))
     .add(1)
 })
-const ball = scalar(xyz, (x, y, z) => x.square().add(y.square()).add(z.square()).sub(1.2 ** 2))
+const ball = scalar(xyz, (x, y, z) =>
+  x
+    .square()
+    .add(y.square())
+    .add(z.square())
+    .sub(1.2 ** 2),
+)
 
 export function clebsch(spacing: number) {
   const surface = implicitSurface(F, { inside: ball })
   const atlas = surface.grow([[0, 0, -1 / 3]], { spacing })
   // A smooth function of K alone: 1 where K = 0 and near 0 at the tight necks.
-  const tone = (i: number) => 1 / (1 + Math.sqrt(Math.abs(surface.curvature(atlas.charts[i]!.point).gauss) / 2))
+  const tone = (i: number) =>
+    1 / (1 + Math.sqrt(Math.abs(surface.curvature(atlas.charts[i]!.point).gauss) / 2))
   return drawing(atlas, atlas.mesh(), tone)
 }

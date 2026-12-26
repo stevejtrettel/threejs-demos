@@ -79,7 +79,7 @@ export function emit(f: Formula) {
       f.target.size +
       ') throw new RangeError("Wrong buffer size")',
   ]
-  lines.push(...emitNodes(f, (a) => 'x[' + a + ']'))
+  lines.push(...emitNodes(f, a => 'x[' + a + ']'))
   f.outputs.forEach((id, i) => lines.push('  out[' + i + '] = v' + id))
   return lines.join('\n') + '\n}\n'
 }

@@ -15,7 +15,8 @@ import { inner, measure } from './triangle.ts'
  * Triangles are never improved. The flow throws once one becomes too thin. */
 export function meanCurvatureStep(g: MeshMetric, dt: number, { extrapolate = true } = {}) {
   if (!(dt > 0 && Number.isFinite(dt))) throw new RangeError('Invalid time step')
-  if (assembly(g).connectivity.loops.length) throw new RangeError('The flow needs a surface without boundary')
+  if (assembly(g).connectivity.loops.length)
+    throw new RangeError('The flow needs a surface without boundary')
   const whole = step(g, dt)
   if (!extrapolate || whole.kind === 'failed') return whole
   const half = step(g, dt / 2)
@@ -39,8 +40,8 @@ export function meanCurvatureStep(g: MeshMetric, dt: number, { extrapolate = tru
 }
 
 type Run =
-  | { kind: 'complete', solution: TriangleMesh, report: { residual: number, iterations: number } }
-  | { kind: 'failed', reason: string, report: { residual: number, iterations: number } }
+  | { kind: 'complete'; solution: TriangleMesh; report: { residual: number; iterations: number } }
+  | { kind: 'failed'; reason: string; report: { residual: number; iterations: number } }
 
 /** Solve for the displacement, which is small, and not for the position. */
 function step(g: MeshMetric, dt: number): Run {
@@ -51,12 +52,18 @@ function step(g: MeshMetric, dt: number): Run {
     stiffness(u, out)
     for (let i = 0; i < n; i++) out[i] = near[i]! * u[i]! + dt * out[i]!
   }
-  const plan = kernels.jacobi(implicit, diagonal.map((k, i) => near[i]! + dt * k))
+  const plan = kernels.jacobi(
+    implicit,
+    diagonal.map((k, i) => near[i]! + dt * k),
+  )
   const next = x.slice()
   const load = new Float64Array(n)
   const report = { residual: 0, iterations: 0 }
   for (let axis = 0; axis < 3; axis++) {
-    stiffness(load.map((_, i) => x[3 * i + axis]!), load)
+    stiffness(
+      load.map((_, i) => x[3 * i + axis]!),
+      load,
+    )
     for (let i = 0; i < n; i++) load[i] = -dt * load[i]!
     const { x: moved, status, residual, iterations } = plan.solve(load, 1e-11)
     report.residual = Math.max(report.residual, residual)

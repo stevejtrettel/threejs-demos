@@ -6,43 +6,43 @@ This is the working part of the [library design](../docs/library/README.md). The
 
 Start with a mathematical task. Each guide uses public imports. The examples run from the repository root.
 
-| I want to… | Guide | Example |
-| --- | --- | --- |
-| Save and replay a trajectory | [Sampled paths](#sample-a-path-once-for-two-drawings) | [Kepler](../demos/kepler-replay/main.ts) · [Saddle](../demos/saddle-geodesic/main.ts) |
-| Cut a surface and measure its contours | [Cuts and sections](#cut-a-surface-and-trace-contours) | [Cutting a saddle](../demos/saddle-cut/model.ts) |
-| Lift a curve and draw a surface | [Curves and charts](#draw-the-same-path-in-two-spaces) · [Sheets and tubes](#draw-a-sheet-and-a-tube) | [Saddle](../test/kit/saddle.ts) |
-| Measure a path or transport a direction | [Metrics and geodesics](#measure-a-path-transport-a-direction-and-draw-a-geodesic) | [Spherical latitude](../test/kit/types/latitude.ts) |
-| Launch a geodesic by chart velocity and compare clocks | [Affine geodesics](../docs/library/saddle-geodesic.md) | [Two clocks on a saddle](../demos/saddle-geodesic/model.ts) |
-| Share a geodesic across changing immersions | [Bending a geodesic](../docs/library/associate-geodesic.md) | [Model and explicit edits](../demos/associate-geodesic/model.ts) |
-| Freeze one view of a running WebGPU calculation | [Capturing one torus step](../docs/library/presentation.md#capturing-one-torus-step) | [Torus](../demos/torus-pde/main.ts) · `npm run torus` |
-| Draw a graph, a plane figure or a point to drag | [Flat figures](figure/README.md) | [Linear absorption](../demos/linear-absorption-figure/main.ts) · [Riemann sums](../demos/riemann-sum-figure/main.ts) |
-| Combine slider edits and discard late replies | [Interactive updates](#interactive-updates) | [Bending](../demos/associate-geodesic/main.ts) · [Field sensor](../demos/field-sensor/main.ts) · [Worker previews](../demos/falling-triangles/orbit-client.ts) |
-| Push a tangent, pull back a covector or compute a gradient | [Points and local actions](math/functions/README.md#points-tangents-and-covectors) | [Height on a saddle](../test/kit/types/based.ts) |
-| Differentiate a formula or a composition | [Maps, pushforwards, pullbacks and jets](math/functions/README.md) | [Eleven worked examples](../docs/library/authoring-functions.md) |
-| Solve linear systems or fit measurements | [LU and pivoted QR](math/linear/README.md) | [Six distances](../experiments/math/least-squares/examples.ts) |
-| Find weak directions or null spaces | [SVD and rank thresholds](math/linear/README.md#inspect-weak-directions-with-svd) | [Flexes and self-stresses](../experiments/math/svd/examples.ts) |
-| Find a root, fit noisy data or return to a level set | [Choosing a nonlinear solver](math/linear/README.md#choose-a-nonlinear-solve) | [Three Jacobian shapes](../experiments/math/nonlinear/examples.ts) |
-| Integrate an ODE, locate an event or replay a trajectory | [Integration](#solve-an-ode-and-find-crossings) · [Recording](#replay-a-solution) | [Oscillator](../test/kit/types/oscillator.ts) |
-| Solve on a triangle mesh, walk around it or edit it | [Meshes](mesh/README.md) · [Heat on a sphere](../docs/library/sphere-heat.md) | [Heat flow](../demos/sphere-heat/model.ts) · [One flip](../demos/sphere-heat/edit.ts) · [Flattening a cap](../demos/harmonic-cap/model.ts) |
-| Find eigenfunctions, harmonic functions or harmonic forms on a surface | [Meshes](mesh/README.md#eigenfunctions) | [Conformal tori](../demos/torus-lattice/periods.ts) · [Periods of a double torus](../demos/genus-two/model.ts) |
-| Remesh a surface as it changes | [Many edits](mesh/README.md#change-many-edges) | [Adaptive meshes](../demos/adaptive-mesh/model.ts) |
-| Draw a computed mesh with your own material | [Mesh drawings](three/mesh-drawing.md) | [Flattening a cap](../demos/harmonic-cap/main.ts) |
-| Save vertex fields and draw them without the solver | [Mesh files](#save-and-read-vertex-fields) | [Save](../demos/sphere-heat/save.mjs) · [Replay](../demos/sphere-heat-replay/main.ts) |
-| Differentiate a finite stable norm area | [Marked slopes and support estimates](../docs/library/stable-area.md) | [Fixed-fan comparison](../demos/stable-area/study.ts) |
-| Solve a Poisson equation and move a sensor | [Prepared solves and reconstruction](../docs/library/field-sensor.md) | [Field and sensor](../demos/field-sensor/model.ts) |
-| Differentiate a return map or shoot a periodic orbit | [Flow API](math/functions/README.md#differentiate-an-ode-flow) · [Newton shooting walkthrough](../docs/library/shooting.md) | [Four flows](../experiments/math/flows/examples.ts) |
-| Continue a solution along a path | [Local branches and monodromy](math/continuation/README.md) | [Six-leg platform](../docs/library/monodromy.md) |
-| Mesh a surface given by an equation | [Implicit surfaces](math/implicit/README.md) | [Clebsch cubic](../demos/implicit-clebsch/model.ts) · [Barth sextic](../demos/barth-sextic/model.ts) |
-| Follow geodesics or a mechanical system in any dimension | [Motion](math/motion/README.md) | [Rays past a black hole](../demos/black-hole-rays/model.ts) · [Double pendulum](../demos/double-pendulum-methods/model.ts) |
-| Rotate, move rigidly or act on the hyperbolic plane | [Lie groups](math/lie/README.md) | [Tumbling body](../demos/tumbling-body/model.ts) · [Möbius maps](../demos/mobius-plane/model.ts) |
-| Compute with complex numbers, put one in a formula, or color a complex function | [Complex numbers](math/complex/README.md) | [Modulus plot](../demos/modulus-plot/main.ts) |
-| Use Bessel functions, spherical harmonics or hydrogen orbitals | [Special functions](math/special/README.md) | [Drum](../demos/disk-modes/main.ts) · [Harmonics](../demos/sphere-harmonics/main.ts) |
-| Reduce a lattice, evaluate ℘ or theta functions, or find the periods of a cubic curve | [Lattices](math/lattices/README.md) | [Torus of a cubic](../demos/torus-of-a-cubic/model.ts) · [Space of tori](../demos/moduli-of-tori/model.ts) |
-| Move a linkage of bars and joints, drag it, or measure the curvature of its poses | [Mechanisms](math/mechanisms/README.md) | [Geodesics of four rods](../demos/four-rod-geodesics/model.ts) · [Bricard's octahedron](../demos/bricard-octahedron/model.ts) |
-| Follow light among mirrors, glass and clouds, or find where a ray meets a surface | [Light paths](math/rays/README.md) · [Rods](three/rods.md) | [Two rays among mirrors](../demos/ray-chaos/model.ts) · [Rough glass](../demos/rough-glass/model.ts) · [A cloudy ball](../demos/cloudy-ball/model.ts) |
-| Draw bars, slabs or slices, with their number on a slider | [Boxes and disks](three/boxes.md) | [One volume, three ways](../demos/fubini-boxes/main.ts) · [Slicing a solid](../demos/disk-slices/main.ts) · [A hundred sums](../demos/riemann-convergence/main.ts) |
-| Draw a field of arrows, in space or in the plane | [Arrows](three/arrows.md) | [Steepest descent](../demos/steepest-descent/main.ts) · [Predators and prey](../demos/lotka-volterra/main.ts) |
-| Bracket the stable norm ball of a punctured torus | [Stable norms](math/stable-norm/README.md) | [Two polygons](../demos/norm-ball-bracket/main.ts) · [Area over moduli space](../demos/stable-norm-landscape/model.ts) |
+| I want to…                                                                            | Guide                                                                                                                       | Example                                                                                                                                                            |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Save and replay a trajectory                                                          | [Sampled paths](#sample-a-path-once-for-two-drawings)                                                                       | [Kepler](../demos/kepler-replay/main.ts) · [Saddle](../demos/saddle-geodesic/main.ts)                                                                              |
+| Cut a surface and measure its contours                                                | [Cuts and sections](#cut-a-surface-and-trace-contours)                                                                      | [Cutting a saddle](../demos/saddle-cut/model.ts)                                                                                                                   |
+| Lift a curve and draw a surface                                                       | [Curves and charts](#draw-the-same-path-in-two-spaces) · [Sheets and tubes](#draw-a-sheet-and-a-tube)                       | [Saddle](../test/kit/saddle.ts)                                                                                                                                    |
+| Measure a path or transport a direction                                               | [Metrics and geodesics](#measure-a-path-transport-a-direction-and-draw-a-geodesic)                                          | [Spherical latitude](../test/kit/types/latitude.ts)                                                                                                                |
+| Launch a geodesic by chart velocity and compare clocks                                | [Affine geodesics](../docs/library/saddle-geodesic.md)                                                                      | [Two clocks on a saddle](../demos/saddle-geodesic/model.ts)                                                                                                        |
+| Share a geodesic across changing immersions                                           | [Bending a geodesic](../docs/library/associate-geodesic.md)                                                                 | [Model and explicit edits](../demos/associate-geodesic/model.ts)                                                                                                   |
+| Freeze one view of a running WebGPU calculation                                       | [Capturing one torus step](../docs/library/presentation.md#capturing-one-torus-step)                                        | [Torus](../demos/torus-pde/main.ts) · `npm run torus`                                                                                                              |
+| Draw a graph, a plane figure or a point to drag                                       | [Flat figures](figure/README.md)                                                                                            | [Linear absorption](../demos/linear-absorption-figure/main.ts) · [Riemann sums](../demos/riemann-sum-figure/main.ts)                                               |
+| Combine slider edits and discard late replies                                         | [Interactive updates](#interactive-updates)                                                                                 | [Bending](../demos/associate-geodesic/main.ts) · [Field sensor](../demos/field-sensor/main.ts) · [Worker previews](../demos/falling-triangles/orbit-client.ts)     |
+| Push a tangent, pull back a covector or compute a gradient                            | [Points and local actions](math/functions/README.md#points-tangents-and-covectors)                                          | [Height on a saddle](../test/kit/types/based.ts)                                                                                                                   |
+| Differentiate a formula or a composition                                              | [Maps, pushforwards, pullbacks and jets](math/functions/README.md)                                                          | [Eleven worked examples](../docs/library/authoring-functions.md)                                                                                                   |
+| Solve linear systems or fit measurements                                              | [LU and pivoted QR](math/linear/README.md)                                                                                  | [Six distances](../experiments/math/least-squares/examples.ts)                                                                                                     |
+| Find weak directions or null spaces                                                   | [SVD and rank thresholds](math/linear/README.md#inspect-weak-directions-with-svd)                                           | [Flexes and self-stresses](../experiments/math/svd/examples.ts)                                                                                                    |
+| Find a root, fit noisy data or return to a level set                                  | [Choosing a nonlinear solver](math/linear/README.md#choose-a-nonlinear-solve)                                               | [Three Jacobian shapes](../experiments/math/nonlinear/examples.ts)                                                                                                 |
+| Integrate an ODE, locate an event or replay a trajectory                              | [Integration](#solve-an-ode-and-find-crossings) · [Recording](#replay-a-solution)                                           | [Oscillator](../test/kit/types/oscillator.ts)                                                                                                                      |
+| Solve on a triangle mesh, walk around it or edit it                                   | [Meshes](mesh/README.md) · [Heat on a sphere](../docs/library/sphere-heat.md)                                               | [Heat flow](../demos/sphere-heat/model.ts) · [One flip](../demos/sphere-heat/edit.ts) · [Flattening a cap](../demos/harmonic-cap/model.ts)                         |
+| Find eigenfunctions, harmonic functions or harmonic forms on a surface                | [Meshes](mesh/README.md#eigenfunctions)                                                                                     | [Conformal tori](../demos/torus-lattice/periods.ts) · [Periods of a double torus](../demos/genus-two/model.ts)                                                     |
+| Remesh a surface as it changes                                                        | [Many edits](mesh/README.md#change-many-edges)                                                                              | [Adaptive meshes](../demos/adaptive-mesh/model.ts)                                                                                                                 |
+| Draw a computed mesh with your own material                                           | [Mesh drawings](three/mesh-drawing.md)                                                                                      | [Flattening a cap](../demos/harmonic-cap/main.ts)                                                                                                                  |
+| Save vertex fields and draw them without the solver                                   | [Mesh files](#save-and-read-vertex-fields)                                                                                  | [Save](../demos/sphere-heat/save.mjs) · [Replay](../demos/sphere-heat-replay/main.ts)                                                                              |
+| Differentiate a finite stable norm area                                               | [Marked slopes and support estimates](../docs/library/stable-area.md)                                                       | [Fixed-fan comparison](../demos/stable-area/study.ts)                                                                                                              |
+| Solve a Poisson equation and move a sensor                                            | [Prepared solves and reconstruction](../docs/library/field-sensor.md)                                                       | [Field and sensor](../demos/field-sensor/model.ts)                                                                                                                 |
+| Differentiate a return map or shoot a periodic orbit                                  | [Flow API](math/functions/README.md#differentiate-an-ode-flow) · [Newton shooting walkthrough](../docs/library/shooting.md) | [Four flows](../experiments/math/flows/examples.ts)                                                                                                                |
+| Continue a solution along a path                                                      | [Local branches and monodromy](math/continuation/README.md)                                                                 | [Six-leg platform](../docs/library/monodromy.md)                                                                                                                   |
+| Mesh a surface given by an equation                                                   | [Implicit surfaces](math/implicit/README.md)                                                                                | [Clebsch cubic](../demos/implicit-clebsch/model.ts) · [Barth sextic](../demos/barth-sextic/model.ts)                                                               |
+| Follow geodesics or a mechanical system in any dimension                              | [Motion](math/motion/README.md)                                                                                             | [Rays past a black hole](../demos/black-hole-rays/model.ts) · [Double pendulum](../demos/double-pendulum-methods/model.ts)                                         |
+| Rotate, move rigidly or act on the hyperbolic plane                                   | [Lie groups](math/lie/README.md)                                                                                            | [Tumbling body](../demos/tumbling-body/model.ts) · [Möbius maps](../demos/mobius-plane/model.ts)                                                                   |
+| Compute with complex numbers, put one in a formula, or color a complex function       | [Complex numbers](math/complex/README.md)                                                                                   | [Modulus plot](../demos/modulus-plot/main.ts)                                                                                                                      |
+| Use Bessel functions, spherical harmonics or hydrogen orbitals                        | [Special functions](math/special/README.md)                                                                                 | [Drum](../demos/disk-modes/main.ts) · [Harmonics](../demos/sphere-harmonics/main.ts)                                                                               |
+| Reduce a lattice, evaluate ℘ or theta functions, or find the periods of a cubic curve | [Lattices](math/lattices/README.md)                                                                                         | [Torus of a cubic](../demos/torus-of-a-cubic/model.ts) · [Space of tori](../demos/moduli-of-tori/model.ts)                                                         |
+| Move a linkage of bars and joints, drag it, or measure the curvature of its poses     | [Mechanisms](math/mechanisms/README.md)                                                                                     | [Geodesics of four rods](../demos/four-rod-geodesics/model.ts) · [Bricard's octahedron](../demos/bricard-octahedron/model.ts)                                      |
+| Follow light among mirrors, glass and clouds, or find where a ray meets a surface     | [Light paths](math/rays/README.md) · [Rods](three/rods.md)                                                                  | [Two rays among mirrors](../demos/ray-chaos/model.ts) · [Rough glass](../demos/rough-glass/model.ts) · [A cloudy ball](../demos/cloudy-ball/model.ts)              |
+| Draw bars, slabs or slices, with their number on a slider                             | [Boxes and disks](three/boxes.md)                                                                                           | [One volume, three ways](../demos/fubini-boxes/main.ts) · [Slicing a solid](../demos/disk-slices/main.ts) · [A hundred sums](../demos/riemann-convergence/main.ts) |
+| Draw a field of arrows, in space or in the plane                                      | [Arrows](three/arrows.md)                                                                                                   | [Steepest descent](../demos/steepest-descent/main.ts) · [Predators and prey](../demos/lotka-volterra/main.ts)                                                      |
+| Bracket the stable norm ball of a punctured torus                                     | [Stable norms](math/stable-norm/README.md)                                                                                  | [Two polygons](../demos/norm-ball-bracket/main.ts) · [Area over moduli space](../demos/stable-norm-landscape/model.ts)                                             |
 
 The public entry points are [`kit/math`](math/index.ts), [`kit/math/functions`](math/functions/index.ts), [`kit/math/continuation`](math/continuation/index.ts), [`kit/math/problems`](math/problems/index.ts), [`kit/math/discrete`](math/discrete/index.ts), [`kit/geometry`](geometry/index.ts), [`kit/interactive`](interactive/index.ts), [`kit/paths`](paths/index.ts), [`kit/three/path`](three/path.ts), [`kit/mesh-fields`](mesh-fields/index.ts), [`kit/mesh`](mesh/index.ts), [`kit/three`](three/index.ts) [`kit/three/field`](three/field.ts) and [`kit/three/mesh-drawing`](three/mesh-drawing.ts). Keep the equations, solvers and measurements in the math entries. A drawing can consume their output without pulling Three.js into the computation.
 
@@ -53,15 +53,15 @@ For a numerical comparison run `node experiments/math/flows/run.mjs`. The `least
 ```ts
 import { surface, curve, lift, grid, sample } from 'kit/math'
 
-const saddle = surface([-2, 2], [-1, 1], (u, v) => [u, v, u*v])
+const saddle = surface([-2, 2], [-1, 1], (u, v) => [u, v, u * v])
 const plane = surface(saddle.domain, (u, v) => [u, v, 0])
 const diagonal = curve([-1, 1], t => [t, t])
 
 const a = lift(plane, diagonal)
 const b = lift(saddle, diagonal)
 
-a.evaluate(0.5)  // (0.5, 0.5, 0)
-b.evaluate(0.5)  // (0.5, 0.5, 0.25)
+a.evaluate(0.5) // (0.5, 0.5, 0)
+b.evaluate(0.5) // (0.5, 0.5, 0.25)
 
 const plan = grid(saddle.domain, { samples: [3, 2] })
 const { values, valid, issues } = sample(saddle, plan)
@@ -83,21 +83,22 @@ On the unit sphere, go east around the latitude at height 1/4. Parallel transpor
 import { chart, chartPath, inducedMetric, lift } from 'kit/math'
 import { formula, space, surfaceFromFormula } from 'kit/math/functions'
 
-const tau = 2*Math.PI
+const tau = 2 * Math.PI
 const D = chart([-1, tau + 1], [-1, 1])
 const uv = space('longitude and latitude', 2)
 const xyz = space('ambient', 3)
-const X = surfaceFromFormula(D, formula(uv, xyz, (u, v) => [
-  v.cos().mul(u.cos()), v.cos().mul(u.sin()), v.sin(),
-]))
+const X = surfaceFromFormula(
+  D,
+  formula(uv, xyz, (u, v) => [v.cos().mul(u.cos()), v.cos().mul(u.sin()), v.sin()]),
+)
 const c = chartPath([0, tau], D, t => ({
-  point: [t, Math.asin(1/4)],
+  point: [t, Math.asin(1 / 4)],
   velocity: [1, 0],
 }))
 const g = inducedMetric(X)
-const { length, turn } = g.transport(c)   // π√15/2 and −π/2
+const { length, turn } = g.transport(c) // π√15/2 and −π/2
 const ray = g.geodesic(c.at(tau).point, turn, 0.5)
-const trace = lift(X, ray.curve)           // pass to tube(trace) in kit/three
+const trace = lift(X, ray.curve) // pass to tube(trace) in kit/three
 ```
 
 Use `g.arcLength(c)` for length alone and `g.transportAlong(c)` for parallel turn in the original parameter. Both permit stationary intervals. Use `g.transport(c)` for a regular guide when you also need an inverse arc-length map. All three accept `{ tolerance, maxStep }` as a second argument. The angle is measured from the first unit frame vector along increasing u. A nonzero initial angle is added to `turn`. The [typed example](../test/kit/types/latitude.ts) gets velocity from a formula instead.
@@ -110,10 +111,16 @@ The same chart can carry other metrics. With the preceding imports and variables
 import { metricFromFormula } from 'kit/math/functions'
 
 const forms = space('metric coefficients', 3)
-const round = metricFromFormula(D, formula(uv, forms, (_u, v) => [v.cos().square(), 0, 1]))
-const flat = metricFromFormula(D, formula(uv, forms, () => [1, 0, 1]))
-round.frame(0, 0).K   // 1
-flat.arcLength(c)     // 2π
+const round = metricFromFormula(
+  D,
+  formula(uv, forms, (_u, v) => [v.cos().square(), 0, 1]),
+)
+const flat = metricFromFormula(
+  D,
+  formula(uv, forms, () => [1, 0, 1]),
+)
+round.frame(0, 0).K // 1
+flat.arcLength(c) // 2π
 ```
 
 The formula must be smooth and positive definite on the region used. The library differentiates it to compute the orthonormal frame, connection and Gaussian curvature. For a hand-derived frame use `metric(D, field)` with the same field as `parallelGuide` below. The [torus experiment](../experiments/math/surface-curves/study.ts) measures 31 closed geodesics in 31 metrics. Each recorded path supplies its **coordinate velocity** in the common chart, so changing the measuring metric preserves the path.
@@ -132,8 +139,8 @@ function stretched(A: number) {
 }
 const before = stretched(1).geodesic([0, 0], 0, 1)
 const after = stretched(2).geodesic([0, 0], 0, 1)
-before.curve.at(0.5).velocity   // [1, 0]
-after.curve.at(0.5).velocity    // [0.5, 0]
+before.curve.at(0.5).velocity // [1, 0]
+after.curve.at(0.5).velocity // [0.5, 0]
 ```
 
 ## Launch geodesics from a guide
@@ -146,12 +153,14 @@ import { chart, graphFrame, parallelGuide, geodesic } from 'kit/math'
 const bounds = chart([-2, 2], [-1, 1])
 const field = (u: number, v: number) => graphFrame(v, u, 0, 1, 0)
 const guide = parallelGuide(field, bounds.v, t => ({
-  point: [-2, t], velocity: [0, 1],
+  point: [-2, t],
+  velocity: [0, 1],
 }))
 const seed = guide.atDistance(guide.length / 3)
 const angle = seed.turn
 const ray = geodesic(field, seed.point, angle, 10, {
-  bounds, jacobi: [Math.sin(seed.tangent - angle), 0],
+  bounds,
+  jacobi: [Math.sin(seed.tangent - angle), 0],
 })
 const [u, v, theta, j, dj] = ray.trajectory.evaluate(ray.length / 2)
 ```
@@ -165,23 +174,28 @@ For $x''=-x$, start at rest at $x=1$. Request the state at integer times and fin
 ```ts
 import { Dop853, solve } from 'kit/math'
 
-const oscillator = new Dop853({
-  dimension: 2,
-  rhs(_t, y, out) {
-    out[0] = y[1]!
-    out[1] = -y[0]!
+const oscillator = new Dop853(
+  {
+    dimension: 2,
+    rhs(_t, y, out) {
+      out[0] = y[1]!
+      out[1] = -y[0]!
+    },
   },
-}, { rtol: 1e-12, atol: 1e-12 })
+  { rtol: 1e-12, atol: 1e-12 },
+)
 
 const run = solve(oscillator, [1, 0], {
   from: 0,
   to: 2 * Math.PI,
   sampleAt: [0, 1, 2, 3, 4, 5, 6],
-  events: [{
-    name: 'axis',
-    g: (_t, y) => y[0]!,
-    slope: (_t, y) => y[1]!,
-  }],
+  events: [
+    {
+      name: 'axis',
+      g: (_t, y) => y[0]!,
+      slope: (_t, y) => y[1]!,
+    },
+  ],
 })
 
 if (run.status !== 'ok') throw new Error(run.status)
@@ -233,7 +247,7 @@ The public state always uses three planar positions followed by three planar vel
 ```ts
 import { shapeDisk, freeFallStart, equalMassGravity } from 'kit/math'
 
-const [u, v] = shapeDisk(.25, .35)
+const [u, v] = shapeDisk(0.25, 0.35)
 const initial = freeFallStart(u, v)
 const energy = equalMassGravity.energy(initial) // −1
 ```
@@ -247,13 +261,13 @@ Use `refine` when generating one member of a family is expensive, or when the am
 ```ts
 import { curve, refine } from 'kit/math'
 
-const spiral = curve([0, 1], t => [t*Math.cos(12*Math.PI*t), t*Math.sin(12*Math.PI*t)])
+const spiral = curve([0, 1], t => [t * Math.cos(12 * Math.PI * t), t * Math.sin(12 * Math.PI * t)])
 const result = refine([0, 1], t => spiral.evaluate(t), {
   intervals: 8,
   maxSamples: 1024,
   score(p, q, a, b) {
-    const chord = Math.hypot(p.x-q.x, p.y-q.y)
-    return Math.max(chord / 0.05, (b-a) * 48)
+    const chord = Math.hypot(p.x - q.x, p.y - q.y)
+    return Math.max(chord / 0.05, (b - a) * 48)
   },
 })
 const points = result.samples.map(s => s.value)
@@ -281,7 +295,12 @@ const trace = tube(b, { radius: 0.035, color: '#ff5116' })
 scene.add(patch, trace)
 
 // Change the section without rebuilding the sheet or reallocating the tube buffers.
-trace.update(lift(saddle, curve([-1, 1], t => [t, -t])))
+trace.update(
+  lift(
+    saddle,
+    curve([-1, 1], t => [t, -t]),
+  ),
+)
 ```
 
 Both drawings are Three.js meshes. Remove them from the scene and call `patch.dispose()` and `trace.dispose()` when finished. Each owns its geometry and default material. Pass `{ material }` to borrow a material that you manage.
@@ -297,13 +316,15 @@ Keep the sampling plan with the model. Assign the saved observation a source nam
 ```ts
 import { grid, sample, snapshotSurface, openSurfaceSnapshot, surface } from 'kit/math'
 
-const X = surface([0,1], [0,1], (u,v) => [u,v,Number(u === .5 && v === .5)])
-const nodes = sample(X, grid(X.domain, { samples: [5,5] }))
+const X = surface([0, 1], [0, 1], (u, v) => [u, v, Number(u === 0.5 && v === 0.5)])
+const nodes = sample(X, grid(X.domain, { samples: [5, 5] }))
 const saved = snapshotSurface(nodes, {
-  source: 'nodal hat', revision: 1, reconstruction: 'bilinear',
+  source: 'nodal hat',
+  revision: 1,
+  reconstruction: 'bilinear',
 })
 const field = openSurfaceSnapshot(saved)
-const p = field.bilinear?.(1, 1, .4, .4)   // cell indices, then fractions within it
+const p = field.bilinear?.(1, 1, 0.4, 0.4) // cell indices, then fractions within it
 ```
 
 The height of `p` is 0.16. This is a reconstruction from the four supporting nodes. The sampling callback above only sets the nodal data. The default reconstruction is `'none'`. Invalid nodes exclude every incident cell from drawing and reconstruction.
@@ -315,12 +336,12 @@ import { sheetFromSnapshot } from 'kit/three'
 import { Raycaster, Vector3 } from 'three-study/webgpu'
 
 const drawing = sheetFromSnapshot(saved)
-const ray = new Raycaster(new Vector3(.35,.35,4), new Vector3(0,0,-1))
+const ray = new Raycaster(new Vector3(0.35, 0.35, 4), new Vector3(0, 0, -1))
 const hit = ray.intersectObject(drawing)[0]
 if (hit) {
   const pick = drawing.readHit(hit)
-  pick.worldPoint[2]        // 0 on the displayed triangle
-  pick.reconstructed?.[2]   // 0.16 in the source field
+  pick.worldPoint[2] // 0 on the displayed triangle
+  pick.reconstructed?.[2] // 0.16 in the source field
 }
 drawing.dispose()
 ```
@@ -337,9 +358,9 @@ Run `npm run cut` to compare the [3D surface and planar chart](../demos/saddle-c
 import { surface } from 'kit/math'
 import { triangulate, cut, ball, sections } from 'kit/geometry'
 
-const saddle = surface([-1.25, 1.25], [-1.25, 1.25], (u, v) => [u, v, u*v])
+const saddle = surface([-1.25, 1.25], [-1.25, 1.25], (u, v) => [u, v, u * v])
 const patch = triangulate(saddle, { samples: [65, 65] })
-const K = patch.sampleField((u, v) => -1 / (1 + u*u + v*v)**2)
+const K = patch.sampleField((u, v) => -1 / (1 + u * u + v * v) ** 2)
 const piece = cut(patch.mesh, ball(1))
 const curvature = piece.restrict(K)
 const contours = sections(curvature, [-0.75, -0.5, -0.3])
@@ -375,8 +396,8 @@ const frames = frameEdits<Inputs>(window, changes => {
   renderer.render(scene, view)
 })
 
-frames.edit({angle: Math.PI / 2})
-frames.edit({dv: 0})
+frames.edit({ angle: Math.PI / 2 })
+frames.edit({ dv: 0 })
 ```
 
 The two edits above produce one call on the next frame. Each property keeps its latest value. The copy is shallow, so keep nested inputs stable. Pass `{}` to request a refresh with no changed properties. The callback runs synchronously. Validate the combined inputs in the model before replacing its answer. An exception escapes and consumes that batch. A new edit can retry.
@@ -396,10 +417,11 @@ import { samplePath, mapPath, svgPath, interpolate, readPath } from 'kit/paths'
 import { pathTubes } from 'kit/three/path'
 
 const orbit = samplePath([0, 10], t => [Math.cos(t), Math.sin(t)], {
-  segments: 128, pins: [Math.PI],
+  segments: 128,
+  pins: [Math.PI],
 })
-const d = svgPath(orbit, ([x,y]) => [150 + 120*x, 150 - 120*y])
-const space = mapPath(orbit, ([x,y], t) => [x, t/4, -y])
+const d = svgPath(orbit, ([x, y]) => [150 + 120 * x, 150 - 120 * y])
+const space = mapPath(orbit, ([x, y], t) => [x, t / 4, -y])
 const drawing = pathTubes(space, { radius: 0.025 })
 const restored = readPath(JSON.parse(JSON.stringify(orbit)), 2)
 const reading = interpolate(restored, Math.PI)
@@ -439,7 +461,11 @@ In a Three.js WebGPU scene, import `fieldSheet` from `kit/three/field`. This ent
 ```ts
 const globe = fieldSheet(u, {
   range: [-0.6, 0.6],
-  palette: [[26,61,108], [247,244,224], [160,46,44]],
+  palette: [
+    [26, 61, 108],
+    [247, 244, 224],
+    [160, 46, 44],
+  ],
 })
 scene.add(globe)
 const hit = ray.intersectObject(globe)[0]
@@ -509,12 +535,12 @@ import { patchInto, R3, sampleInto, Vec3 } from 'kit/math'
 const X = patchInto(saddle.domain, R3, (out, u, v) => {
   out.x = u
   out.y = v
-  out.z = u*v
+  out.z = u * v
 })
 
 const storage = new Float64Array(8)
 X.evaluateInto(Vec3.view(storage, 2), 1, 0.5) // writes indices 2 through 4
-const positions = new Float32Array(6*3)
+const positions = new Float32Array(6 * 3)
 const mask = new Uint8Array(6)
 const result = sampleInto(X, plan, positions, mask)
 ```
@@ -539,12 +565,12 @@ Open `/test/kit/browser/three-visual.html` in a WebGPU browser to [check six fix
 
 Run `node scripts/check-kit-imports.mjs` from the repository root to check source dependencies alone. It runs as part of `npm run check:kit`. The [checker](../scripts/check-kit-imports.mjs) reads TypeScript syntax, including re-exports, type-only dependencies and dynamic imports. Use literal paths. Node file access, browser controls and drawing code belong in the application or a rendering adapter.
 
-| Source | Allowed dependencies |
-| --- | --- |
-| `kit/math` | Relative TypeScript files under math. The four sampling files below depend only on one another. |
-| `kit/mesh-fields`, `kit/paths`, `kit/interactive` | Relative TypeScript files within the same module. Each can be used alone. |
-| `kit/mesh` | Its own relative TypeScript files, and the public `kit/mesh-fields`, `kit/math`, `kit/math/problems` and `kit/math/discrete` entries. Nothing it depends on may import it back, so a saved mesh opens without a solver. |
-| `kit/geometry` | Its own relative TypeScript files, the public `kit/paths` and `kit/mesh-fields` entries, and relative imports of `math/domain.ts`, `maps.ts`, `sampling.ts` and `values.ts` under `kit/math`. |
+| Source                                            | Allowed dependencies                                                                                                                                                                                                    |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kit/math`                                        | Relative TypeScript files under math. The four sampling files below depend only on one another.                                                                                                                         |
+| `kit/mesh-fields`, `kit/paths`, `kit/interactive` | Relative TypeScript files within the same module. Each can be used alone.                                                                                                                                               |
+| `kit/mesh`                                        | Its own relative TypeScript files, and the public `kit/mesh-fields`, `kit/math`, `kit/math/problems` and `kit/math/discrete` entries. Nothing it depends on may import it back, so a saved mesh opens without a solver. |
+| `kit/geometry`                                    | Its own relative TypeScript files, the public `kit/paths` and `kit/mesh-fields` entries, and relative imports of `math/domain.ts`, `maps.ts`, `sampling.ts` and `values.ts` under `kit/math`.                           |
 
 Run `node --test test/kit/imports.test.mjs` to exercise the rules in temporary directories. The [replay build tests](../test/kit/build.test.mjs) separately inspect emitted modules. For example, the saved sphere uses mesh clipping while its bundle excludes the math library. When adding a portable module, update the checker, [TypeScript include list](tsconfig.json), public exports and tests together.
 

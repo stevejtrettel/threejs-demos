@@ -22,7 +22,7 @@ export function numerical(f: Formula): NumericalMap {
     source: f.source,
     target: f.target,
     run: prepare(f),
-    pushJet: (input) => pushJet(f, input),
+    pushJet: input => pushJet(f, input),
     linearize(x) {
       at ??= prepareLinearization(f)
       return at(x)
@@ -109,10 +109,14 @@ export function linearize(f: MathMap, point: ArrayLike<number>): Differential {
 export function checkedDifferential(local: Local, inputs: number, outputs: number): Differential {
   function action(run: Kernel, n: number, m: number) {
     return (seed: ArrayLike<number>, out: Float64Array = new Float64Array(m)) => {
-      if (seed.length !== n || out.length !== m) throw new RangeError('Wrong differential dimensions')
-      if (ArrayBuffer.isView(seed) && seed.buffer === out.buffer &&
-          seed.byteOffset < out.byteOffset + out.byteLength &&
-          out.byteOffset < seed.byteOffset + seed.byteLength) {
+      if (seed.length !== n || out.length !== m)
+        throw new RangeError('Wrong differential dimensions')
+      if (
+        ArrayBuffer.isView(seed) &&
+        seed.buffer === out.buffer &&
+        seed.byteOffset < out.byteOffset + out.byteLength &&
+        out.byteOffset < seed.byteOffset + seed.byteLength
+      ) {
         throw new RangeError('Differential seed and output must not overlap')
       }
       run(seed instanceof Float64Array ? seed : Float64Array.from(seed), out)

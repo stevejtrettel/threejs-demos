@@ -49,25 +49,32 @@ export interface ImplicitSurface {
 /** The surface F = 0, for a formula with two fewer outputs than inputs. With
  * `inside`, only the part where that scalar formula is negative. Triangles wind
  * counterclockwise seen from the side where F is positive. */
-export function implicitSurface(F: Formula, { inside }: { inside?: Formula } = {}): ImplicitSurface {
+export function implicitSurface(
+  F: Formula,
+  { inside }: { inside?: Formula } = {},
+): ImplicitSurface {
   const n = F.source.size
-  if (F.target.size !== n - 2) throw new TypeError('A surface needs two fewer equations than unknowns')
-  if (inside && inside.source !== F.source) throw new TypeError('The region uses different coordinates')
-  if (inside && inside.target.size !== 1) throw new TypeError('Expected one function for the region')
+  if (F.target.size !== n - 2)
+    throw new TypeError('A surface needs two fewer equations than unknowns')
+  if (inside && inside.source !== F.source)
+    throw new TypeError('The region uses different coordinates')
+  if (inside && inside.target.size !== 1)
+    throw new TypeError('Expected one function for the region')
 
   const rows = equations(F)
   const bend = curvatureOf(F)
   const local: Local = {
     F: rows,
     region: inside && equations(inside),
-    frame: (p) => tangentFrame(rows(p)),
+    frame: p => tangentFrame(rows(p)),
     curvature: (p, frame) => bend(p, rows(p), frame),
     gradient: F.target.size === 1 ? equations(differential(F)) : undefined,
   }
   const isInside = (p: Vector) => !local.region || local.region(p)[0]!.value < 0
 
   function coordinates(p: Point) {
-    if (p.length !== n || !p.every(Number.isFinite)) throw new RangeError(`Expected ${n} finite coordinates`)
+    if (p.length !== n || !p.every(Number.isFinite))
+      throw new RangeError(`Expected ${n} finite coordinates`)
     return Float64Array.from(p)
   }
 
@@ -107,7 +114,8 @@ export function implicitSurface(F: Formula, { inside }: { inside?: Formula } = {
     grow(seeds, options) {
       const sizes = checkSpacing(options)
       const { limit = 100_000 } = options
-      if (!(Number.isSafeInteger(limit) && limit > 0)) throw new RangeError('Expected a positive chart limit')
+      if (!(Number.isSafeInteger(limit) && limit > 0))
+        throw new RangeError('Expected a positive chart limit')
       const starts: Chart[] = []
       const failed: Stop[] = []
       for (const seed of seeds) {
@@ -130,16 +138,23 @@ export function implicitSurface(F: Formula, { inside }: { inside?: Formula } = {
       charts,
       stops,
       limited,
-      missed: (points) =>
-        points.filter((q) => {
+      missed: points =>
+        points.filter(q => {
           const frame = whereDefined(() => local.frame(q))
-          return !frame || !charts.some((c) => distance(c.point, q) < 1.2 * c.spacing && onSheet(c, q, frame))
+          return (
+            !frame ||
+            !charts.some(c => distance(c.point, q) < 1.2 * c.spacing && onSheet(c, q, frame))
+          )
         }),
       mesh() {
         const faces = joinCharts(rows, charts)
         const x = new Float64Array(n * charts.length)
         charts.forEach(({ point }, i) => x.set(point, n * i))
-        return { x, faces: Uint32Array.from(faces.flat()), report: reportOn(rows, local.gradient, growth, faces) }
+        return {
+          x,
+          faces: Uint32Array.from(faces.flat()),
+          report: reportOn(rows, local.gradient, growth, faces),
+        }
       },
     }
   }

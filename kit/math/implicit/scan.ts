@@ -6,7 +6,8 @@ import { distance, whereDefined, type Equations } from './equations.ts'
  * a grid and refine every sign change along a grid edge. A piece that fits
  * between grid lines, or that F touches without changing sign, is missed. */
 export function signChanges(F: Equations, box: readonly Range[], cells: number): Vector[] {
-  if (!(Number.isSafeInteger(cells) && cells > 0)) throw new RangeError('Expected a positive number of cells')
+  if (!(Number.isSafeInteger(cells) && cells > 0))
+    throw new RangeError('Expected a positive number of cells')
   const sides = box.map(asInterval)
   const value = (p: Vector) => whereDefined(() => F(p)[0]!.value) ?? NaN
   const at = (index: readonly number[]): Vector =>
@@ -33,7 +34,12 @@ export function signChanges(F: Equations, box: readonly Range[], cells: number):
   return found
 }
 
-function bisect(value: (p: Vector) => number, a: Vector, b: Vector, valueAtA: number): Vector | undefined {
+function bisect(
+  value: (p: Vector) => number,
+  a: Vector,
+  b: Vector,
+  valueAtA: number,
+): Vector | undefined {
   const length = distance(a, b)
   let last = Infinity
   for (let i = 0; i < 40; i++) {

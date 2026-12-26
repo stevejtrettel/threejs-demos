@@ -60,7 +60,7 @@ export function plot(canvas: HTMLCanvasElement, key: keyof Pair) {
     // columns keeps near-vertical branches legible without connecting roots.
     g.fillStyle = '#81b7c7'
     for (const swap of [false, true]) {
-      const n = Math.max(...poly.map((t) => t[swap ? 0 : 1]))
+      const n = Math.max(...poly.map(t => t[swap ? 0 : 1]))
       if (!n) continue
       const coeff = Array<number>(n + 1)
       for (let j = 0; j <= w * 2; j++) {

@@ -22,7 +22,7 @@ document.body.innerHTML = `<main>
 <aside>
 <header><a href="../blow-ups/">← Blow-ups</a><button id="why">The mathematics</button></header>
 <h1>Homotopy <em>continuation</em></h1>
-<select aria-label="Example" id="example">${examples.map((e) => '<option>' + e[0] + '</option>').join('')}<option disabled>Custom system</option></select>
+<select aria-label="Example" id="example">${examples.map(e => '<option>' + e[0] + '</option>').join('')}<option disabled>Custom system</option></select>
 <form id="edit">
 <label>F <input id="f" spellcheck="false" maxlength="220" aria-label="First polynomial"></label>
 <label>G <input id="g" spellcheck="false" maxlength="220" aria-label="Second polynomial"></label>
@@ -93,9 +93,9 @@ function choosePath(i: number) {
 function load(a: string, b: string) {
   try {
     const next = system(a, b, angles[phase])
-    const tracked = seeds(next).map((p) => follow(next, p))
+    const tracked = seeds(next).map(p => follow(next, p))
     const alternate = system(a, b, angles[(phase + 1) % angles.length])
-    const check = seeds(alternate).map((p) => follow(alternate, p, 0.012))
+    const check = seeds(alternate).map(p => follow(alternate, p, 0.012))
     el('check').textContent = agree(tracked, check)
       ? 'Endpoints agree across two phases'
       : 'Inconclusive cross-check · try another γ'
@@ -109,7 +109,7 @@ function load(a: string, b: string) {
   }
   const sets = groups(paths),
     counts = { real: 0, complex: 0, infinity: 0 }
-  const unresolved = paths.filter((p) => p.reason !== 'arrived').length
+  const unresolved = paths.filter(p => p.reason !== 'arrived').length
   for (const set of sets) counts[kind(paths[set[0]!]!.samples.at(-1)!.p)]++
   el('bound').textContent =
     'Bézout count  ·  ' + sys[0].degree + ' × ' + sys[1].degree + ' = ' + paths.length
@@ -120,7 +120,7 @@ function load(a: string, b: string) {
     ' distinct ' +
     (sets.length === 1 ? 'endpoint' : 'endpoints')
   el('phase').textContent = 'arg γ = ' + angles[phase]!.toFixed(2)
-  const clusters = sets.filter((s) => s.length > 1)
+  const clusters = sets.filter(s => s.length > 1)
   el('result').textContent =
     counts.real +
     ' real · ' +
@@ -128,7 +128,7 @@ function load(a: string, b: string) {
     ' nonreal · ' +
     counts.infinity +
     ' at infinity' +
-    (clusters.length ? ' · ' + clusters.map((s) => s.length + ' paths together').join(', ') : '') +
+    (clusters.length ? ' · ' + clusters.map(s => s.length + ' paths together').join(', ') : '') +
     (unresolved ? ' · ' + unresolved + ' unresolved' : '')
   el('keys').replaceChildren()
   for (let i = -1; i < paths.length; i++) {
@@ -148,7 +148,11 @@ function example() {
   input('f').value = a
   input('g').value = b
   phase = 0
-  history.replaceState(null, '', select.selectedIndex ? '#' + select.selectedIndex : location.pathname)
+  history.replaceState(
+    null,
+    '',
+    select.selectedIndex ? '#' + select.selectedIndex : location.pathname,
+  )
   load(a, b)
 }
 select.onchange = example
@@ -167,7 +171,7 @@ function submit(nextPhase: number) {
     history.replaceState(null, '', location.pathname)
   }
 }
-el('edit').onsubmit = (e) => {
+el('edit').onsubmit = e => {
   e.preventDefault()
   submit(phase)
 }
@@ -209,8 +213,8 @@ tabs[0]!.click()
 new ResizeObserver(() => choosePath(active)).observe(canvas('a'))
 function draw() {
   const t = 1 - (1 - progress) ** 2
-  const samples = paths.map((path) => read(sys, path, t))
-  const coords = [0, 1, 2].filter((i) => i !== den)
+  const samples = paths.map(path => read(sys, path, t))
+  const coords = [0, 1, 2].filter(i => i !== den)
   coords.forEach((i, j) => {
     const text = names[i] + ' / ' + names[den]
     const plot = canvas(j ? 'b' : 'a')
@@ -218,7 +222,7 @@ function draw() {
     plot.setAttribute('aria-label', 'Complex ' + text)
     complex(plot, i, den, paths, samples, active)
   })
-  const max = Math.max(...samples.map((s) => s.error)).toExponential(1)
+  const max = Math.max(...samples.map(s => s.error)).toExponential(1)
   const s = samples[active]
   el('details').textContent = s
     ? 'Path ' +

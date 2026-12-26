@@ -4,7 +4,8 @@ import type { Patch } from './maps.ts'
 import type { View } from './values.ts'
 
 function axis({ a, b }: Interval, count: number): Float64Array {
-  if (!Number.isSafeInteger(count) || count < 2) throw new RangeError('Expected at least two samples per axis')
+  if (!Number.isSafeInteger(count) || count < 2)
+    throw new RangeError('Expected at least two samples per axis')
   const points = new Float64Array(count)
   points[0] = a
   points[count - 1] = b
@@ -33,7 +34,8 @@ class GridPlan {
   }
 
   coordinate(i: number, j: number): Pair {
-    const u = this.#u[i], v = this.#v[j]
+    const u = this.#u[i],
+      v = this.#v[j]
     if (u === undefined || v === undefined) throw new RangeError('Grid index out of range')
     return [u, v]
   }
@@ -68,20 +70,28 @@ export function sample<V extends View>(X: Patch<V>, plan: GridPlan): Samples {
 }
 
 export function sampleInto<V extends View, B extends Storage>(
-  X: Patch<V>, plan: GridPlan, values: B, valid: Uint8Array,
+  X: Patch<V>,
+  plan: GridPlan,
+  values: B,
+  valid: Uint8Array,
 ): Samples<B> {
   const count = plan.samples[0] * plan.samples[1]
   const dimension = X.codomain.dimension
   if (plan.domain !== X.domain) throw new RangeError('Grid and patch use different charts')
-  if (!(values instanceof Float32Array || values instanceof Float64Array) || !(valid instanceof Uint8Array)) {
+  if (
+    !(values instanceof Float32Array || values instanceof Float64Array) ||
+    !(valid instanceof Uint8Array)
+  ) {
     throw new TypeError('Expected float values and a Uint8Array validity mask')
   }
   if (valid.length !== count || values.length !== count * dimension) {
     throw new RangeError('Output length does not match grid and patch')
   }
-  if (values.buffer === valid.buffer &&
-      values.byteOffset < valid.byteOffset + valid.byteLength &&
-      valid.byteOffset < values.byteOffset + values.byteLength) {
+  if (
+    values.buffer === valid.buffer &&
+    values.byteOffset < valid.byteOffset + valid.byteLength &&
+    valid.byteOffset < values.byteOffset + values.byteLength
+  ) {
     throw new RangeError('Values and validity mask overlap')
   }
 

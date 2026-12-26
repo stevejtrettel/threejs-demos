@@ -30,21 +30,21 @@ document.body.innerHTML = `<main>
 
 const svg = document.querySelector('svg')!
 const byId = (id: string) => document.getElementById(id)!
-const px = (x: number) => 350+100*x
-const py = (y: number) => 350-100*y
+const px = (x: number) => 350 + 100 * x
+const py = (y: number) => 350 - 100 * y
 const at = (p: Iterable<number>) => {
-  const [x,y] = p
-  return [px(x!),py(y!)].join(',')
+  const [x, y] = p
+  return [px(x!), py(y!)].join(',')
 }
-let query: Pair = [4,2]
+let query: Pair = [4, 2]
 
 function show(x: number, y: number) {
-  x = Math.max(-3.3,Math.min(5.25,x))
-  y = Math.max(-1.32,Math.min(3.2,y))
-  if (x*x/9 + y*y < 1.001) return
-  query = [x,y]
+  x = Math.max(-3.3, Math.min(5.25, x))
+  y = Math.max(-1.32, Math.min(3.2, y))
+  if ((x * x) / 9 + y * y < 1.001) return
+  query = [x, y]
   const { corrected, path, nearest, distance, minimum } = ellipse(query)
-  const tangent = Math.atan2(nearest.get(0)/9,nearest.get(1))*180/Math.PI
+  const tangent = (Math.atan2(nearest.get(0) / 9, nearest.get(1)) * 180) / Math.PI
   byId('drawing').innerHTML = `
   <g fill="none" stroke-width="2.3">
     <path d="M${at(query)} L${at(nearest)}" stroke="#008579"/>
@@ -55,7 +55,10 @@ function show(x: number, y: number) {
     <path d="M-48 0H48 M10 0V-10H0" fill="none" stroke="#008579" stroke-width="1.5"/>
     <circle r="7" fill="#008579" stroke="white" stroke-width="2"/>
   </g>
-  ${path.slice(1,-1).map(p=>`<circle transform="translate(${at(p)})" r="3" fill="#cd5924"/>`).join('')}
+  ${path
+    .slice(1, -1)
+    .map(p => `<circle transform="translate(${at(p)})" r="3" fill="#cd5924"/>`)
+    .join('')}
   <circle transform="translate(${at(corrected.x)})" r="5" fill="#cd5924" stroke="white" stroke-width="1.5"/>
   <g transform="translate(${at(query)})">
     <circle r="16" fill="#253a48" opacity=".12"/>
@@ -65,24 +68,29 @@ function show(x: number, y: number) {
   byId('steps').textContent = String(corrected.iterations)
   byId('distance').textContent = distance.toFixed(5)
   byId('minimum').textContent = minimum.toFixed(5)
-  byId('extra').textContent = Math.max(0,100*(distance/minimum-1)).toFixed(2)+'%'
+  byId('extra').textContent = Math.max(0, 100 * (distance / minimum - 1)).toFixed(2) + '%'
 }
 
 function move(e: PointerEvent) {
-  const p = new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
-  show((p.x-350)/100,(350-p.y)/100)
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
+  show((p.x - 350) / 100, (350 - p.y) / 100)
 }
-svg.onpointerdown = e => { svg.setPointerCapture(e.pointerId); move(e) }
-svg.onpointermove = e => { if (svg.hasPointerCapture(e.pointerId)) move(e) }
+svg.onpointerdown = e => {
+  svg.setPointerCapture(e.pointerId)
+  move(e)
+}
+svg.onpointermove = e => {
+  if (svg.hasPointerCapture(e.pointerId)) move(e)
+}
 svg.onkeydown = e => {
-  const dx = Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft')
-  const dy = Number(e.key==='ArrowUp')-Number(e.key==='ArrowDown')
+  const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
+  const dy = Number(e.key === 'ArrowUp') - Number(e.key === 'ArrowDown')
   if (!dx && !dy) return
   e.preventDefault()
   const step = e.shiftKey ? 0.01 : 0.1
-  show(query[0]+step*dx,query[1]+step*dy)
+  show(query[0] + step * dx, query[1] + step * dy)
 }
-byId('reset').onclick = () => show(4,2)
-byId('axis').onclick = () => show(4,0)
-byId('gap').onclick = () => show(1.5,3)
+byId('reset').onclick = () => show(4, 2)
+byId('axis').onclick = () => show(4, 0)
+byId('gap').onclick = () => show(1.5, 3)
 show(...query)

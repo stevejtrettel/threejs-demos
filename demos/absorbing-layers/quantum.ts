@@ -22,7 +22,11 @@ export function packet(angle: number, width: number, strength: number, power: nu
       const z = i - pad - 108,
         x = Math.max(0, (i - pad - edge) / width)
       const w =
-        method === 'Ramp CAP' ? strength * x ** power : method === 'Step CAP' && x > 0 ? strength : 0
+        method === 'Ramp CAP'
+          ? strength * x ** power
+          : method === 'Step CAP' && x > 0
+            ? strength
+            : 0
       re[i] = Math.exp(-0.5 * (z / 33) ** 2) * Math.cos(momentum * z)
       im[i] = Math.exp(-0.5 * (z / 33) ** 2) * Math.sin(momentum * z)
       // Reciprocal complex pivots. Off-diagonal is -i dt/4.
@@ -56,9 +60,11 @@ export function packet(angle: number, width: number, strength: number, power: nu
   const ref = run('Reference')
   const peak = (a: Float64Array) => a.reduce((s, x) => Math.max(s, x), 0)
   const incident = peak(ref.trace.map((x, i) => Math.hypot(x, ref.imag[i]!)))
-  const results = ['Wall', 'Step CAP', 'Ramp CAP'].map((method) => {
+  const results = ['Wall', 'Step CAP', 'Ramp CAP'].map(method => {
     const { snapshots, trace, imag } = run(method)
-    const echo = trace.map((x, i) => Math.hypot(x - ref.trace[i]!, imag[i]! - ref.imag[i]!) / incident)
+    const echo = trace.map(
+      (x, i) => Math.hypot(x - ref.trace[i]!, imag[i]! - ref.imag[i]!) / incident,
+    )
     return { snapshots, method, echo, peak: peak(echo) }
   })
   return { results, frames, end, dt }

@@ -73,7 +73,8 @@ function actOnDisk(g: SL2R, w: Complex): Complex {
 }
 
 function checkDisk(w: Complex): void {
-  if (!(w.abs() <= 1 + 1e-9)) throw new RangeError(`Expected a point with |w| ≤ 1, received (${w.re}, ${w.im})`)
+  if (!(w.abs() <= 1 + 1e-9))
+    throw new RangeError(`Expected a point with |w| ≤ 1, received (${w.re}, ${w.im})`)
 }
 
 function diskDistance(z: Complex, w: Complex): number {

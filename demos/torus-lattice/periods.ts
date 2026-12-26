@@ -23,17 +23,17 @@ export function generators(C: Connectivity) {
   const back = new Map<number, number>()
   const faces = [0]
   for (const f of faces)
-    for (const h of [0, 1, 2].map((k) => C.side(f, k))) {
+    for (const h of [0, 1, 2].map(k => C.side(f, k))) {
       const g = C.face(C.twin(h))!
       if (used[h >> 1] || g === 0 || back.has(g)) continue
       used[h >> 1] = 1
       back.set(g, C.twin(h))
       faces.push(g)
     }
-  const rest = Array.from(used.keys()).filter((e) => !used[e])
+  const rest = Array.from(used.keys()).filter(e => !used[e])
   if (rest.length !== 2 || reached.size !== C.vertices || faces.length !== C.triangles)
     throw Error('Incomplete spanning trees')
-  const forms = rest.map((e) => {
+  const forms = rest.map(e => {
     const z = new Float64Array(C.edges)
     z[e] = 1
     // Eliminate closure defects from leaves up to the dual root.
@@ -74,7 +74,11 @@ export function project(g: ReturnType<typeof meshMetric>, z: Form) {
   const run = harmonicForm(g, z)
   const { form, potential } = requireComplete(run)
   const origin = potential.at(0)
-  return { form, potential: potential.coefficients().map((x) => x - origin), error: run.report.residual }
+  return {
+    form,
+    potential: potential.coefficients().map(x => x - origin),
+    error: run.report.residual,
+  }
 }
 
 export function harmonicForms(mesh: TriangleMesh) {
@@ -89,7 +93,7 @@ export function harmonicForms(mesh: TriangleMesh) {
   let degree = 0,
     closure = 0
   for (let f = 0; f < C.triangles; f++) {
-    const [h, k, l] = [0, 1, 2].map((j) => C.side(f, j)) as [number, number, number]
+    const [h, k, l] = [0, 1, 2].map(j => C.side(f, j)) as [number, number, number]
     degree += (along(alpha, h) * along(beta, k) - along(beta, h) * along(alpha, k)) / 2
     for (const z of [alpha, beta])
       closure = Math.max(closure, Math.abs(along(z, h) + along(z, k) + along(z, l)))
@@ -103,7 +107,10 @@ export function harmonicForms(mesh: TriangleMesh) {
   let defect = 0
   for (const z of [alpha, beta])
     for (let i = 0; i < C.vertices; i++)
-      defect = Math.max(defect, Math.abs(C.fan(i).reduce((sum, h) => sum + weights[h >> 1]! * along(z, h), 0)))
+      defect = Math.max(
+        defect,
+        Math.abs(C.fan(i).reduce((sum, h) => sum + weights[h >> 1]! * along(z, h), 0)),
+      )
   return { C, first, second, sign, A, B, D, closure, defect, rest }
 }
 

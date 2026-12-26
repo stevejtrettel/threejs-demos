@@ -56,7 +56,9 @@ export function makeEngine(wake: () => void) {
   function settle() {
     if (!dirty || working !== undefined) return
     dirty = false
-    const outcome = workOut(nodes, label => { working = label })
+    const outcome = workOut(nodes, label => {
+      working = label
+    })
     working = undefined
     if ('failure' in outcome) {
       failure = outcome.failure
@@ -79,7 +81,10 @@ export function makeEngine(wake: () => void) {
     }
   }
   function pending(node: Node) {
-    return !node.shown || [node, ...node.sources].some(other => isSource(other) && other.wanted !== other.shown)
+    return (
+      !node.shown ||
+      [node, ...node.sources].some(other => isSource(other) && other.wanted !== other.shown)
+    )
   }
   function read(node: Node) {
     if (working !== undefined) throw new Error(`it reads “${node.label}”, which is not in its list`)
@@ -109,7 +114,11 @@ export function makeEngine(wake: () => void) {
   function within(edit: Edit, run: () => void) {
     const outer = open
     open = edit
-    try { run() } finally { open = outer }
+    try {
+      run()
+    } finally {
+      open = outer
+    }
   }
   /** Close an edit. Controls keep what was asked for, even if it fails. A state has nothing on the
    * page to show that with, so it goes `back`: after a drag to the last place that worked, and
@@ -139,7 +148,9 @@ export function makeEngine(wake: () => void) {
       within(edit, run)
     } catch (error) {
       for (const [source, result] of edit.touched) source.wanted = result
-      motions.forEach((motion, i) => { motion.running = before[i]! })
+      motions.forEach((motion, i) => {
+        motion.running = before[i]!
+      })
       refusal = problem(label, error)
       changed()
       throw error
@@ -152,7 +163,10 @@ export function makeEngine(wake: () => void) {
     return held.get(source) ?? open
   }
   function change(source: Source, rule: (present: any) => unknown) {
-    if (working !== undefined) throw new Error(`it changes “${source.label}”. Only the reader, a button or a motion may do that`)
+    if (working !== undefined)
+      throw new Error(
+        `it changes “${source.label}”. Only the reader, a button or a motion may do that`,
+      )
     edit(source.label, () => {
       if (source.kind === 'state') ready(source)
       history.touch(editOf(source)!, source)
@@ -190,8 +204,9 @@ export function makeEngine(wake: () => void) {
 
   /** Move some states by dt. If the page cannot follow, they stop where it last worked. */
   function advance(moving: readonly MotionNode[], dt: number) {
-    if (failure || moving.some(motion => pending(motion.state) || motion.inputs.some(pending))) settle()
-    if (failure) return       // time waits until the page works again
+    if (failure || moving.some(motion => pending(motion.state) || motion.inputs.some(pending)))
+      settle()
+    if (failure) return // time waits until the page works again
     for (const { state } of moving) {
       const edit = editOf(state)
       if (edit) history.touch(edit, state)
@@ -201,7 +216,14 @@ export function makeEngine(wake: () => void) {
     try {
       for (const motion of moving) {
         working = motion.label
-        put(motion.state, motion.rule(motion.state.wanted!.value, dt, ...valuesOf(motion.inputs.map(input => input.shown))))
+        put(
+          motion.state,
+          motion.rule(
+            motion.state.wanted!.value,
+            dt,
+            ...valuesOf(motion.inputs.map(input => input.shown)),
+          ),
+        )
       }
     } catch (error) {
       why = problem(working!, error)
@@ -220,7 +242,7 @@ export function makeEngine(wake: () => void) {
     for (const [source, start] of before) source.wanted = start
     changed()
     settle()
-    if (failure) return       // a control is to blame, not the motion
+    if (failure) return // a control is to blame, not the motion
     refusal = why
     for (const motion of moving) stop(motion)
   }
@@ -280,20 +302,38 @@ export function makeEngine(wake: () => void) {
       wake()
       return motion
     },
-    settle, read, change, edit, hold, start, stop, advance, reset,
+    settle,
+    read,
+    change,
+    edit,
+    hold,
+    start,
+    stop,
+    advance,
+    reset,
     /** Let everything that is running move by dt. */
     tick(dt: number) {
       const moving = motions.filter(motion => motion.running)
       if (moving.length) advance(moving, dt)
       else settle()
     },
-    get running() { return motions.some(motion => motion.running) },
+    get running() {
+      return motions.some(motion => motion.running)
+    },
     undo: () => travel(history.undo),
     redo: () => travel(history.redo),
-    get canUndo() { return history.canUndo },
-    get canRedo() { return history.canRedo },
+    get canUndo() {
+      return history.canUndo
+    },
+    get canRedo() {
+      return history.canRedo
+    },
     /** The wanted values do not work, so the page shows earlier ones. */
-    get failure() { return failure },
-    get problem() { return failure ?? refusal },
+    get failure() {
+      return failure
+    },
+    get problem() {
+      return failure ?? refusal
+    },
   }
 }

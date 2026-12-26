@@ -12,7 +12,9 @@ export function seed(ring: boolean, level: number, ripple: number) {
     const x = mesh.x[i]!,
       y = mesh.x[i + 1]!,
       z = mesh.x[i + 2]!
-    const wave = ring ? Math.cos(4 * Math.atan2(y, x)) : x * (x * x - 3 * y * y) + 0.55 * (3 * z * z - 1)
+    const wave = ring
+      ? Math.cos(4 * Math.atan2(y, x))
+      : x * (x * x - 3 * y * y) + 0.55 * (3 * z * z - 1)
     const axis = ring ? 0.9 / Math.hypot(x, y) : 0
     mesh.x[i] = x * (1 + ripple * wave * (1 - axis))
     mesh.x[i + 1] = y * (1 + ripple * wave * (1 - axis))
@@ -31,8 +33,10 @@ export function normalizedStep(g: MeshMetric, dt: number) {
   const next = flowStep(g, dt)
   const scale = Math.sqrt(g.area / next.area)
   const { x, faces } = next.mesh.geometry()
-  const center = [0, 1, 2].map((k) => next.integral(sample(next.mesh, (...p) => p[k]!)) / next.area)
-  return meshMetric(triangleMesh({ x: x.map((v, i) => center[i % 3]! + scale * (v - center[i % 3]!)), faces }))
+  const center = [0, 1, 2].map(k => next.integral(sample(next.mesh, (...p) => p[k]!)) / next.area)
+  return meshMetric(
+    triangleMesh({ x: x.map((v, i) => center[i % 3]! + scale * (v - center[i % 3]!)), faces }),
+  )
 }
 
 type V = [number, number, number]
@@ -124,7 +128,8 @@ export function willmoreStep(surface: MeshMetric, dt: number) {
   for (let fraction = 1; fraction >= 1 / 1024; fraction /= 2) {
     const x = start.map((v, i) => v + fraction * dx[i]!)
     const trial = meshMetric(triangleMesh({ x, faces }))
-    if (bending(trial).energy <= b.energy + 1e-4 * fraction * slope) return { surface: trial, fraction }
+    if (bending(trial).energy <= b.energy + 1e-4 * fraction * slope)
+      return { surface: trial, fraction }
   }
   throw Error('Bending energy line search stalled')
 }

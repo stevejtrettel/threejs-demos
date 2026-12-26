@@ -46,25 +46,46 @@ const NOTHING: readonly never[] = []
 export function control(label: string, value: unknown, fit: Source['fit']): Source {
   const first: Result = { value: refuseNaN(fit(value)), inputs: NOTHING, sources: NOTHING }
   const source: Source = {
-    kind: 'control', label, fit, tests: [],
-    inputs: NOTHING, sources: NOTHING,
-    shown: undefined, wanted: first,
+    kind: 'control',
+    label,
+    fit,
+    tests: [],
+    inputs: NOTHING,
+    sources: NOTHING,
+    shown: undefined,
+    wanted: first,
     next: () => source.wanted!,
-    restart() { source.wanted = first },
+    restart() {
+      source.wanted = first
+    },
   }
   return source
 }
 
-export function step(label: string, inputs: readonly Node[], rule: Rule, drawing: Pick<Node, 'apply' | 'blank'> = {}): Node {
+export function step(
+  label: string,
+  inputs: readonly Node[],
+  rule: Rule,
+  drawing: Pick<Node, 'apply' | 'blank'> = {},
+): Node {
   const node: Node = {
-    ...drawing, label, inputs, sources: sourcesOf(inputs), shown: undefined,
+    ...drawing,
+    label,
+    inputs,
+    sources: sourcesOf(inputs),
+    shown: undefined,
     next(now, sources) {
       const { shown } = node
       if (shown && unchanged(now, shown.inputs)) return shown
       const value = refuseNaN(rule(...now))
-      if (value instanceof Promise) throw new TypeError('its answer comes later, and a step must answer at once')
+      if (value instanceof Promise)
+        throw new TypeError('its answer comes later, and a step must answer at once')
       // An equal answer keeps the old object, so that later steps can rest.
-      return { value: shown && same(value, shown.value) ? shown.value : value, inputs: now, sources }
+      return {
+        value: shown && same(value, shown.value) ? shown.value : value,
+        inputs: now,
+        sources,
+      }
     },
   }
   return node
@@ -72,17 +93,33 @@ export function step(label: string, inputs: readonly Node[], rule: Rule, drawing
 
 export function state(label: string, inputs: readonly Node[], start: Rule, carry?: Carry): Source {
   const source: Source = {
-    kind: 'state', label, inputs, sources: sourcesOf(inputs), tests: [],
-    shown: undefined, wanted: undefined,
+    kind: 'state',
+    label,
+    inputs,
+    sources: sourcesOf(inputs),
+    tests: [],
+    shown: undefined,
+    wanted: undefined,
     fit: value => value,
-    restart() { source.wanted = undefined },
+    restart() {
+      source.wanted = undefined
+    },
     next(now, sources) {
       const { shown, wanted } = source
-      if (wanted && wanted === shown && unchanged(sources, wanted.sources) && unchanged(now, wanted.inputs)) return shown
-      const survives = wanted && (unchanged(sources, wanted.sources) || unchanged(now, wanted.inputs))
-      const value = survives ? wanted.value
-        : wanted && carry ? carry(wanted.value, now, wanted.inputs)
-        : start(...now)
+      if (
+        wanted &&
+        wanted === shown &&
+        unchanged(sources, wanted.sources) &&
+        unchanged(now, wanted.inputs)
+      )
+        return shown
+      const survives =
+        wanted && (unchanged(sources, wanted.sources) || unchanged(now, wanted.inputs))
+      const value = survives
+        ? wanted.value
+        : wanted && carry
+          ? carry(wanted.value, now, wanted.inputs)
+          : start(...now)
       for (const test of source.tests) test(value)
       return { value: refuseNaN(value), inputs: now, sources }
     },
@@ -92,12 +129,17 @@ export function state(label: string, inputs: readonly Node[], start: Rule, carry
 
 export const isSource = (node: Node): node is Source => 'wanted' in node
 
-export const valuesOf = (results: readonly (Result | undefined)[]) => results.map(result => result?.value)
+export const valuesOf = (results: readonly (Result | undefined)[]) =>
+  results.map(result => result?.value)
 
 function unchanged(now: readonly unknown[], before: readonly unknown[]) {
   return now.every((value, i) => Object.is(value, before[i]))
 }
 
 function sourcesOf(inputs: readonly Node[]): Source[] {
-  return [...new Set(inputs.flatMap(input => isSource(input) ? [...input.sources, input] : input.sources))]
+  return [
+    ...new Set(
+      inputs.flatMap(input => (isSource(input) ? [...input.sources, input] : input.sources)),
+    ),
+  ]
 }

@@ -17,7 +17,8 @@ test('two rays an eighth of a degree apart separate as they did in World', () =>
 })
 
 test('no path among the mirrors is lost in mid-air', () => {
-  for (let aim = -40; aim <= 40; aim += 2) for (const { end } of twoPaths(aim, 0.3)) assert.notEqual(end, 'left')
+  for (let aim = -40; aim <= 40; aim += 2)
+    for (const { end } of twoPaths(aim, 0.3)) assert.notEqual(end, 'left')
 })
 
 test('smooth glass sends every ray that passes straight through to one point', () => {

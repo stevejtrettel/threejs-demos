@@ -100,10 +100,15 @@ export class Topology {
     return this.V - this.E + this.F
   }
   get bytes() {
-    return [this.tail, this.next, this.prev, this.face, this.outgoing, this.first, this.boundary].reduce(
-      (n, a) => n + a.byteLength,
-      0,
-    )
+    return [
+      this.tail,
+      this.next,
+      this.prev,
+      this.face,
+      this.outgoing,
+      this.first,
+      this.boundary,
+    ].reduce((n, a) => n + a.byteLength, 0)
   }
   private link(h: number, n: number) {
     this.next[h] = n
@@ -200,7 +205,7 @@ export class Topology {
       } while (h !== start)
     }
     check(
-      seen.every((x) => x === 2),
+      seen.every(x => x === 2),
       'Disconnected vertex fan',
     )
   }
@@ -296,8 +301,8 @@ export class Topology {
     const boundary = this.exterior(h) || this.exterior(twin(h))
     check(boundary || !(this.onBoundary(a) && this.onBoundary(b)), 'Would join boundary arcs')
     check(!this.onBoundary(a) || this.onBoundary(b), 'Choose the boundary endpoint as survivor')
-    const link = new Set(Array.from(this.ring(a), (k) => this.head(k)))
-    const common = Array.from(this.ring(b), (k) => this.head(k)).filter((v) => link.has(v))
+    const link = new Set(Array.from(this.ring(a), k => this.head(k)))
+    const common = Array.from(this.ring(b), k => this.head(k)).filter(v => link.has(v))
     check(common.length === (boundary ? 1 : 2), 'Link condition failed')
     // The full link includes edges too. Reject the tetrahedral case.
     if (common.length === 2) {
@@ -319,7 +324,7 @@ export class Topology {
   // seams of the removed triangles. All move lists refer to pre-edit IDs.
   contract(h: number) {
     const { a, b, common } = this.checkContraction(h)
-    const patch = [a, b, ...common].flatMap((v) => Array.from(this.ring(v)))
+    const patch = [a, b, ...common].flatMap(v => Array.from(this.ring(v)))
     const removedEdges = [edge(h)],
       removedFaces: number[] = []
     const corners: Move[] = []

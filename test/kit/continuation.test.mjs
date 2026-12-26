@@ -48,7 +48,7 @@ test('rank loss on the trivial branch is distinct from a fold', () => {
   assert.equal(p.reason, 'possible rank loss')
   assert.equal(p.folds.length, 0)
   assert.ok(p.nodes.at(-1).x[1] > 0.9999)
-  assert.ok(p.nodes.every((b) => b.x[1] < 1))
+  assert.ok(p.nodes.every(b => b.x[1] < 1))
   assert.equal(correct(p.system, [0, 1], [0, 1]), null)
 })
 test('step reduction handles curvature and rejected domains', () => {
@@ -78,7 +78,7 @@ families.forEach(({ name }, i) =>
       assert.ok(replay(orbit).closure < 1e-9)
     }
     // Finite differences recompute the return event at every perturbation.
-    const numerical = differences((x) => shoot(x, false, 1e-13).rows.map((r) => r[0]), 1e-6)
+    const numerical = differences(x => shoot(x, false, 1e-13).rows.map(r => r[0]), 1e-6)
     for (const k of [15, 45, 65]) {
       const z = branch[k].z,
         fd = numerical(z)

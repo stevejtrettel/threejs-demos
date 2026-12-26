@@ -11,11 +11,20 @@ import { kleinJ, lattice, periodLattice, theta, weierstrass } from 'kit/math/lat
 const reference = JSON.parse(readFileSync(new URL('./lattices-reference.json', import.meta.url)))
 const number = ([re, im]) => complex(re, im)
 
-function close(actual, expected, tolerance, message, scale = Math.max(complexOf(expected).abs(), 1e-300)) {
+function close(
+  actual,
+  expected,
+  tolerance,
+  message,
+  scale = Math.max(complexOf(expected).abs(), 1e-300),
+) {
   const error = complexOf(actual).sub(expected).abs() / scale
-  assert.ok(error <= tolerance, `${message}: error ${error}, got ${text(actual)}, expected ${text(expected)}`)
+  assert.ok(
+    error <= tolerance,
+    `${message}: error ${error}, got ${text(actual)}, expected ${text(expected)}`,
+  )
 }
-const complexOf = z => typeof z === 'number' ? complex(z) : z
+const complexOf = z => (typeof z === 'number' ? complex(z) : z)
 const text = z => `${complexOf(z).re} + ${complexOf(z).im}i`
 
 /** Repeatable numbers in [0, 1). */
@@ -30,7 +39,10 @@ function randomModular(next, steps = 4) {
     const n = Math.floor(7 * next()) - 3
     ;[a, b, c, d] = [-c, -d, a + n * c, b + n * d]
   }
-  return [[a, b], [c, d]]
+  return [
+    [a, b],
+    [c, d],
+  ]
 }
 
 test('every function agrees with its series in long arithmetic', () => {
@@ -41,10 +53,16 @@ test('every function agrees with its series in long arithmetic', () => {
     const name = `periods ${row.periods.join(' ')} at ${row.at}`
     // Reduction loses digits in proportion to 1/sin of the angle between the periods,
     // and rounding z loses more when z is many reduced periods from 0.
-    const loss = L.tau.abs() / L.tau.im * (1 + Math.hypot(...row.at))
+    const loss = (L.tau.abs() / L.tau.im) * (1 + Math.hypot(...row.at))
     const w1 = L.reduced.periods[0].abs()
     close(E.wp(z), number(row.wp), 1e-14 * loss, `℘, ${name}`, number(row.wp).abs() + w1 ** -2)
-    close(E.wpPrime(z), number(row.wpPrime), 1e-14 * loss, `℘′, ${name}`, number(row.wpPrime).abs() + w1 ** -3)
+    close(
+      E.wpPrime(z),
+      number(row.wpPrime),
+      1e-14 * loss,
+      `℘′, ${name}`,
+      number(row.wpPrime).abs() + w1 ** -3,
+    )
     close(E.zeta(z), number(row.zeta), 1e-14 * loss, `ζ, ${name}`, number(row.zeta).abs() + 1 / w1)
     const sigma = number(row.sigma)
     if (sigma.abs() > 1e-300) close(E.sigma(z), sigma, 1e-13 * loss, `σ, ${name}`)
@@ -60,14 +78,23 @@ test('every function agrees with its series in long arithmetic', () => {
 test('theta functions agree with their series in long arithmetic', () => {
   for (const { tau, characteristics, z, value } of reference.thetas) {
     const loss = number(tau).abs() / tau[1]
-    close(theta(number(tau), characteristics)(number(z)), number(value), 1e-14 * loss, `θ at ${tau}`)
+    close(
+      theta(number(tau), characteristics)(number(z)),
+      number(value),
+      1e-14 * loss,
+      `θ at ${tau}`,
+    )
   }
 })
 
 test('j at the points where it is a known integer', () => {
   const known = [
-    [0, 1, 1728], [0, 2, 287496], [0, Math.SQRT2, 8000], [0, Math.sqrt(3), 54000],
-    [0.5, Math.sqrt(7) / 2, -3375], [0.5, Math.sqrt(163) / 2, -(640320 ** 3)],
+    [0, 1, 1728],
+    [0, 2, 287496],
+    [0, Math.SQRT2, 8000],
+    [0, Math.sqrt(3), 54000],
+    [0.5, Math.sqrt(7) / 2, -3375],
+    [0.5, Math.sqrt(163) / 2, -(640320 ** 3)],
   ]
   for (const [x, y, j] of known) close(kleinJ(complex(x, y)), j, 5e-14, `j(${x} + ${y}i)`)
   close(kleinJ(complex(-0.5, Math.sqrt(3) / 2)), 0, 1e-12, 'hexagonal', 1)
@@ -83,7 +110,9 @@ test('periods of the two most symmetric curves', () => {
   close(square.tau, I, 1e-15, 'square')
   const hexagonal = periodLattice(0, 4)
   const third = 2.678938534707747
-  assert.ok(Math.abs(hexagonal.reduced.periods[0].abs() - third ** 3 / (2 ** (4 / 3) * Math.PI)) < 2e-15)
+  assert.ok(
+    Math.abs(hexagonal.reduced.periods[0].abs() - third ** 3 / (2 ** (4 / 3) * Math.PI)) < 2e-15,
+  )
   close(hexagonal.tau.pow(3).abs(), 1, 1e-15, 'hexagonal')
 })
 
@@ -104,11 +133,18 @@ test('the differential equation, Legendre’s relation and the addition theorem'
 
     const chord = y.sub(E.wpPrime(w)).div(x.sub(E.wp(w)))
     const sum = chord.mul(chord).div(4).sub(x).sub(E.wp(w))
-    const size = 1 + x.abs() + E.wp(w).abs() + chord.abs() ** 2 * (1 + (x.abs() + E.wp(w).abs()) / x.sub(E.wp(w)).abs())
+    const size =
+      1 +
+      x.abs() +
+      E.wp(w).abs() +
+      chord.abs() ** 2 * (1 + (x.abs() + E.wp(w).abs()) / x.sub(E.wp(w)).abs())
     close(E.wp(z.add(w)), sum, 1e-13, 'addition theorem', size + E.wp(z.add(w)).abs())
 
     // ℘(z) − ℘(w) = −σ(z + w)σ(z − w)/(σ(z)σ(w))², DLMF 23.10.3.
-    const product = E.sigma(z.add(w)).mul(E.sigma(z.sub(w))).div(E.sigma(z).mul(E.sigma(w)).pow(2)).neg()
+    const product = E.sigma(z.add(w))
+      .mul(E.sigma(z.sub(w)))
+      .div(E.sigma(z).mul(E.sigma(w)).pow(2))
+      .neg()
     close(product, x.sub(E.wp(w)), 1e-12, 'σ', x.abs() + E.wp(w).abs() + 1)
 
     const total = E.zeta(z).add(E.zeta(w)).add(chord.div(2))
@@ -120,7 +156,15 @@ test('quasi-periods and the sign of σ for each kind of period', () => {
   const L = lattice(complex(0.8, 0.3), complex(-2.1, 0.9))
   const E = weierstrass(L)
   const z = complex(0.13, 0.21)
-  for (const [m, n] of [[1, 0], [0, 1], [1, 1], [2, 0], [-1, 2], [3, -1], [-2, 2]]) {
+  for (const [m, n] of [
+    [1, 0],
+    [0, 1],
+    [1, 1],
+    [2, 0],
+    [-1, 2],
+    [3, -1],
+    [-2, 2],
+  ]) {
     const period = L.at(m, n)
     const eta = E.quasiPeriods[0].mul(m).add(E.quasiPeriods[1].mul(n))
     close(E.wp(z.add(period)), E.wp(z), 1e-13, '℘ is periodic')
@@ -136,7 +180,11 @@ test('σ is a theta function, computed separately', () => {
   const E = weierstrass(lattice(1, tau))
   const odd = theta(tau, [0.5, 0.5])
   // Jacobi: the derivative of θ[½, ½] at 0 is −π times the other three.
-  const slope = [[0.5, 0], [0, 0], [0, 0.5]].reduce((p, ab) => p.mul(theta(tau, ab)(0)), complex(-Math.PI))
+  const slope = [
+    [0.5, 0],
+    [0, 0],
+    [0, 0.5],
+  ].reduce((p, ab) => p.mul(theta(tau, ab)(0)), complex(-Math.PI))
   for (const z of [complex(0.1, 0.05), complex(-0.6, 0.3), complex(1.4, -0.2)]) {
     const gauss = exp(E.quasiPeriods[0].mul(z).mul(z).div(2))
     close(gauss.mul(odd(z)).div(slope), E.sigma(z), 1e-12, 'σ from θ')
@@ -159,7 +207,13 @@ test('nothing depends on the basis', () => {
     close(kleinJ(M.tau), kleinJ(tau), 1e-12 * loss, 'j', kleinJ(tau).abs() + 1)
     // θ[0,0]⁸ is a modular form for the group generated by τ + 2 and −1/τ.
     const even = [a, d].every(x => x % 2 === 0) || [b, c].every(x => x % 2 === 0)
-    if (even) close(theta(M.tau)(0).pow(8), theta(tau)(0).pow(8).mul(tau.mul(c).add(d).pow(4)), 1e-12 * loss, 'θ')
+    if (even)
+      close(
+        theta(M.tau)(0).pow(8),
+        theta(tau)(0).pow(8).mul(tau.mul(c).add(d).pow(4)),
+        1e-12 * loss,
+        'θ',
+      )
   }
 })
 
@@ -177,7 +231,10 @@ test('the reduced basis, and the matrix that leads to it', () => {
     close(periods[0], tau.mul(c).add(d), 1e-13, 'ω₁', 1)
     close(periods[1], tau.mul(a).add(b), 1e-13, 'ω₂', 1)
   }
-  assert.deepEqual(lattice(1, I).reduced.matrix, [[1, 0], [0, 1]])
+  assert.deepEqual(lattice(1, I).reduced.matrix, [
+    [1, 0],
+    [0, 1],
+  ])
   assert.deepEqual(lattice(1, complex(0.5, 2)).reduced.tau, complex(-0.5, 2))
 })
 
@@ -236,7 +293,13 @@ test('Abel’s map at and beside the points where a formula fails', () => {
   assert.equal(E.parameter([0, 5, 0]).abs(), 0)
   const halves = [L.at(0.5, 0), L.at(0, 0.5), L.at(0.5, 0.5)]
   halves.forEach((half, k) => {
-    close(L.shortest(E.parameter([E.roots[k], complex(0), complex(1)]).sub(half)), 0, 1e-15, 'half period', 1)
+    close(
+      L.shortest(E.parameter([E.roots[k], complex(0), complex(1)]).sub(half)),
+      0,
+      1e-15,
+      'half period',
+      1,
+    )
     const beside = half.add(complex(1e-9, 2e-9))
     close(L.shortest(E.parameter(E.point(beside)).sub(beside)), 0, 1e-15, 'beside a half period', 1)
   })
@@ -270,10 +333,19 @@ test('the equation of the curve where all its terms are small', () => {
 })
 
 test('Abel’s map at x = 0', () => {
-  for (const [g2, g3] of [[0, 4], [0, 1000], [complex(20, 3), complex(-70, 200)]]) {
+  for (const [g2, g3] of [
+    [0, 4],
+    [0, 1000],
+    [complex(20, 3), complex(-70, 200)],
+  ]) {
     const E = weierstrass(periodLattice(g2, g3))
     for (const X of [0, 1e-9]) {
-      const y = sqrt(E.g2.mul(-X).sub(E.g3).add(4 * X ** 3))
+      const y = sqrt(
+        E.g2
+          .mul(-X)
+          .sub(E.g3)
+          .add(4 * X ** 3),
+      )
       for (const Y of [y, y.neg()]) {
         const z = E.parameter([X, Y, 1])
         close(E.wp(z), X, 1e-14, '℘(z) = x', E.g3.abs() ** (1 / 3))
@@ -285,7 +357,13 @@ test('Abel’s map at x = 0', () => {
 
 test('Abel’s map where the differences x − e are beside the cut of the square root', () => {
   // On these lattices ℘ is real on many lines, and rounding puts x on either side of them.
-  const ratios = [I, complex(0, 1.7), complex(0.5, 0.9), complex(0.5, 2), complex(-0.5, Math.sqrt(3) / 2)]
+  const ratios = [
+    I,
+    complex(0, 1.7),
+    complex(0.5, 0.9),
+    complex(0.5, 2),
+    complex(-0.5, Math.sqrt(3) / 2),
+  ]
   for (const tau of ratios) {
     for (const w of [complex(1), I, complex(-1), complex(0.6, -0.8)]) {
       const E = weierstrass(lattice(w, w.mul(tau)))
@@ -294,7 +372,13 @@ test('Abel’s map where the differences x − e are beside the cut of the squar
         const node = L.at((k % 24) / 24, Math.floor(k / 24) / 24)
         for (const step of [0, 1e-17, complex(0, 1e-12), complex(0, -1e-3)]) {
           const z = node.add(step)
-          close(L.shortest(E.parameter(E.point(z)).sub(z)), 0, 1e-13, `τ = ${text(tau)}, node ${k}`, 1)
+          close(
+            L.shortest(E.parameter(E.point(z)).sub(z)),
+            0,
+            1e-13,
+            `τ = ${text(tau)}, node ${k}`,
+            1,
+          )
         }
       }
     }
@@ -312,7 +396,10 @@ test('periods of a curve give the curve back', () => {
     const E = weierstrass(L)
     close(E.g2, g2, 1e-12, 'g₂', g2.abs() + g3.abs() ** (2 / 3))
     close(E.g3, g3, 1e-12, 'g₃', g3.abs() + g2.abs() ** 1.5)
-    assert.deepEqual(L.reduced.matrix, [[1, 0], [0, 1]])
+    assert.deepEqual(L.reduced.matrix, [
+      [1, 0],
+      [0, 1],
+    ])
     assert.ok(L.periods[0].re >= 0)
   }
   // The lattice itself comes back, and not a sublattice with the same j.
@@ -329,7 +416,10 @@ test('far up the cusp nothing overflows', () => {
     // The limit of ℘ is (π/sin πz)² − π²/3.
     for (const z of [complex(0.2, 0.4), complex(0.3, 0.7 * height)]) {
       const s = exp(I.mul(z).mul(2 * Math.PI))
-      const limit = s.mul(-4 * Math.PI ** 2).div(s.sub(1).pow(2)).sub(Math.PI ** 2 / 3)
+      const limit = s
+        .mul(-4 * Math.PI ** 2)
+        .div(s.sub(1).pow(2))
+        .sub(Math.PI ** 2 / 3)
       close(E.wp(z), limit, 1e-14, `℘ at height ${height}`)
       assert.ok(E.point(z).every(v => Number.isFinite(v.abs())))
     }
@@ -367,5 +457,8 @@ function unit(p) {
 }
 
 function determinant([a, b, c], [d, e, f], [g, h, i]) {
-  return a.mul(e.mul(i).sub(f.mul(h))).sub(b.mul(d.mul(i).sub(f.mul(g)))).add(c.mul(d.mul(h).sub(e.mul(g))))
+  return a
+    .mul(e.mul(i).sub(f.mul(h)))
+    .sub(b.mul(d.mul(i).sub(f.mul(g))))
+    .add(c.mul(d.mul(h).sub(e.mul(g))))
 }

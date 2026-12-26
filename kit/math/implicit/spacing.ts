@@ -26,9 +26,15 @@ export interface Local {
   readonly gradient: Equations | undefined
 }
 
-export function checkSpacing({ spacing, turn = 0.5, finest = spacing / 10 }: Spacing): Required<Spacing> {
-  if (!(spacing > 0 && Number.isFinite(spacing))) throw new RangeError('Expected a positive spacing')
-  if (!(turn > 0 && turn <= 0.8)) throw new RangeError('Expected a turning angle of at most 0.8 radians')
+export function checkSpacing({
+  spacing,
+  turn = 0.5,
+  finest = spacing / 10,
+}: Spacing): Required<Spacing> {
+  if (!(spacing > 0 && Number.isFinite(spacing)))
+    throw new RangeError('Expected a positive spacing')
+  if (!(turn > 0 && turn <= 0.8))
+    throw new RangeError('Expected a turning angle of at most 0.8 radians')
   if (!(finest > 0 && finest <= spacing)) throw new RangeError('Expected 0 < finest ≤ spacing')
   return { spacing, turn, finest }
 }
@@ -36,7 +42,12 @@ export function checkSpacing({ spacing, turn = 0.5, finest = spacing / 10 }: Spa
 /** The spacing wanted at a surface point, or undefined when it would have to be
  * smaller than `finest`. A shallow cone bends too little to give away its apex,
  * so the distance to a double point is a second limit. */
-export function spacingAt(local: Local, p: Vector, frame: Frame, { spacing, turn, finest }: Required<Spacing>) {
+export function spacingAt(
+  local: Local,
+  p: Vector,
+  frame: Frame,
+  { spacing, turn, finest }: Required<Spacing>,
+) {
   const curved = Math.min(spacing, turn / local.curvature(p, frame).largest)
   if (!(curved >= finest)) return undefined
   const apex = local.gradient && singularNear(p, curved, curved, local.F, local.gradient)

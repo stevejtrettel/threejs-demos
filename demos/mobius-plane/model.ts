@@ -3,7 +3,10 @@ import { classify, halfPlane, SL2R, type Matrix2 } from 'kit/math/lie'
 
 /** Coordinates (h, e, f) in the basis diag(1, -1), upper and lower unipotent. */
 export function velocity(h: number, e: number, f: number): Matrix2 {
-  return [[h, e], [f, -h]]
+  return [
+    [h, e],
+    [f, -h],
+  ]
 }
 
 export const examples = {
@@ -13,8 +16,13 @@ export const examples = {
 } as const
 
 export const seeds: readonly Complex[] = [
-  complex(-2.5, 0.6), complex(-1, 0.4), complex(0, 1.5), complex(1, 0.6),
-  complex(2.5, 0.9), complex(-1.5, 2), complex(1.5, 2.6),
+  complex(-2.5, 0.6),
+  complex(-1, 0.4),
+  complex(0, 1.5),
+  complex(1, 0.6),
+  complex(2.5, 0.9),
+  complex(-1.5, 2),
+  complex(1.5, 2.6),
 ]
 
 /** z under exp(tX) for |t| ≤ reach. */
@@ -36,7 +44,16 @@ export function orbit(g: SL2R, z: Complex, count: number): SpherePoint[] {
 export function geodesic(p: number, q = Infinity, samples = 160): SpherePoint[] {
   // Move the imaginary axis onto it.
   const root = Math.sqrt(q - p)
-  const g: SL2R = q === Infinity ? [[1, p], [0, 1]] : [[q / root, p / root], [1 / root, 1 / root]]
+  const g: SL2R =
+    q === Infinity
+      ? [
+          [1, p],
+          [0, 1],
+        ]
+      : [
+          [q / root, p / root],
+          [1 / root, 1 / root],
+        ]
   return Array.from({ length: samples + 1 }, (_, i) => {
     const s = 24 * (i / samples - 0.5)
     return halfPlane.act(g, complex(0, Math.exp(s)))

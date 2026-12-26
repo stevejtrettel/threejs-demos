@@ -38,7 +38,7 @@ export function surface(h: number, bend: number): TriangleMesh {
   if (limited) throw Error('Mesh budget exhausted')
   const { faces } = triangulate(system, charts, h)
   return triangleMesh({
-    x: Float64Array.from(charts.flatMap((c) => c.p)),
+    x: Float64Array.from(charts.flatMap(c => c.p)),
     faces: Uint32Array.from(faces.flat()),
   })
 }
@@ -56,14 +56,14 @@ function inverse(a: Mat) {
     // Only positive definite matrices are inverted here.
     const pivot = rows[i]![i]!
     if (!(pivot > 1e-13)) throw Error('Degenerate energy matrix')
-    rows[i] = rows[i]!.map((x) => x / pivot)
+    rows[i] = rows[i]!.map(x => x / pivot)
     for (let j = 0; j < n; j++)
       if (i !== j) {
         const f = rows[j]![i]!
         rows[j] = rows[j]!.map((x, k) => x - f * rows[i]![k]!)
       }
   }
-  return rows.map((v) => v.slice(n))
+  return rows.map(v => v.slice(n))
 }
 export function compatible(G: Mat) {
   const J = matrix(4, (i, j) => Number(j === i + 2) - Number(i === j + 2))
@@ -89,10 +89,13 @@ export function compute(mesh: TriangleMesh, bend: number) {
   const C = connectivity(mesh)
   if (C.euler !== -2 || C.loops().length) throw Error('Expected a closed genus-two surface')
   const { x: xyz } = mesh.geometry()
-  const sides = Array.from({ length: C.triangles }, (_, f) => [C.side(f, 0), C.side(f, 1), C.side(f, 2)] as const)
+  const sides = Array.from(
+    { length: C.triangles },
+    (_, f) => [C.side(f, 0), C.side(f, 1), C.side(f, 2)] as const,
+  )
   // Integral jumps of four circle-valued functions. Each jump can be
   // changed by an exact cochain without affecting the projected periods.
-  const seeds = [0, 1, 2, 3].map((i) => {
+  const seeds = [0, 1, 2, 3].map(i => {
     const phase = Float64Array.from({ length: C.vertices }, (_, j) => {
       const [x, y, z] = xyz.subarray(3 * j, 3 * j + 3) as unknown as [number, number, number],
         u = x + (i % 2 ? -d : d)
@@ -109,19 +112,23 @@ export function compute(mesh: TriangleMesh, bend: number) {
   })
   for (const z of seeds)
     for (const [h, j, k] of sides)
-      if (along(z, h) + along(z, j) + along(z, k) !== 0) throw Error('Unresolved marking. Refine the mesh.')
+      if (along(z, h) + along(z, j) + along(z, k) !== 0)
+        throw Error('Unresolved marking. Refine the mesh.')
   function pair(i: number, j: number) {
     const u = seeds[i]!,
       v = seeds[j]!
-    return sides.reduce((area, [h, k]) => area + (along(u, h) * along(v, k) - along(v, h) * along(u, k)) / 2, 0)
+    return sides.reduce(
+      (area, [h, k]) => area + (along(u, h) * along(v, k) - along(v, h) * along(u, k)) / 2,
+      0,
+    )
   }
-  for (let i = 0; i < 2; i++) if (pair(i, i + 2) < 0) seeds[i + 2] = seeds[i + 2]!.map((x) => -x)
+  for (let i = 0; i < 2; i++) if (pair(i, i + 2) < 0) seeds[i + 2] = seeds[i + 2]!.map(x => -x)
   const pairing = matrix(4, pair)
   if (pairing.some((row, i) => row.some((v, j) => v !== Number(j === i + 2) - Number(i === j + 2))))
     throw Error('Marking failed symplectic check')
   const g = meshMetric(mesh),
     weights = edgeWeights(g)
-  const forms = seeds.map((z) => project(g, z))
+  const forms = seeds.map(z => project(g, z))
   const G = matrix(4, (i, j) =>
     weights.reduce((s, w, e) => s + w * forms[i]!.form[e]! * forms[j]!.form[e]!, 0),
   )
@@ -148,6 +155,6 @@ export function compute(mesh: TriangleMesh, bend: number) {
     pairing,
     coords,
     closure,
-    residual: Math.max(...forms.map((f) => f.error)),
+    residual: Math.max(...forms.map(f => f.error)),
   }
 }

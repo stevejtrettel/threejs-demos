@@ -26,7 +26,8 @@ export function initial(kind: number) {
         k = 2 * (i + j * n)
       const pulse = Math.exp(36 * (Math.cos(2 * u + 1) - 1) + 10 * (Math.cos(2 * v) - 1))
       if (kind === 2) {
-        const patch = Math.cos(7 * u + Math.sin(3 * v)) + Math.cos(3 * v + 0.6 * Math.sin(4 * u)) > 1.6
+        const patch =
+          Math.cos(7 * u + Math.sin(3 * v)) + Math.cos(3 * v + 0.6 * Math.sin(4 * u)) > 1.6
         data.set(patch ? [0.5, 0.27 + 0.02 * Math.sin(i * j)] : [1, 0], k)
       } else data.set([pulse, pulse], k)
     }
@@ -52,7 +53,10 @@ export function step(src: Float32Array, rows: Float32Array, kind: number) {
       if (kind === 1) dst.set([u + 0.999 * (u - v) + 0.36 * lap(0), u], k)
       if (kind === 2)
         dst.set(
-          [u + 0.16 * lap(0) - u * v * v + 0.029 * (1 - u), v + 0.08 * lap(1) + u * v * v - 0.086 * v],
+          [
+            u + 0.16 * lap(0) - u * v * v + 0.029 * (1 - u),
+            v + 0.08 * lap(1) + u * v * v - 0.086 * v,
+          ],
           k,
         )
     }

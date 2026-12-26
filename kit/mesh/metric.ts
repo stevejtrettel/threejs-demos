@@ -28,7 +28,10 @@ export function meshMetric(mesh: TriangleMesh): MeshMetric {
     integral: (u: MeshField) => kernels.dot(S.mass, values(mesh, u)),
     inner(u: MeshField, v: MeshField) {
       const b = values(mesh, v)
-      return kernels.dot(S.mass, values(mesh, u).map((a, i) => a * b[i]!))
+      return kernels.dot(
+        S.mass,
+        values(mesh, u).map((a, i) => a * b[i]!),
+      )
     },
     dirichlet(u: MeshField, v: MeshField) {
       const flow = new Float64Array(mesh.vertices)
@@ -55,5 +58,9 @@ export function values(mesh: TriangleMesh, u: MeshField) {
 /** Evaluate a function of position at the vertices. */
 export function sample(mesh: TriangleMesh, f: (x: number, y: number, z: number) => number) {
   const { x } = mesh.geometry()
-  return mesh.field(Float64Array.from({ length: mesh.vertices }, (_, i) => f(x[3 * i]!, x[3 * i + 1]!, x[3 * i + 2]!)))
+  return mesh.field(
+    Float64Array.from({ length: mesh.vertices }, (_, i) =>
+      f(x[3 * i]!, x[3 * i + 1]!, x[3 * i + 2]!),
+    ),
+  )
 }

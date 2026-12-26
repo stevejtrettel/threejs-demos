@@ -81,12 +81,12 @@ function setView(k: number) {
   input('terms').disabled = k !== 2
   input('speed').disabled = k === 1
 }
-page.bind('shape', (k) => {
+page.bind('shape', k => {
   preset = k
   mask = shape(k)
   solve()
 })
-page.bind('tool', (k) => {
+page.bind('tool', k => {
   tool = k
   el('hint').textContent = [
     'Click the membrane to strike',
@@ -123,11 +123,11 @@ function gesture(e: PointerEvent) {
     if (((i % n) - x) ** 2 + (Math.floor(i / n) - y) ** 2 < 12) mask[i] = Number(tool === 2)
   page.invalidate()
 }
-canvas.onpointerdown = (e) => {
+canvas.onpointerdown = e => {
   canvas.setPointerCapture(e.pointerId)
   gesture(e)
 }
-canvas.onpointermove = (e) => {
+canvas.onpointermove = e => {
   if (canvas.hasPointerCapture(e.pointerId)) gesture(e)
 }
 canvas.onlostpointercapture = () => {
@@ -179,7 +179,7 @@ function raster(amplitude: number) {
 }
 setView(0)
 solve()
-page.start((dt) => {
+page.start(dt => {
   time += dt * value('speed')
   ctx.clearRect(0, 0, W, W + 64)
   field.fill(0)
@@ -200,7 +200,8 @@ page.start((dt) => {
   for (let j = 0; j < basis.length; j++) {
     const a = basis[j]!.field
     norm +=
-      Math.abs(view === 2 ? coeff[j]! : weights[j]!) * a.reduce((s, x) => Math.max(s, Math.abs(x)), 0)
+      Math.abs(view === 2 ? coeff[j]! : weights[j]!) *
+      a.reduce((s, x) => Math.max(s, Math.abs(x)), 0)
     if (weights[j]) for (let k = 0; k < a.length; k++) field[k] = field[k]! + weights[j]! * a[k]!
   }
   const denom = Math.max(norm * (view === 2 ? 0.45 : 1), 1e-10)
@@ -209,7 +210,8 @@ page.start((dt) => {
   const peak = Math.max(...coeff.map(Math.abs), 1e-10)
   basis.forEach(({ lambda }, j) => {
     const h = view === 2 ? coeff[j]! / peak : Math.sqrt(lambda / basis.at(-1)!.lambda)
-    ctx.fillStyle = view === 2 ? (h > 0 ? '#ffb558' : '#47c4ed') : j === index ? '#ffb558' : '#6ca9c6'
+    ctx.fillStyle =
+      view === 2 ? (h > 0 ? '#ffb558' : '#47c4ed') : j === index ? '#ffb558' : '#6ca9c6'
     ctx.globalAlpha = view === 2 && j >= value('terms') ? 0.16 : 1
     ctx.fillRect(
       (j * W) / count + 3,

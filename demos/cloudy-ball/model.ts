@@ -14,8 +14,11 @@ const incoming = ray([4.7, 0.5, 0], [-1, -0.1, 0])
  * each scattering, the point of exit, and a point on a wall. */
 export function walks(meanFreePath: number, forward: number, seed: number) {
   const cloud = { shape: ball(center, radius), surface: clear, medium: { meanFreePath, forward } }
-  return Array.from({ length: COUNT }, (_, k) =>
-    trace([room, cloud], incoming, { bounces: 100_000, random: seeded(COUNT * seed + k) }).points)
+  return Array.from(
+    { length: COUNT },
+    (_, k) =>
+      trace([room, cloud], incoming, { bounces: 100_000, random: seeded(COUNT * seed + k) }).points,
+  )
 }
 
 export function summary(paths: readonly (readonly Triple[])[]) {

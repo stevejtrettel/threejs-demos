@@ -8,7 +8,7 @@ import { point } from '../ddg/mesh.ts'
 // These are sampled Maxwell candidates, not a certificate of minimality.
 export function crossings(rays: Ray[], tolerance = 0.002) {
   const n = rays.length
-  const foci = rays.map((r) => r.focus ?? Infinity)
+  const foci = rays.map(r => r.focus ?? Infinity)
   const times = foci.slice()
   const partners = new Float64Array(n).fill(NaN)
   for (let i = 0; i < n; i++) {
@@ -127,7 +127,7 @@ export function unfold(C: MeshConnectivity, face: number, v: V, length: number) 
     const nextNormal = unit(cross(edge, sub(pos(C.previous(h)), pos(h))))
     const along = dot(edge, v)
     v = shift(
-      edge.map((x) => x * along),
+      edge.map(x => x * along),
       cross(nextNormal, edge),
       Math.sqrt(Math.max(0, 1 - along * along)),
     )

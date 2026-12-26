@@ -8,7 +8,7 @@ const fork: System = ([u = 0, l = 0]) => [
 ]
 
 export function bratu(n: number): System {
-  return (x) => {
+  return x => {
     const l = x[n]!,
       d = (n + 1) ** 2
     return x.slice(0, n).map((u, i): Row => {
@@ -57,7 +57,7 @@ export const models = [
 ]
 export function run(i: number, finite = false, factor = 1) {
   const m = models[i]!
-  const sys = finite ? differences((x) => m.system(x)!.map((r) => r[0])) : m.system
+  const sys = finite ? differences(x => m.system(x)!.map(r => r[0])) : m.system
   const path = trace(
     sys,
     m.seed,
@@ -65,7 +65,7 @@ export function run(i: number, finite = false, factor = 1) {
     {
       step: m.step * factor,
       limit: 800,
-      inside: (x) => x[m.axis]! <= m.max && x.at(-1)! < 5,
+      inside: x => x[m.axis]! <= m.max && x.at(-1)! < 5,
     },
   )
   return { ...path, system: sys }

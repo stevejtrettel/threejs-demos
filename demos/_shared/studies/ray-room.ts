@@ -27,6 +27,11 @@ export async function roomStage(canvas: HTMLCanvasElement) {
 /** A ball to look into. */
 export function clearSkin(color: string, opacity: number) {
   return new T.MeshPhysicalMaterial({
-    color, opacity, transparent: true, depthWrite: false, roughness: 0.05, clearcoat: 1,
+    color,
+    opacity,
+    transparent: true,
+    depthWrite: false,
+    roughness: 0.05,
+    clearcoat: 1,
   })
 }

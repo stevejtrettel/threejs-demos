@@ -48,12 +48,16 @@ export function split(C: MeshConnectivity, h: number) {
   const { x } = before.geometry()
   const H = copy(halfedgesOf(C))
   const change = splitEdge(H, h)
-  const after = triangleMesh({ x: withMidpoint(x, change, 3).slice(0, 3 * H.vertices), faces: faceList(H) })
+  const after = triangleMesh({
+    x: withMidpoint(x, change, 3).slice(0, 3 * H.vertices),
+    faces: faceList(H),
+  })
   return {
     before,
     after,
     vertex: change.vertex,
-    interpolate: (u: MeshField) => after.field(withMidpoint(valuesBefore(before, u), change).slice(0, H.vertices)),
+    interpolate: (u: MeshField) =>
+      after.field(withMidpoint(valuesBefore(before, u), change).slice(0, H.vertices)),
   }
 }
 

@@ -10,8 +10,8 @@ import { asComplex, type Scalar } from './complex.ts'
  */
 export function phaseColor(z: Scalar): [number, number, number] {
   const w = asComplex(z)
-  const sixth = 3 * w.arg() / Math.PI
-  const lightness = 2 * Math.atan(w.abs()) / Math.PI
+  const sixth = (3 * w.arg()) / Math.PI
+  const lightness = (2 * Math.atan(w.abs())) / Math.PI
   const spread = Math.min(lightness, 1 - lightness)
 
   // One channel of the fully saturated HSL color, peaking at the given hue.

@@ -27,7 +27,13 @@ const { ctx, begin, label } = plot(canvas)
 const colors = ['#ff6b5e', '#ff9d3c', '#5aa9ff', '#5fd38d', '#c28bff', '#ff7fb2', '#35c9c3']
 const lines = [
   ...[-2, -1, 0, 1, 2].map(x => geodesic(x)),
-  ...[[-2.2, -0.8], [-1, 1], [0.8, 2.2], [-2.5, 0.5], [-0.5, 2.5]].map(([p, q]) => geodesic(p!, q!)),
+  ...[
+    [-2.2, -0.8],
+    [-1, 1],
+    [0.8, 2.2],
+    [-2.5, 0.5],
+    [-0.5, 2.5],
+  ].map(([p, q]) => geodesic(p!, q!)),
 ]
 
 let inDisk = false
@@ -114,5 +120,6 @@ page.start(seconds => {
   }
   for (const z of fixed) dot(z, 7, '#ffffff')
   label(type, 20, 30, '#e8f4f8')
-  el('stats').textContent = `tr g = ${trace.toFixed(3)} · fixed ${fixed.map(show).join(', ') || 'everything'}`
+  el('stats').textContent =
+    `tr g = ${trace.toFixed(3)} · fixed ${fixed.map(show).join(', ') || 'everything'}`
 })

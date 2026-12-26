@@ -11,8 +11,10 @@ import { solveUpToConstant } from './poisson.ts'
 export function distance(g: MeshMetric, source: number) {
   const S = assembly(g)
   const n = g.mesh.vertices
-  if (!Number.isInteger(source) || source < 0 || source >= n) throw new RangeError('Invalid source vertex')
-  if (!reaches(S.connectivity, [source])) throw new RangeError('Some vertices cannot be reached from the source')
+  if (!Number.isInteger(source) || source < 0 || source >= n)
+    throw new RangeError('Invalid source vertex')
+  if (!reaches(S.connectivity, [source]))
+    throw new RangeError('Some vertices cannot be reached from the source')
   const heat = shortHeat(S, source)
   if (heat.kind === 'failed') return heat
 

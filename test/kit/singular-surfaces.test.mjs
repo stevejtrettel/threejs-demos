@@ -13,7 +13,7 @@ test('numerical stationary points and Hessians match the independent quartic cou
   assert.equal(roots.length, 27)
   for (let a = 0; a <= 3; a++)
     for (const p of critical(a)) {
-      const root = roots.find((r) => distance(r.p, p) < 1e-8)
+      const root = roots.find(r => distance(r.p, p) < 1e-8)
       assert.ok(root && Math.abs(root.value - a) < 1e-10)
       root.hessian.forEach((row, i) =>
         row.forEach((x, j) => assert.ok(Math.abs(x - (i === j ? 12 * p[i] ** 2 - 4 : 0)) < 1e-7)),
@@ -33,7 +33,7 @@ test('tetrahedra match independent simplex patches at and between critical level
 })
 test('a shifted ellipsoid away from the grid vertices closes and has one minimum', () => {
   const center = [0.13, -0.24, 0.09]
-  const field = (p) => {
+  const field = p => {
     const [x, y, z] = add(p, center, -1)
     return [x * x + 2 * y * y + 3 * z * z, [2 * x, 4 * y, 6 * z]]
   }
@@ -76,10 +76,10 @@ test('sphere search counts regular, conical and isolated quartic links; reconstr
 test('local continuation handles an oblique cone away from the origin', () => {
   const u = [2 / 3, 1 / 3, 2 / 3],
     center = [0.17, 0.33, -0.2]
-  const field = (p) => {
+  const field = p => {
     const d = add(p, center, -1),
       t = dot(d, u)
-    return [dot(d, d) - 2 * t * t, add(d, u, -2 * t).map((x) => x * 2)]
+    return [dot(d, d) - 2 * t * t, add(d, u, -2 * t).map(x => x * 2)]
   }
   const { loops, points, stopped, failures } = reconstruct(field, center, 0.28, true)
   assert.equal(loops.length, 2)
@@ -89,9 +89,9 @@ test('local continuation handles an oblique cone away from the origin', () => {
 })
 test('two distinct lifted visits agree downstairs on both models', () => {
   for (const umbrella of [false, true]) {
-    const visits = [0, 0.5].map((t) => path(umbrella, t))
-    assert.ok(distance(...visits.map((q) => lift(umbrella, ...q))) > 1)
-    assert.ok(distance(...visits.map((q) => image(umbrella, ...q))) < 1e-12)
+    const visits = [0, 0.5].map(t => path(umbrella, t))
+    assert.ok(distance(...visits.map(q => lift(umbrella, ...q))) > 1)
+    assert.ok(distance(...visits.map(q => image(umbrella, ...q))) < 1e-12)
     for (let i = 0; i < 100; i++) {
       const [x, y, z] = image(umbrella, ...path(umbrella, i / 100))
       assert.ok(Math.abs(umbrella ? x * x - y * y * z : x * x + y * y - z * z) < 1e-12)
@@ -101,14 +101,14 @@ test('two distinct lifted visits agree downstairs on both models', () => {
 test('the numerical tangent cone is scale invariant and approximates the shrinking links', () => {
   const roots = survey(quartic, 2)
   for (const a of [1, 2]) {
-    const root = roots.find((q) => Math.abs(q.value - a) < 1e-8)
+    const root = roots.find(q => Math.abs(q.value - a) < 1e-8)
     const cone = tangentCone(root)
-    const errors = [0.32, 0.08].map((r) => {
+    const errors = [0.32, 0.08].map(r => {
       const { loops, failures, stopped } = reconstruct(cone, root.p, r, true)
       assert.equal(loops.length, 2)
       assert.equal(failures + stopped, 0)
       const actual = spherePair(quartic, root.p, r)[0]
-      return Math.max(...loops.flat().map((p) => Math.abs(actual(p)[0]) / r ** 2))
+      return Math.max(...loops.flat().map(p => Math.abs(actual(p)[0]) / r ** 2))
     })
     assert.ok(errors[1] < 0.4 * errors[0])
   }

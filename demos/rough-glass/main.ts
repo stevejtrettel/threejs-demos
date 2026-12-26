@@ -23,14 +23,18 @@ stage.addBall(center, radius, clearSkin('#bfe6d2', 0.22))
 
 let current = outcomes(0, 1.5, 0.1)
 const drawing = rods(current.paths, {
-  radius: 0.016, joint: 0.045,
-  color: k => reflectedAtFront(current.paths[k]!) ? '#46c8ff' : '#ffb52e',
+  radius: 0.016,
+  joint: 0.045,
+  color: k => (reflectedAtFront(current.paths[k]!) ? '#46c8ff' : '#ffb52e'),
 })
 stage.scene.add(drawing)
 
 let time = 0
 let stale = true
-for (const id of ['roughness', 'index', 'aim']) page.input(id).addEventListener('input', () => { stale = true })
+for (const id of ['roughness', 'index', 'aim'])
+  page.input(id).addEventListener('input', () => {
+    stale = true
+  })
 page.input('aim').addEventListener('pointerdown', () => page.toggle(false))
 page.el('reset').onclick = () => {
   time = 0
@@ -53,6 +57,6 @@ page.start(seconds => {
   }
   const reflected = current.paths.filter(reflectedAtFront).length
   page.el('stats').textContent =
-    `${(100 * reflected / COUNT).toFixed(1)}% reflected at the front · smooth glass ${(100 * current.share).toFixed(1)}%`
+    `${((100 * reflected) / COUNT).toFixed(1)}% reflected at the front · smooth glass ${(100 * current.share).toFixed(1)}%`
   stage.render()
 })

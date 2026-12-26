@@ -34,15 +34,31 @@ export class Vec2 implements View {
     return Object.assign(Object.create(Vec2.prototype), { buffer, offset })
   }
 
-  get dimension(): 2 { return 2 }
-  get x(): number { return this.buffer[this.offset]! }
-  get y(): number { return this.buffer[this.offset + 1]! }
-  set x(x: number) { this.buffer[this.offset] = x }
-  set y(y: number) { this.buffer[this.offset + 1] = y }
+  get dimension(): 2 {
+    return 2
+  }
+  get x(): number {
+    return this.buffer[this.offset]!
+  }
+  get y(): number {
+    return this.buffer[this.offset + 1]!
+  }
+  set x(x: number) {
+    this.buffer[this.offset] = x
+  }
+  set y(y: number) {
+    this.buffer[this.offset + 1] = y
+  }
 
-  add(v: Vec2): Vec2 { return new Vec2(this.x + v.x, this.y + v.y) }
-  sub(v: Vec2): Vec2 { return new Vec2(this.x - v.x, this.y - v.y) }
-  scale(a: number): Vec2 { return new Vec2(this.x * a, this.y * a) }
+  add(v: Vec2): Vec2 {
+    return new Vec2(this.x + v.x, this.y + v.y)
+  }
+  sub(v: Vec2): Vec2 {
+    return new Vec2(this.x - v.x, this.y - v.y)
+  }
+  scale(a: number): Vec2 {
+    return new Vec2(this.x * a, this.y * a)
+  }
 }
 
 export class Vec3 implements View {
@@ -59,17 +75,37 @@ export class Vec3 implements View {
     return Object.assign(Object.create(Vec3.prototype), { buffer, offset })
   }
 
-  get dimension(): 3 { return 3 }
-  get x(): number { return this.buffer[this.offset]! }
-  get y(): number { return this.buffer[this.offset + 1]! }
-  get z(): number { return this.buffer[this.offset + 2]! }
-  set x(x: number) { this.buffer[this.offset] = x }
-  set y(y: number) { this.buffer[this.offset + 1] = y }
-  set z(z: number) { this.buffer[this.offset + 2] = z }
+  get dimension(): 3 {
+    return 3
+  }
+  get x(): number {
+    return this.buffer[this.offset]!
+  }
+  get y(): number {
+    return this.buffer[this.offset + 1]!
+  }
+  get z(): number {
+    return this.buffer[this.offset + 2]!
+  }
+  set x(x: number) {
+    this.buffer[this.offset] = x
+  }
+  set y(y: number) {
+    this.buffer[this.offset + 1] = y
+  }
+  set z(z: number) {
+    this.buffer[this.offset + 2] = z
+  }
 
-  add(v: Vec3): Vec3 { return new Vec3(this.x + v.x, this.y + v.y, this.z + v.z) }
-  sub(v: Vec3): Vec3 { return new Vec3(this.x - v.x, this.y - v.y, this.z - v.z) }
-  scale(a: number): Vec3 { return new Vec3(this.x * a, this.y * a, this.z * a) }
+  add(v: Vec3): Vec3 {
+    return new Vec3(this.x + v.x, this.y + v.y, this.z + v.z)
+  }
+  sub(v: Vec3): Vec3 {
+    return new Vec3(this.x - v.x, this.y - v.y, this.z - v.z)
+  }
+  scale(a: number): Vec3 {
+    return new Vec3(this.x * a, this.y * a, this.z * a)
+  }
 }
 
 export const R2: Space<Vec2> = Object.freeze({

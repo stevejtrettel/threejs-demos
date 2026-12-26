@@ -32,7 +32,7 @@ function get(s: Surface, p: V, limit: number, index: number) {
 export function arrivals(s: Surface, p: V, o: Options, d: Drawing) {
   const { length: limit } = o
   if (s.name === 'Sphere') {
-    d.dots.push({ p: p.map((x) => -x), color: 2, size: 0.04 })
+    d.dots.push({ p: p.map(x => -x), color: 2, size: 0.04 })
     d.note =
       'The antipode at π is both cut and conjugate. Every heading arrives there. The two-angle system loses rank, so there is no regular pair branch.'
     if (limit < Math.PI) {
@@ -42,7 +42,7 @@ export function arrivals(s: Surface, p: V, o: Options, d: Drawing) {
       for (let i = 0; i < 8; i++) {
         const q = shape(s, p)
         d.paths.push({
-          points: ray(s, p, turn(q.e, q.f, (i * tau) / 8), Math.PI).states.map((z) => z.p),
+          points: ray(s, p, turn(q.e, q.f, (i * tau) / 8), Math.PI).states.map(z => z.p),
           color: i % 2,
           width: 0.005,
         })
@@ -50,7 +50,7 @@ export function arrivals(s: Surface, p: V, o: Options, d: Drawing) {
     return d
   }
   const { search, trace, index, children } = get(s, p, limit, o.seed ?? 0)
-  d.arrival = { seeds: search.seeds.map((z) => z.x[2]!), index, hits: trace?.hits.length ?? 0 }
+  d.arrival = { seeds: search.seeds.map(z => z.x[2]!), index, hits: trace?.hits.length ?? 0 }
   if (o.compare) for (const x of search.foci) d.dots.push({ p: x, color: 2, size: 0.014 })
   if (!trace) {
     d.note = search.seeds.length
@@ -65,7 +65,8 @@ export function arrivals(s: Surface, p: V, o: Options, d: Drawing) {
   if (hit && child) {
     const key = selected + '-' + child
     const x = hit.x
-    if (!children.has(key)) children.set(key, branch(s, p, [x[child - 1]!, x[2]!, x[3]!], hit.p, limit))
+    if (!children.has(key))
+      children.set(key, branch(s, p, [x[child - 1]!, x[2]!, x[3]!], hit.p, limit))
     const other = children.get(key)
     if (!other) {
       d.note = 'Could not continue this outgoing pair.'
@@ -76,14 +77,14 @@ export function arrivals(s: Surface, p: V, o: Options, d: Drawing) {
   const { samples, ends } = sheet
   const q = shape(s, p)
   for (const h of trace.hits) d.dots.push({ p: h.p, color: 4, size: 0.029 })
-  d.paths.push({ points: samples.map((z) => z.p), color: 1, width: 0.01 })
+  d.paths.push({ points: samples.map(z => z.p), color: 1, width: 0.01 })
   const z = samples[Math.round((samples.length - 1) * (o.position ?? 0.5))]!
   const meeting = hit && o.showHit ? hit : z
   const time = meeting.x.at(-1)!
   const angles = meeting.x.slice(0, -1)
   function drawRay(angle: number, t: number, color: number) {
     const line = ray(s, p, turn(q.e, q.f, angle), t)
-    d.paths.push({ points: line.states.map((z) => z.p), color, width: 0.007 })
+    d.paths.push({ points: line.states.map(z => z.p), color, width: 0.007 })
   }
   angles.forEach((a, i) => drawRay(a, time, [0, 3, 4][i]!))
   d.dots.push({ p: meeting.p, color: 0, size: 0.032 })
@@ -92,7 +93,9 @@ export function arrivals(s: Surface, p: V, o: Options, d: Drawing) {
   const after = 'afterFocus' in meeting && meeting.afterFocus
   d.stats = {
     'Equal length': time.toFixed(5),
-    Headings: angles.map((a) => Math.round(((((a % tau) + tau) % tau) * 360) / tau) + '°').join(' · '),
+    Headings: angles
+      .map(a => Math.round(((((a % tau) + tau) % tau) * 360) / tau) + '°')
+      .join(' · '),
     'Endpoint gap': meeting.gap.toExponential(1),
     'Branch samples': String(samples.length),
     Stops: ends.join(' / '),

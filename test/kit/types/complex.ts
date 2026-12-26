@@ -1,6 +1,15 @@
 import {
-  complex, complexFormula, exp, finite, I, infinity, ratio,
-  type Arithmetic, type Complex, type ComplexExpr, type SpherePoint,
+  complex,
+  complexFormula,
+  exp,
+  finite,
+  I,
+  infinity,
+  ratio,
+  type Arithmetic,
+  type Complex,
+  type ComplexExpr,
+  type SpherePoint,
 } from 'kit/math/complex'
 import { complexFamily } from 'kit/math/continuation'
 import { space } from 'kit/math/functions'

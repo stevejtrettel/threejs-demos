@@ -11,7 +11,8 @@ const orbits = readOrbits(table)
 
 const p = page({
   title: 'Three masses, one curve',
-  about: 'Three equal masses chase each other around a single curve, held together only by gravity. Choose any of 345 orbits.',
+  about:
+    'Three equal masses chase each other around a single curve, held together only by gravity. Choose any of 345 orbits.',
   notes: `<h2>Choreographies</h2>
   <p>Three masses of 1/3 attract each other by Newton’s law. In a choreography they follow one closed curve x, each a third of a period behind the next.</p>
   <div class="formula">x(t), &nbsp; x(t + T/3), &nbsp; x(t + 2T/3)</div>
@@ -23,7 +24,7 @@ const speed = p.slider('Speed', { min: 0.1, max: 2, step: 0.1, value: 0.5 })
 const trailLength = p.slider('Trail', { min: 0.05, max: 1, step: 0.05, value: 0.6 })
 const chosen = p.state('orbit', [], () => 0)
 const time = p.state('time', [chosen], () => 0)
-p.motion('Dance', time, [speed], (time, dt, speed) => time + speed*dt)
+p.motion('Dance', time, [speed], (time, dt, speed) => time + speed * dt)
 
 /** The curve as seen from above, with x to the right and y away from the viewer. */
 const path = ({ period, place }: Dance) => samplePath([0, period], place, { segments: 480 })
@@ -33,10 +34,10 @@ const reach = (motion: Dance) => Math.max(...path(motion).points.map(p => Math.h
 const motion = p.step('motion', [chosen], index => dance(orbits[index]!))
 /** Every orbit is drawn at the same size. */
 const onStage = p.step('place', [motion], motion => {
-  const scale = 2.5/reach(motion)
+  const scale = 2.5 / reach(motion)
   return (t: number): Point3 => {
     const [x, y] = motion.place(t)
-    return [scale*x, 0, -scale*y]
+    return [scale * x, 0, -scale * y]
   }
 })
 p.readout('Orbit', [chosen], index => orbits[index]!.number)
@@ -45,7 +46,13 @@ p.readout('Angular momentum', [chosen], index => angularMomentum(orbits[index]!)
 p.readout('Seam', [motion], ({ gap }) => gap.toExponential(0))
 
 const atlas = p.panel({ caption: 'Arrow keys step through the atlas', share: 2 })
-const space = await p.space({ up: 'y', radius: 2.7, from: [0, 7.6, 6.2], floor: -0.45, caption: 'Drag to turn' })
+const space = await p.space({
+  up: 'y',
+  radius: 2.7,
+  from: [0, 7.6, 6.2],
+  floor: -0.45,
+  caption: 'Drag to turn',
+})
 
 // The tube's first texture coordinate is time, as a part of the period. From it
 // each point of the curve knows which mass passed last, and how long ago.
@@ -63,14 +70,16 @@ const material = paint('#3b5a6d', { roughness: 0.35 })
 material.colorNode = mix(new T.Color(0x3b5a6d), trail, strength.pow(1.5))
 material.emissiveNode = trail.mul(strength.pow(3)).mul(0.35)
 p.show('trail', [time, motion, trailLength], (time, { period }, length) => {
-  now.value = (time/period) % 1
+  now.value = (time / period) % 1
   fade.value = length
 })
 
 space.draw('curve', [motion, onStage], ({ period }, onStage) =>
-  tube(curve([0, period], onStage), 0.03, material, { segments: 3000, sides: 10 }))
+  tube(curve([0, period], onStage), 0.03, material, { segments: 3000, sides: 10 }),
+)
 space.draw('masses', [time, motion, onStage], (time, { delay }, onStage) =>
-  colors.map((color, k) => balls([onStage(time + k*delay)], 0.1, color)))
+  colors.map((color, k) => balls([onStage(time + k * delay)], 0.1, color)),
+)
 
 // The atlas
 
@@ -100,8 +109,12 @@ function* sketches() {
   for (const [index, orbit] of orbits.entries()) {
     const motion = dance(orbit)
     const size = reach(motion)
-    const outline = svgPath(path(motion), ([x, y]) => [+(x/size).toFixed(3), +(-y/size).toFixed(3)])
-    thumbs[index]!.innerHTML = `<svg viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true"><path d="${outline}"/></svg>`
+    const outline = svgPath(path(motion), ([x, y]) => [
+      +(x / size).toFixed(3),
+      +(-y / size).toFixed(3),
+    ])
+    thumbs[index]!.innerHTML =
+      `<svg viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true"><path d="${outline}"/></svg>`
     yield
   }
 }

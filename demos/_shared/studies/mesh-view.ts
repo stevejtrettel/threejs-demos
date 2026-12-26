@@ -1,7 +1,16 @@
 // A lit triangle mesh seen by an orbiting camera, for the mesh studies.
 import * as T from 'three-study/webgpu'
 import {
-  abs, attribute, color, fract, fwidth, mix, normalLocal, positionLocal, smoothstep, uniform,
+  abs,
+  attribute,
+  color,
+  fract,
+  fwidth,
+  mix,
+  normalLocal,
+  positionLocal,
+  smoothstep,
+  uniform,
 } from 'three-study/tsl'
 import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
 import { edgeInk, meshDrawing, type MeshValues } from 'kit/three/mesh-drawing'
@@ -18,7 +27,8 @@ export function scalarColor(contours: T.Node<'float'>) {
   )
   const phase = value.mul(12)
   const pixels = abs(fract(phase.add(0.5)).sub(0.5)).div(fwidth(phase).max(0.0001))
-  const isolines = smoothstep(0.2, 1, pixels).oneMinus()
+  const isolines = smoothstep(0.2, 1, pixels)
+    .oneMinus()
     .mul(contours)
     .mul(smoothstep(0.0001, 0.0005, fwidth(phase)))
     .mul(smoothstep(0, 0.02, value))
@@ -58,7 +68,10 @@ export async function meshView(canvas: HTMLCanvasElement, pick?: (p: MeshPoint) 
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 40)
   camera.up.set(0, 0, 1)
   camera.position.set(3, -5, 4)
-  const controls = new OrbitControls(camera as unknown as ConstructorParameters<typeof OrbitControls>[0], canvas)
+  const controls = new OrbitControls(
+    camera as unknown as ConstructorParameters<typeof OrbitControls>[0],
+    canvas,
+  )
   controls.enablePan = false
   controls.minZoom = 0.6
   controls.maxZoom = 5
@@ -76,32 +89,39 @@ export async function meshView(canvas: HTMLCanvasElement, pick?: (p: MeshPoint) 
     camera.updateProjectionMatrix()
     const ratio = Math.min(devicePixelRatio, 2)
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
-    if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) renderer.setSize(w, h, false)
+    if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio))
+      renderer.setSize(w, h, false)
     renderer.render(world, camera)
   }
   new ResizeObserver(render).observe(canvas)
 
   const ray = new T.Raycaster()
   let down = [0, 0]
-  canvas.onpointerdown = e => { down = [e.clientX, e.clientY] }
+  canvas.onpointerdown = e => {
+    down = [e.clientX, e.clientY]
+  }
   canvas.onclick = e => {
     if (!mesh.visible || Math.hypot(e.clientX - down[0]!, e.clientY - down[1]!) > 4) return
     const box = canvas.getBoundingClientRect()
-    const x = 2 * (e.clientX - box.left) / box.width - 1
-    const y = 1 - 2 * (e.clientY - box.top) / box.height
+    const x = (2 * (e.clientX - box.left)) / box.width - 1
+    const y = 1 - (2 * (e.clientY - box.top)) / box.height
     ray.setFromCamera(new T.Vector2(x, y), camera)
     const hit = ray.intersectObject(mesh, false)[0]
     if (hit) pick?.(mesh.readHit(hit))
   }
 
   return {
-    world, camera, mesh, material, render,
+    world,
+    camera,
+    mesh,
+    material,
+    render,
     /** Color by the value named `scalar`, or give `mesh` your own material. */
     show(surface: TriangleMesh, values: MeshValues) {
       mesh.show(surface, values)
       mesh.visible = true
     },
-    style(options: { edges?: boolean, contours?: boolean, displacement?: number }) {
+    style(options: { edges?: boolean; contours?: boolean; displacement?: number }) {
       edges.value = options.edges ? 0.75 : 0
       contours.value = options.contours ? 0.8 : 0
       displacement.value = options.displacement ?? 0
@@ -112,7 +132,10 @@ export async function meshView(canvas: HTMLCanvasElement, pick?: (p: MeshPoint) 
 
 /** A small bright ball on the surface. */
 export function dot(radius: number, tint: T.ColorRepresentation) {
-  return new T.Mesh(new T.SphereGeometry(radius, 24, 16), new T.MeshBasicNodeMaterial({ color: tint }))
+  return new T.Mesh(
+    new T.SphereGeometry(radius, 24, 16),
+    new T.MeshBasicNodeMaterial({ color: tint }),
+  )
 }
 
 /** The corner of its triangle nearest to a point. */

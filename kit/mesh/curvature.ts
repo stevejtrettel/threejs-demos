@@ -16,7 +16,10 @@ export function curvature(g: MeshMetric) {
   const squared = new Float64Array(n)
   const out = new Float64Array(n)
   for (let axis = 0; axis < 3; axis++) {
-    stiffness(squared.map((_, i) => x[3 * i + axis]!), out)
+    stiffness(
+      squared.map((_, i) => x[3 * i + axis]!),
+      out,
+    )
     for (let i = 0; i < n; i++) squared[i]! += out[i]! ** 2
   }
   return {
@@ -39,7 +42,7 @@ export function anglesAndAreas(x: Float64Array, faces: Uint32Array, vertices: nu
       if (obtuse >= 0) {
         near[corners[k]!]! += twiceArea / (k === obtuse ? 4 : 8)
       } else {
-        const wedge = inner(sides[k]!, sides[k]!) * dots[k]! / (8 * twiceArea)
+        const wedge = (inner(sides[k]!, sides[k]!) * dots[k]!) / (8 * twiceArea)
         near[corners[(k + 1) % 3]!]! += wedge
         near[corners[(k + 2) % 3]!]! += wedge
       }

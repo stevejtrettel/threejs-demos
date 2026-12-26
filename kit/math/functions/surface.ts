@@ -14,7 +14,8 @@ export interface FormulaSurface extends Surface {
 /** Restrict a two-input position formula to a kit chart. Sampling uses only
  * the value kernel. Prepare quadratic Taylor storage on the first jet request. */
 export function surfaceFromFormula(domain: Chart, f: Formula): FormulaSurface {
-  if (f.source.size !== 2 || f.target.size !== 3) throw new TypeError('Expected a map from R² to R³')
+  if (f.source.size !== 2 || f.target.size !== 3)
+    throw new TypeError('Expected a map from R² to R³')
   checkCoordinates(domain, { coordinateSpace: f.source })
   const run = prepare(f)
   const point = new Float64Array(2),

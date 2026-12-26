@@ -5,7 +5,7 @@ import { complexExpr, complexFormula, I, parts } from 'kit/math/complex'
 import { complexFamily, implicitFamily, monodromy } from 'kit/math/continuation'
 const z = space('z', 2),
   w = space('w', 2)
-const square = complexFormula(z, w, (x) => x.pow(2))
+const square = complexFormula(z, w, x => x.pow(2))
 const F = complexFamily(z, w, (x, y) => x.pow(2).sub(y))
 const seed = F.branch([1, 0], [1, 0])
 const diamond = [
@@ -20,7 +20,7 @@ function same(a, b, tol = 1e-9) {
   a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) < tol, x + ' vs ' + b[i]))
 }
 test('transport of a local inverse along open paths owns centers and preserves spaces', () => {
-  const vertices = diamond.slice(0, 3).map((p) => p.slice())
+  const vertices = diamond.slice(0, 3).map(p => p.slice())
   const a = seed.transport(vertices)
   assert.ok(a.complete)
   vertices[1][0] = 20
@@ -55,7 +55,7 @@ test('real pullback uses conjugation and a holomorphic jet reconstructs every mi
       same(r.partial(i, k - i), k === 1 ? [i, 1 - i] : [0, 0], 1e-8)
       same(
         h.coefficient(i, k - i),
-        h.partial(i, k - i).map((x) => x / (factorial(i) * factorial(k - i))),
+        h.partial(i, k - i).map(x => x / (factorial(i) * factorial(k - i))),
       )
     }
   const direct = b.series([0.1, -0.2], 7)
@@ -107,7 +107,7 @@ test('a parameter in a lower coefficient and a complex constant', () => {
   const b = f.branch([1, 0], [-1, 1])
   same(b.jet(3).partial(1, 0), [-0.5, 0.5])
   same(linearize(b.lift, [-1, 1]).push([0, 1]), [-0.5, -0.5])
-  assert.throws(() => complexFormula(z, w, (z) => z.pow(0.5)), RangeError)
+  assert.throws(() => complexFormula(z, w, z => z.pow(0.5)), RangeError)
 })
 test('a residual that uses the parts of z is refused', () => {
   // The root of z + z̄² = w is not holomorphic in w, so its jet would be wrong.
@@ -115,7 +115,10 @@ test('a residual that uses the parts of z is refused', () => {
     const [x, y] = parts(z)
     return complexExpr(x, y.mul(-1))
   }
-  assert.throws(() => complexFamily(z, w, (z, w) => z.add(conjugate(z).pow(2)).sub(w)), /holomorphic/)
+  assert.throws(
+    () => complexFamily(z, w, (z, w) => z.add(conjugate(z).pow(2)).sub(w)),
+    /holomorphic/,
+  )
   assert.throws(() => complexFamily(z, w, (z, w) => conjugate(z.mul(w).neg())), /holomorphic/)
   same(evaluate(complexFormula(z, w, conjugate), [1, 2]), [1, -2])
 })

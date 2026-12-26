@@ -11,10 +11,16 @@ export type Divisor = {
 export function graph(tree: Node[]) {
   const all = nodes(tree)
   const divisors = new Map<Node, Divisor>()
-  const branches = all.filter((n) => transverse(n))
+  const branches = all.filter(n => transverse(n))
   for (const n of all) {
     if (!n.charts) continue
-    const d: Divisor = { center: n, id: divisors.size + 1, weight: -1, total: n.m, neighbors: new Set() }
+    const d: Divisor = {
+      center: n,
+      id: divisors.size + 1,
+      weight: -1,
+      total: n.m,
+      neighbors: new Set(),
+    }
     divisors.set(n, d)
     // Blowing up a crossing subdivides the edge. Both old curves lose one
     // unit of self-intersection and contribute to the total pullback.

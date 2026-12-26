@@ -49,7 +49,7 @@ let study: Study | undefined,
   branch = -1
 let face = 0,
   weights = [0.31, 0.33, 0.36]
-const view = await meshView(canvases[0]!, (p) => {
+const view = await meshView(canvases[0]!, p => {
   if (!b) return
   face = p.face
   weights = [...p.weights]
@@ -70,7 +70,7 @@ function mark(p: number[], color: number, r: number) {
 }
 function stroke(points: number[][], color: number, thickness = 0) {
   if (points.length < 2) return
-  const pts = points.map((p) => new T.Vector3().fromArray(p))
+  const pts = points.map(p => new T.Vector3().fromArray(p))
   if (thickness) {
     // Preserve every crossing, including short segments near a cone.
     const path = new (class extends T.Curve<T.Vector3> {
@@ -125,16 +125,17 @@ function update() {
   el('flow').hidden = hyper
   const hits = fiber(b, target)
   if (branch >= 0) mark([fixed[branch]!, 0, 0], 0xffbf56, 0.052)
-  else hits.forEach((hit) => mark(hit.position, 0xff3877, 0.044))
+  else hits.forEach(hit => mark(hit.position, 0xff3877, 0.044))
   canonical(mapCanvas, b, target)
   el('parameter').textContent = 't = ' + complex(target)
   const h = t.side(face, 0),
     corners = [h, t.next(h), t.previous(h)]
-  const probe = [0, 1, 2].map((j) =>
+  const probe = [0, 1, 2].map(j =>
     corners.reduce((s, e, k) => s + weights[k]! * mesh.x[3 * t.tail(e) + j]!, 0),
   )
   mark(probe, 0xffffff, 0.025)
-  const start = (z: P[]) => corners.reduce<P>((s, e, k) => add(s, scale(z[e]!, weights[k]!)), [0, 0])
+  const start = (z: P[]) =>
+    corners.reduce<P>((s, e, k) => add(s, scale(z[e]!, weights[k]!)), [0, 0])
   let field: Float64Array
   if (hyper) {
     field = study.u
@@ -156,7 +157,7 @@ function update() {
     field = flat.scale
     const angle = (+control('angle').value * Math.PI) / 180
     document.querySelector('output')!.textContent = control('angle').value + '°'
-    const paths = [0, 1].map((i) =>
+    const paths = [0, 1].map(i =>
       trace(b!, flat, h, start(flat.z), angle + (i * Math.PI) / 2, +control('distance').value),
     )
     const saddle = connection(b, flat)
@@ -181,7 +182,7 @@ function update() {
         [a, c] = flat.step[t.next(e)]!
       if (x * c - y * a <= 0)
         mark(
-          [0, 1, 2].map((j) =>
+          [0, 1, 2].map(j =>
             [e, t.next(e), t.previous(e)].reduce((s, k) => s + mesh.x[3 * t.tail(k) + j]! / 3, 0),
           ),
           0xff2211,
@@ -202,12 +203,12 @@ function update() {
       (flat.flipped ? 'Red marks folds near singularities. ' : '') +
       (hits.length !== 2 ? 'Fiber unresolved near branching. ' : '') +
       'Gold and ivory trajectories stop at ' +
-      paths.map((p) => p.stop).join(' / ') +
+      paths.map(p => p.stop).join(' / ') +
       '.'
   }
   const lo = Math.min(...field),
     hi = Math.max(...field)
-  view.show(b.surface, { vertex: { scalar: field.map((v) => (v - lo) / (hi - lo)) } })
+  view.show(b.surface, { vertex: { scalar: field.map(v => (v - lo) / (hi - lo)) } })
   view.render()
 }
 let worker: Worker | undefined
@@ -259,7 +260,11 @@ function solve() {
 }
 el('math').onclick = () => (el('explain') as HTMLDialogElement).showModal()
 el('roots').onclick = () => (el('table') as HTMLDialogElement).showModal()
-el('mode').onchange = el('leaves').onchange = el('angle').oninput = el('distance').oninput = schedule
+el('mode').onchange =
+  el('leaves').onchange =
+  el('angle').oninput =
+  el('distance').oninput =
+    schedule
 el('shape').onchange = el('step').onchange = solve
 el('reset').onclick = () => {
   target = [0, 0]
@@ -273,11 +278,11 @@ function drag(e: PointerEvent) {
   branch = -1
   schedule()
 }
-mapCanvas.onpointerdown = (e) => {
+mapCanvas.onpointerdown = e => {
   mapCanvas.setPointerCapture(e.pointerId)
   drag(e)
 }
-mapCanvas.onpointermove = (e) => {
+mapCanvas.onpointermove = e => {
   if (mapCanvas.hasPointerCapture(e.pointerId)) drag(e)
 }
 solve()

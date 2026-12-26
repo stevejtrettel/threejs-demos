@@ -26,10 +26,10 @@ export async function braid(stage: HTMLElement) {
     scene.add(sun)
   }
   const paints = colors.map(
-    (color) => new T.MeshStandardMaterial({ color, metalness: 0.19, roughness: 0.32 }),
+    color => new T.MeshStandardMaterial({ color, metalness: 0.19, roughness: 0.32 }),
   )
   const unit = new T.SphereGeometry(1, 32, 20)
-  const beads = paints.map((m) => new T.Mesh(unit, m))
+  const beads = paints.map(m => new T.Mesh(unit, m))
   const labels = stage.querySelector<HTMLElement>('.labels')!
   const cursor = stage.querySelector<HTMLElement>('.cursor')!
   let route: Route,
@@ -95,11 +95,11 @@ export async function braid(stage: HTMLElement) {
   }
   new ResizeObserver(build).observe(canvas)
   let origin = 0
-  canvas.onpointerdown = (e) => {
+  canvas.onpointerdown = e => {
     canvas.setPointerCapture(e.pointerId)
     origin = angle - e.clientY * 0.012
   }
-  canvas.onpointermove = (e) => {
+  canvas.onpointermove = e => {
     if (canvas.hasPointerCapture(e.pointerId)) {
       angle = origin + e.clientY * 0.012
       draw()

@@ -6,23 +6,29 @@ import { formula, space, surfaceFromFormula } from 'kit/math/functions'
 import { sheet, sheetFromSnapshot } from 'kit/three'
 import { sampleFormula } from '../../kit/three/formula-grid.ts'
 
-const tau = 2*Math.PI
+const tau = 2 * Math.PI
 const uv = space('chart', 2)
 const xyz = space('space', 3)
 const at = (attribute, k) => new Vector3().fromBufferAttribute(attribute, k)
 
 const turn = chart([0, tau], [0, tau])
-const torus = (R, r) => surfaceFromFormula(turn, formula(uv, xyz, (u, v) => {
-  const ring = v.cos().mul(r).add(R)
-  return [ring.mul(u.cos()), ring.mul(u.sin()), v.sin().mul(r)]
-}))
+const torus = (R, r) =>
+  surfaceFromFormula(
+    turn,
+    formula(uv, xyz, (u, v) => {
+      const ring = v.cos().mul(r).add(R)
+      return [ring.mul(u.cos()), ring.mul(u.sin()), v.sin().mul(r)]
+    }),
+  )
 // X_u × X_v for the torus above points outward.
-const torusNormal = (u, v) => new Vector3(Math.cos(v)*Math.cos(u), Math.cos(v)*Math.sin(u), Math.sin(v))
+const torusNormal = (u, v) =>
+  new Vector3(Math.cos(v) * Math.cos(u), Math.cos(v) * Math.sin(u), Math.sin(v))
 
 const square = chart([-1, 1], [-1, 1])
-const ripple = phase => surface(square, (x, y) => [x, y, 0.3*Math.sin(3*x + phase)*Math.cos(2*y)])
+const ripple = phase =>
+  surface(square, (x, y) => [x, y, 0.3 * Math.sin(3 * x + phase) * Math.cos(2 * y)])
 /** A plane with every point within r of the origin missing. */
-const punctured = r => surface(square, (x, y) => [x, y, x*x + y*y < r*r ? NaN : r])
+const punctured = r => surface(square, (x, y) => [x, y, x * x + y * y < r * r ? NaN : r])
 
 function drawnTriangles({ geometry: { index } }) {
   const triangles = []
@@ -35,7 +41,11 @@ function drawnTriangles({ geometry: { index } }) {
 
 function assertSameDrawing(moved, fresh) {
   for (const name of ['position', 'normal', 'uv']) {
-    assert.deepEqual(moved.geometry.attributes[name].array, fresh.geometry.attributes[name].array, name)
+    assert.deepEqual(
+      moved.geometry.attributes[name].array,
+      fresh.geometry.attributes[name].array,
+      name,
+    )
   }
   assert.deepEqual(drawnTriangles(moved), drawnTriangles(fresh))
   assert.deepEqual(moved.geometry.boundingSphere, fresh.geometry.boundingSphere)
@@ -46,7 +56,10 @@ test('a moved sheet is a fresh sheet in the same buffers', () => {
   const samples = [23, 17]
   const mesh = sheet(ripple(0), { samples })
   const { geometry, material } = mesh
-  const { index, attributes: { position, normal, uv } } = geometry
+  const {
+    index,
+    attributes: { position, normal, uv },
+  } = geometry
   for (const phase of [0.4, 1.7, -2, 0]) {
     mesh.update(ripple(phase))
     const fresh = sheet(ripple(phase), { samples })
@@ -95,7 +108,7 @@ test('a replaced index releases its buffer and can address a large grid', () => 
   mesh.update(upTo(1))
   assert.equal(released, 1)
   assert.ok(mesh.geometry.index.array instanceof Uint32Array)
-  assert.equal(mesh.geometry.index.array.at(-1), 300*300 - 1)
+  assert.equal(mesh.geometry.index.array.at(-1), 300 * 300 - 1)
   mesh.dispose()
 })
 
@@ -107,8 +120,9 @@ test('a formula gives exact normals, matching across the seam of a torus', () =>
     if (R) mesh.update(torus(R, r))
     const { normal } = mesh.geometry.attributes
     mesh.plan.forEach((u, v, k) => assert.ok(at(normal, k).distanceTo(torusNormal(u, v)) < 1e-6))
-    for (let j = 0; j < 25; j++) assert.ok(at(normal, 33*j).distanceTo(at(normal, 33*j + 32)) < 1e-6)
-    for (let i = 0; i < 33; i++) assert.ok(at(normal, i).distanceTo(at(normal, 33*24 + i)) < 1e-6)
+    for (let j = 0; j < 25; j++)
+      assert.ok(at(normal, 33 * j).distanceTo(at(normal, 33 * j + 32)) < 1e-6)
+    for (let i = 0; i < 33; i++) assert.ok(at(normal, i).distanceTo(at(normal, 33 * 24 + i)) < 1e-6)
   }
   mesh.dispose()
 })
@@ -119,7 +133,7 @@ test('any surface with partials gives exact normals, and one without uses its tr
     ...surface(turn, (u, v) => X.evaluate(u, v)),
     partials: (u, v) => {
       const [c, s, C, S] = [Math.cos(u), Math.sin(u), Math.cos(v), Math.sin(v)]
-      return { u: [-(2 + C/2)*s, (2 + C/2)*c, 0], v: [-S*c/2, -S*s/2, C/2] }
+      return { u: [-(2 + C / 2) * s, (2 + C / 2) * c, 0], v: [(-S * c) / 2, (-S * s) / 2, C / 2] }
     },
   }
   const worst = Y => {
@@ -154,16 +168,19 @@ test('the units of the chart do not decide whether a normal exists', () => {
   // The unit square again, with v running over a very short interval.
   const short = 1e-13
   const D = chart([0, 1], [0, short])
-  const X = surfaceFromFormula(D, formula(uv, xyz, (u, v) => [u, v.div(short), u.square()]))
+  const X = surfaceFromFormula(
+    D,
+    formula(uv, xyz, (u, v) => [u, v.div(short), u.square()]),
+  )
   const byHand = {
-    ...surface(D, (u, v) => [u, v/short, u*u]),
-    partials: u => ({ u: [1, 0, 2*u], v: [0, 1/short, 0] }),
+    ...surface(D, (u, v) => [u, v / short, u * u]),
+    partials: u => ({ u: [1, 0, 2 * u], v: [0, 1 / short, 0] }),
   }
   for (const Y of [X, byHand]) {
     const mesh = sheet(Y, { samples: [9, 5] })
     const { normal } = mesh.geometry.attributes
     mesh.plan.forEach((u, _v, k) => {
-      assert.ok(at(normal, k).distanceTo(new Vector3(-2*u, 0, 1).normalize()) < 1e-6)
+      assert.ok(at(normal, k).distanceTo(new Vector3(-2 * u, 0, 1).normalize()) < 1e-6)
     })
     mesh.dispose()
   }
@@ -171,17 +188,23 @@ test('the units of the chart do not decide whether a normal exists', () => {
 
 test('normals continue to the poles of a sphere, whichever way rounding tips the tangent', () => {
   // cos(π/2) rounds to a small positive number and cos(3π/2) to a small negative one.
-  for (const [south, north, side] of [[-Math.PI/2, Math.PI/2, 1], [Math.PI/2, 3*Math.PI/2, -1]]) {
+  for (const [south, north, side] of [
+    [-Math.PI / 2, Math.PI / 2, 1],
+    [Math.PI / 2, (3 * Math.PI) / 2, -1],
+  ]) {
     const D = chart([0, tau], [south, north])
-    const X = surfaceFromFormula(D, formula(uv, xyz, (u, v) => [
-      v.cos().mul(u.cos()), v.cos().mul(u.sin()), v.sin(),
-    ]))
+    const X = surfaceFromFormula(
+      D,
+      formula(uv, xyz, (u, v) => [v.cos().mul(u.cos()), v.cos().mul(u.sin()), v.sin()]),
+    )
     const mesh = sheet(X, { samples: [49, 33] })
     mesh.update(X)
     const { position, normal } = mesh.geometry.attributes
     for (let k = 0; k < position.count; k++) {
-      const pole = k < 49 || k >= 49*32
-      assert.ok(at(normal, k).distanceTo(at(position, k).multiplyScalar(side)) < (pole ? 2e-3 : 1e-6))
+      const pole = k < 49 || k >= 49 * 32
+      assert.ok(
+        at(normal, k).distanceTo(at(position, k).multiplyScalar(side)) < (pole ? 2e-3 : 1e-6),
+      )
     }
     mesh.dispose()
   }
@@ -189,12 +212,15 @@ test('normals continue to the poles of a sphere, whichever way rounding tips the
 
 test('a point keeps its place where only the derivative fails', () => {
   const D = chart([0, 1], [0, 1])
-  const X = surfaceFromFormula(D, formula(uv, xyz, (u, v) => [u, v, u.sqrt()]))
+  const X = surfaceFromFormula(
+    D,
+    formula(uv, xyz, (u, v) => [u, v, u.sqrt()]),
+  )
   const byHand = {
     ...surface(D, (u, v) => [u, v, Math.sqrt(u)]),
     partials(u, v) {
       if (v === 0 && u === 0) throw new EvaluationError('nonfinite', 'slope', u, v)
-      return { u: [1, 0, 0.5/Math.sqrt(u)], v: [0, 1, 0] }
+      return { u: [1, 0, 0.5 / Math.sqrt(u)], v: [0, 1, 0] }
     },
   }
   for (const Y of [X, byHand]) {
@@ -202,7 +228,7 @@ test('a point keeps its place where only the derivative fails', () => {
     mesh.update(Y)
     assert.equal(mesh.issues.size, 0)
     for (let j = 0; j < 5; j++) {
-      const n = at(mesh.geometry.attributes.normal, 9*j)
+      const n = at(mesh.geometry.attributes.normal, 9 * j)
       assert.ok(Math.abs(n.length() - 1) < 1e-6)
     }
     mesh.dispose()
@@ -215,7 +241,7 @@ test('a crease takes the normal halfway between its sides, and a cusp takes one 
     const X = surfaceFromFormula(square, formula(uv, xyz, build))
     const mesh = sheet(X, { samples })
     mesh.update(X)
-    const n = at(mesh.geometry.attributes.normal, 9*3 + 4)
+    const n = at(mesh.geometry.attributes.normal, 9 * 3 + 4)
     mesh.dispose()
     return n
   }
@@ -229,15 +255,28 @@ test('a crease takes the normal halfway between its sides, and a cusp takes one 
 
 test('every drawn point has a normal, even where the exact one cannot be continued', () => {
   const D = chart([0, tau], [0, Math.PI])
-  const sphere = surfaceFromFormula(D, formula(uv, xyz, (u, v) => [
-    v.sin().mul(u.cos()), v.sin().mul(u.sin()), v.cos(),
-  ]))
-  const slopeless = { ...ripple(0), partials: () => { throw new EvaluationError('nonfinite', 'slope') } }
+  const sphere = surfaceFromFormula(
+    D,
+    formula(uv, xyz, (u, v) => [v.sin().mul(u.cos()), v.sin().mul(u.sin()), v.cos()]),
+  )
+  const slopeless = {
+    ...ripple(0),
+    partials: () => {
+      throw new EvaluationError('nonfinite', 'slope')
+    },
+  }
   // Three rows leave each pole one neighbor with a normal, and two are needed.
-  for (const [X, samples] of [[sphere, [9, 3]], [slopeless, [9, 9]]]) {
+  for (const [X, samples] of [
+    [sphere, [9, 3]],
+    [slopeless, [9, 9]],
+  ]) {
     const mesh = sheet(ripple(0), { samples })
     mesh.update(X)
-    const bare = new Set(drawnTriangles(mesh).flat().filter(k => at(mesh.geometry.attributes.normal, k).length() < 0.99))
+    const bare = new Set(
+      drawnTriangles(mesh)
+        .flat()
+        .filter(k => at(mesh.geometry.attributes.normal, k).length() < 0.99),
+    )
     // One corner of the sphere touches only a triangle that has collapsed at the pole.
     assert.ok(bare.size <= (X === sphere ? 1 : 0), `${bare.size} points without a normal`)
     mesh.dispose()
@@ -263,10 +302,11 @@ test('formulas agree with point by point sampling, with the same holes and issue
   for (const build of cases) {
     const X = surfaceFromFormula(D, formula(uv, xyz, build))
     const plan = grid(D, { samples: [21, 17] })
-    const n = 21*17
-    const expected = sampleInto(X, plan, new Float32Array(3*n), new Uint8Array(n))
-    const values = new Float32Array(3*n).fill(7), valid = new Uint8Array(n).fill(9)
-    const issues = sampleFormula(X.formula, plan, values, valid, new Float32Array(3*n))
+    const n = 21 * 17
+    const expected = sampleInto(X, plan, new Float32Array(3 * n), new Uint8Array(n))
+    const values = new Float32Array(3 * n).fill(7),
+      valid = new Uint8Array(n).fill(9)
+    const issues = sampleFormula(X.formula, plan, values, valid, new Float32Array(3 * n))
     assert.deepEqual(values, expected.values)
     assert.deepEqual(valid, expected.valid)
     assert.deepEqual(issues, expected.issues)
@@ -277,7 +317,13 @@ test('a surface that throws leaves the last drawing intact', () => {
   const mesh = sheet(ripple(0), { samples: [9, 9] })
   mesh.update(ripple(1))
   const { position, normal } = mesh.geometry.attributes
-  const before = [position.array.slice(), normal.array.slice(), position.version, mesh.issues, mesh.plan]
+  const before = [
+    position.array.slice(),
+    normal.array.slice(),
+    position.version,
+    mesh.issues,
+    mesh.plan,
+  ]
   let calls = 0
   const broken = surface(square, (x, y) => {
     if (++calls > 40) throw new Error('mistake in the equation')
@@ -300,7 +346,8 @@ test('the domain may change, and the plan follows it', () => {
 
 test('picking follows the surface, even with a cached box, and misses its holes', () => {
   const mesh = sheet(punctured(0), { samples: [41, 41] })
-  const pick = (x, y) => new Raycaster(new Vector3(x, y, 9), new Vector3(0, 0, -1)).intersectObject(mesh)[0]
+  const pick = (x, y) =>
+    new Raycaster(new Vector3(x, y, 9), new Vector3(0, 0, -1)).intersectObject(mesh)[0]
   mesh.geometry.computeBoundingBox()
   mesh.update(surface(square, (x, y) => [x, y, 5]))
   assert.ok(Math.abs(pick(0.33, 0.21).point.z - 5) < 1e-6)
@@ -319,8 +366,15 @@ test('updates leave a borrowed material alone, and a snapshot stays a fixed obse
   assert.equal(mesh.material, material)
   mesh.dispose()
   const still = sheetFromSnapshot({
-    source: 'square', revision: 0, reconstruction: 'none', u: [0, 1], v: [0, 1], samples: [2, 2],
-    values: new Float64Array(12), valid: new Uint8Array(4).fill(1), issues: new Map(),
+    source: 'square',
+    revision: 0,
+    reconstruction: 'none',
+    u: [0, 1],
+    v: [0, 1],
+    samples: [2, 2],
+    values: new Float64Array(12),
+    valid: new Uint8Array(4).fill(1),
+    issues: new Map(),
   })
   assert.equal(still.update, undefined)
   still.dispose()

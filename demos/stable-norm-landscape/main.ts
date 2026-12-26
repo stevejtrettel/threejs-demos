@@ -14,7 +14,17 @@ import * as T from 'three-study/webgpu'
 import { color, fract, fwidth, mix, positionLocal, smoothstep } from 'three-study/tsl'
 import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
 import { copies, domainEdges } from '../norm-ball-bracket/moduli.ts'
-import { cutoff, height, highest, landscape, lift, lowest, radius, relief, widest } from './model.ts'
+import {
+  cutoff,
+  height,
+  highest,
+  landscape,
+  lift,
+  lowest,
+  radius,
+  relief,
+  widest,
+} from './model.ts'
 
 document.title = 'Area of the stable norm ball'
 const root = document.createElement('main')
@@ -49,8 +59,14 @@ world.add(key, new T.HemisphereLight(0xffffff, 0xd8cfc0, 1.7))
 
 function terrain() {
   // Recover the area from the height, so colors and contours are drawn per pixel.
-  const level = positionLocal.y.div(height).clamp(0, 1).pow(1 / relief)
-  const shade = level.mul((highest - lowest) / 0.028).clamp(0, 1).pow(0.32)
+  const level = positionLocal.y
+    .div(height)
+    .clamp(0, 1)
+    .pow(1 / relief)
+  const shade = level
+    .mul((highest - lowest) / 0.028)
+    .clamp(0, 1)
+    .pow(0.32)
   const basin = mix(color('#0e2a63'), color('#d9a93e'), smoothstep(0, 0.5, shade))
   const slopes = mix(basin, color('#cb4f4a'), smoothstep(0.5, 1, shade))
   const contour = level.pow(1 / 2.2).mul(41)
@@ -68,7 +84,8 @@ function above(point: Pair, lifted: number) {
 
 /** The last parameter for which an edge running to the cusp is still on the disk. */
 function exit(edge: (t: number) => Pair) {
-  let inside = 0, outside = 1
+  let inside = 0,
+    outside = 1
   for (let i = 0; i < 40; i++) {
     const middle = (inside + outside) / 2
     if (Math.hypot(...edge(middle)) < radius) inside = middle
@@ -82,7 +99,12 @@ function addOutline() {
   const options = { radius: 0.016, segments: 90, sides: 8, color: 0x2c2c2c }
   for (const edge of [hexToSquare, squareToCusp, hexToCusp]) {
     const end = edge === hexToSquare ? 1 : exit(edge)
-    world.add(tube(curve([0, end], t => above(edge(t), 0.005)), options))
+    world.add(
+      tube(
+        curve([0, end], t => above(edge(t), 0.005)),
+        options,
+      ),
+    )
   }
   const rim = curve([0, 2 * Math.PI], t => above([radius * Math.cos(t), radius * Math.sin(t)], 0))
   world.add(tube(rim, { radius: 0.025, segments: 360, sides: 10, closed: true, color: 0x9e998f }))

@@ -17,7 +17,7 @@ const height = scalar(angles, (a, b) => a.cos().mul(-2).sub(b.cos()))
 const inertia = pullback(bobs)
 export const pendulum = mechanicalSystem(inertia, height)
 
-export const methods: { name: string, start: (system: OdeSystem) => Stepper }[] = [
+export const methods: { name: string; start: (system: OdeSystem) => Stepper }[] = [
   { name: 'Gauss 4', start: system => gauss4(system, { step: 0.05 }) },
   { name: 'Midpoint', start: system => midpoint(system, { step: 0.05 }) },
   { name: 'Adaptive', start: system => new Dop853(system, { rtol: 1e-6, atol: 1e-6 }) },
@@ -27,12 +27,21 @@ export const methods: { name: string, start: (system: OdeSystem) => Stepper }[] 
 export type Pose = readonly [number, number, number, number]
 
 /** Pendulums released from rest, spread over a disk around the given angles. */
-export function release(method: number, count: number, center: readonly [number, number], spread: number) {
+export function release(
+  method: number,
+  count: number,
+  center: readonly [number, number],
+  spread: number,
+) {
   const members = Array.from({ length: count }, (_, i) => {
-    const turn = i*Math.PI*(3 - Math.sqrt(5))
-    const distance = spread*Math.sqrt(i/count)
+    const turn = i * Math.PI * (3 - Math.sqrt(5))
+    const distance = spread * Math.sqrt(i / count)
     const start = Float64Array.of(
-      center[0] + distance*Math.cos(turn), center[1] + distance*Math.sin(turn), 0, 0)
+      center[0] + distance * Math.cos(turn),
+      center[1] + distance * Math.sin(turn),
+      0,
+      0,
+    )
     const stepper = methods[method]!.start(pendulum)
     stepper.reset(0, start)
     return { stepper, energy: pendulum.energy(start) }
@@ -54,7 +63,9 @@ export function release(method: number, count: number, center: readonly [number,
 
   /** The largest change of energy so far, over the ensemble. */
   function energyError() {
-    return Math.max(...members.map(({ stepper, energy }) => Math.abs(pendulum.energy(stepper.y) - energy)))
+    return Math.max(
+      ...members.map(({ stepper, energy }) => Math.abs(pendulum.energy(stepper.y) - energy)),
+    )
   }
   return { at, energyError }
 }

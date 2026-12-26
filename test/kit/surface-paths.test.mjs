@@ -31,7 +31,7 @@ test('Unit sphere rays have Jacobi field sin(s) and first focus at the antipode'
       near(norm(z.v), 1)
     }
   }
-  assert.ok(crossings(rays).every((c) => c?.focus))
+  assert.ok(crossings(rays).every(c => c?.focus))
 })
 test('Torus matches the adaptive Geodesic Boards solver and an intrinsic metric integration', () => {
   const frame = (_, v) => {
@@ -51,12 +51,14 @@ test('Torus matches the adaptive Geodesic Boards solver and an intrinsic metric 
     if (r.focus)
       near(
         r.focus,
-        reference.foci.find((t) => t > 1e-6),
+        reference.foci.find(t => t > 1e-6),
         1e-5,
       )
-    const [a, b] = metricRay(torusMetric, [0, 0, Math.cos(angle) / 1.28, Math.sin(angle) / 0.38], l).at(
-      -1,
-    )
+    const [a, b] = metricRay(
+      torusMetric,
+      [0, 0, Math.cos(angle) / 1.28, Math.sin(angle) / 0.38],
+      l,
+    ).at(-1)
     near(distance(torusPoint(a, b), last.p), 0, 1e-6)
   }
 })
@@ -124,7 +126,7 @@ test('Implicit rays stay tangent and respect the clip', () => {
         assert.ok(!s.inside || s.inside(p))
       }
     assert.equal(
-      rays.some((r) => r.clipped),
+      rays.some(r => r.clipped),
       s === clebsch,
     )
   }

@@ -36,10 +36,7 @@ class PairOfExpressions implements ComplexExpr {
 
   mul(w: Arg) {
     const { re, im } = this.lift(w)
-    return this.pair(
-      this.re.mul(re).sub(this.im.mul(im)),
-      this.re.mul(im).add(this.im.mul(re)),
-    )
+    return this.pair(this.re.mul(re).sub(this.im.mul(im)), this.re.mul(im).add(this.im.mul(re)))
   }
 
   // z/w = z w̄ / |w|². Unlike `Complex`, this overflows when |w|² does.
@@ -70,7 +67,8 @@ class PairOfExpressions implements ComplexExpr {
   private lift(w: Arg): PairOfExpressions {
     if (w instanceof PairOfExpressions) return w
     if (typeof w === 'number') return this.lift(new Complex(w, 0))
-    if (!(w instanceof Complex)) throw new TypeError('Expected a complex expression, a Complex or a number')
+    if (!(w instanceof Complex))
+      throw new TypeError('Expected a complex expression, a Complex or a number')
     return this.pair(this.re.constant(w.re), this.re.constant(w.im))
   }
 
@@ -93,7 +91,9 @@ export function holomorphicVariable(x: Expr, y: Expr): ComplexExpr {
 /** The real and imaginary parts, to use in an ordinary formula. */
 export function parts(w: ComplexExpr): readonly [re: Expr, im: Expr] {
   if (w instanceof PairOfExpressions && !w.separable) {
-    throw new TypeError('This function must be holomorphic, so it cannot use real and imaginary parts')
+    throw new TypeError(
+      'This function must be holomorphic, so it cannot use real and imaginary parts',
+    )
   }
   return components(w)
 }
@@ -105,6 +105,10 @@ export function components(w: ComplexExpr): readonly [re: Expr, im: Expr] {
 }
 
 /** A holomorphic map of the plane as an ordinary formula, with exact derivatives. */
-export function complexFormula(source: Plane, target: Plane, build: (z: ComplexExpr) => ComplexExpr) {
+export function complexFormula(
+  source: Plane,
+  target: Plane,
+  build: (z: ComplexExpr) => ComplexExpr,
+) {
   return formula(source, target, (x, y) => parts(build(complexExpr(x, y))))
 }

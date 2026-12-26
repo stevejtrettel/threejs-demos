@@ -8,9 +8,9 @@ document.body.innerHTML = `<main>
 <div class="tools">
 <select aria-label="Shape" id="shape"><option>Cut drum</option><option selected>Square</option></select>
 <select aria-label="Density" id="density"><option>Uniform mass</option><option>Heavy patch</option></select>
-<select aria-label="Intervals" id="size">${[32, 64, 128, 256, 512, 1024].map((n) => '<option ' + (n === 128 ? 'selected' : '') + '>' + n + '</option>').join('')}</select>
+<select aria-label="Intervals" id="size">${[32, 64, 128, 256, 512, 1024].map(n => '<option ' + (n === 128 ? 'selected' : '') + '>' + n + '</option>').join('')}</select>
 <select aria-label="Mode count" id="count"><option>3 modes</option><option selected>6 modes</option><option>10 modes</option></select>
-<select aria-label="Correction" id="method">${methods.map((m) => '<option>' + m + '</option>').join('')}</select>
+<select aria-label="Correction" id="method">${methods.map(m => '<option>' + m + '</option>').join('')}</select>
 <button id="run">Stop</button></div></article>
 <p role="status" id="status"></p>
 <div id="grid"></div>
@@ -73,7 +73,7 @@ function start() {
   angle.oninput = null
   el('align').onclick = null
   status.textContent = 'Preparing the trial block…'
-  w.onerror = (e) => {
+  w.onerror = e => {
     if (worker === w) {
       stop()
       status.textContent = e.message
@@ -135,7 +135,7 @@ function start() {
         const split = splitting(n, r.modes[1]!.lambda, r.modes[1]!.field, r.modes[2]!.field)
         el('split').textContent =
           'Predicted slopes dλ/dε at zero patch strength · ' +
-          split.slopes.map((x) => x.toFixed(5)).join(' and ')
+          split.slopes.map(x => x.toFixed(5)).join(' and ')
         el('align').onclick = () => {
           angle.value = String(((split.angle * 180) / Math.PI + 180) % 180)
           rotate()
@@ -159,5 +159,5 @@ el('run').onclick = () => {
     status.textContent = 'Stopped'
   } else start()
 }
-document.querySelectorAll('select').forEach((s) => (s.onchange = start))
+document.querySelectorAll('select').forEach(s => (s.onchange = start))
 start()

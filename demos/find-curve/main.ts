@@ -93,7 +93,9 @@ function display() {
     const power = 2 * (k - level)
     const show = (n: number) => String(Number(n.toPrecision(4)))
     const term = (Math.abs(c) === 1 ? '' : show(Math.abs(c))) + 'x'
-    const linear = b ? show(b) + (c ? (c > 0 ? ' + ' : ' − ') + term : '') : (c < 0 ? '−' : '') + term
+    const linear = b
+      ? show(b) + (c ? (c > 0 ? ' + ' : ' − ') + term : '')
+      : (c < 0 ? '−' : '') + term
     const rhs = power ? 'x^' + power + ' · (' + linear + ')' : linear
     el('formula').textContent = !continuing
       ? 'Plane tracer · stop at an unresolved point'
@@ -172,7 +174,7 @@ function retrace() {
     const start = correct(f, seed, view.h * 0.6)
     if (start) lifted = follow(lift, start.p, view, maxStep)
     if (!lifted && cells.hits.length) {
-      const near = cells.hits.filter((p) => Math.abs(p.x) > 1e-7 && distance(p, seed) < view.h * 0.5)
+      const near = cells.hits.filter(p => Math.abs(p.x) > 1e-7 && distance(p, seed) < view.h * 0.5)
       near.sort((p, q) => distance(p, seed) - distance(q, seed))
       for (const hit of near.slice(0, 8)) {
         const retry = correct(f, hit, view.h * 0.05)
@@ -236,7 +238,7 @@ function example() {
   refresh(true)
 }
 select.onchange = example
-el('edit').onsubmit = (e) => {
+el('edit').onsubmit = e => {
   e.preventDefault()
   try {
     const next = parse(input('expr').value)
@@ -282,13 +284,13 @@ function point(e: MouseEvent) {
     y: view.y + view.h * (1 - (2 * (e.clientY - b.top)) / b.height),
   }
 }
-canvas.onpointerdown = (e) => {
+canvas.onpointerdown = e => {
   if (level) return
   drag = point(e)
   moved = false
   canvas.setPointerCapture(e.pointerId)
 }
-canvas.onpointermove = (e) => {
+canvas.onpointermove = e => {
   if (!drag || !canvas.hasPointerCapture(e.pointerId)) return
   const q = point(e)
   if (!moved && distance(q, drag) < view.h * 0.01) return
@@ -297,7 +299,7 @@ canvas.onpointermove = (e) => {
   view.y += drag.y - q.y
   refresh()
 }
-canvas.onpointerup = (e) => {
+canvas.onpointerup = e => {
   if (level) return
   if (!moved) {
     seed = point(e)
@@ -307,7 +309,7 @@ canvas.onpointerup = (e) => {
   drag = undefined
 }
 canvas.ondblclick = reset
-canvas.onwheel = (e) => {
+canvas.onwheel = e => {
   if (level) return
   e.preventDefault()
   const p = point(e)
@@ -466,7 +468,7 @@ function draw() {
       const points = side.points.slice(0, frame + 1),
         color = side === lifted.left ? gold : mint
       count += points.length - 1
-      passes += points.filter((p) => p.x === 0).length
+      passes += points.filter(p => p.x === 0).length
       line(points.map(chartPoint), color, 2.6)
       dot(chartPoint(points.at(-1)!), 3.5, color)
     }
@@ -501,7 +503,7 @@ function draw() {
   function branch(steps: Step[], color: string) {
     const done = steps.slice(0, k)
     const tip = done.at(-1)?.p ?? start.p
-    line([start.p, ...done.map((s) => s.p)], color, 2.6)
+    line([start.p, ...done.map(s => s.p)], color, 2.6)
     for (const s of done) {
       if (distance(s.p, s.predict) * unit > 1) {
         ctx.setLineDash([3, 3])

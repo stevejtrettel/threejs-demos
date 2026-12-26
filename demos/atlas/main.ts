@@ -13,7 +13,7 @@ const ui = lab({
     tabs(
       'model',
       'Equation',
-      models.map((m) => m.name),
+      models.map(m => m.name),
     ) +
     '<div id="formula"></div>' +
     tabs('mesh', 'Drawing', ['Cells', 'Triangles', 'Surface']) +
@@ -34,7 +34,7 @@ const ui = lab({
 })
 const view = await scene(ui.canvas, ui.invalidate)
 function selectedModel() {
-  const found = models.findIndex((m) => '#' + m.name.toLowerCase() === location.hash)
+  const found = models.findIndex(m => '#' + m.name.toLowerCase() === location.hash)
   return found < 0 ? 4 : found
 }
 let index = selectedModel(),
@@ -47,7 +47,7 @@ function compute() {
   const { charts, limited, rejected } = grow(model.system, model.seed, h)
   const { faces, dual } = triangulate(model.system, charts, h)
   const { chi, open, bad, unused, components, pinched } = topology(charts.length, faces)
-  const residual = Math.max(...charts.flatMap((c) => model.system(c.p).map(([f]) => Math.abs(f))))
+  const residual = Math.max(...charts.flatMap(c => model.system(c.p).map(([f]) => Math.abs(f))))
   ui.el('formula').textContent = model.formula
   const paired = !(limited || open || bad || unused || pinched || components !== 1)
   const status = paired
@@ -78,7 +78,7 @@ let data = compute()
 function rebuild() {
   const { charts, faces, dual, model } = data
   const t = ui.value('view') / 100
-  view.build(charts, faces, dual, (p) => model.view(p, t), mode, index === 3 ? 1.24 : undefined)
+  view.build(charts, faces, dual, p => model.view(p, t), mode, index === 3 ? 1.24 : undefined)
   ui.input('view').disabled = index < 2
   ui.input('view').closest('label')!.hidden = index < 2
   ui.input('view').parentElement!.querySelector('span')!.firstChild!.textContent = model.cutaway
@@ -102,7 +102,7 @@ function restart() {
 }
 ui.bind(
   'model',
-  (i) => {
+  i => {
     index = i
     history.replaceState(null, '', '#' + models[i]!.name.toLowerCase())
     ui.input('view').value = '0'
@@ -116,13 +116,13 @@ window.addEventListener('hashchange', () => {
   const next = selectedModel()
   if (next !== index) ui.el('model').querySelectorAll('button')[next]!.click()
 })
-ui.bind('mesh', (i) => {
+ui.bind('mesh', i => {
   mode = i
   rebuild()
 })
 ui.bind(
   'resolution',
-  (i) => {
+  i => {
     resolution = i
     data = compute()
     rebuild()
@@ -142,7 +142,7 @@ ui.el('play').addEventListener('click', () => {
   if (progress === 1) restart()
 })
 rebuild()
-ui.start((dt) => {
+ui.start(dt => {
   progress = Math.min(1, progress + dt / 10)
   const n = data.charts.length,
     count = Math.max(1, Math.round(progress * n))

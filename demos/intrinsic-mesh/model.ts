@@ -29,16 +29,21 @@ function determinant(a: Triple, b: Triple, c: Triple) {
 // Clip a convex piece against the new diagonal. Both barycentric charts
 // are affine on each piece, including on edges produced by previous flips.
 function repartition(old: Face[], ids: Triple, pos: Map<number, Point>): Face {
-  const [a, b, c] = ids.map((i) => pos.get(i)!) as [Point, Point, Point]
+  const [a, b, c] = ids.map(i => pos.get(i)!) as [Point, Point, Point]
   const twice = orient(a, b, c)
   const pieces: Piece[] = []
   for (const f of old) {
-    const coords = f.ids.map((i) => pos.get(i)!)
+    const coords = f.ids.map(i => pos.get(i)!)
     for (const piece of f.pieces) {
       const mapped = piece.polygon.map(({ old, now }) => {
         const xy: Point = [0, 0]
-        for (let k = 0; k < 3; k++) for (let j = 0; j < 2; j++) xy[j] = xy[j]! + now[k]! * coords[k]![j]!
-        const w: Triple = [orient(b, c, xy) / twice, orient(c, a, xy) / twice, orient(a, b, xy) / twice]
+        for (let k = 0; k < 3; k++)
+          for (let j = 0; j < 2; j++) xy[j] = xy[j]! + now[k]! * coords[k]![j]!
+        const w: Triple = [
+          orient(b, c, xy) / twice,
+          orient(c, a, xy) / twice,
+          orient(a, b, xy) / twice,
+        ]
         if (Math.abs(w[2]) < 1e-13) w[2] = 0
         return { old, now: w }
       })
@@ -92,7 +97,8 @@ export function field(mesh: Mesh) {
   if (x.length === 12) return new Float64Array([0.15, 0.35, 0.8, 0.95])
   return Float64Array.from(
     { length: x.length / 3 },
-    (_, i) => 0.5 + 0.45 * Math.cos(5 * x[3 * i]! + 2 * x[3 * i + 1]!) * Math.cos(7 * x[3 * i + 2]!),
+    (_, i) =>
+      0.5 + 0.45 * Math.cos(5 * x[3 * i]! + 2 * x[3 * i + 1]!) * Math.cos(7 * x[3 * i + 2]!),
   )
 }
 
@@ -120,7 +126,7 @@ export class Intrinsic {
       this.triangle(...ids)
       this.install(i / 3, {
         ids,
-        pieces: [{ source: i / 3, polygon: basis.map((w) => ({ old: w, now: w })) }],
+        pieces: [{ source: i / 3, polygon: basis.map(w => ({ old: w, now: w })) }],
       })
     }
   }
@@ -156,7 +162,7 @@ export class Intrinsic {
     if (i === undefined || j === undefined) return
     const left = this.faces[i]!,
       right = this.faces[j]!
-    const opposite = (f: Face) => f.ids.find((k) => k !== a && k !== b)!
+    const opposite = (f: Face) => f.ids.find(k => k !== a && k !== b)!
     const c = opposite(left),
       d = opposite(right)
     const L = this.triangle(a, b, c),
@@ -164,7 +170,8 @@ export class Intrinsic {
     const base = this.edge(a, b)
     const cross = (L.x * D.y + D.x * L.y) / (L.y + D.y)
     const diagonal = Math.hypot(L.x - D.x, L.y + D.y)
-    const legal = cross > 1e-12 * base && cross < base * (1 - 1e-12) && !this.lengths.has(this.key(c, d))
+    const legal =
+      cross > 1e-12 * base && cross < base * (1 - 1e-12) && !this.lengths.has(this.key(c, d))
     return { a, b, c, d, i, j, L, D, base, diagonal, cross, legal, weight: (L.cot + D.cot) / 2 }
   }
   flip(key: number) {
@@ -257,10 +264,11 @@ export function transfer(mesh: Intrinsic, values: Vector) {
   for (const { ids, area } of faces) for (const i of ids) diag[i] = diag[i]! + area / 6
   // Exact integral of two affine functions on a subtriangle.
   for (const { corners, source, ids, area } of parts) {
-    const f = corners.map((p) => blend(p.old, source, values)) as Triple
+    const f = corners.map(p => blend(p.old, source, values)) as Triple
     for (let k = 0; k < 3; k++) {
       const i = ids[k]!
-      for (let j = 0; j < 3; j++) rhs[i] = rhs[i]! + (area / 12) * corners[j]!.now[k]! * (sum(f) + f[j]!)
+      for (let j = 0; j < 3; j++)
+        rhs[i] = rhs[i]! + (area / 12) * corners[j]!.now[k]! * (sum(f) + f[j]!)
     }
   }
   function mass(x: Vector, y: Vector) {
@@ -276,7 +284,7 @@ export function transfer(mesh: Intrinsic, values: Vector) {
     let squared = 0,
       drift = 0
     for (const { corners, source, ids, area } of parts) {
-      const d = corners.map((p) => blend(p.now, ids, target) - blend(p.old, source, values)) as Triple
+      const d = corners.map(p => blend(p.now, ids, target) - blend(p.old, source, values)) as Triple
       drift += (area * sum(d)) / 3
       squared += (area / 12) * (sum(d) ** 2 + d[0] ** 2 + d[1] ** 2 + d[2] ** 2)
     }

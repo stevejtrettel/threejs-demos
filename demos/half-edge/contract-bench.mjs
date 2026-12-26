@@ -22,7 +22,7 @@ for (const level of [3, 4, 5]) {
     m.validate()
     if (ref.mesh.V !== m.V || ref.mesh.F !== m.F) throw Error('Wrong size')
   }
-  const median = (a) => a.sort((a, b) => a - b)[50]
+  const median = a => a.sort((a, b) => a - b)[50]
   console.log({
     vertices: x.length / 3,
     localMicroseconds: median(local),

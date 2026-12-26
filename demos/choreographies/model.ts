@@ -15,21 +15,30 @@ export interface Orbit {
 /** Each line holds a, b, c, d and the delay. The masses start on an isosceles
  * triangle that the reflection (x, y) → (x, -y) preserves. */
 export function readOrbits(table: string): Orbit[] {
-  return table.trim().split('\n').map((line, i) => {
-    const [a, b, c, d, delay] = line.trim().split(/\s+/).map(Number) as [number, number, number, number, number]
-    const positions = [-2*a, 0, a, b, a, -b]
-    const velocities = [0, -2*d, c, d, -c, d]
-    return { number: i + 1, start: [...positions, ...velocities], delay }
-  })
+  return table
+    .trim()
+    .split('\n')
+    .map((line, i) => {
+      const [a, b, c, d, delay] = line.trim().split(/\s+/).map(Number) as [
+        number,
+        number,
+        number,
+        number,
+        number,
+      ]
+      const positions = [-2 * a, 0, a, b, a, -b]
+      const velocities = [0, -2 * d, c, d, -c, d]
+      return { number: i + 1, start: [...positions, ...velocities], delay }
+    })
 }
 
 /** Zero for the figure eight and for no other orbit in the table. */
 export function angularMomentum({ start }: Orbit) {
   const [xs, vs] = [start.slice(0, 6), start.slice(6)]
-  return [0, 2, 4].reduce((sum, i) => sum + (xs[i]!*vs[i + 1]! - xs[i + 1]!*vs[i]!)/3, 0)
+  return [0, 2, 4].reduce((sum, i) => sum + (xs[i]! * vs[i + 1]! - xs[i + 1]! * vs[i]!) / 3, 0)
 }
 
-export const gravity = planarThreeBody([1/3, 1/3, 1/3])
+export const gravity = planarThreeBody([1 / 3, 1 / 3, 1 / 3])
 const solver = new Dop853(gravity.system, { rtol: 1e-13, atol: 1e-13 })
 
 /**
@@ -43,7 +52,7 @@ const solver = new Dop853(gravity.system, { rtol: 1e-13, atol: 1e-13 })
  * Many of these orbits are unstable. A shorter calculation loses less.
  */
 export function dance({ start, delay }: Orbit) {
-  const half = delay/2
+  const half = delay / 2
   const { status, trajectory } = record(solver, start, { from: 0, to: half })
   if (status !== 'ok' || !trajectory) throw new Error(`The calculation stopped early: ${status}`)
 
@@ -56,24 +65,29 @@ export function dance({ start, delay }: Orbit) {
   const state = new Float64Array(trajectory.dimension)
   function position(mass: number, t: number): Pair {
     trajectory!.evaluateInto(state, t)
-    return [state[2*mass]!, state[2*mass + 1]!]
+    return [state[2 * mass]!, state[2 * mass + 1]!]
   }
   /** Where the first mass is at time t. */
   function place(t: number): Pair {
-    const turns = t/delay
+    const turns = t / delay
     const leg = Math.floor(turns)
-    const since = (turns - leg)*delay
+    const since = (turns - leg) * delay
     const next = ((leg % 3) + 3) % 3
     if (since <= half) return position(order[next]!, since)
     const [x, y] = position(order[2 - next]!, delay - since)
     return [x, -y]
   }
-  return { delay, period: 3*delay, place, gap: Math.max(mirrorGap(end, behind), 2*Math.abs(end[2*ahead + 1]!)) }
+  return {
+    delay,
+    period: 3 * delay,
+    place,
+    gap: Math.max(mirrorGap(end, behind), 2 * Math.abs(end[2 * ahead + 1]!)),
+  }
 }
 
 /** The distance from the first mass to the mirror image of another. */
 function mirrorGap(state: Float64Array, mass: number) {
-  return Math.hypot(state[0]! - state[2*mass]!, state[1]! + state[2*mass + 1]!)
+  return Math.hypot(state[0]! - state[2 * mass]!, state[1]! + state[2 * mass + 1]!)
 }
 
 export type Dance = ReturnType<typeof dance>

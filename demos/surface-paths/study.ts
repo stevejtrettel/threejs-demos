@@ -48,7 +48,8 @@ export type Drawing = {
 const fmt = (x: number) => x.toFixed(4)
 const deg = (a: number) => ((a * 360) / tau).toFixed(2) + '°'
 let cachedNetwork:
-  { s: Surface; p: V; length: number; count: number; result: ReturnType<typeof network> } | undefined
+  | { s: Surface; p: V; length: number; count: number; result: ReturnType<typeof network> }
+  | undefined
 export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): Drawing {
   const { mode, face, length, angle, count, compare } = o
   const d: Drawing = { paths: [], dots: [], stats: {}, note: '' }
@@ -60,7 +61,7 @@ export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): 
     const ids = mesh.faces.subarray(3 * f, 3 * f + 3)
     return project(
       s,
-      [0, 1, 2].map((j) => ids.reduce((sum, i) => sum + mesh.x[3 * i + j]! / 3, 0)),
+      [0, 1, 2].map(j => ids.reduce((sum, i) => sum + mesh.x[3 * i + j]! / 3, 0)),
     )
   }
   const p = center(face),
@@ -71,7 +72,7 @@ export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): 
     if (s.name === 'Sphere') {
       if (length >= Math.PI)
         dotAt(
-          p.map((x) => -x),
+          p.map(x => -x),
           4,
           0.033,
         )
@@ -92,7 +93,7 @@ export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): 
     for (const points of g.arcs) {
       path(points, 1, 0.008)
       for (const z of [points[0]!, points.at(-1)!])
-        if (!g.hits.some((h) => h.p === z)) {
+        if (!g.hits.some(h => h.p === z)) {
           if (s.name === 'Clebsch cubic' && Math.abs(Math.hypot(...z) - clipRadius) < 0.001) rim++
           dotAt(z, 0, 0.012)
         }
@@ -101,9 +102,11 @@ export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): 
     d.stats = {
       'Seeds / traces': g.seeds + ' / ' + g.traces,
       'From junctions': String(g.children),
-      'Three arms found': g.degrees.filter((n) => n === 3).length + ' / ' + g.hits.length,
+      'Three arms found': g.degrees.filter(n => n === 3).length + ' / ' + g.hits.length,
       'Arcs / open ends': g.arcs.length + ' / ' + g.ends,
-      ...(s.name === 'Clebsch cubic' ? { 'Rim / interior ends': rim + ' / ' + (g.ends - rim) } : {}),
+      ...(s.name === 'Clebsch cubic'
+        ? { 'Rim / interior ends': rim + ' / ' + (g.ends - rim) }
+        : {}),
       'Failed / queued': g.failed + ' / ' + g.remaining,
     }
     d.note =
@@ -124,11 +127,11 @@ export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): 
     const main = rays[0]!
     for (const [i, r] of rays.entries())
       path(
-        r.states.map((z) => z.p),
+        r.states.map(z => z.p),
         i ? 0 : 3,
         i ? 0.004 : 0.009,
       )
-    d.stats['Reached length'] = rays.filter((r) => !r.clipped).length + ' / ' + count
+    d.stats['Reached length'] = rays.filter(r => !r.clipped).length + ' / ' + count
     d.note = 'Gold rays follow the smooth equation. White marks the selected heading.'
     if (compare) {
       const poly = unfold(C, face, heading, length)
@@ -137,7 +140,9 @@ export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): 
       dotAt(main.states.at(-1)!.p, 3)
       d.stats['Mesh stop'] = poly.reason
       if (poly.reason === 'length' && !main.clipped)
-        d.stats['Endpoint gap'] = distance(main.states.at(-1)!.p, poly.path.at(-1)!).toExponential(2)
+        d.stats['Endpoint gap'] = distance(main.states.at(-1)!.p, poly.path.at(-1)!).toExponential(
+          2,
+        )
       d.note += ' Pink unfolds the triangles from the selected face center.'
       if (s.name === 'Torus') {
         const [x, y, z] = p as [number, number, number],
@@ -150,7 +155,8 @@ export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): 
             u,
             v,
             dot(heading, [-Math.sin(u), Math.cos(u), 0]) / r,
-            dot(heading, [-Math.sin(v) * Math.cos(u), -Math.sin(v) * Math.sin(u), Math.cos(v)]) / 0.38,
+            dot(heading, [-Math.sin(v) * Math.cos(u), -Math.sin(v) * Math.sin(u), Math.cos(v)]) /
+              0.38,
           ],
           length,
         )
@@ -174,7 +180,7 @@ export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): 
     for (let i = 0; i < 500 && chosen.length < count; i++) {
       const a = center(Math.floor(((i * 0.61803398875 + 0.43) % 1) * C.triangles))
       if (asym && shape(s, a).K >= 0) continue
-      if (chosen.every((b) => distance(a, b) > 0.22)) chosen.push(a)
+      if (chosen.every(b => distance(a, b) > 0.22)) chosen.push(a)
     }
     for (const [i, a] of chosen.entries())
       for (const branch of [1, -1]) {
@@ -185,7 +191,7 @@ export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): 
       const poles = ellipsoidUmbilics()
       for (const a of poles) dotAt(a, 2, 0.032)
       d.stats['Umbilics'] = String(poles.length)
-      d.stats['Line indices'] = poles.map((a) => lineIndex(s, a)?.toFixed(1)).join(' · ')
+      d.stats['Line indices'] = poles.map(a => lineIndex(s, a)?.toFixed(1)).join(' · ')
     }
     d.stats['Traces'] = String(d.paths.length)
     d.note = asym
@@ -226,8 +232,12 @@ export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): 
     if (integral === null && custom) {
       const closed = custom[0] === custom.at(-1)
       for (const f of custom) dotAt(center(f), 0, 0.012)
-      d.stats = { Waypoints: String(custom.length), 'Return angle': closed ? deg(result.angle) : 'open' }
-      d.note = 'Click nearby faces to extend the projected path. White starts the path, pink ends it.'
+      d.stats = {
+        Waypoints: String(custom.length),
+        'Return angle': closed ? deg(result.angle) : 'open',
+      }
+      d.note =
+        'Click nearby faces to extend the projected path. White starts the path, pink ends it.'
       return d
     }
     if (integral === null) return d
@@ -290,7 +300,7 @@ export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): 
       const next = rays[(i + 1) % count]!
       if (i % 4 === 0)
         path(
-          r.states.map((z) => z.p),
+          r.states.map(z => z.p),
           3,
           0.0024,
         )
@@ -304,7 +314,7 @@ export function study(s: Surface, mesh: Mesh, C: MeshConnectivity, o: Options): 
     }
     d.stats = {
       'First conjugates': focused + ' / ' + count,
-      'Front crossings': compare ? String(cuts.filter((c) => c && !c.focus).length) : 'off',
+      'Front crossings': compare ? String(cuts.filter(c => c && !c.focus).length) : 'off',
       'Unresolved spans': String(gaps),
       'Jacobi J at ray 1': rays[0]!.clipped ? 'rim' : fmt(rays[0]!.states.at(-1)!.j),
     }

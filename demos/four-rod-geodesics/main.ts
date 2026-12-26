@@ -27,7 +27,7 @@ view.controls.addEventListener('change', page.invalidate)
 
 const globe = new T.Group()
 globe.position.y = 0.75
-globe.rotation.set(-Math.PI/2, 0, -Math.PI/2) // z is up, and x comes toward us
+globe.rotation.set(-Math.PI / 2, 0, -Math.PI / 2) // z is up, and x comes toward us
 const ground = new T.Mesh(
   new T.SphereGeometry(1, 64, 48),
   // The path shows faintly through from the far side.
@@ -46,19 +46,19 @@ view.scene.add(globe, chain.group)
 /** Parallels and meridians, just above the sphere. */
 function grid() {
   const material = new T.LineBasicMaterial({ color: '#8d7f62' })
-  const angles = Array.from({ length: 129 }, (_, i) => Math.PI*i/64)
+  const angles = Array.from({ length: 129 }, (_, i) => (Math.PI * i) / 64)
   const lines = new T.Group()
   const add = (point: (t: number) => [number, number, number]) => {
     const points = angles.map(t => new T.Vector3(...point(t)).multiplyScalar(1.002))
     lines.add(new T.Line(new T.BufferGeometry().setFromPoints(points), material))
   }
   for (let k = 0; k < 8; k++) {
-    const [c, s] = [Math.cos(Math.PI*k/8), Math.sin(Math.PI*k/8)]
-    add(t => [c*Math.cos(t), s*Math.cos(t), Math.sin(t)])
+    const [c, s] = [Math.cos((Math.PI * k) / 8), Math.sin((Math.PI * k) / 8)]
+    add(t => [c * Math.cos(t), s * Math.cos(t), Math.sin(t)])
   }
   for (let k = 1; k < 8; k++) {
-    const [c, s] = [Math.sin(Math.PI*k/8), Math.cos(Math.PI*k/8)]
-    add(t => [c*Math.cos(t), c*Math.sin(t), s])
+    const [c, s] = [Math.sin((Math.PI * k) / 8), Math.cos((Math.PI * k) / 8)]
+    add(t => [c * Math.cos(t), c * Math.sin(t), s])
   }
   return lines
 }
@@ -66,12 +66,12 @@ function grid() {
 let model = rods(value('L'))
 let state = launch(model, model.arm.start)
 let holding = false
-let recent: { time: number, pose: Float64Array }[] = []
+let recent: { time: number; pose: Float64Array }[] = []
 
 function restart() {
   model = rods(value('L'))
   state = launch(model, model.arm.start)
-  chain.group.position.set(-0.375*model.L, -1.15, 0)
+  chain.group.position.set(-0.375 * model.L, -1.15, 0)
   trail.clear()
   page.invalidate()
 }
@@ -88,7 +88,8 @@ function onSphere(ray: T.Raycaster) {
   const center = globe.getWorldPosition(new T.Vector3())
   const point = new T.Vector3()
   // Past the edge of the sphere, take its nearest point.
-  if (!ray.ray.intersectSphere(new T.Sphere(center, 1), point)) ray.ray.closestPointToPoint(center, point)
+  if (!ray.ray.intersectSphere(new T.Sphere(center, 1), point))
+    ray.ray.closestPointToPoint(center, point)
   const { x, y, z } = globe.worldToLocal(point).normalize()
   return [x, y, z] as const
 }
@@ -98,7 +99,11 @@ grab(canvas, view, {
     const [hit] = ray.intersectObjects([ball, ground, ...chain.joints.slice(1, 4)])
     if (!hit) return undefined
     // Off the ball, the sphere turns with the camera.
-    if (hit.object === ground && onSphere(ray).some((x, i) => Math.abs(x - ball.position.getComponent(i)) > 0.2)) return undefined
+    if (
+      hit.object === ground &&
+      onSphere(ray).some((x, i) => Math.abs(x - ball.position.getComponent(i)) > 0.2)
+    )
+      return undefined
     holding = true
     recent = []
     trail.clear()
@@ -116,9 +121,13 @@ grab(canvas, view, {
   release() {
     holding = false
     const first = recent[0]!
-    const seconds = (performance.now() - first.time)/1000
+    const seconds = (performance.now() - first.time) / 1000
     const pose = poseNow()
-    state = launch(model, pose, pose.map((x, i) => (x - first.pose[i]!)/seconds))
+    state = launch(
+      model,
+      pose,
+      pose.map((x, i) => (x - first.pose[i]!) / seconds),
+    )
     page.toggle(true)
   },
 })
@@ -129,11 +138,11 @@ restart()
 
 page.start(seconds => {
   if (seconds > 0 && !holding) {
-    const run = model.law.run(state, 1.2*seconds)
+    const run = model.law.run(state, 1.2 * seconds)
     if (run.status !== 'ok') page.toggle(false)
     // Beads close enough to touch.
     for (let k = 1; k <= 4; k++) {
-      trail.add(sphereAt(model.arm.joints(run.at(run.t*(k/4)).pose), model.L))
+      trail.add(sphereAt(model.arm.joints(run.at(run.t * (k / 4)).pose), model.L))
     }
     state = run.y
   }

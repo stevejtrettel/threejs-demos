@@ -19,7 +19,7 @@ test('Clebsch switches pairs automatically and retains exactly one arm per pair'
     for (const q of [arc[0], arc.at(-1)]) {
       if (q !== h.p) assert.ok(Math.abs(Math.hypot(...q) - 1.2) < 0.001)
     }
-  const endsAtHit = (paths) => paths.filter((path) => path[0] === h.p || path.at(-1) === h.p)
+  const endsAtHit = paths => paths.filter(path => path[0] === h.p || path.at(-1) === h.p)
   assert.equal(endsAtHit(g.arcs).length, 3)
   assert.equal(endsAtHit(g.rejected).length, 3)
   const shoot = shooter(s, p)

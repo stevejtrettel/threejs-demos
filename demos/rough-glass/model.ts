@@ -17,8 +17,10 @@ const room = { shape: box([-5, -5, -5], [5, 5, 5]), surface: absorb }
 export function outcomes(aim: number, index: number, roughness: number) {
   const incoming = ray(start, [-1, aim, 0])
   const scene = [room, { shape, surface: glass(index, roughness) }]
-  const paths = Array.from({ length: COUNT }, (_, k) =>
-    trace(scene, incoming, { bounces: 100, random: seeded(k) }).points)
+  const paths = Array.from(
+    { length: COUNT },
+    (_, k) => trace(scene, incoming, { bounces: 100, random: seeded(k) }).points,
+  )
   // Smooth glass would reflect this share.
   const hit = firstHit([{ shape }], incoming)
   const share = hit ? fresnel(incoming.direction, hit.normal, 1, index) : 0

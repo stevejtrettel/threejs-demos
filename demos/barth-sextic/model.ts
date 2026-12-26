@@ -15,7 +15,13 @@ const F = scalar(xyz, (x, y, z) => {
   const sphere = a.add(b).add(c).sub(1)
   return planes.mul(4).sub(sphere.square().mul(1 + 2 * golden))
 })
-const ball = scalar(xyz, (x, y, z) => x.square().add(y.square()).add(z.square()).sub(radius ** 2))
+const ball = scalar(xyz, (x, y, z) =>
+  x
+    .square()
+    .add(y.square())
+    .add(z.square())
+    .sub(radius ** 2),
+)
 
 export function barth(spacing: number) {
   const surface = implicitSurface(F, { inside: ball })
@@ -24,5 +30,5 @@ export function barth(spacing: number) {
   const seeds = surface.scan([side, side, side], 30)
   const atlas = surface.grow(seeds, { spacing, finest: 0.008 })
   const distance = (i: number) => Math.hypot(...atlas.charts[i]!.point)
-  return drawing(atlas, atlas.mesh(), (i) => (distance(i) - 0.7) / 1.3, atlas.missed(seeds).length)
+  return drawing(atlas, atlas.mesh(), i => (distance(i) - 0.7) / 1.3, atlas.missed(seeds).length)
 }

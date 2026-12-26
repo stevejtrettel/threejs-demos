@@ -34,7 +34,7 @@ function upward(n: number, x: number) {
   if (n === 0) return previous
   let current = hankel(1, x)
   for (let k = 1; k < n; k++) {
-    const next = (2 * k / x) * current - previous
+    const next = ((2 * k) / x) * current - previous
     previous = current
     current = next
   }
@@ -54,7 +54,7 @@ function downward(n: number, x: number) {
   for (let k = startingOrder(Math.max(n, x)); k > 0; k--) {
     if (k === n) wanted = current
     squares += 2 * current * current
-    const below = (2 * k / x) * current - above
+    const below = ((2 * k) / x) * current - above
     above = current
     current = below
     if (Math.abs(current) > 1e100) {

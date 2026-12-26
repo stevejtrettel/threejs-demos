@@ -4,7 +4,14 @@ import { contractEdge, contractionProblem } from './contract.ts'
 import { halfedgesOf, walker, type Connectivity, type MeshConnectivity } from './connectivity.ts'
 import { copy, faceList } from './halfedges.ts'
 import { values } from './metric.ts'
-import { contractionPatch, flipPatch, keepIntegral, movePatch, withMidpoint, type Patch } from './transfer.ts'
+import {
+  contractionPatch,
+  flipPatch,
+  keepIntegral,
+  movePatch,
+  withMidpoint,
+  type Patch,
+} from './transfer.ts'
 import { point, type Triple } from './triangle.ts'
 
 type Fields<Name extends string> = Readonly<Record<Name, MeshField>>
@@ -16,7 +23,7 @@ type Fields<Name extends string> = Readonly<Record<Name, MeshField>>
  * and fields never change. */
 export function meshEdits<C extends string = never, I extends string = never>(
   start: MeshConnectivity,
-  fields: { conserve?: Fields<C>, interpolate?: Fields<I> } = {},
+  fields: { conserve?: Fields<C>; interpolate?: Fields<I> } = {},
 ) {
   const H = copy(halfedgesOf(start))
   let { x } = start.mesh.geometry()
@@ -33,7 +40,8 @@ export function meshEdits<C extends string = never, I extends string = never>(
     for (const u of conserved.values()) correct(u)
   }
   function checkVertex(vertex: number) {
-    if (!Number.isInteger(vertex) || vertex < 0 || vertex >= H.vertices) throw new RangeError('Invalid vertex')
+    if (!Number.isInteger(vertex) || vertex < 0 || vertex >= H.vertices)
+      throw new RangeError('Invalid vertex')
   }
 
   return {
@@ -46,7 +54,8 @@ export function meshEdits<C extends string = never, I extends string = never>(
     /** Put a vertex somewhere else. Its values go with it. */
     move(vertex: number, position: Readonly<Triple>) {
       checkVertex(vertex)
-      if (position.length !== 3 || !position.every(Number.isFinite)) throw new RangeError('Invalid position')
+      if (position.length !== 3 || !position.every(Number.isFinite))
+        throw new RangeError('Invalid position')
       conserve(() => movePatch(H, x, vertex, position))
       x.set(position, 3 * vertex)
     },
@@ -87,7 +96,10 @@ export function meshEdits<C extends string = never, I extends string = never>(
     /** The mesh as it is now, with its fields. Later edits do not affect it. */
     finish() {
       const mesh = triangleMesh({ x: x.slice(0, 3 * H.vertices), faces: faceList(H) })
-      const entries = [...conserved, ...interpolated].map(([name, u]) => [name, mesh.field(u.slice(0, H.vertices))])
+      const entries = [...conserved, ...interpolated].map(([name, u]) => [
+        name,
+        mesh.field(u.slice(0, H.vertices)),
+      ])
       return { mesh, fields: Object.fromEntries(entries) as Fields<C | I> }
     },
   }

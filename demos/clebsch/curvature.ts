@@ -17,13 +17,13 @@ export function hessian([x = 0, y = 0, z = 0]: V) {
 export function principal(g: V, H: V[]) {
   const norm = Math.hypot(...g)
   if (!(norm > 0)) throw Error('Critical point has no regular tangent plane')
-  const n = g.map((x) => x / norm)
+  const n = g.map(x => x / norm)
   const u = cross(n, Math.abs(n[0]!) < 0.8 ? [1, 0, 0] : [0, 1, 0])
   const length = Math.hypot(...u)
-  const e = u.map((x) => x / length),
+  const e = u.map(x => x / length),
     f = cross(n, e)
-  const he = H.map((row) => dot(row, e)),
-    hf = H.map((row) => dot(row, f))
+  const he = H.map(row => dot(row, e)),
+    hf = H.map(row => dot(row, f))
   const a = dot(e, he),
     b = dot(f, he),
     c = dot(f, hf)

@@ -64,7 +64,7 @@ export function canonical(canvas: HTMLCanvasElement, b: Basis, t: P) {
   ctx.strokeStyle = '#83ffdf'
   ctx.lineWidth = 0.006
   ctx.stroke()
-  b.branch.forEach((p) => dot(p, '#ffbf56', 6))
+  b.branch.forEach(p => dot(p, '#ffbf56', 6))
   // Resolve the two close pairs without displacing the actual branch values.
   for (const [i, j, sign] of [
     [0, 1, 1],
@@ -92,8 +92,8 @@ export function development(
 ) {
   const { z } = f,
     { top: t } = b
-  const x = z.map((q) => q[0]),
-    y = z.map((q) => q[1])
+  const x = z.map(q => q[0]),
+    y = z.map(q => q[1])
   const l = Math.min(...x),
     r = Math.max(...x),
     a = Math.min(...y),
@@ -106,8 +106,8 @@ export function development(
   for (let h = 0; h < 2 * t.edges; h++) {
     if (abs(add(z[h]!, neg(z[t.next(h ^ 1)]!))) > 1e-7) path([z[h]!, z[t.next(h)]!], '#89dbec', 1)
   }
-  paths.forEach((p, i) => p.segments.forEach((s) => path(s, i ? '#fff1bf' : '#ffad43', 2.2)))
-  saddle?.segments.forEach((s) => path(s, '#ff5c93', 3))
+  paths.forEach((p, i) => p.segments.forEach(s => path(s, i ? '#fff1bf' : '#ffad43', 2.2)))
+  saddle?.segments.forEach(s => path(s, '#ff5c93', 3))
   for (let h = 0; h < 2 * t.edges; h++) if (f.cones.includes(t.tail(h))) dot(z[h]!, '#ff5c93')
 }
 function arc(a: P, b: P) {
@@ -139,12 +139,17 @@ export function tiling(canvas: HTMLCanvasElement, { polygon, neighbors }: Study[
   const visited = new Set<string>()
   const queue = [{ g: identity, depth: 0 }]
   for (const { g, depth } of queue) {
-    const key = g.b.map((x) => Math.round(x * 1e7)).join(',')
+    const key = g.b.map(x => Math.round(x * 1e7)).join(',')
     if (visited.has(key)) continue
     visited.add(key)
-    const p = polygon.map((x) => apply(g, x))
+    const p = polygon.map(x => apply(g, x))
     const outline = p.flatMap((a, i) => arc(a, p[(i + 1) % p.length]!))
-    path(outline, depth ? '#82f6dfaa' : '#ffc360', depth ? 0.72 : 2, depth ? '#1b889c25' : '#dc9e3544')
+    path(
+      outline,
+      depth ? '#82f6dfaa' : '#ffc360',
+      depth ? 0.72 : 2,
+      depth ? '#1b889c25' : '#dc9e3544',
+    )
     const lift = apply(g, point)
     if (abs(lift) < 0.99) dot(lift, '#ff86a9', depth ? 2 : 5)
     if (depth >= 3 || abs(g.b) > 0.996) continue

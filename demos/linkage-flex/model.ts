@@ -43,7 +43,8 @@ export function study(key: Case) {
     ? null
     : M.chart(M.seed, stage ? { drivers: stage.drivers } : { probeDependencies: true })
   const A = C && linearize(C.lift, C.origin)
-  const motions = A && C ? basis.map((_, i) => A.push(C.origin.map((_, j) => Number(j === i)))) : basis
+  const motions =
+    A && C ? basis.map((_, i) => A.push(C.origin.map((_, j) => Number(j === i)))) : basis
   const limits =
     key === 'platform'
       ? [0.035, 0.043, 0.14, 0.045, 0.035, 0.15]

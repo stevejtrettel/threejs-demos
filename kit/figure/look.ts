@@ -51,6 +51,7 @@ const usualRole = { curve: 'curve', region: 'region', points: 'point', label: 'l
 export function inkFor(mark: Exclude<Mark, { mark: 'field' }>, look: Look): Ink {
   const role = mark.role ?? usualRole[mark.mark]
   const ink = look[role]
-  if (!ink) throw new RangeError(`Unknown role '${role}'. This look has ${Object.keys(look).join(', ')}.`)
+  if (!ink)
+    throw new RangeError(`Unknown role '${role}'. This look has ${Object.keys(look).join(', ')}.`)
   return { ...ink, ...mark }
 }

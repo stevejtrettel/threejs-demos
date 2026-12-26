@@ -1,4 +1,15 @@
-import { cycle, fan, find, head, link, onBoundary, opposite, outside, twin, type Halfedges } from './halfedges.ts'
+import {
+  cycle,
+  fan,
+  find,
+  head,
+  link,
+  onBoundary,
+  opposite,
+  outside,
+  twin,
+  type Halfedges,
+} from './halfedges.ts'
 
 /** Why the edge h cannot shrink to a point, or undefined if it can.
  *
@@ -9,14 +20,15 @@ export function contractionProblem(H: Halfedges, h: number) {
   const a = H.tail[h]!
   const b = head(H, h)
   const onRim = outside(H, h) || outside(H, twin(h))
-  if (!onRim && onBoundary(H, a) && onBoundary(H, b)) return 'It would join two parts of the boundary'
+  if (!onRim && onBoundary(H, a) && onBoundary(H, b))
+    return 'It would join two parts of the boundary'
   if (onBoundary(H, a) && !onBoundary(H, b)) return 'It would pull the boundary inside'
   const around = new Set(Array.from(fan(H, a), k => head(H, k)))
   const common = Array.from(fan(H, b), k => head(H, k)).filter(v => around.has(v))
   if (common.length !== (onRim ? 1 : 2)) return 'Its ends have another neighbor in common'
   if (common.length === 2) {
     const cd = find(H, common[0]!, common[1]!)
-    const across = (k: number) => outside(H, k) ? undefined : opposite(H, k)
+    const across = (k: number) => (outside(H, k) ? undefined : opposite(H, k))
     if (cd !== undefined && [across(cd), across(twin(cd))].every(v => v === a || v === b))
       return 'The surface is a tetrahedron'
   }
@@ -28,7 +40,10 @@ export function contractionProblem(H: Halfedges, h: number) {
 }
 
 /** Something that moved into a slot left empty. */
-interface Move { from: number, to: number }
+interface Move {
+  from: number
+  to: number
+}
 
 /** Shrink the edge h to a point. Its tail disappears and its head stays, with
  * the one or two triangles beside h.

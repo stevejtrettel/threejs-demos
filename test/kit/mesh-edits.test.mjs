@@ -23,8 +23,9 @@ function integral(u) {
   for (let i = 0; i < faces.length; i += 3) {
     const [a, b, c] = [0, 1, 2].map(k => faces[i + k])
     const [p, q] = [b, c].map(i => [0, 1, 2].map(k => x[3 * i + k] - x[3 * a + k]))
-    const area = Math.hypot(...[0, 1, 2].map(k => p[k] * q[(k + 1) % 3] - p[(k + 1) % 3] * q[k])) / 2
-    sum += area * (u.at(a) + u.at(b) + u.at(c)) / 3
+    const area =
+      Math.hypot(...[0, 1, 2].map(k => p[k] * q[(k + 1) % 3] - p[(k + 1) % 3] * q[k])) / 2
+    sum += (area * (u.at(a) + u.at(b) + u.at(c))) / 3
   }
   return sum
 }
@@ -38,11 +39,13 @@ function cycles(faces) {
 }
 
 test('a flip conserves the integral with the smallest change at its corners', () => {
-  const g = meshMetric(triangleMesh(example(1))), C = connectivity(g.mesh)
+  const g = meshMetric(triangleMesh(example(1))),
+    C = connectivity(g.mesh)
   const u = sample(g.mesh, f)
   const { after, added, removed, interpolate, conserve } = flip(C, 40)
   const h = meshMetric(after)
-  const kept = interpolate(u), conserved = conserve(u)
+  const kept = interpolate(u),
+    conserved = conserve(u)
   assert.ok(Math.abs(h.integral(kept) - g.integral(u)) > 1e-4)
   near(h.integral(conserved), g.integral(u), 1e-13)
 
@@ -51,7 +54,8 @@ test('a flip conserves the integral with the smallest change at its corners', ()
   const change = after.field(conserved.coefficients().map((v, i) => v - kept.at(i)))
   const corners = [...removed, ...added]
   for (let k = 1; k < 4; k++) {
-    const hat = i => after.field(Float64Array.from({ length: after.vertices }, (_, j) => Number(i === j)))
+    const hat = i =>
+      after.field(Float64Array.from({ length: after.vertices }, (_, j) => Number(i === j)))
     const [a, b] = [hat(corners[0]), hat(corners[k])]
     near(h.inner(change, a) / h.integral(a), h.inner(change, b) / h.integral(b), 1e-15)
   }
@@ -61,7 +65,8 @@ test('a flip conserves the integral with the smallest change at its corners', ()
 })
 
 test('a flip leaves its mesh alone, and flipping again undoes it', () => {
-  const mesh = triangleMesh(example(2)), C = connectivity(mesh)
+  const mesh = triangleMesh(example(2)),
+    C = connectivity(mesh)
   const { faces } = mesh.geometry()
   const once = flip(C, C.side(5, 0))
   assert.deepEqual(mesh.geometry().faces, faces)
@@ -73,7 +78,9 @@ test('a flip leaves its mesh alone, and flipping again undoes it', () => {
   const u = sample(mesh, f)
   assert.ok(once.faces.includes(5))
   assert.equal(once.carry(mesh.point(5, [0.2, 0.3, 0.5])), undefined)
-  const other = Array.from({ length: mesh.triangles }, (_, i) => i).find(i => !once.faces.includes(i))
+  const other = Array.from({ length: mesh.triangles }, (_, i) => i).find(
+    i => !once.faces.includes(i),
+  )
   const p = mesh.point(other, [0.2, 0.3, 0.5])
   assert.equal(once.interpolate(u).evaluate(once.carry(p)), u.evaluate(p))
   assert.throws(() => once.carry(once.after.point(other, [1, 0, 0])), /predecessor/)
@@ -81,12 +88,14 @@ test('a flip leaves its mesh alone, and flipping again undoes it', () => {
 
 test('a split leaves every integral alone, inside and on the boundary', () => {
   for (const shape of [0, 2]) {
-    const g = meshMetric(triangleMesh(example(shape))), C = connectivity(g.mesh)
+    const g = meshMetric(triangleMesh(example(shape))),
+      C = connectivity(g.mesh)
     const u = sample(g.mesh, f)
     const rim = Array.from({ length: 2 * C.edges }, (_, h) => h).find(h => C.face(h) === undefined)
     for (const h of rim === undefined ? [0, 1] : [rim, C.twin(rim)]) {
       const { after, vertex, interpolate } = split(C, h)
-      const D = connectivity(after), k = meshMetric(after)
+      const D = connectivity(after),
+        k = meshMetric(after)
       assert.equal(D.euler, C.euler)
       assert.equal(after.triangles - g.mesh.triangles, rim === undefined ? 2 : 1)
       assert.ok(D.find(C.tail(h), vertex) !== undefined && D.find(vertex, C.head(h)) !== undefined)
@@ -100,14 +109,19 @@ test('a split leaves every integral alone, inside and on the boundary', () => {
 test('a long run of edits agrees with the half-edge study', () => {
   for (const shape of [0, 1, 2, 3]) {
     const mesh = triangleMesh(example(shape))
-    const work = meshEdits(connectivity(mesh)), reference = new Topology(mesh.vertices, mesh.geometry().faces)
+    const work = meshEdits(connectivity(mesh)),
+      reference = new Topology(mesh.vertices, mesh.geometry().faces)
     const pick = random(717)
     let refused = 0
     for (let k = 0; k < 300; k++) {
       const h = pick(2 * work.connectivity.edges)
       const name = k % 4 ? 'flip' : 'split'
       let allowed = true
-      try { reference[name](h) } catch { allowed = false }
+      try {
+        reference[name](h)
+      } catch {
+        allowed = false
+      }
       if (name === 'flip') assert.equal(work.connectivity.flippable(h), allowed)
       if (allowed) {
         work[name](h)
@@ -134,20 +148,26 @@ test('a long run of edits agrees with the half-edge study', () => {
 
 /** Every boundary loop, starting from its smallest vertex. */
 function rims(C) {
-  return C.loops().map(loop => {
-    const k = loop.indexOf(Math.min(...loop))
-    return [...loop.slice(k), ...loop.slice(0, k)]
-  }).sort((a, b) => a[0] - b[0])
+  return C.loops()
+    .map(loop => {
+      const k = loop.indexOf(Math.min(...loop))
+      return [...loop.slice(k), ...loop.slice(0, k)]
+    })
+    .sort((a, b) => a[0] - b[0])
 }
 
 test('contractions agree with the half-edge study, number by number', () => {
   for (const shape of [0, 1, 2, 3]) {
     const mesh = triangleMesh(example(shape))
     // A field equal to a coordinate must stay equal to it, through every renumbering.
-    const work = meshEdits(connectivity(mesh), { interpolate: { height: sample(mesh, (x, y, z) => z) } })
+    const work = meshEdits(connectivity(mesh), {
+      interpolate: { height: sample(mesh, (x, y, z) => z) },
+    })
     const reference = new Topology(mesh.vertices, mesh.geometry().faces)
-    const { connectivity: C } = work, pick = random(7911)
-    let contracted = 0, refused = 0
+    const { connectivity: C } = work,
+      pick = random(7911)
+    let contracted = 0,
+      refused = 0
     for (let k = 0; k < 300; k++) {
       const h = pick(2 * C.edges)
       if (k % 4 === 0) {
@@ -162,7 +182,9 @@ test('contractions agree with the half-edge study, number by number', () => {
         continue
       }
       let change
-      try { change = reference.contract(h) } catch {}
+      try {
+        change = reference.contract(h)
+      } catch {}
       assert.equal(C.contractible(h), change !== undefined)
       if (!change) {
         const before = work.finish()
@@ -171,7 +193,10 @@ test('contractions agree with the half-edge study, number by number', () => {
         refused++
         continue
       }
-      assert.deepEqual(work.contract(h), { vertex: change.survivor, moved: change.vertex ?? undefined })
+      assert.deepEqual(work.contract(h), {
+        vertex: change.survivor,
+        moved: change.vertex ?? undefined,
+      })
       contracted++
       for (let e = 0; e < 2 * C.edges; e++) {
         assert.equal(C.tail(e), reference.tail[e])
@@ -192,8 +217,11 @@ test('contractions agree with the half-edge study, number by number', () => {
 test('edges that hold the surface together cannot be contracted', () => {
   const x = Float64Array.from({ length: 12 }, (_, i) => Math.cos(i * i))
   const refuse = (faces, a, b, reason) => {
-    const C = connectivity(triangleMesh({ x: x.slice(0, 3 * (Math.max(...faces) + 1)), faces: Uint32Array.from(faces) }))
-    const work = meshEdits(C), h = C.find(a, b)
+    const C = connectivity(
+      triangleMesh({ x: x.slice(0, 3 * (Math.max(...faces) + 1)), faces: Uint32Array.from(faces) }),
+    )
+    const work = meshEdits(C),
+      h = C.find(a, b)
     assert.equal(C.contractible(h), false)
     assert.throws(() => work.contract(h), reason)
   }
@@ -207,12 +235,15 @@ test('edges that hold the surface together cannot be contracted', () => {
 
 test('contracting and moving carry the integral, and moving puts a vertex exactly there', () => {
   for (const shape of [0, 1]) {
-    const start = triangleMesh(example(shape)), heat = sample(start, f)
+    const start = triangleMesh(example(shape)),
+      heat = sample(start, f)
     const work = meshEdits(connectivity(start), { conserve: { heat }, interpolate: { kept: heat } })
-    const { connectivity: C } = work, pick = random(23)
+    const { connectivity: C } = work,
+      pick = random(23)
     let contracted = 0
     for (let k = 0; k < 40; k++) {
-      const h = pick(2 * C.edges), v = pick(C.vertices)
+      const h = pick(2 * C.edges),
+        v = pick(C.vertices)
       const place = work.position(v).map((p, i) => p + 0.02 * Math.sin(k + i))
       work.move(v, place)
       assert.deepEqual(work.position(v), place)
@@ -235,14 +266,18 @@ test('contracting and moving carry the integral, and moving puts a vertex exactl
 
 test('many edits carry each field its own way and give the single edits in a row', () => {
   const start = triangleMesh(example(1))
-  const heat = sample(start, f), height = sample(start, (x, y, z) => z)
+  const heat = sample(start, f),
+    height = sample(start, (x, y, z) => z)
   const work = meshEdits(connectivity(start), { conserve: { heat }, interpolate: { height } })
-  let mesh = start, u = heat, z = height
+  let mesh = start,
+    u = heat,
+    z = height
   const pick = random(5)
   for (let k = 0; k < 60; k++) {
     const h = pick(2 * work.connectivity.edges)
     const ends = [work.connectivity.tail(h), work.connectivity.head(h)]
-    const C = connectivity(mesh), same = C.find(...ends)
+    const C = connectivity(mesh),
+      same = C.find(...ends)
     if (k % 3 && !work.connectivity.flippable(h)) continue
     const edit = k % 3 ? flip(C, same) : split(C, same)
     if (k % 3) work.flip(h)
@@ -287,8 +322,10 @@ test('a flip that leaves no area to hold the integral is refused and changes not
   // Two copies of one triangle, joined along an edge like a closed book. Its
   // new diagonal joins two vertices at the same place.
   const x = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0)
-  const book = triangleMesh({ x, faces: Uint32Array.of(0, 1, 2, 1, 0, 3) }), C = connectivity(book)
-  const heat = sample(book, x => 1 + x), h = C.find(0, 1)
+  const book = triangleMesh({ x, faces: Uint32Array.of(0, 1, 2, 1, 0, 3) }),
+    C = connectivity(book)
+  const heat = sample(book, x => 1 + x),
+    h = C.find(0, 1)
   const work = meshEdits(C, { conserve: { heat } })
   assert.throws(() => work.flip(h), /no area/)
   const { mesh, fields } = work.finish()
@@ -299,12 +336,18 @@ test('a flip that leaves no area to hold the integral is refused and changes not
   assert.deepEqual(edit.interpolate(heat).coefficients(), heat.coefficients())
 
   // Rounding may leave a trace of area. That cannot hold the integral either.
-  const nearly = triangleMesh({ x: x.with(9, 1e-16).with(10, 1 + 1e-15), faces: Uint32Array.of(0, 1, 2, 1, 0, 3) })
+  const nearly = triangleMesh({
+    x: x.with(9, 1e-16).with(10, 1 + 1e-15),
+    faces: Uint32Array.of(0, 1, 2, 1, 0, 3),
+  })
   const almost = meshEdits(connectivity(nearly), { conserve: { heat: sample(nearly, x => 1 + x) } })
   assert.throws(() => almost.flip(h), /no area/)
 
   // With no area before or after, there is no integral to lose.
-  const line = triangleMesh({ x: x.map((v, i) => i % 3 ? 0 : i), faces: Uint32Array.of(0, 1, 2, 1, 0, 3) })
+  const line = triangleMesh({
+    x: x.map((v, i) => (i % 3 ? 0 : i)),
+    faces: Uint32Array.of(0, 1, 2, 1, 0, 3),
+  })
   const still = meshEdits(connectivity(line), { conserve: { heat: sample(line, x => x) } })
   still.flip(h)
   assert.deepEqual(still.finish().fields.heat.coefficients(), sample(line, x => x).coefficients())
@@ -312,14 +355,18 @@ test('a flip that leaves no area to hold the integral is refused and changes not
 
 test('edits that would break the surface, and fields from elsewhere, are refused', () => {
   const x = Float64Array.from({ length: 12 }, (_, i) => Math.cos(i * i))
-  const closed = connectivity(triangleMesh({ x, faces: Uint32Array.of(0, 1, 2, 1, 0, 3, 2, 1, 3, 0, 2, 3) }))
+  const closed = connectivity(
+    triangleMesh({ x, faces: Uint32Array.of(0, 1, 2, 1, 0, 3, 2, 1, 3, 0, 2, 3) }),
+  )
   assert.equal(closed.flippable(0), false)
   assert.throws(() => flip(closed, 0), /already an edge/)
-  const square = triangleMesh({ x, faces: Uint32Array.of(0, 1, 2, 0, 2, 3) }), C = connectivity(square)
+  const square = triangleMesh({ x, faces: Uint32Array.of(0, 1, 2, 0, 2, 3) }),
+    C = connectivity(square)
   assert.throws(() => flip(C, C.find(0, 1)), /boundary/)
   assert.throws(() => flip(C, 99), /halfedge/)
   assert.throws(() => split(C, -1), /halfedge/)
-  const u = sample(square, x => x), other = sample(closed.mesh, x => x)
+  const u = sample(square, x => x),
+    other = sample(closed.mesh, x => x)
   assert.throws(() => meshEdits(C, { conserve: { other } }), /this mesh/)
   assert.throws(() => meshEdits(C, { conserve: { u }, interpolate: { u } }), /one way/)
   const work = meshEdits(C, { conserve: { u } })

@@ -1,4 +1,15 @@
-import { hopfLift, interpolate, matrix4, rigidBody, SE3, SL2C, SL2R, SO3, SU2, type Group } from 'kit/math/lie'
+import {
+  hopfLift,
+  interpolate,
+  matrix4,
+  rigidBody,
+  SE3,
+  SL2C,
+  SL2R,
+  SO3,
+  SU2,
+  type Group,
+} from 'kit/math/lie'
 
 // Every group fits the shared interface.
 export function middle(t: number) {
@@ -7,7 +18,10 @@ export function middle(t: number) {
     interpolate(SO3, SO3.identity, SO3.exp([0, 0, 1]))(t),
     interpolate(SU2, SU2.identity, SU2.exp([0, 0, 1]))(t),
     interpolate(SE3, SE3.identity, SE3.exp(twist))(t),
-    interpolate(SL2R, SL2R.identity, [[1, 1], [0, 1]])(t),
+    interpolate(SL2R, SL2R.identity, [
+      [1, 1],
+      [0, 1],
+    ])(t),
     interpolate(SL2C, SL2C.identity, SU2.toSL2C(SU2.exp([0, 0, 1])))(t),
   ]
 }

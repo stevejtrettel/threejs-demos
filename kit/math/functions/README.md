@@ -11,34 +11,42 @@ Import from `kit/math/functions`. This first implementation uses real coordinate
 ```ts
 import { chart, grid, sample, surfaceGeometry } from 'kit/math'
 import {
-  real, space, formula, scalar, compose, evaluate, linearize, jet,
-  differential, surfaceFromFormula,
+  real,
+  space,
+  formula,
+  scalar,
+  compose,
+  evaluate,
+  linearize,
+  jet,
+  differential,
+  surfaceFromFormula,
 } from 'kit/math/functions'
 
 const uv = space('saddle coordinates', 2)
 const xyz = space('position', 3)
-const X = formula(uv, xyz, (u,v) => [u,v,u.mul(v)])
-const c = formula(real, uv, t => [t,t.square()])
+const X = formula(uv, xyz, (u, v) => [u, v, u.mul(v)])
+const c = formula(real, uv, t => [t, t.square()])
 const Y = compose(X, c)
-const height = scalar(xyz, (_x,_y,z) => z)
+const height = scalar(xyz, (_x, _y, z) => z)
 
-evaluate(Y, [2])                                 // [2,4,8]
-evaluate(differential(compose(height,X)), [2,4]) // [4,2]
+evaluate(Y, [2]) // [2,4,8]
+evaluate(differential(compose(height, X)), [2, 4]) // [4,2]
 
-const L = linearize(X, [2,4])
-L.push([1,4])       // [1,4,12]
-L.pull([0,0,1])     // [4,2]
+const L = linearize(X, [2, 4])
+L.push([1, 4]) // [1,4,12]
+L.pull([0, 0, 1]) // [4,2]
 
 const j = jet(Y, [2], 3)
-j.value              // [2,4,8]
-j.coefficient(2)     // [0,1,6]
-j.partial(2)         // [0,2,12]
-j.atOffset([1])      // [3,9,27]
+j.value // [2,4,8]
+j.coefficient(2) // [0,1,6]
+j.partial(2) // [0,2,12]
+j.atOffset([1]) // [3,9,27]
 
-const D = chart([-2,2], [-4,4])
-const patch = surfaceFromFormula(D,X)
-const data = sample(patch, grid(D,{samples:[81,81]}))
-const K = surfaceGeometry(patch.partials(0,0)).K  // -1
+const D = chart([-2, 2], [-4, 4])
+const patch = surfaceFromFormula(D, X)
+const data = sample(patch, grid(D, { samples: [81, 81] }))
+const K = surfaceGeometry(patch.partials(0, 0)).K // -1
 ```
 
 The formula lives in a coordinate space. The surface adapter restricts sampling and partials to the chart D. It computes second derivatives only when requested. A value can exist where derivatives fail, for example the square root at zero.
@@ -52,22 +60,30 @@ For a question at one point, keep the point with its vectors and covectors. On t
 ```ts
 import { inducedMetric } from 'kit/math'
 import {
-  chartOn, covector, formula, linearizeAt, metricAt, pair,
-  space, surfaceFromFormula, tangent, velocityAt,
+  chartOn,
+  covector,
+  formula,
+  linearizeAt,
+  metricAt,
+  pair,
+  space,
+  surfaceFromFormula,
+  tangent,
+  velocityAt,
 } from 'kit/math/functions'
 
 const uv = space('saddle coordinates', 2)
 const xyz = space('ambient', 3)
-const D = chartOn(uv, [-2,2], [-2,2])
-const X = formula(uv, xyz, (u,v) => [u,v,u.mul(v)])
-const p = D.point([1,2])
-const v = tangent(p, [3,-1])
+const D = chartOn(uv, [-2, 2], [-2, 2])
+const X = formula(uv, xyz, (u, v) => [u, v, u.mul(v)])
+const p = D.point([1, 2])
+const v = tangent(p, [3, -1])
 const L = linearizeAt(X, p)
-const dz = covector(L.value, [0,0,1])
+const dz = covector(L.value, [0, 0, 1])
 const dh = L.pull(dz)
 
-pair(dh, v)          // 5
-pair(dz, L.push(v))  // 5
+pair(dh, v) // 5
+pair(dz, L.push(v)) // 5
 ```
 
 Both readings use the same local calculation. The first pulls back the height covector. The second measures the height component of the ambient velocity. Neither needs a metric. To find the gradient, specify the geometry.
@@ -76,11 +92,11 @@ Both readings use the same local calculation. The first pulls back the height co
 const g = inducedMetric(surfaceFromFormula(D, X))
 const M = metricAt(g, p)
 const gradient = M.raise(dh)
-dh.components               // [2, 1]
-gradient.components         // approximately [1/3, 1/6]
-pair(M.lower(gradient), v)  // approximately 5
+dh.components // [2, 1]
+gradient.components // approximately [1/3, 1/6]
+pair(M.lower(gradient), v) // approximately 5
 
-const ray = g.geodesic([0,0], Math.PI/4, 0.5)
+const ray = g.geodesic([0, 0], Math.PI / 4, 0.5)
 const w = velocityAt(ray.curve, 0.2)
 const ambient = linearizeAt(X, w.at).push(w)
 ```
@@ -131,31 +147,31 @@ const orbit = flow(oscillator, { initial, hmax: 0.2 })
 
 const quarter = orbit.atTime(Math.PI / 2)
 const L = linearize(quarter, [2])
-L.value                       // approximately [2, 0]
-L.push([1])                   // approximately [1, 0]
-L.pull([1, 0])                // approximately [1]
+L.value // approximately [2, 0]
+L.push([1]) // approximately [1, 0]
+L.pull([1, 0]) // approximately [1]
 
 const axis = scalar(phase, x => x)
 const next = orbit.atEvent(axis, { to: 8, direction: 1 })
 const shot = next.shoot([2], { record: true })
-shot.t                        // approximately 2π
-shot.jacobian.get(1, 0)       // derivative of the return speed, approximately 1
-shot.timeGradient[0]          // approximately 0 for a harmonic oscillator
+shot.t // approximately 2π
+shot.jacobian.get(1, 0) // derivative of the return speed, approximately 1
+shot.timeGradient[0] // approximately 0 for a harmonic oscillator
 const path = shot.trajectory
-const hit = shot.crossing     // detection bracket, direction, occurrence and start value
+const hit = shot.crossing // detection bracket, direction, occurrence and start value
 ```
 
 The endpoint is a numerical map into the state space. Compose with a readout to get a return map in section coordinates. For Newton shooting solve P(z) − z = 0 using DP − I. Follow the [periodic orbit walkthrough](../../../docs/library/shooting.md) or compare the [torus and van der Pol examples](../../../experiments/math/flows/examples.ts).
 
-| Request | Work and result |
-| --- | --- |
-| `evaluate(next, x)` | Integrate the state and return the endpoint. |
-| `next.record(x)` | Integrate the state with dense output for playback. A zero duration has no trajectory. |
-| `next.shoot(x)` | Integrate the state and all input variations together. Return the endpoint `value`, `jacobian`, time `t`, `timeGradient`, section `slope` and DOP853 `stats`. |
-| `next.shoot(x, { record: true })` | Also retain the physical trajectory of this shot. Dense storage includes the variations, so budget for n(1+k) coordinates per step. A zero duration has no trajectory. |
-| `next.shootDirection(x, v)` | Integrate the state and one variation along the input direction v. Return `fixedVariation`, `timeVariation` and `endpointVariation` alongside the value, time, crossing evidence and statistics. |
-| `next.shootDirection(x, v, { record: true })` | Also expose the physical path and the fixed-time variation over the same accepted steps, using 2n integrated coordinates. |
-| `linearize(next, x)` | One shot. Apply its stored matrix and transpose for subsequent pushes and pulls. |
+| Request                                       | Work and result                                                                                                                                                                                  |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `evaluate(next, x)`                           | Integrate the state and return the endpoint.                                                                                                                                                     |
+| `next.record(x)`                              | Integrate the state with dense output for playback. A zero duration has no trajectory.                                                                                                           |
+| `next.shoot(x)`                               | Integrate the state and all input variations together. Return the endpoint `value`, `jacobian`, time `t`, `timeGradient`, section `slope` and DOP853 `stats`.                                    |
+| `next.shoot(x, { record: true })`             | Also retain the physical trajectory of this shot. Dense storage includes the variations, so budget for n(1+k) coordinates per step. A zero duration has no trajectory.                           |
+| `next.shootDirection(x, v)`                   | Integrate the state and one variation along the input direction v. Return `fixedVariation`, `timeVariation` and `endpointVariation` alongside the value, time, crossing evidence and statistics. |
+| `next.shootDirection(x, v, { record: true })` | Also expose the physical path and the fixed-time variation over the same accepted steps, using 2n integrated coordinates.                                                                        |
+| `linearize(next, x)`                          | One shot. Apply its stored matrix and transpose for subsequent pushes and pulls.                                                                                                                 |
 
 The initial time `from` defaults to zero. Earlier final times integrate backward. An autonomous field uses the same space for its source and target. For explicit time dependence set `timeDependent: true` and use input coordinates [t, ...state]. The section can then use the same timed source or the state space. To differentiate a parameter in the field, include it as a state coordinate with zero derivative and set it in the initial map. Initial and final clock times are fixed for `atTime`.
 
@@ -165,11 +181,11 @@ Choose a seed in the shooting coordinates, before the initial map. For the oscil
 
 ```ts
 const one = next.shootDirection([2], [1], { record: true })
-const y = one.trajectory?.evaluate(Math.PI / 2)           // [2, 0]
-const w = one.variationTrajectory?.evaluate(Math.PI / 2)  // [1, 0]
-one.fixedVariation      // w(T), holding the final clock time fixed
-one.timeVariation       // dT along this seed
-one.endpointVariation   // w(T) + f(T,y(T)) dT
+const y = one.trajectory?.evaluate(Math.PI / 2) // [2, 0]
+const w = one.variationTrajectory?.evaluate(Math.PI / 2) // [1, 0]
+one.fixedVariation // w(T), holding the final clock time fixed
+one.timeVariation // dT along this seed
+one.endpointVariation // w(T) + f(T,y(T)) dT
 ```
 
 Even at the final time, `variationTrajectory.evaluate(one.t)` gives the fixed-time variation. At a fixed-time endpoint `timeVariation` is zero. Both trajectories are absent for zero duration. Their `byteLength` properties describe the same retained numeric storage, including the shared interpolation scratch. Count it once. Mutating the returned endpoint arrays leaves playback intact.
@@ -206,14 +222,14 @@ Run `node experiments/math/flows/run.mjs` for four examples and `node --test tes
 
 ## Reuse work
 
-| Workload | Prepare once | Per evaluation |
-| --- | --- | --- |
-| Many positions | `const run = prepare(X)` | `run(x,out)` |
-| Several directions per point | `const at = prepareLinearization(X)` | `const L = at(x)`, then `L.push(v,out)` or `L.pull(w,out)` |
-| Many expansions | `const plan = taylor(X,k)` | `plan.at(x)` or `plan.run(x,out)` |
-| Indexed scalar energy as a map | `const f = elementEnergy(local,width,source,indices)` | `linearize(f,x).pull([1])` or `series(f,x,v,k)` |
-| One input curve | `const plan = taylor(X,k,'path')` | Give each input its own block of k+1 ordinary series coefficients. |
-| Indexed energies | `const bind = elementSum(energy,width)` | `const run = bind(x.length,indices)`, then `const total = run(x,gradient)` |
+| Workload                       | Prepare once                                          | Per evaluation                                                             |
+| ------------------------------ | ----------------------------------------------------- | -------------------------------------------------------------------------- |
+| Many positions                 | `const run = prepare(X)`                              | `run(x,out)`                                                               |
+| Several directions per point   | `const at = prepareLinearization(X)`                  | `const L = at(x)`, then `L.push(v,out)` or `L.pull(w,out)`                 |
+| Many expansions                | `const plan = taylor(X,k)`                            | `plan.at(x)` or `plan.run(x,out)`                                          |
+| Indexed scalar energy as a map | `const f = elementEnergy(local,width,source,indices)` | `linearize(f,x).pull([1])` or `series(f,x,v,k)`                            |
+| One input curve                | `const plan = taylor(X,k,'path')`                     | Give each input its own block of k+1 ordinary series coefficients.         |
+| Indexed energies               | `const bind = elementSum(energy,width)`               | `const run = bind(x.length,indices)`, then `const total = run(x,gradient)` |
 
 For `L = linearize(f, point)`, omit the output to obtain an owned result or pass a disjoint output view to `L.push(seed, out)` or `L.pull(seed, out)`. These checked actions reject overlapping byte ranges before writing. Adjacent views of the same buffer are fine. Raw kernels and custom rules rely on the caller to supply separate storage.
 

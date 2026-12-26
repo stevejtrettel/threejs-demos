@@ -43,7 +43,10 @@ const rankTolerance = 1e-9
 
 /** Build a mechanism from a graph. Without lengths, the points are its pose.
  * With them, the points are corrected to a pose nearby. */
-export function mechanism(graph: Graph, { smallestMargin = 1e-3, ...masses }: MechanismOptions = {}): Mechanism {
+export function mechanism(
+  graph: Graph,
+  { smallestMargin = 1e-3, ...masses }: MechanismOptions = {},
+): Mechanism {
   const skeleton = readGraph(graph)
   const { dimension, bars, lengths } = skeleton
   const equations = barEquations(skeleton)
@@ -55,7 +58,8 @@ export function mechanism(graph: Graph, { smallestMargin = 1e-3, ...masses }: Me
       throw new RangeError(`Expected ${equations.size} coordinates, ${dimension} for each joint`)
     }
     const scale = Math.max(largest(pose), ...bars.map(bar => bar.length))
-    if (!(residual(pose) <= 1e-8*scale)) throw new RangeError('Not a pose: some bar has the wrong length')
+    if (!(residual(pose) <= 1e-8 * scale))
+      throw new RangeError('Not a pose: some bar has the wrong length')
   }
 
   function assemble(points: readonly (readonly number[])[]) {
@@ -64,7 +68,7 @@ export function mechanism(graph: Graph, { smallestMargin = 1e-3, ...masses }: Me
       throw new RangeError(`Expected ${skeleton.joints} points`)
     }
     for (const [i, pin] of skeleton.pinned.entries()) {
-      if (pin) pose.set(graph.points[i]!, dimension*i)
+      if (pin) pose.set(graph.points[i]!, dimension * i)
     }
     const shortest = Math.min(...bars.map(bar => bar.length))
     let previous = Infinity
@@ -72,13 +76,15 @@ export function mechanism(graph: Graph, { smallestMargin = 1e-3, ...masses }: Me
       const errors = equations.errors(pose)
       const error = largest(errors)
       const scale = Math.max(largest(pose), ...bars.map(bar => bar.length))
-      if (error === 0 || (error > previous/2 && error < 1e-13*scale)) return pose
+      if (error === 0 || (error > previous / 2 && error < 1e-13 * scale)) return pose
       previous = error
       const { J, free } = rigidityMatrix(skeleton, equations, pose)
       const step = J.qr({ rtol: rankTolerance }).solve(errors).data
-      const shorten = Math.min(1, shortest/2/largest(step))
+      const shorten = Math.min(1, shortest / 2 / largest(step))
       const change = new Float64Array(pose.length)
-      free.forEach((i, p) => { change[i] = step[p]! })
+      free.forEach((i, p) => {
+        change[i] = step[p]!
+      })
       pose = add(pose, -shorten, change)
     }
     throw new RangeError('Found no pose near these points')
@@ -102,7 +108,8 @@ export function mechanism(graph: Graph, { smallestMargin = 1e-3, ...masses }: Me
     residual,
     assemble,
     inner: (v, w) => dot(metric.lower(v), w),
-    joints: pose => skeleton.pinned.map((_, i) => Array.from(pose.subarray(dimension*i, dimension*(i + 1)))),
+    joints: pose =>
+      skeleton.pinned.map((_, i) => Array.from(pose.subarray(dimension * i, dimension * (i + 1)))),
     at(pose, last) {
       checkPose(pose)
       return solveAt(pose, last)

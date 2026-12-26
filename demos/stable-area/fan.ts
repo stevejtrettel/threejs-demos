@@ -12,7 +12,8 @@ export const equation = scalar(chart, (s, a, b) => {
 
 type Slope = [number, number]
 export function fan(n: number) {
-  if (!Number.isInteger(n) || n < 1 || n > 10) throw new RangeError('Study cutoffs are 1 through 10')
+  if (!Number.isInteger(n) || n < 1 || n > 10)
+    throw new RangeError('Study cutoffs are 1 through 10')
   // Traverse one half-circle. The opposite slope carries the same trace.
   const gaps: { u: Slope; v: Slope; mediant: Slope }[] = []
   type Node = { u: Slope; v: Slope; left?: Node; right?: Node }
@@ -51,7 +52,7 @@ export function fan(n: number) {
   return { marked, local, gaps }
 }
 
-export function fixedInner({local,gaps}:ReturnType<typeof fan>, lift:NumericalMap) {
+export function fixedInner({ local, gaps }: ReturnType<typeof fan>, lift: NumericalMap) {
   const area = scalar(local.target, (...table) => {
     const lengths = gaps.map((_, i) => {
       const t = table[3 * i]!

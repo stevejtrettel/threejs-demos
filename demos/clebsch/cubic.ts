@@ -28,8 +28,8 @@ export const seed = [0, 0, -1 / 3]
 export type Raw = { points: V[]; faces: Face[] }
 export function atlas(h: number): Raw {
   const limit = radius + 2.6 * h
-  const { charts, limited } = grow(equation, seed, h, 90000, (p) => dot(p, p) < limit * limit)
+  const { charts, limited } = grow(equation, seed, h, 90000, p => dot(p, p) < limit * limit)
   if (limited) throw Error('Chart budget exhausted')
   const { faces } = triangulate(equation, charts, h)
-  return { points: charts.map((c) => c.p), faces }
+  return { points: charts.map(c => c.p), faces }
 }

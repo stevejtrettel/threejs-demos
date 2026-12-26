@@ -14,14 +14,20 @@ export function reflect(direction: Triple, normal: Triple): Triple {
 
 /** Cosine of the angle of refraction, or undefined for total internal reflection. */
 function refractedCosine(cosine: number, from: number, to: number) {
-  if (!(from > 0 && to > 0 && Number.isFinite(from / to))) throw new RangeError('Expected positive refractive indices')
+  if (!(from > 0 && to > 0 && Number.isFinite(from / to)))
+    throw new RangeError('Expected positive refractive indices')
   const sineSquared = (from / to) ** 2 * (1 - cosine * cosine)
   return sineSquared < 1 ? Math.sqrt(1 - sineSquared) : undefined
 }
 
 /** Snell's law, from sin θ = to sin θ′, between media with these refractive
  * indices. Undefined when all the light is reflected. */
-export function refract(direction: Triple, normal: Triple, from: number, to: number): Triple | undefined {
+export function refract(
+  direction: Triple,
+  normal: Triple,
+  from: number,
+  to: number,
+): Triple | undefined {
   checkUnit(direction, normal)
   const along = dot(direction, normal)
   const cosine = Math.min(1, Math.abs(along))
@@ -62,8 +68,14 @@ export function diffuse(normal: Triple, random: Random): Triple {
  * Benyoub, Sampling visible GGX normals with spherical caps (2023).
  *
  * The normal must be on the side the ray comes from. */
-export function facet(direction: Triple, normal: Triple, roughness: number, random: Random): Triple {
-  if (!(roughness >= 0 && Number.isFinite(roughness))) throw new RangeError('Roughness must be at least 0')
+export function facet(
+  direction: Triple,
+  normal: Triple,
+  roughness: number,
+  random: Random,
+): Triple {
+  if (!(roughness >= 0 && Number.isFinite(roughness)))
+    throw new RangeError('Roughness must be at least 0')
   checkUnit(direction, normal)
   // Shrinking the horizontal directions by the roughness makes the facets a hemisphere.
   function shrink(v: Triple) {

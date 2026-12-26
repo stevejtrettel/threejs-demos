@@ -17,8 +17,11 @@ function harmonic(theta: number, phi: number) {
   return settings.m < 0 ? value.im : value.re
 }
 
-const sphere = surface([0, Math.PI], [0, 2 * Math.PI], (theta, phi) =>
-  [Math.sin(theta) * Math.cos(phi), Math.cos(theta), -Math.sin(theta) * Math.sin(phi)])
+const sphere = surface([0, Math.PI], [0, 2 * Math.PI], (theta, phi) => [
+  Math.sin(theta) * Math.cos(phi),
+  Math.cos(theta),
+  -Math.sin(theta) * Math.sin(phi),
+])
 
 const stage = await worldStage()
 const swing = uniform(1)

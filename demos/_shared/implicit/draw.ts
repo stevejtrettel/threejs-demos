@@ -8,7 +8,12 @@ export interface Result extends Drawing {
 
 /** Collect what the page needs from a mesh. Normals come from the charts, so
  * shading is exact at the vertices. */
-export function drawing(atlas: Atlas, { x, faces, report }: SurfaceMesh, tone: (index: number) => number, missed = 0): Result {
+export function drawing(
+  atlas: Atlas,
+  { x, faces, report }: SurfaceMesh,
+  tone: (index: number) => number,
+  missed = 0,
+): Result {
   const normals = new Float64Array(x.length)
   atlas.charts.forEach(({ frame: { e, f } }, i) => {
     const [a, b, c] = e as unknown as [number, number, number]
@@ -30,7 +35,7 @@ export function drawing(atlas: Atlas, { x, faces, report }: SurfaceMesh, tone: (
 function distinct(points: Float64Array[]) {
   const found: Float64Array[] = []
   for (const p of points) {
-    if (!found.some((q) => q.every((v, i) => Math.abs(v - p[i]!) < 1e-6))) found.push(p)
+    if (!found.some(q => q.every((v, i) => Math.abs(v - p[i]!) < 1e-6))) found.push(p)
   }
   return found
 }

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { polynomial, value, down, field } from '../../demos/blow-ups/polynomial.ts'
 import { singularities } from '../../demos/blow-ups/eliminate.ts'
 import { examples, nodes, resolve, branch, project } from '../../demos/blow-ups/tree.ts'
-const near = (a, b, tol = 1e-8) => assert.ok(Math.abs(a - b) < tol * (1 + Math.abs(b)), a + ' vs ' + b)
+const near = (a, b, tol = 1e-8) =>
+  assert.ok(Math.abs(a - b) < tol * (1 + Math.abs(b)), a + ' vs ' + b)
 
 test('elimination separates singular fibers from smooth extrema and high-order near misses', () => {
   for (const text of ['x+y', 'x^2+y^2-1', 'y^2-x^3-.000001', 'x^2*(x-1)-y']) {
@@ -26,7 +27,10 @@ test('both strict transforms satisfy the substitution identity at every center',
         for (const x of [-0.67, 0.13, 0.8])
           for (const y of [-0.45, 0.74]) {
             const p = { x, y }
-            near(value(node.p, down(p, node.center, axis)), x ** node.m * value(node.charts[axis], p))
+            near(
+              value(node.p, down(p, node.center, axis)),
+              x ** node.m * value(node.charts[axis], p),
+            )
           }
     }
   }
@@ -34,7 +38,7 @@ test('both strict transforms satisfy the substitution identity at every center',
 test('a diagonal direction belongs to one chart and a vertical tangent uses the reciprocal chart', () => {
   const [triple] = resolve(polynomial('x*y*(y-x)'))
   assert.deepEqual(
-    triple.children.map((n) => [n.axis, n.center.y]),
+    triple.children.map(n => [n.axis, n.center.y]),
     [
       ['x', 0],
       ['x', 1],
@@ -46,7 +50,7 @@ test('a diagonal direction belongs to one chart and a vertical tangent uses the 
   assert.equal(shifted.children[0].axis, 'y')
   const diagonal = nodes(resolve(polynomial('(y-x)^2-x^6')))
   assert.deepEqual(
-    diagonal.map((n) => n.m),
+    diagonal.map(n => n.m),
     [2, 2, 2, 1, 1],
   )
 })
@@ -54,11 +58,11 @@ test('successive charts resolve nested contact without assuming a branch paramet
   const p = polynomial('(y^2-x^3)^2-x^7')
   const tree = nodes(resolve(p))
   assert.deepEqual(
-    tree.map((n) => n.m),
+    tree.map(n => n.m),
     [4, 2, 2, 2, 1, 1],
   )
   assert.deepEqual(
-    tree.slice(1).map((n) => n.axis),
+    tree.slice(1).map(n => n.axis),
     ['x', 'y', 'x', 'x', 'x'],
   )
   assert.ok(nodes(resolve(p, 2)).at(-1).limited)
@@ -67,7 +71,7 @@ test('successive charts resolve nested contact without assuming a branch paramet
 test('continuation at smooth lifts satisfies every ancestor equation', () => {
   let count = 0
   for (const [, text] of examples)
-    for (const leaf of nodes(resolve(polynomial(text))).filter((n) => n.m === 1)) {
+    for (const leaf of nodes(resolve(polynomial(text))).filter(n => n.m === 1)) {
       const g = field(leaf.p).gradient(leaf.center)
       assert.ok(Math.hypot(g.x, g.y) > 1e-8)
       const path = branch(leaf)

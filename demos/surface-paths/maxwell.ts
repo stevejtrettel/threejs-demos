@@ -52,7 +52,8 @@ function correctPair(s: Surface, shoot: Shoot, p: V, prediction: V, last: V | nu
   let pair: Sample | undefined
   const system = (x: V) => {
     const [u, v, t] = x as [number, number, number]
-    if (t <= 0.01 || t > limit || separation(x) < 0.035 || distance(x, prediction) > 0.22) return null
+    if (t <= 0.01 || t > limit || separation(x) < 0.035 || distance(x, prediction) > 0.22)
+      return null
     const a = shoot(u, t),
       b = shoot(v, t)
     if (!a || !b) return null
@@ -70,7 +71,15 @@ function correctPair(s: Surface, shoot: Shoot, p: V, prediction: V, last: V | nu
   if (!node || !pair || pair.gap > 1e-7) return null
   return { sample: pair, tangent: node.tangent }
 }
-export function branch(s: Surface, p: V, seed: V, center: V, limit: number, step = 0.115, budget = 54) {
+export function branch(
+  s: Surface,
+  p: V,
+  seed: V,
+  center: V,
+  limit: number,
+  step = 0.115,
+  budget = 54,
+) {
   const shoot = shooter(s, p)
   const start = correctPair(s, shoot, center, seed, null, limit)
   if (!start) return null
@@ -122,7 +131,11 @@ export function branch(s: Surface, p: V, seed: V, center: V, limit: number, step
     if (!depth || distance(a.p, b.p) < Math.min(0.06, 6 * s.step)) return []
     const chord = sub(b.x, a.x)
     const mid = correctPair(s, shoot, a.p, shift(a.x, chord, 0.5), unit(chord), limit)?.sample
-    if (!mid || distance(mid.x, a.x) > 0.8 * norm(chord) || distance(mid.x, b.x) > 0.8 * norm(chord))
+    if (
+      !mid ||
+      distance(mid.x, a.x) > 0.8 * norm(chord) ||
+      distance(mid.x, b.x) > 0.8 * norm(chord)
+    )
       return []
     return [...refine(a, mid, depth - 1), mid, ...refine(mid, b, depth - 1)]
   }
@@ -152,7 +165,10 @@ export function triple(s: Surface, p: V, guess: V, center: V, limit: number) {
       b = shoot(v, t),
       c = shoot(w, t)
     if (!a || !b || !c) return null
-    const basis = orthogonal([...equations(frame, a, b, 0, 1, 3), ...equations(frame, a, c, 0, 2, 3)])
+    const basis = orthogonal([
+      ...equations(frame, a, b, 0, 1, 3),
+      ...equations(frame, a, c, 0, 2, 3),
+    ])
     if (!basis) return null
     const gap = Math.max(distance(a.p, b.p), distance(a.p, c.p), distance(b.p, c.p))
     if (gap < 1e-7) return a.focus || b.focus || c.focus ? null : { x, p: a.p, gap }
@@ -241,12 +257,12 @@ export function junctions(
   let attempts = 0
   for (const { guess, p: center } of proposals.sort((a, b) => a.score - b.score)) {
     if (transitions) {
-      if (tried.some((g) => distance(g, guess) < 0.1)) continue
+      if (tried.some(g => distance(g, guess) < 0.1)) continue
       tried.push(guess)
-    } else if (hits.some((hit) => distance(hit.p, center) < 0.12)) continue
+    } else if (hits.some(hit => distance(hit.p, center) < 0.12)) continue
     if (attempts++ >= 18) break
     const hit = triple(s, p, guess, center, limit)
-    if (hit && !hits.some((other) => distance(other.p, hit.p) < 1e-4)) hits.push(hit)
+    if (hit && !hits.some(other => distance(other.p, hit.p) < 1e-4)) hits.push(hit)
   }
   return hits
 }
@@ -257,7 +273,7 @@ export function discover(s: Surface, p: V, limit: number, count = 64, tolerance 
       c && !c.focus ? [{ x: [(tau * i) / count, (tau * c.partner) / count, c.time], p: c.p }] : [],
     )
     .sort((a, b) => a.x[2]! - b.x[2]!)
-  const foci = rays.flatMap((r) => (r.focus ? [at(r, r.focus)] : []))
+  const foci = rays.flatMap(r => (r.focus ? [at(r, r.focus)] : []))
   return { rays, seeds, foci }
 }
 export function follow(
@@ -293,12 +309,19 @@ export function shorter(s: Surface, p: V, target: V, time: number, rays: Ray[]) 
   const minima = guesses
     .filter(
       ({ best }, i) =>
-        best < 0.22 && [1, -1].every((j) => guesses[(i + j + rays.length) % rays.length]!.best >= best),
+        best < 0.22 &&
+        [1, -1].every(j => guesses[(i + j + rays.length) % rays.length]!.best >= best),
     )
     .sort((a, b) => a.t - b.t)
   return refineShorter(s, p, target, time, minima.slice(0, 10))
 }
-function refineShorter(s: Surface, p: V, target: V, time: number, guesses: { a: number; t: number }[]) {
+function refineShorter(
+  s: Surface,
+  p: V,
+  target: V,
+  time: number,
+  guesses: { a: number; t: number }[],
+) {
   const frame = shape(s, target),
     shoot = shooter(s, p)
   for (const guess of guesses) {
@@ -313,7 +336,7 @@ function refineShorter(s: Surface, p: V, target: V, time: number, guesses: { a: 
         break
       }
       const rows = orthogonal(
-        [frame.e, frame.f].map((v) => [dot(r, v), [dot(z.angular, v), dot(z.v, v)]]),
+        [frame.e, frame.f].map(v => [dot(r, v), [dot(z.angular, v), dot(z.v, v)]]),
       )
       if (!rows) break
       for (const [f, v] of rows) {

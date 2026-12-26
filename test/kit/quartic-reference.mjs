@@ -29,7 +29,7 @@ export function level(a, n = 8) {
     faces = []
   const seen = new Map()
   function site(p) {
-    const key = p.map((x) => Math.round(x * 1e8)).join(',')
+    const key = p.map(x => Math.round(x * 1e8)).join(',')
     const old = seen.get(key)
     if (old !== undefined) return old
     const i = points.push(p) - 1
@@ -43,7 +43,7 @@ export function level(a, n = 8) {
     if (poly.length < 3) continue
     const center = poly.reduce((p, v) => add(p, v, 1 / poly.length), [0, 0, 0])
     for (let signs = 0; signs < 8; signs++) {
-      const bit = (i) => (signs & (1 << i) ? -1 : 1)
+      const bit = i => (signs & (1 << i) ? -1 : 1)
       const inverse = (s, i) => {
         const u = Math.abs(s - 1) < 1e-13 ? 1 : Math.max(0, s)
         return bit(i) * Math.sqrt(Math.max(0, 1 + (inner & (1 << i) ? -1 : 1) * Math.sqrt(u)))
@@ -62,7 +62,7 @@ export function level(a, n = 8) {
               c = j * j,
               d = (n - i - j) ** 2,
               sum = b + c + d
-            const sample = (l) => inverse((center[l] * d + p[l] * b + q[l] * c) / sum, l)
+            const sample = l => inverse((center[l] * d + p[l] * b + q[l] * c) / sum, l)
             const id = site([sample(0), sample(1), sample(2)])
             row.push(id)
             if (i) {

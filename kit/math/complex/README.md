@@ -5,31 +5,31 @@ Everything in the kit that needs a complex number uses this one.
 ```ts
 import { complex, exp, I, log, polynomial, sqrt } from 'kit/math/complex'
 
-const z = complex(1, 2)               // 1 + 2i
-const w = z.pow(2).add(1).div(z)      // z + 1/z
-w.re                                  // 1.2
-w.abs()                               // 2
-exp(I.mul(Math.PI))                   // −1, up to rounding
-sqrt(-4)                              // 2i
-log(-1).im                            // π
+const z = complex(1, 2) // 1 + 2i
+const w = z.pow(2).add(1).div(z) // z + 1/z
+w.re // 1.2
+w.abs() // 2
+exp(I.mul(Math.PI)) // −1, up to rounding
+sqrt(-4) // 2i
+log(-1).im // π
 
-const p = polynomial([-1, 0, 0, 1])   // z³ − 1, constant term first
-p(complex(-0.5, Math.sqrt(3) / 2))    // 0, up to rounding
+const p = polynomial([-1, 0, 0, 1]) // z³ − 1, constant term first
+p(complex(-0.5, Math.sqrt(3) / 2)) // 0, up to rounding
 ```
 
 Arithmetic is a method and a function is a function: `z.mul(w)`, `sin(z)`. Real numbers can be used anywhere a complex number is expected. Values never change once made.
 
-| | |
-| --- | --- |
-| Make a number | `complex(re, im)`, `complex(re)`, `I` |
-| Read it | `z.re`, `z.im`, `z.abs()`, `z.arg()` |
-| Arithmetic | `z.add(w)`, `z.sub(w)`, `z.mul(w)`, `z.div(w)`, `z.pow(n)` for an integer n, `z.neg()`, `z.conj()` |
-| Functions | `exp`, `log`, `sqrt`, `pow(z, w)`, `sin`, `cos`, `tan`, `sinh`, `cosh`, `tanh`, `asin`, `acos`, `atan` |
-| Make a function | `polynomial([c0, c1, …])` and `rational([p0, …], [q0, …])`, each called as `f(z)` |
-| Differentiate a polynomial | write its coefficients: `[c1, 2 * c2, 3 * c3, …]` |
-| Color | `phaseColor(z)`, described below |
-| Points of the sphere | `infinity`, `ratio(w, z)`, `homogeneous(p)`, `finite(p)`, described below |
-| Inside a formula | `complexFormula`, `complexExpr`, `parts`, described below |
+|                            |                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Make a number              | `complex(re, im)`, `complex(re)`, `I`                                                                  |
+| Read it                    | `z.re`, `z.im`, `z.abs()`, `z.arg()`                                                                   |
+| Arithmetic                 | `z.add(w)`, `z.sub(w)`, `z.mul(w)`, `z.div(w)`, `z.pow(n)` for an integer n, `z.neg()`, `z.conj()`     |
+| Functions                  | `exp`, `log`, `sqrt`, `pow(z, w)`, `sin`, `cos`, `tan`, `sinh`, `cosh`, `tanh`, `asin`, `acos`, `atan` |
+| Make a function            | `polynomial([c0, c1, …])` and `rational([p0, …], [q0, …])`, each called as `f(z)`                      |
+| Differentiate a polynomial | write its coefficients: `[c1, 2 * c2, 3 * c3, …]`                                                      |
+| Color                      | `phaseColor(z)`, described below                                                                       |
+| Points of the sphere       | `infinity`, `ratio(w, z)`, `homogeneous(p)`, `finite(p)`, described below                              |
+| Inside a formula           | `complexFormula`, `complexExpr`, `parts`, described below                                              |
 
 For types, a function's argument is a `Scalar`, meaning `Complex | number`, and its result is a `Complex`.
 
@@ -42,8 +42,8 @@ A number becomes a point to draw with `[z.re, z.im]`. Saved as JSON or sent to a
 ```ts
 import { complex, infinity, ratio, type SpherePoint } from 'kit/math/complex'
 
-const invert = (z: SpherePoint) => z === infinity ? complex(0) : ratio(1, z)
-invert(complex(0))   // infinity
+const invert = (z: SpherePoint) => (z === infinity ? complex(0) : ratio(1, z))
+invert(complex(0)) // infinity
 ```
 
 `ratio(w, z)` is the point w/z. Unlike `w.div(z)`, it gives `infinity` when z = 0. It throws when both are 0. `homogeneous(p)` goes the other way, to `[w, z]` with p = w/z. Use it to apply a matrix to a point, as `riemannSphere.act` does in [Lie groups](../lie/README.md). When you know that a point is not ∞, `finite(p)` returns it as a number, and throws if you were wrong.
@@ -52,11 +52,11 @@ invert(complex(0))   // infinity
 
 Each function takes its principal value. On a cut it is continuous from one side:
 
-| Function | Cut | On the cut |
-| --- | --- | --- |
-| `arg`, `log`, `sqrt`, `pow(z, w)` with w not an integer | (−∞, 0) | from above: arg = π, √−4 = 2i |
-| `asin`, `acos` | (−∞, −1) and (1, ∞) | from above on the left, from below on the right |
-| `atan` | i(1, ∞) and −i(1, ∞) | from the right on the upper cut, from the left on the lower |
+| Function                                                | Cut                  | On the cut                                                  |
+| ------------------------------------------------------- | -------------------- | ----------------------------------------------------------- |
+| `arg`, `log`, `sqrt`, `pow(z, w)` with w not an integer | (−∞, 0)              | from above: arg = π, √−4 = 2i                               |
+| `asin`, `acos`                                          | (−∞, −1) and (1, ∞)  | from above on the left, from below on the right             |
+| `atan`                                                  | i(1, ∞) and −i(1, ∞) | from the right on the upper cut, from the left on the lower |
 
 These are the cuts of [DLMF §4.2](https://dlmf.nist.gov/4.2) and [§4.23](https://dlmf.nist.gov/4.23), which allow both values on a cut. The choice between them is the one Mathematica makes.
 
@@ -72,9 +72,9 @@ A `Complex` is always finite. Dividing by zero, evaluating at a pole, taking log
 import { sample, grid, surface } from 'kit/math'
 import { complex, rational } from 'kit/math/complex'
 
-const f = rational([1], [-1, 0, 1])   // 1/(z² − 1)
+const f = rational([1], [-1, 0, 1]) // 1/(z² − 1)
 const graph = surface([-2, 2], [-1, 1], (x, y) => [x, y, f(complex(x, y)).abs()])
-sample(graph, grid(graph.domain, { samples: [5, 3] })).issues.size   // 2, the poles at ±1
+sample(graph, grid(graph.domain, { samples: [5, 3] })).issues.size // 2, the poles at ±1
 ```
 
 In your own loop, catch that error and let any other through:
@@ -113,9 +113,9 @@ import { linearize, space } from 'kit/math/functions'
 function cubic<Z extends Arithmetic<Z>>(z: Z) {
   return z.pow(3).sub(z.mul(3))
 }
-cubic(complex(0, 1))                                             // −4i
-const f = complexFormula(space('z', 2), space('w', 2), cubic)    // the same map as a formula
-linearize(f, [0, 1]).push([1, 0])                                // f′(i) = −6, as [−6, 0]
+cubic(complex(0, 1)) // −4i
+const f = complexFormula(space('z', 2), space('w', 2), cubic) // the same map as a formula
+linearize(f, [0, 1]).push([1, 0]) // f′(i) = −6, as [−6, 0]
 ```
 
 These operations are holomorphic, so every map built from them has a complex derivative. For a map into space, or one that uses z̄ or |z|, take the real and imaginary parts and go on with real expressions:

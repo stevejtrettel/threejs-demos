@@ -88,11 +88,12 @@ for (const ring of [false, true])
           assert.equal(connectivity(triangleMesh(f)).edges, a.C.edges)
           assert.ok(f.within > (smooth ? 0.93 : 0.83))
           assert.ok(f.minAngle > (smooth ? 25 : 12))
-          assert.ok(f.field.every((x) => x >= 0.06 && x <= 0.94))
+          assert.ok(f.field.every(x => x >= 0.06 && x <= 0.94))
           for (let i = 0; i < a.C.vertices; i++) {
             const [x, y, z] = a.point(i)
             assert.ok(
-              Math.abs(Math.hypot(Math.hypot(x, y) - (ring ? 0.9 : 0), z) - (ring ? 0.38 : 1)) < 1e-12,
+              Math.abs(Math.hypot(Math.hypot(x, y) - (ring ? 0.9 : 0), z) - (ring ? 0.38 : 1)) <
+                1e-12,
             )
           }
           for (let i = 0; i < f.faces.length; i += 3) {

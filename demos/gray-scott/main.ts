@@ -13,7 +13,7 @@ const page = lab({
     tabs(
       'recipe',
       'Initial rates',
-      recipes.map((r) => r.name),
+      recipes.map(r => r.name),
     ) +
     tabs('view', 'Field', ['Activator', 'Nutrient', 'Relief']) +
     tabs('tool', 'Interaction', ['Seed', 'Erase', 'Rotate']),
@@ -72,7 +72,7 @@ function interaction(i: number) {
   canvas.style.cursor = i === 2 ? 'grab' : 'crosshair'
 }
 page.bind('recipe', preset)
-page.bind('view', (i) => {
+page.bind('view', i => {
   nutrient.value = Number(i === 1)
   interaction(i === 2 ? 2 : 0)
 })
@@ -103,18 +103,18 @@ function drag(e: PointerEvent) {
   py = e.clientY
   page.invalidate()
 }
-canvas.onpointerdown = (e) => {
+canvas.onpointerdown = e => {
   canvas.setPointerCapture(e.pointerId)
   px = e.clientX
   py = e.clientY
   drag(e)
 }
-canvas.onpointermove = (e) => {
+canvas.onpointermove = e => {
   if (canvas.hasPointerCapture(e.pointerId)) drag(e)
 }
 interaction(0)
 preset(0)
-page.start((dt) => {
+page.start(dt => {
   owed += (dt * value('speed')) / 2
   const pairs = Math.floor(owed)
   sim.advance(pairs)

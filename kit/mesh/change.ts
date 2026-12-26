@@ -78,7 +78,8 @@ export function splitEdge(H: Halfedges, h: number) {
 export type Split = ReturnType<typeof splitEdge>
 
 export function checkHalfedge(H: Halfedges, h: number) {
-  if (!Number.isInteger(h) || h < 0 || h >= 2 * H.edges) throw new RangeError('Invalid halfedge ' + h)
+  if (!Number.isInteger(h) || h < 0 || h >= 2 * H.edges)
+    throw new RangeError('Invalid halfedge ' + h)
 }
 
 function setTriangle(H: Halfedges, f: number, sides: readonly [number, number, number]) {

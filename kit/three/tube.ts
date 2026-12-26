@@ -13,9 +13,13 @@ export interface TubeOptions {
 
 export function tube(curve: Curve<Vec3>, options: TubeOptions = {}) {
   const point = new Vec3(0, 0, 0)
-  return sweep(curve,options,({domain:{a,b}},i,n)=>i===n?b:a+(b-a)*(i/n),
-    (source,_i,t,out)=>{
-      source.evaluateInto(point,t)
-      out.set(point.x,point.y,point.z)
-    })
+  return sweep(
+    curve,
+    options,
+    ({ domain: { a, b } }, i, n) => (i === n ? b : a + (b - a) * (i / n)),
+    (source, _i, t, out) => {
+      source.evaluateInto(point, t)
+      out.set(point.x, point.y, point.z)
+    },
+  )
 }

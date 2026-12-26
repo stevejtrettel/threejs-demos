@@ -9,10 +9,15 @@ export interface Sample {
 }
 
 /** Points ±(p, q)/ℓ on the boundary of the unit ball of the modular torus. */
-export const cloud: readonly Sample[] = generateCurves(modularTorus, 70).flatMap(({ slope: { p, q }, length }) => {
-  const radius = Math.hypot(p, q)
-  return [{ point: [p/length, q/length], radius }, { point: [-p/length, -q/length], radius }]
-})
+export const cloud: readonly Sample[] = generateCurves(modularTorus, 70).flatMap(
+  ({ slope: { p, q }, length }) => {
+    const radius = Math.hypot(p, q)
+    return [
+      { point: [p / length, q / length], radius },
+      { point: [-p / length, -q / length], radius },
+    ]
+  },
+)
 
 export const cloudArea = polygonArea(convexHull(cloud.map(({ point }) => point)))
 
@@ -30,11 +35,11 @@ export function extremalPolygon(R: number): Vec2[] {
 export function middlePolygon(R: number): Vec2[] {
   const directions = boundaryDirections(modularTorus, R)
   const n = directions.length
-  const gaps = directions.map((u, i) => gapSupports(u, directions[(i + 1)%n]!))
+  const gaps = directions.map((u, i) => gapSupports(u, directions[(i + 1) % n]!))
   const supports = gaps.map((gap, i): Vec2 => {
-    const before = gaps[(i + n - 1)%n]
+    const before = gaps[(i + n - 1) % n]
     if (!gap || !before) throw new RangeError('This torus has no support line in one direction')
-    return [(gap.atU[0] + before.atV[0])/2, (gap.atU[1] + before.atV[1])/2]
+    return [(gap.atU[0] + before.atV[0]) / 2, (gap.atU[1] + before.atV[1]) / 2]
   })
   return polar(convexHull(supports))
 }
@@ -42,8 +47,8 @@ export function middlePolygon(R: number): Vec2[] {
 /** The polygon {v : ⟨v, w⟩ ≤ 1 for each corner w}. Its corners solve ⟨v, a⟩ = ⟨v, b⟩ = 1 for neighbors a, b. */
 function polar(corners: readonly Vec2[]): Vec2[] {
   return corners.map((a, i) => {
-    const b = corners[(i + 1)%corners.length]!
-    const determinant = a[0]*b[1] - b[0]*a[1]
-    return [(b[1] - a[1])/determinant, (a[0] - b[0])/determinant]
+    const b = corners[(i + 1) % corners.length]!
+    const determinant = a[0] * b[1] - b[0] * a[1]
+    return [(b[1] - a[1]) / determinant, (a[0] - b[0]) / determinant]
   })
 }

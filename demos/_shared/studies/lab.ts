@@ -3,9 +3,16 @@ import './lab.css'
 import { button, icon, rings } from './icons.ts'
 
 export function tabs(id: string, title: string, names: string[]) {
-  return `<section><div>${title}</div><nav id="${id}" aria-label="${title}">${names.map((name) => '<button>' + name + '</button>').join('')}</nav></section>`
+  return `<section><div>${title}</div><nav id="${id}" aria-label="${title}">${names.map(name => '<button>' + name + '</button>').join('')}</nav></section>`
 }
-export function slider(id: string, title: string, min: number, max: number, value: number, step = 1) {
+export function slider(
+  id: string,
+  title: string,
+  min: number,
+  max: number,
+  value: number,
+  step = 1,
+) {
   return `<label><span>${title}<output id="${id}Out"></output></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`
 }
 export function lab(options: {

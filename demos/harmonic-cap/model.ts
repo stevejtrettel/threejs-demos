@@ -33,7 +33,7 @@ export function stereographicGap({ mesh, u, v }: CapChart, height: number) {
   const scale = Math.sqrt((1 + height) / (1 - height))
   const gap = sample(mesh, (x, y, z) => {
     const r = Math.hypot(x, y, z)
-    return Math.hypot(x, z) && scale * r / (r + y)
+    return Math.hypot(x, z) && (scale * r) / (r + y)
   })
   const { x } = mesh.geometry()
   let largest = 0

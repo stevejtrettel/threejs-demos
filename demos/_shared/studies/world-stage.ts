@@ -4,24 +4,43 @@ import * as T from 'three-study/webgpu'
 import { abs, atan, clamp, float, mix, mod, pow, sin, vec3 } from 'three-study/tsl'
 import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
 
-type Lamp = readonly [position: readonly [number, number, number], size: readonly [number, number, number]]
+type Lamp = readonly [
+  position: readonly [number, number, number],
+  size: readonly [number, number, number],
+]
 
 const lamps: readonly Lamp[] = [
-  [[5, 0, 0], [0.1, 1, 1]],
-  [[0, 5, 0], [1, 0.1, 1]],
-  [[2, 1, 5], [1.5, 2, 0.1]],
-  [[-2, -1, -5], [1.5, 2, 0.1]],
+  [
+    [5, 0, 0],
+    [0.1, 1, 1],
+  ],
+  [
+    [0, 5, 0],
+    [1, 0.1, 1],
+  ],
+  [
+    [2, 1, 5],
+    [1.5, 2, 0.1],
+  ],
+  [
+    [-2, -1, -5],
+    [1.5, 2, 0.1],
+  ],
 ]
 
 /** A dark box lit from its center, with glowing panels on its walls to reflect. */
 function room(panels: readonly Lamp[]) {
   const scene = new T.Scene()
-  const walls = new T.Mesh(new T.BoxGeometry(10, 10, 10),
-    new T.MeshStandardMaterial({ color: 0x292b36, side: T.BackSide }))
+  const walls = new T.Mesh(
+    new T.BoxGeometry(10, 10, 10),
+    new T.MeshStandardMaterial({ color: 0x292b36, side: T.BackSide }),
+  )
   scene.add(walls, new T.PointLight(0xffffff, 40 * Math.PI))
   for (const [position, size] of panels) {
-    const panel = new T.Mesh(new T.BoxGeometry(...size),
-      new T.MeshLambertMaterial({ emissive: 0xffffff, emissiveIntensity: 3 }))
+    const panel = new T.Mesh(
+      new T.BoxGeometry(...size),
+      new T.MeshLambertMaterial({ emissive: 0xffffff, emissiveIntensity: 3 }),
+    )
     panel.position.set(...position)
     scene.add(panel)
   }
@@ -71,13 +90,21 @@ export async function worldStage() {
 
 /** Glossy, two-sided, as in the originals. */
 export function glossy(color: T.Node<'vec3'>) {
-  const material = new T.MeshPhysicalNodeMaterial({ roughness: 0.2, clearcoat: 1, side: T.DoubleSide })
+  const material = new T.MeshPhysicalNodeMaterial({
+    roughness: 0.2,
+    clearcoat: 1,
+    side: T.DoubleSide,
+  })
   material.colorNode = color
   return material
 }
 
 /** World's hsb2rgb, a smoothed hue wheel due to Iñigo Quilez. */
-export function hsb(hue: T.Node<'float'>, saturation: T.Node<'float'>, brightness: T.Node<'float'>) {
+export function hsb(
+  hue: T.Node<'float'>,
+  saturation: T.Node<'float'>,
+  brightness: T.Node<'float'>,
+) {
   const wheel = clamp(abs(mod(hue.mul(6).add(vec3(0, 4, 2)), 6).sub(3)).sub(1), 0, 1)
   const smooth = wheel.mul(wheel).mul(wheel.mul(-2).add(3))
   return mix(vec3(1), smooth, saturation).mul(brightness)
@@ -86,6 +113,8 @@ export function hsb(hue: T.Node<'float'>, saturation: T.Node<'float'>, brightnes
 /** Colors a signed height from blue below zero to red above, with bright contour lines. */
 export function signedHeight(height: T.Node<'float'>) {
   const k = atan(height).mul(2 / Math.PI)
-  const contours = pow(abs(sin(k.mul(20))), 30).mul(0.15).add(0.9)
+  const contours = pow(abs(sin(k.mul(20))), 30)
+    .mul(0.15)
+    .add(0.9)
   return hsb(float(0.3).sub(k.mul(0.5)), float(0.6), contours.mul(0.5))
 }

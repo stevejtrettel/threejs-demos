@@ -84,7 +84,8 @@ export function parse(text: string): Expr {
     return e
   }
   const e = sum()
-  if (pos !== tokens.length) throw Error('Unexpected ' + tokens[pos] + '. Use * for multiplication.')
+  if (pos !== tokens.length)
+    throw Error('Unexpected ' + tokens[pos] + '. Use * for multiplication.')
   // Nested odd powers can expand into a very expensive evaluator.
   const plus = (a: number, b: number) => a + b + 1
   const inc = (a: number) => a + 1
@@ -108,20 +109,20 @@ type Range = { lo: number; hi: number }
 type Eval<T> = (x: T, y: T, a: T) => T
 export type Box = { x: number; y: number; h: number }
 const scalar: Algebra<Eval<number>> = {
-  x: (x) => x,
+  x: x => x,
   y: (_, y) => y,
   a: (_, __, a) => a,
-  num: (n) => () => n,
+  num: n => () => n,
   sin:
-    (f) =>
+    f =>
     (...p) =>
       Math.sin(f(...p)),
   cos:
-    (f) =>
+    f =>
     (...p) =>
       Math.cos(f(...p)),
   sq:
-    (f) =>
+    f =>
     (...p) =>
       f(...p) ** 2,
   '+':
@@ -151,20 +152,20 @@ function trig(f: (x: number) => number, { lo, hi }: Range) {
   return pad(Math.max(-1, f(center) - radius), Math.min(1, f(center) + radius))
 }
 const ranges: Algebra<Eval<Range>> = {
-  x: (x) => x,
+  x: x => x,
   y: (_, y) => y,
   a: (_, __, a) => a,
-  num: (n) => () => ({ lo: n, hi: n }),
+  num: n => () => ({ lo: n, hi: n }),
   sin:
-    (f) =>
+    f =>
     (...p) =>
       trig(Math.sin, f(...p)),
   cos:
-    (f) =>
+    f =>
     (...p) =>
       trig(Math.cos, f(...p)),
   sq:
-    (f) =>
+    f =>
     (...p) => {
       const { lo, hi } = f(...p)
       return pad(lo <= 0 && hi >= 0 ? 0 : Math.min(lo * lo, hi * hi), Math.max(lo * lo, hi * hi))
@@ -234,5 +235,11 @@ export const examples = [
     x: 1.48,
     y: 0.24,
   },
-  { name: 'Eight petals', formula: '(x^2+y^2)^5-2*a*(x^4-6*x^2*y^2+y^4)^2', a: 1, x: 1.31, y: 0.13 },
+  {
+    name: 'Eight petals',
+    formula: '(x^2+y^2)^5-2*a*(x^4-6*x^2*y^2+y^4)^2',
+    a: 1,
+    x: 1.31,
+    y: 0.13,
+  },
 ]

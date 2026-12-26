@@ -25,7 +25,7 @@ export function turn([x, y, z, w]: Point4, first: number, second: number, third:
  * goes to infinity. Points that land farther than reach are left out: since
  * 1 + pole = 2/(1 + |image|²), they are where the square root below fails. */
 export function project(pole: Expr, p: readonly [Expr, Expr, Expr], reach: number) {
-  const least = 2/(1 + reach*reach)
+  const least = 2 / (1 + reach * reach)
   const above = pole.add(1).sub(least).sqrt()
   const height = above.square().add(least)
   return [p[0].div(height), p[1].div(height), p[2].div(height)] as const

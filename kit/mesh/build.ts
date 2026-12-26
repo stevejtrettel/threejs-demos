@@ -117,5 +117,8 @@ export function validate(H: Halfedges) {
       visits[h] = 2
     }
   }
-  check(visits.every(count => count === 2), 'Surfaces meet at a single vertex')
+  check(
+    visits.every(count => count === 2),
+    'Surfaces meet at a single vertex',
+  )
 }

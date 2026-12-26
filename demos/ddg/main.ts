@@ -20,7 +20,7 @@ document.title = 'Discrete differential geometry'
 document.body.innerHTML = `<main>
 <header><a href="../spectrum/">← Low modes</a><button id="why">The mathematics</button><a href="../curve-shortening/">Curve shortening →</a></header>
 <div class="study"><aside><h1>Discrete <em>geometry</em></h1>
-<select aria-label="Study" id="view">${views.map((v) => '<option>' + v + '</option>').join('')}</select>
+<select aria-label="Study" id="view">${views.map(v => '<option>' + v + '</option>').join('')}</select>
 <div class="tools"><select aria-label="Shape" id="shape"><option>Sphere</option><option>Torus</option></select>
 <select aria-label="Refinement" id="level"><option>Coarse</option><option>Medium</option><option>Fine</option><option selected>Dense</option><option>Ultra</option></select></div>
 <div id="stats"></div>
@@ -108,7 +108,9 @@ function change() {
   el('mass').hidden = k !== 1
   el('chords').hidden = k !== 6 && k !== 7
   el('area').hidden = k !== 2 && k !== 3
-  if (k === 8) el('hint').textContent = 'Scrub time to shrink the surface. Color shows mean curvature magnitude.'
+  if (k === 8)
+    el('hint').textContent =
+      'Scrub time to shrink the surface. Color shows mean curvature magnitude.'
   el('tune').hidden = k === 2 || k === 3
   function tune(name: string, min: number, max: number, start: number) {
     el('tune').querySelector('span')!.textContent = name
@@ -137,22 +139,30 @@ function compute(delay = 0) {
   ready = false
   result.textContent = 'Solving…'
   document.querySelector('canvas')!.style.opacity = '.45'
-  const w = worker ??= new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-  w.onerror = (e) => {
+  const w = (worker ??= new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }))
+  w.onerror = e => {
     if (worker === w) result.textContent = e.message
   }
   w.onmessage = (e: MessageEvent<Data & { id: number }>) => {
     if (worker !== w || e.data.id !== request) return
     data = e.data
     if (k >= 4) w.terminate()
-    if (data.frames)
-      amount.value = amount.max = String(data.frames.length - 1)
+    if (data.frames) amount.value = amount.max = String(data.frames.length - 1)
     done()
   }
-  timer = window.setTimeout(() => w.postMessage({
-    level: index('level') + 2, shape: index('shape'), view: views[k], id,
-    source, amount: +amount.value, full: input('full').checked,
-  }), delay)
+  timer = window.setTimeout(
+    () =>
+      w.postMessage({
+        level: index('level') + 2,
+        shape: index('shape'),
+        view: views[k],
+        id,
+        source,
+        amount: +amount.value,
+        full: input('full').checked,
+      }),
+    delay,
+  )
 }
 function draw() {
   if (!ready) return
@@ -195,7 +205,9 @@ function draw() {
     label = 'λ = ' + m.lambda.toFixed(6) + ' · residual ' + num(m.error)
   } else if (k === 5) {
     x = reconstruct(s, data.modes!, j)
-    u = s.mass.map((_, i) => Math.hypot(...[0, 1, 2].map((a) => x[3 * i + a]! - s.mesh.x[3 * i + a]!)))
+    u = s.mass.map((_, i) =>
+      Math.hypot(...[0, 1, 2].map(a => x[3 * i + a]! - s.mesh.x[3 * i + a]!)),
+    )
     label = 'Max displacement ' + num(Math.max(...u))
   } else if (k === 8) {
     const f = data.evolution![j]!
@@ -205,7 +217,9 @@ function draw() {
     label = 'Area ' + num(f.area) + ' · residual ' + num(f.error)
     if (!index('shape')) {
       const radius = Math.sqrt(1 - 4 * f.time)
-      const errors = u.map((_, i) => Math.abs(Math.hypot(x[3*i]!, x[3*i+1]!, x[3*i+2]!) - radius))
+      const errors = u.map((_, i) =>
+        Math.abs(Math.hypot(x[3 * i]!, x[3 * i + 1]!, x[3 * i + 2]!) - radius),
+      )
       label = 'Area ' + num(f.area) + ' · max radius error ' + num(Math.max(...errors))
     }
   } else {
@@ -245,7 +259,7 @@ function draw() {
   el('range').textContent = num(low) + '   →   ' + num(high)
   result.textContent = label
   viewer.show(x === s.mesh.x ? still : triangleMesh({ x, faces: s.mesh.faces }), {
-    vertex: { scalar: u.map((a) => (high - low < 1e-10 ? 0.5 : (a - low) / (high - low))) },
+    vertex: { scalar: u.map(a => (high - low < 1e-10 ? 0.5 : (a - low) / (high - low))) },
   })
   marker.visible = k < 2
   marker.position.fromArray(x, 3 * source)
@@ -269,16 +283,16 @@ el('view').onchange = selectView
 for (const id of ['edges', 'lines', 'amplitude']) el(id).oninput = style
 for (const id of ['mixed', 'chord']) el(id).oninput = draw
 el('full').oninput = () => compute()
-amount.oninput = () => index('view') < 2 ? compute(65) : draw()
-meshView(document.querySelector('canvas')!, (p) => {
+amount.oninput = () => (index('view') < 2 ? compute(65) : draw())
+meshView(document.querySelector('canvas')!, p => {
   if (ready && index('view') < 2) {
     source = nearestVertex(p)
     compute()
   }
 })
-  .then((fn) => {
+  .then(fn => {
     viewer = fn
     viewer.world.add(marker)
     rebuild()
   })
-  .catch((e) => (result.textContent = String(e)))
+  .catch(e => (result.textContent = String(e)))

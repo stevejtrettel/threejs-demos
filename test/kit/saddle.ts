@@ -1,6 +1,6 @@
 import { surface, curve, lift, grid, sample } from 'kit/math'
 
-export const X = surface([-2, 2], [-1, 1], (u, v) => [u, v, u*v])
+export const X = surface([-2, 2], [-1, 1], (u, v) => [u, v, u * v])
 const diagonal = curve([-1, 1], t => [t, t])
 export const path = lift(X, diagonal)
 

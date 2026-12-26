@@ -41,7 +41,8 @@ for (const [x, y, z, power] of [
 }
 const sphere = new T.SphereGeometry(1, 32, 20),
   cylinder = new T.CylinderGeometry(1, 1, 1, 20)
-const metal = (color: string) => new T.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.28 })
+const metal = (color: string) =>
+  new T.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.28 })
 const gold = metal('#db9224'),
   ink = metal('#173449'),
   teal = metal('#00867f'),
@@ -245,6 +246,6 @@ async function start() {
     }
   })
 }
-start().catch((e) => {
+start().catch(e => {
   get('p').textContent = 'Renderer unavailable. ' + String(e)
 })

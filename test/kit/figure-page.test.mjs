@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { figure, points } from 'kit/figure'
 
-const WIDTH = 654     // leaves a window of 600 by 400 pixels
+const WIDTH = 654 // leaves a window of 600 by 400 pixels
 const HEIGHT = 436
 
 class Element extends EventTarget {
@@ -12,43 +12,78 @@ class Element extends EventTarget {
   children = []
   attributes = {}
   scale = 1
-  constructor(tagName) { super(); this.tagName = tagName }
-  setAttribute(name, value) { this.attributes[name] = value }
-  removeAttribute(name) { delete this.attributes[name] }
-  get lastElementChild() { return this.children.at(-1) }
+  constructor(tagName) {
+    super()
+    this.tagName = tagName
+  }
+  setAttribute(name, value) {
+    this.attributes[name] = value
+  }
+  removeAttribute(name) {
+    delete this.attributes[name]
+  }
+  get lastElementChild() {
+    return this.children.at(-1)
+  }
   append(...elements) {
     for (const element of elements) element.parent = this
     this.children.push(...elements)
   }
-  appendChild(element) { this.append(element); return element }
-  remove() { this.parent.children.splice(this.parent.children.indexOf(this), 1) }
+  appendChild(element) {
+    this.append(element)
+    return element
+  }
+  remove() {
+    this.parent.children.splice(this.parent.children.indexOf(this), 1)
+  }
   getBoundingClientRect() {
     const { scale } = this.parent ?? this
-    return { left: 0, top: 0, width: scale*WIDTH, height: scale*HEIGHT }
+    return { left: 0, top: 0, width: scale * WIDTH, height: scale * HEIGHT }
   }
   /** A browser reports what a listener throws and carries on. */
   addEventListener(type, listen) {
     super.addEventListener(type, event => {
-      try { listen(event) } catch (error) { this.thrown = error }
+      try {
+        listen(event)
+      } catch (error) {
+        this.thrown = error
+      }
     })
   }
   /** The browser ends a capture when that pointer goes up. */
-  setPointerCapture(id) { this.captured = id }
+  setPointerCapture(id) {
+    this.captured = id
+  }
 }
-globalThis.document = { createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag) }
+globalThis.document = {
+  createElement: tag => new Element(tag),
+  createElementNS: (_, tag) => new Element(tag),
+}
 globalThis.WheelEvent = { DOM_DELTA_LINE: 1 }
-globalThis.ResizeObserver = class { observe() {} disconnect() {} }
+globalThis.ResizeObserver = class {
+  observe() {}
+  disconnect() {}
+}
 
 function open(options) {
   const chart = figure(new Element('div'), { x: [0, 6], y: [0, 4], ...options })
   const svg = chart.element.children[0]
   chart.draw([])
   function send(type, [x, y], { id = 1, scale = 1, ...more } = {}) {
-    const [u, v] = [100*x + 40, 400 - 100*y + 10]     // pixels in the original window
-    svg.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), {
-      pointerId: id, pointerType: 'mouse', button: 0, buttons: 0, clientX: scale*u, clientY: scale*v, ...more,
-    }))
-    if (type === 'pointerup' && svg.captured === id) svg.dispatchEvent(Object.assign(new Event('lostpointercapture'), { pointerId: id }))
+    const [u, v] = [100 * x + 40, 400 - 100 * y + 10] // pixels in the original window
+    svg.dispatchEvent(
+      Object.assign(new Event(type, { cancelable: true }), {
+        pointerId: id,
+        pointerType: 'mouse',
+        button: 0,
+        buttons: 0,
+        clientX: scale * u,
+        clientY: scale * v,
+        ...more,
+      }),
+    )
+    if (type === 'pointerup' && svg.captured === id)
+      svg.dispatchEvent(Object.assign(new Event('lostpointercapture'), { pointerId: id }))
   }
   function drag(from, to) {
     send('pointerdown', from)
@@ -64,7 +99,11 @@ function withPoint(options) {
   const held = { at: [1, 1], moves: 0 }
   page.chart.grab({
     press: pointer => pointer.near([held.at]),
-    move: pointer => { held.at = pointer.at; held.moves++; held.then?.() },
+    move: pointer => {
+      held.at = pointer.at
+      held.moves++
+      held.then?.()
+    },
   })
   page.chart.draw(points([held.at]))
   return { ...page, held }
@@ -94,7 +133,9 @@ test('zooming out on a logarithmic axis stops at the ends of the number line', (
 
 test('a drag is let go even if its first movement threw', () => {
   const { svg, send, held } = withPoint()
-  held.then = () => { throw new Error('mistake in a demo') }
+  held.then = () => {
+    throw new Error('mistake in a demo')
+  }
   send('pointerdown', [1, 1])
   assert.match(svg.thrown.message, /mistake/)
   held.then = undefined
@@ -143,7 +184,11 @@ test('either of two linked figures returns both to where they began', () => {
 })
 
 test('the wheel zooms only with a key, unless the author says otherwise', () => {
-  const width = ({ window: { x: [a, b] } }) => b - a
+  const width = ({
+    window: {
+      x: [a, b],
+    },
+  }) => b - a
   const page = open()
   page.send('wheel', [3, 2], { deltaY: -50, deltaMode: 0 })
   assert.equal(width(page.chart), 6)
@@ -157,8 +202,21 @@ test('the wheel zooms only with a key, unless the author says otherwise', () => 
 test('among points that overlap the last one drawn is taken, and only within reach', () => {
   const { chart, send } = open()
   const taken = []
-  chart.grab({ press: pointer => pointer.near([[1, 1], [1, 1], [5, 3]]), move: (_, i) => taken.push(i) })
-  for (const place of [[1, 1], [1.13, 1], [1.15, 1], [5, 2.9]]) {
+  chart.grab({
+    press: pointer =>
+      pointer.near([
+        [1, 1],
+        [1, 1],
+        [5, 3],
+      ]),
+    move: (_, i) => taken.push(i),
+  })
+  for (const place of [
+    [1, 1],
+    [1.13, 1],
+    [1.15, 1],
+    [5, 2.9],
+  ]) {
     send('pointerdown', place)
     send('pointerup', place)
   }

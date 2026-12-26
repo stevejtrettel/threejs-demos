@@ -5,9 +5,11 @@ import { scene } from './scene.ts'
 
 const page = lab({
   title: 'Light near a <em>black hole</em>',
-  description: 'Three cones of light leave one point. Narrow them and the rays bend, then circle the hole, then fall in.',
+  description:
+    'Three cones of light leave one point. Narrow them and the rays bend, then circle the hole, then fall in.',
   sidebar: '',
-  controls: slider('aim', 'Aim', 300, 900, 560) + slider('time', 'Time', 0, duration, duration, 0.1),
+  controls:
+    slider('aim', 'Aim', 300, 900, 560) + slider('time', 'Time', 0, duration, duration, 0.1),
   hint: 'Drag to rotate · Scroll to zoom',
   math: `<h2>Schwarzschild light rays</h2>
     <p>In units with G = c = 1, the hole of mass M has metric
@@ -23,7 +25,7 @@ const page = lab({
 try {
   const view = await scene(page.canvas)
   function aim() {
-    const value = page.value('aim')/100
+    const value = page.value('aim') / 100
     const swallowed = view.aimAt(value)
     page.output('aim', value.toFixed(2))
     page.el('stats').textContent = swallowed ? `${swallowed} rays fall in` : 'Every ray escapes'
@@ -42,7 +44,7 @@ try {
   page.toggle(false)
   page.start(seconds => {
     if (seconds > 0) {
-      time.value = String((page.value('time') + 6*seconds) % duration)
+      time.value = String((page.value('time') + 6 * seconds) % duration)
       page.output('time', page.value('time').toFixed(1))
     }
     view.draw(page.value('time'))

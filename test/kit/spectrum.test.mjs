@@ -59,7 +59,9 @@ test('variable density modes satisfy the original generalized problem in the mas
     assert.ok(lambda < light.modes[i].lambda)
     assert.ok(Math.abs(lambda - inverse.modes[i].lambda) < 1e-7)
     const Mu = field.map((x, j) => x * m[j])
-    heavy.modes.forEach(({ field: v }, j) => assert.ok(Math.abs(dot(Mu, v) - Number(i === j)) < 1e-11))
+    heavy.modes.forEach(({ field: v }, j) =>
+      assert.ok(Math.abs(dot(Mu, v) - Number(i === j)) < 1e-11),
+    )
     const Au = new Float64Array(g.length)
     g.apply(field, Au)
     const r = Au.map((x, k) => g.n ** 2 * x - lambda * Mu[k])
@@ -68,7 +70,7 @@ test('variable density modes satisfy the original generalized problem in the mas
   })
 })
 test('uniform disconnected components preserve the duplicated fundamental eigenvalue', () => {
-  const g = grid(32, (i) => i === 16)
+  const g = grid(32, i => i === 16)
   const r = spectrum({ ...options, hole: true, count: 3 }, undefined, g)
   const expected = 4 * 32 ** 2 * (Math.sin(Math.PI / 32) ** 2 + Math.sin(Math.PI / 64) ** 2)
   assert.ok(r.converged)
@@ -80,7 +82,10 @@ test('iteration limits and dependent initial vectors are visible', () => {
   assert.equal(r.history.length, 2)
   const apply = (v, y) => y.set(v),
     x = Float64Array.of(1, 0)
-  assert.throws(() => kernels.lowest(apply, apply, [x, x], { count: 1, tolerance: 1e-7, limit: 5 }), /Dependent/)
+  assert.throws(
+    () => kernels.lowest(apply, apply, [x, x], { count: 1, tolerance: 1e-7, limit: 5 }),
+    /Dependent/,
+  )
 })
 test('the derivative of a doublet is basis independent and predicts the split modes', () => {
   const opts = { ...options, tolerance: 1e-9 }

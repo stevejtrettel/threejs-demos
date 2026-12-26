@@ -9,12 +9,13 @@ export function roots(c: number[], radius: number): number[] {
     while (c.at(-1) === 0) c = c.slice(0, -1)
     return [...roots(c, radius), 0].sort((a, b) => a - b)
   }
-  if (c.length === 2) return [-c[1]! / c[0]!].filter((x) => Math.abs(x) <= radius)
+  if (c.length === 2) return [-c[1]! / c[0]!].filter(x => Math.abs(x) <= radius)
   const d = c.slice(0, -1).map((z, i) => z * (c.length - 1 - i))
-  const bounds = [-radius, ...roots(d, radius).filter((x) => Math.abs(x) < radius), radius]
+  const bounds = [-radius, ...roots(d, radius).filter(x => Math.abs(x) < radius), radius]
   const evalAt = (x: number) => c.reduce((s, k) => s * x + k, 0)
   const zero = (x: number) =>
-    Math.abs(evalAt(x)) <= 32 * Number.EPSILON * c.reduce((s, k) => s * Math.abs(x) + Math.abs(k), 0)
+    Math.abs(evalAt(x)) <=
+    32 * Number.EPSILON * c.reduce((s, k) => s * Math.abs(x) + Math.abs(k), 0)
   const result: number[] = []
   for (let i = 0; i < bounds.length; i++) {
     let l = bounds[i]!

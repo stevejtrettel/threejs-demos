@@ -23,7 +23,11 @@ export function surface(r: T.WebGPURenderer) {
               .add(x.add(uint(n + i)).mod(uint(n))),
           )
           .sub(c)
-      const lap = diff(1, 0).add(diff(-1, 0)).mul(w.x).add(diff(0, 1).mul(w.y)).add(diff(0, -1).mul(w.z))
+      const lap = diff(1, 0)
+        .add(diff(-1, 0))
+        .mul(w.x)
+        .add(diff(0, 1).mul(w.y))
+        .add(diff(0, -1).mul(w.z))
       const u = c.x,
         v = c.y,
         reaction = u.mul(v).mul(v)
@@ -37,8 +41,10 @@ export function surface(r: T.WebGPURenderer) {
                 .add(vec2(u.oneMinus().mul(0.029).sub(reaction), reaction.sub(v.mul(0.086))))
       dst.element(id).assign(next)
     })().compute(n * m)
-  const kernels = [0, 1, 2].map((k) => [pass(a, b, k), pass(b, a, k)])
-  let kind = 0, flat = false, step = 0
+  const kernels = [0, 1, 2].map(k => [pass(a, b, k), pass(b, a, k)])
+  let kind = 0,
+    flat = false,
+    step = 0
   async function read() {
     // A reset can precede the first GPU upload. At step zero the CPU owns the data.
     if (step === 0) return new Float32Array(a.value.array)
@@ -65,10 +71,14 @@ export function surface(r: T.WebGPURenderer) {
         step += 2
       }
     },
-    get step() { return step },
+    get step() {
+      return step
+    },
     read,
     capture: () => chart.take({ step, kind, flat }),
     cancel: chart.cancel,
-    get pending() { return chart.pending },
+    get pending() {
+      return chart.pending
+    },
   }
 }

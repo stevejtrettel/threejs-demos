@@ -27,4 +27,5 @@ export function lift([a, b]: Pair): Triple {
 
 /** The area of the inner polygon, graphed over a disk in the plane. */
 export const landscape = surface(chart([0, radius], [0, 2 * Math.PI]), (r, angle) =>
-  lift([r * Math.cos(angle), r * Math.sin(angle)]))
+  lift([r * Math.cos(angle), r * Math.sin(angle)]),
+)

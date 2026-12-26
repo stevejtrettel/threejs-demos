@@ -2,7 +2,14 @@
 import { chart, surface, type Triple } from 'kit/math'
 import { complex, type Complex } from 'kit/math/complex'
 import { SO3 } from 'kit/math/lie'
-import { lattice, periodLattice, weierstrass, type CurvePoint, type Lattice, type Weierstrass } from 'kit/math/lattices'
+import {
+  lattice,
+  periodLattice,
+  weierstrass,
+  type CurvePoint,
+  type Lattice,
+  type Weierstrass,
+} from 'kit/math/lattices'
 
 type Vector = readonly [Complex, Complex, Complex]
 
@@ -51,11 +58,12 @@ export function picture(R: SO3) {
   const SIZE = 3.2
   // Orthonormal directions among the Hermitian matrices of trace 0.
   const project = (weights: Triple, twist: number): Triple => [
-    SIZE * (weights[2] - weights[1]) / Math.SQRT2,
+    (SIZE * (weights[2] - weights[1])) / Math.SQRT2,
     SIZE * twist * Math.sqrt(2 / 3),
-    SIZE * (2 * weights[0] - weights[1] - weights[2]) / Math.sqrt(6),
+    (SIZE * (2 * weights[0] - weights[1] - weights[2])) / Math.sqrt(6),
   ]
-  const turn = (v: Vector) => R.map(([a, b, c]) => v[0].mul(a).add(v[1].mul(b)).add(v[2].mul(c))) as unknown as Vector
+  const turn = (v: Vector) =>
+    R.map(([a, b, c]) => v[0].mul(a).add(v[1].mul(b)).add(v[2].mul(c))) as unknown as Vector
   /** The entries of v w* that the picture uses. */
   const entries = (v: Vector, w: Vector) => ({
     weights: [inner(v[0], w[0]).re, inner(v[1], w[1]).re, inner(v[2], w[2]).re] as Triple,
@@ -85,7 +93,8 @@ export function picture(R: SO3) {
 }
 
 const inner = (v: Complex, w: Complex) => v.mul(w.conj())
-const hermitian = (v: Vector, w: Vector) => v.reduce((sum, c, k) => sum.add(inner(c, w[k]!)), complex(0))
+const hermitian = (v: Vector, w: Vector) =>
+  v.reduce((sum, c, k) => sum.add(inner(c, w[k]!)), complex(0))
 const length = (v: Vector) => Math.hypot(v[0].abs(), v[1].abs(), v[2].abs())
 const scaled = (v: Vector, s: number) => v.map(c => c.mul(s)) as unknown as Vector
 
@@ -102,7 +111,8 @@ export function torus(E: Weierstrass) {
     const q = halveY(velocity(E, p))
     return { p: halveY(p), along1: times(q, w1), along2: times(q, w2) }
   })
-  const node = (s: number, t: number) => nodes[Math.round(s * SIDE) + (SIDE + 1) * Math.round(t * SIDE)]!
+  const node = (s: number, t: number) =>
+    nodes[Math.round(s * SIDE) + (SIDE + 1) * Math.round(t * SIDE)]!
 
   return (R: SO3) => {
     const { place, push } = picture(R)
@@ -120,7 +130,11 @@ const times = (v: Vector, z: Complex) => v.map(c => c.mul(z)) as unknown as Vect
 
 /** The points with parameters z, w and −z − w lie on one line. */
 export function threePoints(E: Weierstrass, z: Complex, w: Complex) {
-  return [z, w, z.add(w).neg()].map(v => halveY(E.point(v))) as unknown as readonly [Vector, Vector, Vector]
+  return [z, w, z.add(w).neg()].map(v => halveY(E.point(v))) as unknown as readonly [
+    Vector,
+    Vector,
+    Vector,
+  ]
 }
 
 /** The complex line through the points of z and w, or the tangent if they agree.
@@ -148,9 +162,13 @@ export function line(E: Weierstrass, z: Complex, w: Complex) {
 export function volume([p, q, r]: readonly [Vector, Vector, Vector]) {
   const [u, v, w] = [p, q, r].map(x => scaled(x, 1 / length(x))) as [Vector, Vector, Vector]
   const minor = (i: number, j: number) => v[i]!.mul(w[j]!).sub(v[j]!.mul(w[i]!))
-  return u[0].mul(minor(1, 2)).add(u[1].mul(minor(2, 0))).add(u[2].mul(minor(0, 1))).abs()
+  return u[0]
+    .mul(minor(1, 2))
+    .add(u[1].mul(minor(2, 0)))
+    .add(u[2].mul(minor(0, 1)))
+    .abs()
 }
 
 /** A turn of ℂP² that carries the corners of the triangle to each other. */
-export const cycle = (angle: number) => SO3.exp([1, 1, 1].map(x => x * angle / Math.sqrt(3)) as unknown as Triple)
-
+export const cycle = (angle: number) =>
+  SO3.exp([1, 1, 1].map(x => (x * angle) / Math.sqrt(3)) as unknown as Triple)

@@ -76,7 +76,8 @@ export class Complex implements Arithmetic<Complex> {
 
   /** z^n for an integer n, with z^0 = 1. For other powers use pow(z, w). */
   pow(n: number) {
-    if (!Number.isSafeInteger(n)) throw new RangeError('Expected an integer power. Use pow(z, w) for others')
+    if (!Number.isSafeInteger(n))
+      throw new RangeError('Expected an integer power. Use pow(z, w) for others')
     let square: Complex = n < 0 ? new Complex(1, 0).div(this) : this
     let result = new Complex(1, 0)
     for (let k = Math.abs(n); k > 0; k = Math.floor(k / 2)) {

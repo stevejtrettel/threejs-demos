@@ -36,7 +36,11 @@ export interface Inspection {
  * A mechanism with few pins can also move as a whole. These motions are real and
  * the form vanishes on them, so it is judged on their orthogonal complement. */
 export function inspectPose(
-  skeleton: Skeleton, equations: BarEquations, metric: KineticMetric, pose: Vector, tolerance: number,
+  skeleton: Skeleton,
+  equations: BarEquations,
+  metric: KineticMetric,
+  pose: Vector,
+  tolerance: number,
 ): Inspection {
   const { bars, lengths } = skeleton
   const found = rigidity(skeleton, equations, pose, tolerance)
@@ -46,12 +50,17 @@ export function inspectPose(
   const shape = orthonormal(metric, [...whole, ...motions]).slice(whole.length)
 
   return {
-    kind: motions.length === 0 ? 'rigid' : classify(shape, stresses, equations, Math.max(1e-6, tolerance)),
+    kind:
+      motions.length === 0
+        ? 'rigid'
+        : classify(shape, stresses, equations, Math.max(1e-6, tolerance)),
     rank: found.rank,
     motions,
     stresses: stresses.map(s => {
       const all = new Float64Array(lengths.length)
-      bars.forEach(({ index }, e) => { all[index] = s[e]! })
+      bars.forEach(({ index }, e) => {
+        all[index] = s[e]!
+      })
       return all
     }),
   }
@@ -59,13 +68,21 @@ export function inspectPose(
 
 /** The kind of a pose with these changes of shape to first order. */
 function classify(
-  shape: readonly Vector[], stresses: readonly Vector[], equations: BarEquations, tolerance: number,
+  shape: readonly Vector[],
+  stresses: readonly Vector[],
+  equations: BarEquations,
+  tolerance: number,
 ): PoseKind {
   if (stresses.length === 0) return 'regular'
   if (shape.length === 0) return 'redundant'
   const second = shape.map(v => shape.map(w => equations.second(v, w)))
-  const negligible = tolerance*Math.max(...second.flat().map(largest))
-  const signs = stresses.map(s => signature(second.map(row => row.map(c => dot(s, c))), negligible))
+  const negligible = tolerance * Math.max(...second.flat().map(largest))
+  const signs = stresses.map(s =>
+    signature(
+      second.map(row => row.map(c => dot(s, c))),
+      negligible,
+    ),
+  )
   if (signs.every(({ plus, minus }) => plus + minus === 0)) return 'redundant'
   if (signs.some(({ plus, minus }) => Math.max(plus, minus) === shape.length)) return 'locked'
   const [first] = signs
@@ -77,8 +94,8 @@ function classify(
  * a large multiple of the identity makes them positive, and then they are the
  * singular values. */
 function signature(form: readonly (readonly number[])[], negligible: number) {
-  const shift = 2*Math.max(...form.map(row => row.reduce((sum, x) => sum + Math.abs(x), 0)))
-  const shifted = matrix(form.map((row, i) => row.map((x, j) => i === j ? x + shift : x)))
+  const shift = 2 * Math.max(...form.map(row => row.reduce((sum, x) => sum + Math.abs(x), 0)))
+  const shifted = matrix(form.map((row, i) => row.map((x, j) => (i === j ? x + shift : x))))
   const eigenvalues = Array.from(shifted.svd().values, x => x - shift)
   return {
     plus: eigenvalues.filter(x => x > negligible).length,

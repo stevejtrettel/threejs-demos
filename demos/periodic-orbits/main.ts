@@ -1,4 +1,14 @@
-import { study, plot, el, gold, mint, rose, blue, muted, type Pair } from '../_shared/equations/study.ts'
+import {
+  study,
+  plot,
+  el,
+  gold,
+  mint,
+  rose,
+  blue,
+  muted,
+  type Pair,
+} from '../_shared/equations/study.ts'
 import { families, family, replay, returns, type Orbit } from './model.ts'
 
 let ghosts: Pair[][],
@@ -12,7 +22,7 @@ const ui = study(
     subtitle: 'Hénon–Heiles  ·  Pᴱ(q₂, p₂) = (q₂, p₂)',
     back: '<a href="../continuation/">← Pseudo-arclength</a>',
     link: '<a href="../henon-heiles-section/">Explore the section →</a>',
-    names: families.map((f) => f.name),
+    names: families.map(f => f.name),
     panels: ['Configuration space', 'Poincaré section', 'Orbit family'],
     controls:
       '<select aria-label="Family plot" id="metric"><option>Stability trace</option><option>Period</option><option>Section coordinate</option></select><button id="jump">Next transition</button>',
@@ -26,11 +36,11 @@ const ui = study(
  <p>The two eigenvalues of the fixed-energy return derivative are the transverse Floquet multipliers. Their product is one in exact arithmetic. Mint indicates an elliptic pair on the unit circle. Pink indicates a real hyperbolic pair. Dashed lines at trace ±2 mark repeated multipliers. Next transition selects the first sample across a change of type. This brackets a transition without proving a bifurcation.</p>
  <p>The straight family approaches a +1 multiplier near E = 0.16155. The tracker stops at a suspected loss of rank. Other families stop at the study’s energy bounds. The replay closure compares all four state coordinates after one computed period using tighter tolerances.</p>`,
   },
-  (i) => {
+  i => {
     branch = family(i)
     changes = branch.flatMap((o, j) => (j && o.disc * branch[j - 1]!.disc < 0 ? [j] : []))
     ;(el('jump') as HTMLButtonElement).disabled = !changes.length
-    ghosts = branch.filter((_, j) => j % 9 === 0).map((o) => points(replay(o).values))
+    ghosts = branch.filter((_, j) => j % 9 === 0).map(o => points(replay(o).values))
     return branch.length
   },
   show,
@@ -39,7 +49,7 @@ function current() {
   return +(el('position') as HTMLInputElement).value
 }
 el('metric').onchange = () => show(current())
-el('jump').onclick = () => ui.go(changes.find((k) => k > current()) ?? changes[0]!)
+el('jump').onclick = () => ui.go(changes.find(k => k > current()) ?? changes[0]!)
 function points(v: Float64Array) {
   return Array.from({ length: v.length / 4 }, (_, k): Pair => [v[4 * k]!, v[4 * k + 1]!])
 }
@@ -91,7 +101,9 @@ function show(j: number) {
   const center = () => section.mark(fixed)
   center()
   el('info1').textContent =
-    'Fixed point  ( ' + fixed.map((x) => (Math.abs(x) < 0.000005 ? 0 : x).toFixed(5)).join(', ') + ' )'
+    'Fixed point  ( ' +
+    fixed.map(x => (Math.abs(x) < 0.000005 ? 0 : x).toFixed(5)).join(', ') +
+    ' )'
   const k = metric()
   const graph =
     k === 0
@@ -117,7 +129,7 @@ function show(j: number) {
   }
   if (k === 2) {
     graph.line(
-      branch.map((v) => [v.z[2]!, v.z[1]!]),
+      branch.map(v => [v.z[2]!, v.z[1]!]),
       blue,
       2,
     )
@@ -128,7 +140,7 @@ function show(j: number) {
     o.disc < 0
       ? (o.tr / 2).toFixed(3) + ' ± ' + (Math.sqrt(-o.disc) / 2).toFixed(3) + 'i'
       : [(o.tr + Math.sqrt(o.disc)) / 2, (o.tr - Math.sqrt(o.disc)) / 2]
-          .map((x) => x.toFixed(3))
+          .map(x => x.toFixed(3))
           .join(', ')
   el('info2').textContent =
     (k === 2 ? 'Blue p₂ · ' : '') + (o.disc < 0 ? 'Elliptic' : 'Hyperbolic') + ' · μ = ' + mult

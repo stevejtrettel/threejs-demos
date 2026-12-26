@@ -36,7 +36,7 @@ for (const [i, name] of ['fold', 'torus', 'ellipsoid'].entries()) {
     assert.ok(after.energy < before.energy)
     assert.ok(Math.abs(after.area - before.area) < 1e-11)
     assert.ok(after.angles.every((a, j) => Math.abs(a - before.angles[j]) < 1e-11))
-    const areas = new Map(m.source.map((ids) => [ids, 0]))
+    const areas = new Map(m.source.map(ids => [ids, 0]))
     for (const { area, corners, source } of m.overlay()) {
       areas.set(source, areas.get(source) + area)
       for (const p of corners)
@@ -46,7 +46,8 @@ for (const [i, name] of ['fold', 'torus', 'ellipsoid'].entries()) {
         }
     }
     const original = new Intrinsic(mesh)
-    for (const [ids, area] of areas) assert.ok(Math.abs(original.triangle(...ids).area - area) < 1e-12)
+    for (const [ids, area] of areas)
+      assert.ok(Math.abs(original.triangle(...ids).area - area) < 1e-12)
   })
   test(name + ' · projection preserves the integral and minimizes field mismatch', () => {
     const mesh = example(i),
@@ -58,7 +59,7 @@ for (const [i, name] of ['fold', 'torus', 'ellipsoid'].entries()) {
     assert.ok(best.error < compare(v).error)
     assert.ok(Math.abs(best.drift) < 1e-11)
     const one = new Float64Array(m.n).fill(1)
-    assert.ok(transfer(m, one).projected.every((a) => Math.abs(a - 1) < 1e-10))
+    assert.ok(transfer(m, one).projected.every(a => Math.abs(a - 1) < 1e-10))
     // Every coordinate derivative of the squared mismatch must vanish.
     for (let j = 0; j < m.n; j++) {
       const z = projected.slice()

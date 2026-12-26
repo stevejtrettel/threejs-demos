@@ -41,7 +41,8 @@ export function survey(f: Field, view: Box, depth: number, budget = 45000) {
       const v = values[j]!,
         w = values[next]!
       if (v === 0) hits.push(p)
-      if (!Number.isFinite(v) || !Number.isFinite(w) || !((v < 0 && w > 0) || (v > 0 && w < 0))) continue
+      if (!Number.isFinite(v) || !Number.isFinite(w) || !((v < 0 && w > 0) || (v > 0 && w < 0)))
+        continue
       for (let k = 0; k < 15; k++) {
         const m = midpoint(p, q)
         if (f.at(m) < 0 === v < 0) p = m
@@ -118,7 +119,7 @@ export function trace(f: Differentiable, seed: Point, view: Box, maxStep: number
       // with nearly aligned normals on the two sides.
       const g = f.gradient(from),
         length = Math.hypot(g.x, g.y)
-      const stable = [n, tangent].every((dir) => {
+      const stable = [n, tangent].every(dir => {
         const z = f.gradient(shift(from, dir, s.h))
         return distance(g, z) < 0.6 * length
       })
@@ -153,7 +154,8 @@ export function trace(f: Differentiable, seed: Point, view: Box, maxStep: number
     for (const s of [left, right]) {
       if (s.status) continue
       advance(s)
-      if (s.status || left.status || right.status || left.steps.length + right.steps.length < 5) continue
+      if (s.status || left.status || right.status || left.steps.length + right.steps.length < 5)
+        continue
       const p = tip(left),
         q = tip(right),
         np = normal(f, p),

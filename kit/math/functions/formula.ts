@@ -16,7 +16,19 @@ type Tuple<N extends number, T, A extends T[] = []> = A['length'] extends 32
     : A['length'] extends N
       ? A
       : Tuple<N, T, [...A, T]>
-type Op = 'input' | 'constant' | 'add' | 'sub' | 'mul' | 'div' | 'sqrt' | 'sin' | 'cos' | 'exp' | 'log' | 'atan2'
+type Op =
+  | 'input'
+  | 'constant'
+  | 'add'
+  | 'sub'
+  | 'mul'
+  | 'div'
+  | 'sqrt'
+  | 'sin'
+  | 'cos'
+  | 'exp'
+  | 'log'
+  | 'atan2'
 type Arg = Expr | number
 export class Expr {
   readonly graph: Graph
@@ -124,7 +136,7 @@ export function formula<N extends number, M extends number>(
   const result = build(...(args as Tuple<N, Expr>))
   if (!Array.isArray(result)) throw new TypeError('Expected a coordinate array')
   if (result.length !== target.size) throw new RangeError('Wrong number of outputs')
-  const outputs = Array.from(result, (x) => g.expr(x).id)
+  const outputs = Array.from(result, x => g.expr(x).id)
   // Drop unused author temporaries. Retain the declared inputs in order.
   const live = new Set([...outputs, ...g.required])
   for (let i = g.nodes.length - 1; i >= 0; i--) {
@@ -141,14 +153,18 @@ export function formula<N extends number, M extends number>(
     if (!live.has(i)) return
     ids[i] = nodes.length
     nodes.push(
-      Object.freeze({ op, a: op === 'input' || op === 'constant' ? a : ids[a]!, b: b < 0 ? -1 : ids[b]! }),
+      Object.freeze({
+        op,
+        a: op === 'input' || op === 'constant' ? a : ids[a]!,
+        b: b < 0 ? -1 : ids[b]!,
+      }),
     )
   })
   return Object.freeze({
     source,
     target,
     nodes: Object.freeze(nodes),
-    outputs: Object.freeze(outputs.map((i) => ids[i]!)),
+    outputs: Object.freeze(outputs.map(i => ids[i]!)),
   })
 }
 
@@ -173,23 +189,27 @@ function inline(f: Formula, x: Expr[]): Expr[] {
 }
 export function apply(f: Formula, ...x: Expr[]) {
   const v = inline(f, x)
-  return f.outputs.map((i) => v[i]!)
+  return f.outputs.map(i => v[i]!)
 }
 export const real = space('real', 1)
 
-export function scalar<N extends number>(source: Space<N>, build: (...args: Tuple<N, Expr>) => Arg) {
+export function scalar<N extends number>(
+  source: Space<N>,
+  build: (...args: Tuple<N, Expr>) => Arg,
+) {
   return formula(source, real, (...x) => [build(...x)])
 }
 
 /** Concatenate maps with a common source, preserving shared intermediate expressions. */
 export function stack(first: Formula, ...rest: Formula[]) {
   const maps = [first, ...rest]
-  if (maps.some((f) => f.source !== first.source)) throw new TypeError('Stack requires a common source')
+  if (maps.some(f => f.source !== first.source))
+    throw new TypeError('Stack requires a common source')
   const target = space(
     'stack',
     maps.reduce((size, f) => size + f.target.size, 0),
   )
-  return formula(first.source, target, (...x) => maps.flatMap((f) => apply(f, ...x)))
+  return formula(first.source, target, (...x) => maps.flatMap(f => apply(f, ...x)))
 }
 
 export function compose(g: Formula, f: Formula) {
@@ -275,11 +295,12 @@ function propagate(f: Formula, v: Expr[], seed: (Expr | undefined)[], reverse: b
       }
     }
   }
-  return to.map((i) => d[i] ?? v[0]!.graph.expr(0))
+  return to.map(i => d[i] ?? v[0]!.graph.expr(0))
 }
 
 export function partial(f: Formula, axis: number) {
-  if (!Number.isInteger(axis) || axis < 0 || axis >= f.source.size) throw new RangeError('Invalid axis')
+  if (!Number.isInteger(axis) || axis < 0 || axis >= f.source.size)
+    throw new RangeError('Invalid axis')
   return formula(f.source, f.target, (...x) => {
     const seed: Expr[] = []
     seed[axis] = x[0]!.graph.expr(1)
@@ -302,7 +323,7 @@ export function action(f: Formula, mode: 'push' | 'pull', withValue = false) {
   return formula(source, target, (...x) => {
     const v = inline(f, x.slice(0, n))
     const d = propagate(f, v, x.slice(n), reverse)
-    return withValue ? [...f.outputs.map((i) => v[i]!), ...d] : d
+    return withValue ? [...f.outputs.map(i => v[i]!), ...d] : d
   })
 }
 
@@ -337,17 +358,21 @@ export function weights(f: Formula) {
     (n, node) => n + (node.op === 'input' || node.op === 'constant' ? 0 : node.b < 0 ? 1 : 2),
     0,
   )
-  const values = formula(f.source, space('values and weights', f.outputs.length + count), (...x) => {
-    const v = inline(f, x)
-    const result = f.outputs.map((i) => v[i]!)
-    for (let i = 0; i < v.length; i++)
-      for (const [a, w] of edges(f, v, i)) {
-        from.push(a)
-        to.push(i)
-        result.push(w)
-      }
-    return result
-  })
+  const values = formula(
+    f.source,
+    space('values and weights', f.outputs.length + count),
+    (...x) => {
+      const v = inline(f, x)
+      const result = f.outputs.map(i => v[i]!)
+      for (let i = 0; i < v.length; i++)
+        for (const [a, w] of edges(f, v, i)) {
+          from.push(a)
+          to.push(i)
+          result.push(w)
+        }
+      return result
+    },
+  )
   return { values, from: Int32Array.from(from), to: Int32Array.from(to) }
 }
 

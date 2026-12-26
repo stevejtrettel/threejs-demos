@@ -39,19 +39,27 @@ export function shoot(z: number[], variations = true, tol = 2e-12) {
     v = y[2]!,
     p = y[3]!
   if (variations) y.push(0, 1, (q * q - q) / v, 0, 0, 0, -p / v, 1, 0, 0, 1 / v, 0)
-  const run = solve(integrator(y.length, tol), y, { from: 0, to: 30, events: [crossing], maxSteps: 600 })
+  const run = solve(integrator(y.length, tol), y, {
+    from: 0,
+    to: 30,
+    events: [crossing],
+    maxSteps: 600,
+  })
   const s = run.y
   if (run.status !== 'event' || s[2]! < 1e-6) return null
   const flow = new Float64Array(y.length)
   rhs(0, s, flow)
   // Differentiate x(T(z),z)=0. Every column includes the shift in return time.
-  const matrix = [1, 3].map((i) =>
-    variations ? [4, 8, 12].map((j) => s[j + i]! - (flow[i]! * s[j]!) / s[2]!) : [],
+  const matrix = [1, 3].map(i =>
+    variations ? [4, 8, 12].map(j => s[j + i]! - (flow[i]! * s[j]!) / s[2]!) : [],
   )
-  const rows: Row[] = matrix.map((r, i) => [s[1 + 2 * i]! - z[i]!, r.map((a, j) => a - Number(i === j))])
+  const rows: Row[] = matrix.map((r, i) => [
+    s[1 + 2 * i]! - z[i]!,
+    r.map((a, j) => a - Number(i === j)),
+  ])
   return { rows, matrix, period: run.t }
 }
-export const shooting: System = (z) => shoot(z)?.rows ?? null
+export const shooting: System = z => shoot(z)?.rows ?? null
 
 export const families = [
   { name: 'Loop', seed: [-0.234, 0, 0.05] },
@@ -64,7 +72,7 @@ export function family(i: number) {
     trace(shooting, seed, [0, 0, sign], {
       step: 0.003,
       limit: 200,
-      inside: (x) => x[2]! >= 0.018 && x[2]! <= 0.1663,
+      inside: x => x[2]! >= 0.018 && x[2]! <= 0.1663,
     })
   const back = leg(-1),
     forward = leg(1)
@@ -73,7 +81,7 @@ export function family(i: number) {
     !(forward.reason === 'domain limit' || forward.reason === 'possible rank loss')
   )
     throw Error('Incomplete orbit family')
-  return [...back.nodes.slice(1).reverse(), ...forward.nodes].map((node) => {
+  return [...back.nodes.slice(1).reverse(), ...forward.nodes].map(node => {
     const { matrix: m, period } = shoot(node.x)!
     const [[a = 0, b = 0] = [], [c = 0, d = 0] = []] = m
     const det = a * d - b * c,
@@ -103,5 +111,5 @@ export function returns(z: number[], duration = 300) {
     events: [{ ...crossing, terminal: false }],
     maxSteps: 4000,
   })
-  return run.events.map((e) => [e.y[1]!, e.y[3]!] as [number, number])
+  return run.events.map(e => [e.y[1]!, e.y[3]!] as [number, number])
 }

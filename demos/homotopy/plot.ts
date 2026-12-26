@@ -153,7 +153,7 @@ export function real(canvas: HTMLCanvasElement, eq: string[], paths: Path[], act
   eq.forEach((text, j) => {
     const poly = polynomial(text)
     for (const swap of [false, true]) {
-      const n = Math.max(...poly.map((t) => t[swap ? 0 : 1]))
+      const n = Math.max(...poly.map(t => t[swap ? 0 : 1]))
       if (!n) continue
       const r = (swap ? h : w) / 2
       for (let a = -r; a <= r; a += 0.55) {

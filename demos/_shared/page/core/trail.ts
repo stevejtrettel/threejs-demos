@@ -12,15 +12,24 @@ export interface TrailOptions<P> {
 
 /** The trail with one more point, and enough points on the way to it that no step exceeds the gap
  * by much. It belongs in the state, where undo rewinds it with the rest. */
-export function extend<P extends readonly number[]>(trail: Trail<P>, to: P, { gap, along, limit = 4000 }: TrailOptions<P>): Trail<P> {
+export function extend<P extends readonly number[]>(
+  trail: Trail<P>,
+  to: P,
+  { gap, along, limit = 4000 }: TrailOptions<P>,
+): Trail<P> {
   const last = trail.at(-1)
   if (!last) return [...trail, to]
-  const way = along ?? (t => last.map((x, i) => x + t*(to[i]! - x)) as unknown as P)
+  const way = along ?? (t => last.map((x, i) => x + t * (to[i]! - x)) as unknown as P)
   // Eight chords measure a curved way to about one per cent, even one that returns to its start.
-  const length = [1, 2, 3, 4, 5, 6, 7, 8].reduce((sum, k) => sum + distance(way((k - 1)/8), way(k/8)), 0)
+  const length = [1, 2, 3, 4, 5, 6, 7, 8].reduce(
+    (sum, k) => sum + distance(way((k - 1) / 8), way(k / 8)),
+    0,
+  )
   if (length < gap) return trail
-  const steps = Math.ceil(length/gap)
-  const added = Array.from({ length: steps }, (_, i) => i + 1 === steps ? to : way((i + 1)/steps))
+  const steps = Math.ceil(length / gap)
+  const added = Array.from({ length: steps }, (_, i) =>
+    i + 1 === steps ? to : way((i + 1) / steps),
+  )
   return [...trail, ...added].slice(-limit)
 }
 

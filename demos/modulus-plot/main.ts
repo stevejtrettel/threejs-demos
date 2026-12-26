@@ -41,7 +41,9 @@ function modulusSheet({ f, x, y }: Example, material: T.Material) {
 }
 
 // Two grids on the domain and level curves of |f| every tenth of a unit.
-const domainGrid = gridInk(uv().mul(80)).mul(0.1).add(gridInk(uv().mul(400)).mul(0.04))
+const domainGrid = gridInk(uv().mul(80))
+  .mul(0.1)
+  .add(gridInk(uv().mul(400)).mul(0.04))
 const levels = gridInk(vec2(positionLocal.y.mul(10), float(0.5)))
 const byHeight = hsb(positionLocal.y.div(3), float(0.5), float(0.5)).sub(vec3(levels.mul(0.2)))
 const materials: Record<string, T.Material> = {

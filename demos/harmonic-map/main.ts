@@ -35,7 +35,7 @@ const status = document.querySelector('[role=status]')!
 el('why').onclick = () => document.querySelector('dialog')!.showModal()
 const panels = await Promise.all(
   Array.from(document.querySelectorAll('canvas'), (c, i) =>
-    view(c, i === 1, (p) => {
+    view(c, i === 1, p => {
       if (!latest) return
       for (const panel of panels) panel.mark(p)
       const [u, v] = chartPoint(latest, p)
@@ -61,7 +61,7 @@ function solve() {
   worker?.terminate()
   const w = (worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }))
   status.textContent = 'Solving…'
-  w.onerror = (e) => {
+  w.onerror = e => {
     status.textContent = e.message
   }
   w.onmessage = ({ data }: MessageEvent<Result | string>) => {
@@ -112,7 +112,7 @@ el('field').onchange = draw
 function style() {
   grid.value = Number(input('grid').checked)
   wire.value = Number(input('wire').checked)
-  panels.forEach((p) => p.render())
+  panels.forEach(p => p.render())
 }
 for (const id of ['grid', 'wire']) el(id).onchange = style
 el('reset').onclick = () => {
@@ -122,7 +122,7 @@ el('reset').onclick = () => {
   document.querySelector('output')!.value = '0.00'
   input('grid').checked = true
   input('wire').checked = false
-  panels.forEach((p) => p.reset())
+  panels.forEach(p => p.reset())
   style()
   solve()
 }

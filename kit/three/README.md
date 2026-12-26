@@ -9,22 +9,25 @@ import { chart } from 'kit/math'
 import { formula, space, surfaceFromFormula } from 'kit/math/functions'
 import { sheet } from 'kit/three'
 
-const turn = chart([0, 2*Math.PI], [0, 2*Math.PI])
+const turn = chart([0, 2 * Math.PI], [0, 2 * Math.PI])
 const angles = space('two angles', 2)
 const xyz = space('space', 3)
 
 function torus(r: number) {
-  return surfaceFromFormula(turn, formula(angles, xyz, (u, v) => {
-    const ring = v.cos().mul(r).add(2)          // 2 + r cos v
-    return [ring.mul(u.cos()), ring.mul(u.sin()), v.sin().mul(r)]
-  }))
+  return surfaceFromFormula(
+    turn,
+    formula(angles, xyz, (u, v) => {
+      const ring = v.cos().mul(r).add(2) // 2 + r cos v
+      return [ring.mul(u.cos()), ring.mul(u.sin()), v.sin().mul(r)]
+    }),
+  )
 }
 
 const mesh = sheet(torus(0.5), { samples: [129, 65], grid: [24, 12] })
 scene.add(mesh)
 
 renderer.setAnimationLoop(milliseconds => {
-  mesh.update(torus(0.5 + 0.2*Math.sin(milliseconds/1000)))
+  mesh.update(torus(0.5 + 0.2 * Math.sin(milliseconds / 1000)))
   renderer.render(scene, camera)
 })
 ```
@@ -44,11 +47,11 @@ Write the surface as a function of its parameters, and pass `update` a new surfa
 
 ## Choose how to write the surface
 
-| Surface | Normals | Speed of `update` |
-| --- | --- | --- |
-| `surfaceFromFormula(chart, formula(...))` | Exact | Fastest |
-| `surface(chart, (u, v) => [x, y, z])`, or two ranges in place of the chart | Averaged from the triangles | Several times slower |
-| Your own surface with a `partials(u, v)` method returning `{ u: [...], v: [...] }` | Exact | Depends on your `partials` |
+| Surface                                                                            | Normals                     | Speed of `update`          |
+| ---------------------------------------------------------------------------------- | --------------------------- | -------------------------- |
+| `surfaceFromFormula(chart, formula(...))`                                          | Exact                       | Fastest                    |
+| `surface(chart, (u, v) => [x, y, z])`, or two ranges in place of the chart         | Averaged from the triangles | Several times slower       |
+| Your own surface with a `partials(u, v)` method returning `{ u: [...], v: [...] }` | Exact                       | Depends on your `partials` |
 
 Use a formula when you can. Averaged normals leave a visible line where a closed surface meets itself, and they blur fine ripples. Formulas also evaluate the work that depends on only one variable once per row or column.
 
@@ -60,10 +63,18 @@ To cut a hole where the formula would otherwise be defined, pass a quantity thro
 
 ```ts
 const plane = space('plane', 2)
-const spike = (c: number) => surfaceFromFormula(chart([-1, 1], [-1, 1]), formula(plane, xyz, (x, y) => {
-  const beyond = x.square().add(y.square()).sub(c + 0.1).sqrt()   // undefined inside the hole
-  return [x, y, beyond.square().add(0.1).reciprocal()]
-}))
+const spike = (c: number) =>
+  surfaceFromFormula(
+    chart([-1, 1], [-1, 1]),
+    formula(plane, xyz, (x, y) => {
+      const beyond = x
+        .square()
+        .add(y.square())
+        .sub(c + 0.1)
+        .sqrt() // undefined inside the hole
+      return [x, y, beyond.square().add(0.1).reciprocal()]
+    }),
+  )
 ```
 
 The hole follows the cells of the grid, so its rim is jagged. For a clean rim on screen, cut a little more with the material's `maskNode`.
@@ -74,8 +85,8 @@ When you have derivatives for a plain function, add them:
 import { surface } from 'kit/math'
 
 const graph = (a: number) => ({
-  ...surface([-1, 1], [-1, 1], (x, y) => [x, y, a*x*y]),
-  partials: (x: number, y: number) => ({ u: [1, 0, a*y], v: [0, 1, a*x] } as const),
+  ...surface([-1, 1], [-1, 1], (x, y) => [x, y, a * x * y]),
+  partials: (x: number, y: number) => ({ u: [1, 0, a * y], v: [0, 1, a * x] }) as const,
 })
 mesh.update(graph(0.5))
 ```
@@ -92,15 +103,25 @@ import { cos, uniform, uv, vec3 } from 'three-study/tsl'
 
 const waves = uniform(3)
 const material = new MeshPhysicalNodeMaterial({ side: DoubleSide })
-material.colorNode = vec3(cos(uv().x.mul(2*Math.PI).mul(waves)).mul(0.5).add(0.5), 0.4, 0.6)
-const mesh = sheet(torus(0.5), { material })   // you dispose of a material you supply
+material.colorNode = vec3(
+  cos(
+    uv()
+      .x.mul(2 * Math.PI)
+      .mul(waves),
+  )
+    .mul(0.5)
+    .add(0.5),
+  0.4,
+  0.6,
+)
+const mesh = sheet(torus(0.5), { material }) // you dispose of a material you supply
 ```
 
 A hit from a Three.js `Raycaster` reports the same `uv`. The chart point it touched is
 
 ```ts
 const { u, v } = mesh.plan.domain
-const point = [u.a + hit.uv.x*(u.b - u.a), v.a + hit.uv.y*(v.b - v.a)]
+const point = [u.a + hit.uv.x * (u.b - u.a), v.a + hit.uv.y * (v.b - v.a)]
 ```
 
 Read the point before the next `update`. A hit describes the drawing it was cast on. Its triangle number means something else once the holes change, and its `uv` once the chart does. To follow a point as the surface moves, keep the chart point and evaluate the new surface there.

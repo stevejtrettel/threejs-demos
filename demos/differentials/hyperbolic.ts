@@ -35,7 +35,9 @@ export function uniformize(mesh: TriangleMesh) {
       const cot = (x: number) => 1 / Math.tanh(x)
       const A = (angle[h] =
         2 *
-        Math.atan(Math.sqrt((Math.sinh(s - b) * Math.sinh(s - c)) / (Math.sinh(s) * Math.sinh(s - a)))))
+        Math.atan(
+          Math.sqrt((Math.sinh(s - b) * Math.sinh(s - c)) / (Math.sinh(s) * Math.sinh(s - a))),
+        ))
       K[i]! -= A
       // Differentiate log tan(A/2), with dl_ij/du_i = tanh(l_ij/2).
       const q = Math.sin(A) / 4,
@@ -119,7 +121,10 @@ export function develop(mesh: TriangleMesh, { angle, L }: ReturnType<typeof unif
       b = z[t.next(h)]!,
       k = t.previous(h)
     const r = unit(shift(neg(a), b))
-    z[k] = shift(a, mul(r, scale([Math.cos(angle[h]!), Math.sin(angle[h]!)], Math.tanh(L[k >> 1]! / 2))))
+    z[k] = shift(
+      a,
+      mul(r, scale([Math.cos(angle[h]!), Math.sin(angle[h]!)], Math.tanh(L[k >> 1]! / 2))),
+    )
     for (const e of [h, t.next(h), k]) {
       const twin = e ^ 1,
         f = t.face(twin)!
@@ -138,7 +143,7 @@ export function develop(mesh: TriangleMesh, { angle, L }: ReturnType<typeof unif
     const r = unit(div(shift(neg(b), z[h ^ 1]!), shift(neg(a), z[t.next(h)]!)))
     const g = { a, b, r },
       p = apply(g, origin)
-    if (!generators.some((m) => abs(add(apply(m, origin), neg(p))) < 1e-7)) generators.push(g)
+    if (!generators.some(m => abs(add(apply(m, origin), neg(p))) < 1e-7)) generators.push(g)
   }
   // In Klein coordinates the bisector of 0 and a Poincare point p is x·p=|p|².
   let poly: P[] = [
@@ -171,7 +176,7 @@ export function develop(mesh: TriangleMesh, { angle, L }: ReturnType<typeof unif
       for (const g of generators) {
         const motion = compose(g, a),
           p = motion.b,
-          key = p.map((x) => Math.round(1e8 * x)).join(',')
+          key = p.map(x => Math.round(1e8 * x)).join(',')
         if (known.has(key) || abs(p) < 1e-7) continue
         known.add(key)
         layer.push(motion)
@@ -179,8 +184,8 @@ export function develop(mesh: TriangleMesh, { angle, L }: ReturnType<typeof unif
         clip(p)
       }
     orbit = layer
-    if (poly.some((p) => abs(p) >= 1)) continue
-    polygon = poly.map((p) => scale(p, 1 / (1 + Math.sqrt(1 - abs(p) ** 2))))
+    if (poly.some(p => abs(p) >= 1)) continue
+    polygon = poly.map(p => scale(p, 1 / (1 + Math.sqrt(1 - abs(p) ** 2))))
     const n = polygon.length
     area = (n - 2) * Math.PI
     polygon.forEach((p, i) => {

@@ -14,7 +14,7 @@ function gcd(a: bigint, b: bigint) {
 function primitive(p: Z) {
   while (p.at(-1) === 0n) p.pop()
   const g = p.reduce(gcd, 0n)
-  return p.map((x) => x / g)
+  return p.map(x => x / g)
 }
 function divide(a: Z, b: Z) {
   const q: Z = Array(Math.max(0, a.length - b.length + 1)).fill(0n)
@@ -24,7 +24,7 @@ function divide(a: Z, b: Z) {
       c = r.at(-1)!,
       d = b.at(-1)!
     if (c % d !== 0n) {
-      r = r.map((v) => v * d)
+      r = r.map(v => v * d)
       for (let i = 0; i < q.length; i++) q[i] = q[i]! * d
     }
     const f = r.at(-1)! / d
@@ -76,8 +76,9 @@ export function singularities(p: Poly) {
   const n = Math.max(...p.map(([i, j]) => i + j))
   const coeff = integers(p)
   const dirs = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5].filter(
-    (t) =>
-      p.reduce((s, [i, j], l) => (i + j === n ? s + coeff[l]! * BigInt(t) ** BigInt(j) : s), 0n) !== 0n,
+    t =>
+      p.reduce((s, [i, j], l) => (i + j === n ? s + coeff[l]! * BigInt(t) ** BigInt(j) : s), 0n) !==
+      0n,
   )
   const a = dirs[0]!,
     b = dirs[1]!
@@ -102,8 +103,8 @@ export function singularities(p: Poly) {
         q = { x, y }
       if (Math.max(Math.abs(x), Math.abs(y)) > 2 + 1e-10) continue
       if (
-        equations.every((f) => vanishes(f, q)) &&
-        !hits.some((h) => Math.hypot(x - h.x, y - h.y) < 1e-6)
+        equations.every(f => vanishes(f, q)) &&
+        !hits.some(h => Math.hypot(x - h.x, y - h.y) < 1e-6)
       )
         hits.push(q)
     }

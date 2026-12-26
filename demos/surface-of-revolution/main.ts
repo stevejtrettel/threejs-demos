@@ -1,7 +1,19 @@
 import { axes, graph, points, vertical, type Pair } from 'kit/figure'
 import { curve } from 'kit/math'
 import { page, paint, sheet, tube } from '../_shared/page/index.ts'
-import { curvature, ends, knots, narrowest, profiles, revolve, spline, travel, volume, type Level, type Name } from './model.ts'
+import {
+  curvature,
+  ends,
+  knots,
+  narrowest,
+  profiles,
+  revolve,
+  spline,
+  travel,
+  volume,
+  type Level,
+  type Name,
+} from './model.ts'
 
 const p = page({
   title: 'A surface of revolution',
@@ -31,23 +43,33 @@ p.slider('Height z', {
   min: ends[0],
   max: ends[1],
 })
-p.motion('Move the circle', level, [], (level, dt) => travel(level, 0.6*dt), { running: false })
+p.motion('Move the circle', level, [], (level, dt) => travel(level, 0.6 * dt), { running: false })
 
 const profile = p.step('profile', [radii], radii => {
   const profile = spline(radii)
   const { z, r } = narrowest(profile)
-  if (r <= 0) throw new RangeError(`the radius must stay positive, but it is ${r.toFixed(2)} at z = ${z.toFixed(2)}`)
+  if (r <= 0)
+    throw new RangeError(
+      `the radius must stay positive, but it is ${r.toFixed(2)} at z = ${z.toFixed(2)}`,
+    )
   return profile
 })
 p.readout('Volume', [profile], profile => volume(profile).toFixed(3))
-p.readout('Gaussian curvature', [profile, level], (profile, { z }) => curvature(profile, z).toFixed(3))
+p.readout('Gaussian curvature', [profile, level], (profile, { z }) =>
+  curvature(profile, z).toFixed(3),
+)
 
 const clay = paint('#c98d62', { bothSides: true })
 const space = await p.space({ up: 'z', radius: 2.7, from: [3, -4, 2] })
 space.draw('surface', [profile], profile => sheet(revolve(profile), clay))
 space.draw('circle', [profile, level], (profile, { z }) => {
   const r = profile.r(z)
-  return tube(curve([0, 2*Math.PI], t => [r*Math.cos(t), r*Math.sin(t), z]), 0.035, '#1f5fa8', { closed: true })
+  return tube(
+    curve([0, 2 * Math.PI], t => [r * Math.cos(t), r * Math.sin(t), z]),
+    0.035,
+    '#1f5fa8',
+    { closed: true },
+  )
 })
 
 // The grip is how far the circle lies above the point that was touched.
@@ -77,5 +99,6 @@ chart.grab(radii, {
     const index = pointer.near(corners(radii))
     return index === null ? null : { index, offset: radii[index] - pointer.at[1] }
   },
-  move: (pointer, radii, { index, offset }) => radii.map((r, i) => i === index ? pointer.at[1] + offset : r),
+  move: (pointer, radii, { index, offset }) =>
+    radii.map((r, i) => (i === index ? pointer.at[1] + offset : r)),
 })

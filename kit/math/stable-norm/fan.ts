@@ -24,7 +24,11 @@ export function fan(cutoff: number): Fan {
   if (!Number.isSafeInteger(cutoff) || cutoff < 1) {
     throw new RangeError(`Expected a positive integer cutoff, received ${cutoff}`)
   }
-  const classes: Pair[] = [[1, 0], [0, 1], [1, 1]]
+  const classes: Pair[] = [
+    [1, 0],
+    [0, 1],
+    [1, 1],
+  ]
   const insertions: Neighbours[] = []
   const gaps: Neighbours[] = []
 

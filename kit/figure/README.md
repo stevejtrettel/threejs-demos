@@ -34,13 +34,13 @@ The first mark is at the back. Lists may be nested, and `[]` draws nothing. To c
 
 ## The marks
 
-| Mark                                | What it draws                                                                                                              |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `curve(path, style?)`               | Points `[x, y]` joined in order. `null` lifts the pen. Also takes a curve from `kit/math`, a sampled path from `kit/paths`, or an array of several |
-| `region(loop, style?)`              | The inside of a closed loop. Give several loops for holes                                                                  |
-| `points(list, style?)`              | A dot at each point                                                                                                        |
-| `field(color, { every? })`          | `color(x, y)` returns `[r, g, b]` or `[r, g, b, a]`, each from 0 to 1, or `null` for clear, so [`phaseColor`](../math/complex/README.md) fits. One sample every 2 pixels    |
-| `label(text, at, { side?, role? })` | Words beside a point                                                                                                       |
+| Mark                                | What it draws                                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `curve(path, style?)`               | Points `[x, y]` joined in order. `null` lifts the pen. Also takes a curve from `kit/math`, a sampled path from `kit/paths`, or an array of several                       |
+| `region(loop, style?)`              | The inside of a closed loop. Give several loops for holes                                                                                                                |
+| `points(list, style?)`              | A dot at each point                                                                                                                                                      |
+| `field(color, { every? })`          | `color(x, y)` returns `[r, g, b]` or `[r, g, b, a]`, each from 0 to 1, or `null` for clear, so [`phaseColor`](../math/complex/README.md) fits. One sample every 2 pixels |
+| `label(text, at, { side?, role? })` | Words beside a point                                                                                                                                                     |
 
 `style` and every other options object below can also hold the settings in [Color](#color), such as `role`. A point is `readonly [number, number]`, exported as the type `Pair`.
 

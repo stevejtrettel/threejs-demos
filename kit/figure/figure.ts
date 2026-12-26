@@ -1,10 +1,11 @@
 import { lookWith, type LookChanges } from './look.ts'
 import type { Drawing } from './marks.ts'
-import { compose, layers, outerSize, toSVG, windowIn, type Picture } from './picture.ts'
+import { composeIn, layers, outerSize, toSVG, windowIn, type Picture } from './picture.ts'
 import { followPointer, type Grab } from './pointer.ts'
 import type { Shape } from './shapes.ts'
 import {
-  MARGIN,
+  WIDE,
+  type Margin,
   makeWindow,
   resolvable,
   type AxisNames,
@@ -75,7 +76,7 @@ export function figure(host: Element, options: FigureOptions): Figure {
   function paint(nextView = view, nextDrawing = drawing) {
     if (fits(size)) {
       try {
-        const next = compose(nextDrawing, windowFor(nextView), look, picture)
+        const next = composeIn(nextDrawing, margin => windowFor(nextView, margin), look, picture)
         show(next)
         picture = next
       } catch (error) {
@@ -87,14 +88,15 @@ export function figure(host: Element, options: FigureOptions): Figure {
     drawing = nextDrawing
   }
   /** The same window object while nothing moves, so that compose can keep shapes. */
-  function windowFor(nextView: View): Window {
-    const next = windowIn(size.width, size.height, nextView, options)
+  function windowFor(nextView: View, margin: Margin): Window {
+    const next = windowIn(size.width, size.height, nextView, options, margin)
     return picture && sameWindow(picture.window, next) ? picture.window : next
   }
   function show(next: Picture) {
     const parts = layers(next, look)
     const { width, height } = outerSize(next.window)
-    svg.setAttribute('viewBox', `${-MARGIN.left} ${-MARGIN.top} ${width} ${height}`)
+    const { left, top } = next.window.margin
+    svg.setAttribute('viewBox', `${-left} ${-top} ${width} ${height}`)
     body.setAttribute('width', String(next.window.width))
     body.setAttribute('height', String(next.window.height))
     update(background, [parts.background])
@@ -160,7 +162,8 @@ export function figure(host: Element, options: FigureOptions): Figure {
       grabs.push(grab as Grab<unknown>)
     },
     render({ width = size.width || 640, height = size.height || 420 } = {}) {
-      const next = compose(drawing, windowIn(width, height, view, options), look, picture)
+      const at = (margin: Margin) => windowIn(width, height, view, options, margin)
+      const next = composeIn(drawing, at, look, picture)
       return { svg: toSVG(next, look), problems: next.problems }
     },
     dispose() {
@@ -171,13 +174,14 @@ export function figure(host: Element, options: FigureOptions): Figure {
 }
 
 function fits({ width, height }: { width: number; height: number }) {
-  return width > MARGIN.left + MARGIN.right && height > MARGIN.top + MARGIN.bottom
+  return width > WIDE.left + WIDE.right && height > WIDE.top + WIDE.bottom
 }
 
 function sameWindow(a: Window, b: Window) {
   return (
     a.width === b.width &&
     a.height === b.height &&
+    a.margin === b.margin &&
     a.x[0] === b.x[0] &&
     a.x[1] === b.x[1] &&
     a.y[0] === b.y[0] &&

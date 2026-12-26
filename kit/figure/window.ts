@@ -1,8 +1,16 @@
 export type Pair = readonly [number, number]
 export type AxisNames = 'x' | 'y' | 'xy'
 
-/** Room around the window for the numbers on the axes, in pixels. */
-export const MARGIN = { left: 40, top: 10, right: 14, bottom: 26 }
+/** Room around the window, in pixels. */
+export interface Margin {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+}
+/** With room for the numbers on the axes, and without. */
+export const WIDE: Margin = { left: 40, top: 10, right: 14, bottom: 26 }
+export const NARROW: Margin = { left: 10, top: 10, right: 10, bottom: 10 }
 
 /** The rectangle of the plane that is visible. */
 export interface View {
@@ -14,6 +22,7 @@ export interface View {
 export interface Window extends View {
   readonly width: number
   readonly height: number
+  readonly margin: Margin
   readonly log: { readonly x: boolean; readonly y: boolean }
   /** On a logarithmic axis a value ≤ 0 has no place, and its pixel is NaN or infinite. */
   toPixel(point: Pair): Pair
@@ -32,6 +41,7 @@ export function makeWindow(
   width: number,
   height: number,
   options: WindowOptions = {},
+  margin: Margin = WIDE,
 ): Window {
   const { equal = false, log = '' } = options
   if (!(width > 0 && height > 0))
@@ -45,6 +55,7 @@ export function makeWindow(
     y,
     width,
     height,
+    margin,
     log: { x: log.includes('x'), y: log.includes('y') },
     toPixel: ([a, b]: Pair): Pair => [across.toPixel(a), height - up.toPixel(b)],
     fromPixel: ([u, v]: Pair): Pair => [across.fromPixel(u), up.fromPixel(height - v)],

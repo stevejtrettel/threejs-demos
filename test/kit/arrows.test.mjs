@@ -216,11 +216,11 @@ test('flat arrows end at the point plus the vector, on axes of any scale', () =>
   near(tip, window.toPixel([6, 30]), 1e-9)
   // The head is symmetric on the screen, behind the tip.
   const back = [left, right].map(([u, v]) => [u - tip[0], v - tip[1]])
-  back.forEach(b => near([Math.hypot(...b)], [7]))
+  back.forEach(b => near([Math.hypot(...b)], [10]))
   const along = [200 / Math.hypot(200, 100), -100 / Math.hypot(200, 100)]
-  back.forEach(b => near([b[0] * along[0] + b[1] * along[1]], [-7 * Math.cos(0.45)]))
+  back.forEach(b => near([b[0] * along[0] + b[1] * along[1]], [-10 * Math.cos(0.4)]))
   const across = back.map(b => b[0] * along[1] - b[1] * along[0])
-  near([across[0] + across[1], Math.abs(across[0])], [0, 7 * Math.sin(0.45)])
+  near([across[0] + across[1], Math.abs(across[0])], [0, 10 * Math.sin(0.4)])
 })
 
 test('the head of a short flat arrow is a part of its length', () => {

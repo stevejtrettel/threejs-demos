@@ -2,15 +2,15 @@
 
 Each function makes a Three.js object from mathematical data. Add it to any scene from `three-study/webgpu`. **On a [page](../page/README.md) you rarely need these:** its marks have the same names and arguments, and it updates and frees the objects for you.
 
-| Drawing                              | Data                                                                                |
-| ------------------------------------ | ----------------------------------------------------------------------------------- |
-| `tube(curve)`                        | Any curve in space                                                                  |
-| [`sheet(surface)`](#sheets-that-move) | A surface                                                                           |
-| [`rods(paths)`](rods.md)             | Lists of points to join by straight rods                                            |
-| [`arrows(list)`](arrows.md)          | `[point, vector]` pairs                                                             |
-| `balls(points)`, `ball(point)`       | Many small balls, or one large one that may turn                                    |
-| [`boxes(pairs)`, `disks(list)`](boxes.md) | Opposite corners, or two faces and a radius                                    |
-| [`meshDrawing(mesh)`](mesh-drawing.md) | A triangle mesh, with values on it                                                |
+| Drawing                                   | Data                                             |
+| ----------------------------------------- | ------------------------------------------------ |
+| `tube(curve)`                             | Any curve in space                               |
+| [`sheet(surface)`](#sheets-that-move)     | A surface                                        |
+| [`rods(paths)`](rods.md)                  | Lists of points to join by straight rods         |
+| [`arrows(list)`](arrows.md)               | `[point, vector]` pairs                          |
+| `balls(points)`, `ball(point)`            | Many small balls, or one large one that may turn |
+| [`boxes(pairs)`, `disks(list)`](boxes.md) | Opposite corners, or two faces and a radius      |
+| [`meshDrawing(mesh)`](mesh-drawing.md)    | A triangle mesh, with values on it               |
 
 **All of them work alike.** The second argument holds the options. `color` is one color, or in a list also a function of the index. `material` is your own, and yours to dispose of. `drawing.update(data)` shows other data in the same object, and `update(data, { color })` recolors it. `drawing.dispose()` frees it. In a list, `null` leaves an item out, and `itemAt(hit)` is the number of the item that a `Raycaster` hit. Where a curve or surface has no value there is a gap, listed in `drawing.issues`.
 

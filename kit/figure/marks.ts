@@ -1,5 +1,6 @@
 import type { PathSamples } from 'kit/paths'
-import { valueOr, type Pair, type Window } from './window.ts'
+import { follow, type PlaneCurve } from './follow.ts'
+import type { Pair, Window } from './window.ts'
 
 /** What every mark can say about its looks. The role supplies whatever is left out. */
 export interface Style {
@@ -75,48 +76,38 @@ export function resolve(drawing: Drawing, window: Window): Mark[] {
   return drawing.flatMap(part => resolve(part, window))
 }
 
-/** A curve in the plane, such as one from `curve` in kit/math. */
-export interface PlaneCurve {
-  readonly domain: { readonly a: number; readonly b: number }
-  evaluate(t: number): ArrayLike<number>
-}
-
 /** Points joined in order, where null lifts the pen, as does a break in a sampled
- * path. Or a curve, drawn through equally spaced values of its parameter. */
-export type Path = readonly (Pair | null)[] | PathSamples<Pair> | PlaneCurve
+ * path. Or a curve given as a function. */
+export type Path = PointPath | PlaneCurve
+type PointPath = readonly (Pair | null)[] | PathSamples<Pair>
 
-export interface CurveOptions extends CurveStyle {
-  /** The number of straight pieces for a curve given as a function. Default 600. */
-  readonly segments?: number
-}
-
-/** One path, or several drawn as one mark. A curve that has no value somewhere has
- * a gap there, and the figure says so. */
-export function curve(
-  path: Path | readonly Path[],
-  { segments = 600, ...style }: CurveOptions = {},
-): Curve {
+/** One path, or several drawn as one mark. A curve given as a function is followed
+ * as closely as the window shows it, and has a gap where it has no value. */
+export function curve(path: PointPath | readonly PointPath[], style?: CurveStyle): Curve
+export function curve(path: Path | readonly Path[], style?: CurveStyle): Curve | WindowCurve
+export function curve(path: Path | readonly Path[], style: CurveStyle = {}): Curve | WindowCurve {
   const paths = isPath(path) ? [path] : path
-  let missing = 0
-  const strokes = paths.flatMap(path => {
-    if (!('evaluate' in path)) return strokesOf(path)
-    const samples = samplesOf(path, segments)
-    missing += samples.filter(point => !point).length
-    return strokesOf(samples)
-  })
-  const note = missing ? `A curve has no value at ${missing} of its points` : undefined
-  return { ...style, mark: 'curve', strokes, ...(note && { note }) }
+  if (!paths.some(isFunction)) {
+    return { ...style, mark: 'curve', strokes: (paths as readonly PointPath[]).flatMap(strokesOf) }
+  }
+  return window => {
+    const followed = paths.map(path =>
+      isFunction(path) ? follow(path, window) : { strokes: strokesOf(path), missing: undefined },
+    )
+    const missing = followed.find(({ missing }) => missing !== undefined)?.missing
+    return {
+      ...style,
+      mark: 'curve',
+      strokes: followed.flatMap(({ strokes }) => strokes),
+      ...(missing !== undefined && { note: `A curve has no value at ${+missing.toPrecision(4)}` }),
+    }
+  }
 }
 
-function samplesOf({ domain: { a, b }, evaluate }: PlaneCurve, segments: number) {
-  if (!Number.isSafeInteger(segments) || segments < 1) throw new RangeError('Invalid segment count')
-  return Array.from({ length: segments + 1 }, (_, i): Pair | null => {
-    const point = valueOr(null, () => evaluate(i === segments ? b : a + ((b - a) * i) / segments))
-    if (!point) return null
-    if (point.length !== 2)
-      throw new TypeError(`Expected a curve in the plane, received (${point})`)
-    return [point[0]!, point[1]!]
-  })
+type WindowCurve = (window: Window) => Curve
+
+function isFunction(path: Path): path is PlaneCurve {
+  return 'evaluate' in path
 }
 
 function isPath(input: Path | readonly Path[]): input is Path {
@@ -125,7 +116,7 @@ function isPath(input: Path | readonly Path[]): input is Path {
   return first === undefined || (Array.isArray(first) && typeof first[0] === 'number')
 }
 
-function strokesOf(path: Exclude<Path, PlaneCurve>): Pair[][] {
+function strokesOf(path: PointPath): Pair[][] {
   const points = 'breaks' in path ? path.points : path
   const breaks = new Set('breaks' in path ? path.breaks : [])
   const strokes: Pair[][] = [[]]

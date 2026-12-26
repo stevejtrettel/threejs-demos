@@ -3,7 +3,12 @@
 import { spawnSync } from 'node:child_process'
 import { kitFiles, root } from './kit-files.mjs'
 
-const mode = process.argv.includes('--check') ? '--check' : '--write'
+const [flag, ...others] = process.argv.slice(2)
+if (others.length || (flag && flag !== '--check')) {
+  console.error('Usage: node scripts/format.mjs [--check]')
+  process.exit(1)
+}
+const mode = flag ?? '--write'
 const args = [
   'prettier',
   mode,

@@ -235,7 +235,9 @@ export function makeEngine(wake: () => void) {
     }
     if (!why) {
       for (const [source, start] of before) {
-        if (!editOf(source)) history.moved(source, start)
+        // A motion that is waiting has done nothing to undo.
+        const still = same(source.wanted!.value, start.value)
+        if (!still && !editOf(source)) history.moved(source, start)
       }
       return
     }

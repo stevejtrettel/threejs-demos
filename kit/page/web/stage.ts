@@ -22,15 +22,19 @@ export async function makeStage(
   invalidate: () => void,
 ) {
   const { up = 'z', radius = 1.5, floor } = options
-  const from = options.from ?? (up === 'z' ? [2, -4, 2.3] : [2, 2.3, 4])
+  const usual: Triple = up === 'z' ? [2, -4, 2.3] : [2, 2.3, 4]
+  const from = options.from ?? usual
   const center = new T.Vector3(...(options.center ?? [0, 0, 0]))
 
-  const { renderer, scene } = await makeStudio(canvas, { up, center, radius, floor })
+  // The angle around the vertical, from the usual view to this one.
+  const angleOf = ([x, y, z]: Triple) => (up === 'z' ? Math.atan2(y, x) : Math.atan2(-z, x))
+  const turn = angleOf(from) - angleOf(usual)
+  const { renderer, scene } = await makeStudio(canvas, { up, center, radius, turn, floor })
 
   const camera = new T.PerspectiveCamera(26, 1, 0.02 * radius, 100 * radius)
   if (up === 'z') camera.up.set(0, 0, 1)
   camera.position
-    .set(...(from as Triple))
+    .set(...from)
     .setLength(5.6 * radius)
     .add(center)
   const orbit = new OrbitControls(

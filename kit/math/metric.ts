@@ -8,16 +8,8 @@ import {
   type Pair,
   type Range,
 } from './domain.ts'
-import {
-  arcLength,
-  checkedFrame,
-  geodesic,
-  parallelGuide,
-  transportAlong,
-  type GeometryAccuracy,
-  type GuidePoint,
-  type RayOptions,
-} from './geodesics.ts'
+import { checkedFrame, type GeometryAccuracy } from './frame-field.ts'
+import { geodesic, type RayOptions } from './geodesics.ts'
 import { innerProduct } from './inner-product.ts'
 import { matrix } from './linear/matrix.ts'
 import { chartCurve } from './maps.ts'
@@ -28,6 +20,7 @@ import {
   type FrameField,
   type SurfaceJet,
 } from './surface-geometry.ts'
+import { arcLength, parallelGuide, transportAlong, type GuidePoint } from './transport.ts'
 
 /** Enough to measure a path. Velocity is d(u,v)/dt in the shared chart,
  * independent of the metric used to produce or measure the path. */

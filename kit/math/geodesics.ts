@@ -1,159 +1,9 @@
-import type { Chart, Pair, Range } from './domain.ts'
-import { asInterval } from './domain.ts'
-import { Dop853 } from './integrate/dop853.ts'
-import { record, integrate } from './integrate/integrate.ts'
+import type { Chart, Pair } from './domain.ts'
+import { checkedFrame, solver, type GeometryAccuracy } from './frame-field.ts'
 import type { OdeEvent } from './integrate/events.ts'
+import { record } from './integrate/integrate.ts'
 import type { OdeSystem } from './integrate/types.ts'
-import type { FrameField, SurfaceFrame } from './surface-geometry.ts'
-
-export interface GuidePoint {
-  point: Pair
-  velocity: Pair
-}
-export interface GeometryAccuracy {
-  tolerance?: number
-  maxStep?: number
-}
-
-type Factor = Pick<SurfaceFrame, 'A' | 'B' | 'C'>
-type FrameConnection = Omit<SurfaceFrame, 'K'>
-type Field<T> = (u: number, v: number) => T
-
-function checkedFactor<T extends Factor>(field: Field<T>, u: number, v: number) {
-  const g = field(u, v)
-  if (!(g.A > 0 && g.C > 0 && Number.isFinite(g.A) && Number.isFinite(g.B) && Number.isFinite(g.C)))
-    throw new RangeError('Invalid surface frame at (' + u + ', ' + v + ')')
-  return g
-}
-
-function checkedConnection<T extends FrameConnection>(field: Field<T>, u: number, v: number) {
-  const g = checkedFactor(field, u, v)
-  if (!Number.isFinite(g.omegaU) || !Number.isFinite(g.omegaV))
-    throw new RangeError('Invalid surface frame at (' + u + ', ' + v + ')')
-  return g
-}
-
-export function checkedFrame(field: FrameField, u: number, v: number) {
-  const g = checkedConnection(field, u, v)
-  if (!Number.isFinite(g.K)) throw new RangeError('Invalid surface frame at (' + u + ', ' + v + ')')
-  return g
-}
-
-function solver(system: OdeSystem, { tolerance = 1e-10, maxStep = Infinity }: GeometryAccuracy) {
-  return new Dop853(system, { atol: tolerance, rtol: tolerance, hmax: maxStep })
-}
-
-/** Integrate speed alone. Unlike the inverse arc-length map this also accepts stops. */
-export function arcLength(
-  field: Field<Factor>,
-  domain: Range,
-  guide: (t: number) => GuidePoint,
-  accuracy: GeometryAccuracy = {},
-) {
-  const { a, b } = asInterval(domain)
-  const stepper = solver(
-    {
-      dimension: 1,
-      rhs(t, _state, out) {
-        const {
-          point,
-          velocity: [u, v],
-        } = guide(t)
-        const g = checkedFactor(field, ...point)
-        out[0] = Math.hypot(g.A * u + g.B * v, g.C * v)
-        if (!Number.isFinite(out[0])) throw new RangeError('Nonfinite speed')
-      },
-    },
-    accuracy,
-  )
-  const result = integrate(stepper, [0], { from: a, to: b })
-  if (result.kind !== 'complete') throw new Error('Length integration: ' + result.reason)
-  return result.y[0]!
-}
-
-// In an oriented orthonormal frame, theta' = -omega(c'). Transport
-// itself remains defined when a guide stops for an interval.
-function integrateGuide(
-  field: Field<FrameConnection>,
-  domain: Range,
-  guide: (t: number) => GuidePoint,
-  accuracy: GeometryAccuracy,
-  regular: boolean,
-) {
-  const { a, b } = asInterval(domain)
-  const stepper = solver(
-    {
-      dimension: 2,
-      rhs(t, _state, out) {
-        const {
-          point,
-          velocity: [u, v],
-        } = guide(t)
-        const g = checkedConnection(field, ...point)
-        const speed = Math.hypot(g.A * u + g.B * v, g.C * v)
-        if (!Number.isFinite(speed) || (regular && !speed))
-          throw new RangeError('Expected a regular guide')
-        out[0] = speed
-        out[1] = -g.omegaU * u - g.omegaV * v
-      },
-    },
-    accuracy,
-  )
-  const result = record(stepper, [0, 0], { from: a, to: b })
-  if (result.kind !== 'complete' || !result.trajectory)
-    throw new Error('Guide integration: ' + result.reason)
-  const path = result.trajectory,
-    length = result.y[0]!
-  return { length, turn: result.y[1]!, trajectory: path }
-}
-
-/** Transport in the original parameter, without inverting arc length. */
-export function transportAlong(
-  field: Field<FrameConnection>,
-  domain: Range,
-  guide: (t: number) => GuidePoint,
-  accuracy: GeometryAccuracy = {},
-) {
-  return integrateGuide(field, domain, guide, accuracy, false)
-}
-
-/** For a regular guide also recover the point and tangent at a given distance. */
-export function parallelGuide(
-  field: Field<FrameConnection>,
-  domain: Range,
-  guide: (t: number) => GuidePoint,
-  accuracy: GeometryAccuracy = {},
-) {
-  const { a, b } = asInterval(domain)
-  const { length, turn, trajectory: path } = integrateGuide(field, domain, guide, accuracy, true)
-  if (!(length > 0 && Number.isFinite(length))) throw new RangeError('Invalid guide length')
-  function atDistance(s: number) {
-    if (!(s >= 0 && s <= length)) throw new RangeError('Outside guide length')
-    const z = new Float64Array(2)
-    let lo = a,
-      hi = b,
-      t = s === length ? b : a
-    if (s > 0 && s < length) {
-      for (;;) {
-        t = lo + (hi - lo) / 2
-        if (t === lo || t === hi) break
-        path.evaluateInto(z, t)
-        if (z[0] === s) break
-        if (z[0]! < s) lo = t
-        else hi = t
-      }
-    }
-    path.evaluateInto(z, t)
-    const {
-      point,
-      velocity: [u, v],
-    } = guide(t)
-    const g = checkedConnection(field, ...point)
-    const tangent = Math.atan2(g.C * v, g.A * u + g.B * v)
-    return { t, point, tangent, turn: z[1]! }
-  }
-  return { length, turn, atDistance, trajectory: path }
-}
+import { components, type FrameField } from './surface-geometry.ts'
 
 export interface RayOptions extends GeometryAccuracy {
   /** Clip to a visible rectangle. The field must extend beyond its edges for RK stages. */
@@ -161,8 +11,6 @@ export interface RayOptions extends GeometryAccuracy {
   /** Initial transverse variation [j, dj/ds]. The default varies launch angle. */
   jacobi?: Pair
 }
-
-const edges = ['uMin', 'uMax', 'vMin', 'vMax'] as const
 
 /** Unit speed geodesic and signed transverse Jacobi field. Dense state
  * [u,v,theta,j,j'] at distance s. theta is measured in the chart frame. */
@@ -175,12 +23,34 @@ export function geodesic(
 ) {
   if (!(distance > 0 && Number.isFinite(distance)))
     throw new RangeError('Expected a positive finite distance')
-  const system: OdeSystem = {
+  const { bounds, jacobi = [0, 1] } = options
+  const system = geodesicEquations(field)
+  const initial = Float64Array.of(...point, angle, ...jacobi)
+  const events: OdeEvent[] = bounds ? edgeEvents(bounds, system, initial) : []
+  // Nearby geodesics of the family meet, to first order, where j = 0.
+  events.push({ name: 'focus', g: (_s, y) => y[3]!, slope: (_s, y) => y[4]! })
+
+  const result = record(solver(system, options), initial, { from: 0, to: distance, events })
+  if (!result.trajectory || result.kind !== 'complete')
+    throw new Error('Geodesic integration: ' + result.reason)
+  return {
+    trajectory: result.trajectory,
+    length: result.t,
+    edge: result.endedBy?.name,
+    foci: result.events.filter(e => e.name === 'focus').map(e => e.t),
+  }
+}
+
+/** The velocity is (cos θ, sin θ) in the frame. It is parallel along the curve,
+ * so θ′ = −ω(u′, v′), and nearby geodesics separate by j″ = −K j. Evolving the
+ * angle, rather than the velocity, keeps the speed equal to 1. */
+function geodesicEquations(field: FrameField): OdeSystem {
+  return {
     dimension: 5,
     rhs(_s, y, out) {
       const g = checkedFrame(field, y[0]!, y[1]!)
-      const v = Math.sin(y[2]!) / g.C,
-        u = (Math.cos(y[2]!) - g.B * v) / g.A
+      const theta = y[2]!
+      const [u, v] = components(g, Math.cos(theta), Math.sin(theta))
       out[0] = u
       out[1] = v
       out[2] = -g.omegaU * u - g.omegaV * v
@@ -188,42 +58,45 @@ export function geodesic(
       out[4] = -g.K * y[3]!
     },
   }
-  const events: OdeEvent[] = []
-  const { bounds, jacobi = [0, 1] } = options
-  const initial = Float64Array.of(...point, angle, ...jacobi)
-  if (bounds) {
-    if (!bounds.contains(...point)) throw new RangeError('Launch outside board')
-    const d = new Float64Array(5)
-    system.rhs(0, initial, d)
-    for (const [i, name] of edges.entries()) {
-      const axis = i >> 1,
-        range = axis === 0 ? bounds.u : bounds.v
-      const sign = i % 2 ? -1 : 1,
-        limit = sign === 1 ? range.a : range.b
-      if (initial[axis] === limit) {
-        if (sign * d[axis]! < 0) throw new RangeError('Outward launch on ' + name)
-        if (d[axis] === 0) throw new RangeError('Tangent launch on ' + name)
-      }
-      events.push({
-        name,
-        direction: -1,
-        terminal: true,
-        g: (_s, y) => sign * (y[axis]! - limit),
-        slope: (_s, y) => {
-          system.rhs(0, y, d)
-          return sign * d[axis]!
-        },
-      })
+}
+
+/** For each edge, the coordinate it bounds and the sign that points inward. */
+const edges = [
+  { name: 'uMin', axis: 0, inward: 1 },
+  { name: 'uMax', axis: 0, inward: -1 },
+  { name: 'vMin', axis: 1, inward: 1 },
+  { name: 'vMax', axis: 1, inward: -1 },
+]
+
+/** Stop at the first edge that the ray leaves through. A ray may start on an
+ * edge only if it heads inside, because a zero at the start is not an event. */
+function edgeEvents(bounds: Chart, system: OdeSystem, initial: Float64Array): OdeEvent[] {
+  if (!bounds.contains(initial[0]!, initial[1]!)) throw new RangeError('Launch outside board')
+
+  function limit(axis: number, inward: number) {
+    const range = axis === 0 ? bounds.u : bounds.v
+    return inward > 0 ? range.a : range.b
+  }
+
+  const velocity = new Float64Array(system.dimension)
+  system.rhs(0, initial, velocity)
+  for (const { name, axis, inward } of edges) {
+    if (initial[axis] !== limit(axis, inward)) continue
+    if (inward * velocity[axis]! < 0) throw new RangeError('Outward launch on ' + name)
+    if (velocity[axis] === 0) throw new RangeError('Tangent launch on ' + name)
+  }
+
+  return edges.map(({ name, axis, inward }) => {
+    const edge = limit(axis, inward)
+    return {
+      name,
+      direction: -1,
+      terminal: true,
+      g: (_s, y) => inward * (y[axis]! - edge),
+      slope(s, y) {
+        system.rhs(s, y, velocity)
+        return inward * velocity[axis]!
+      },
     }
-  }
-  events.push({ name: 'focus', g: (_s, y) => y[3]!, slope: (_s, y) => y[4]! })
-  const result = record(solver(system, options), initial, { from: 0, to: distance, events })
-  if (!result.trajectory || result.kind !== 'complete')
-    throw new Error('Geodesic integration: ' + result.reason)
-  return {
-    trajectory: result.trajectory,
-    length: result.t,
-    edge: result.events.find(e => e.terminal)?.name,
-    foci: result.events.filter(e => e.name === 'focus').map(e => e.t),
-  }
+  })
 }

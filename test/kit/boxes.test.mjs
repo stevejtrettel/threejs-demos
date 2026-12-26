@@ -58,7 +58,7 @@ test('a disk runs from face to face, in any direction', () => {
 test('update follows the number of pieces and keeps its buffers when they fit', () => {
   const drawing = boxes(bars(6))
   const [mesh] = drawing.children
-  mesh.castShadow = true
+  mesh.castShadow = mesh.receiveShadow = true
   const { instanceMatrix, instanceColor } = mesh
   drawing.update(bars(6).reverse())
   drawing.update(bars(2))
@@ -73,7 +73,7 @@ test('update follows the number of pieces and keeps its buffers when they fit', 
   assert.notEqual(larger, mesh)
   assert.equal(drawing.children.length, 1)
   assert.equal(larger.count, 7)
-  assert.equal(larger.castShadow, true)
+  assert.deepEqual([larger.castShadow, larger.receiveShadow], [true, true])
   near(extent(drawing, 6), [6, 0, 0, 7, 0, 4])
   // It grew by more than it needed, so the next few are free.
   drawing.update(bars(14))
@@ -159,4 +159,19 @@ test('disposal is final and leaves your material alone', () => {
   own.children[0].material.addEventListener('dispose', () => freed++)
   own.dispose()
   assert.equal(freed, 1)
+})
+
+test('the renderer is told to free every buffer, when a list outgrows it and at the end', () => {
+  // A renderer frees the matrices and colors of a mesh when the mesh says it is disposed.
+  const drawing = boxes(bars(2))
+  const freed = []
+  const watch = name => drawing.children[0].addEventListener('dispose', () => freed.push(name))
+  watch('first')
+  drawing.update(bars(1))
+  assert.deepEqual(freed, [])
+  drawing.update(bars(5))
+  assert.deepEqual(freed, ['first'])
+  watch('second')
+  drawing.dispose()
+  assert.deepEqual(freed, ['first', 'second'])
 })

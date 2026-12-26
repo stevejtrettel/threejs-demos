@@ -112,6 +112,12 @@ test('flat arrows end at the point plus the vector, on axes of any scale', () =>
   near([across[0] + across[1], Math.abs(across[0])], [0, 7*Math.sin(0.45)])
 })
 
+test('the head of a short flat arrow is a part of its length', () => {
+  const [{ strokes }] = marks([[[5, 25], [0.2, 0]]])   // 10 pixels
+  const [side, tip] = pixels(strokes[1])
+  near([Math.hypot(side[0] - tip[0], side[1] - tip[1])], [4])
+})
+
 test('flat arrows of equal length are equal in pixels and point the way the vector does', () => {
   const [{ strokes }] = marks([[[5, 25], [1e-9, 0]], [[5, 25], [0, -8]], [[5, 25], [1, 10]]], { length: 20, anchor: 'middle' })
   const ends = [0, 2, 4].map(i => pixels(strokes[i]).flat())

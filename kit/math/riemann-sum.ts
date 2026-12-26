@@ -6,11 +6,16 @@ export type SampleRule = 'left' | 'midpoint' | 'right'
 /** Cut the interval from a to b into n equal parts. Neighbors share an edge
  * exactly. If b < a, the parts run backward and have negative width. */
 export function partition([a, b]: Pair, n: number): Pair[] {
-  if (!Number.isFinite(b - a)) throw new RangeError(`Expected a bounded interval, received ${a} to ${b}`)
   if (!(Number.isSafeInteger(n) && n > 0)) throw new RangeError(`Expected a positive number of parts, received ${n}`)
-  // In this form the ends are exact, and an interval centered at 0 gets edges
-  // centered at 0, so that a midpoint that should be 0 is exactly 0.
-  const edge = (i: number) => a*((n - i)/n) + b*(i/n)
+  if (!Number.isFinite(n*(Math.abs(a) + Math.abs(b)))) throw new RangeError(`Expected a bounded interval, received ${a} to ${b}`)
+  // Dividing last keeps an edge that should be a whole number exactly whole, so
+  // a function that jumps there is read on the correct side. An interval centered
+  // at 0 gets edges centered at 0, and a midpoint that should be 0 is exactly 0.
+  function edge(i: number) {
+    if (i === 0) return a
+    if (i === n) return b
+    return (a*(n - i) + b*i)/n
+  }
   return Array.from({ length: n }, (_, i): Pair => [edge(i), edge(i + 1)])
 }
 

@@ -58,7 +58,7 @@ These are plain functions in `kit/math`. They know nothing of the drawing.
 
 | | |
 | --- | --- |
-| `partition([a, b], n)` | n equal parts, each `[left, right]`. Neighbors share an edge exactly, and if b = −a the middle is exactly 0 |
+| `partition([a, b], n)` | n equal parts, each `[left, right]`. Neighbors share an edge exactly. An edge that should be a whole number is exactly whole, and if b = −a the middle is exactly 0 |
 | `samplePoint(part, rule?)` | The `'left'`, `'midpoint'` or `'right'` of a part. The midpoint if you say nothing |
 | `riemannSum(f, parts, rule?)` | The sum of f times width. The parts may be unequal. If f is NaN or infinite at a sample point, so is the sum |
 

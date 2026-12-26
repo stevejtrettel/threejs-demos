@@ -15,6 +15,20 @@ test('a partition shares its edges and ends exactly at the ends', () => {
   assert.throws(() => partition([0, Infinity], 3), RangeError)
 })
 
+test('edges that should be whole numbers are, so a step function is read on the correct side', () => {
+  for (let n = 1; n < 400; n++) {
+    const parts = partition([0, n], n)
+    assert.deepEqual(parts.map(([left]) => left), Array.from({ length: n }, (_, i) => i))
+    assert.equal(riemannSum(Math.floor, parts, 'left'), n*(n - 1)/2)
+  }
+  // The ends are exact also where dividing last would round them.
+  for (let n = 1; n < 400; n++) {
+    const parts = partition([Math.E, -0.1], n)
+    assert.deepEqual([parts[0][0], parts[n - 1][1]], [Math.E, -0.1])
+    assert.ok(parts.every(([left, right]) => right < left))
+  }
+})
+
 test('a pole at the middle of a symmetric interval is found, not missed by rounding', () => {
   for (let n = 1; n < 200; n += 2) {
     assert.equal(samplePoint(partition([-1, 1], n)[(n - 1)/2]), 0)

@@ -45,9 +45,15 @@ export function keepIntegral(H: Halfedges, x: Vector, patch: Patch) {
   const vertices = new Set(patch.in.flat())
   // Each new triangle counts whole, since all three of its corners are here.
   let mass = after.reduce((sum, t) => sum + 3 * t.third, 0)
-  for (const v of vertices) mass += massAt(H, x, v, patch.out)
-  if (mass === 0 && before.every(t => t.third === 0)) return () => {}
-  if (!(mass > 0 && Number.isFinite(mass))) throw new RangeError('The edit leaves no area to hold the integral')
+  let old = before.reduce((sum, t) => sum + 3 * t.third, 0)
+  for (const v of vertices) {
+    const around = massAt(H, x, v, patch.out)
+    mass += around
+    old += around
+  }
+  if (mass === 0 && old === 0) return () => {}
+  // Triangles that fall flat may keep a trace of area from rounding.
+  if (!(mass > 1e-12 * old && Number.isFinite(mass))) throw new RangeError('The edit leaves no area to hold the integral')
   return (u: Vector) => {
     const lost = integral(before, u) - integral(after, u)
     for (const v of vertices) u[v]! += lost / mass

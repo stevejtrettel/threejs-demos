@@ -289,6 +289,11 @@ test('a flip that leaves no area to hold the integral is refused and changes not
   assert.throws(() => edit.conserve(heat), /no area/)
   assert.deepEqual(edit.interpolate(heat).coefficients(), heat.coefficients())
 
+  // Rounding may leave a trace of area. That cannot hold the integral either.
+  const nearly = triangleMesh({ x: x.with(9, 1e-16).with(10, 1 + 1e-15), faces: Uint32Array.of(0, 1, 2, 1, 0, 3) })
+  const almost = meshEdits(connectivity(nearly), { conserve: { heat: sample(nearly, x => 1 + x) } })
+  assert.throws(() => almost.flip(h), /no area/)
+
   // With no area before or after, there is no integral to lose.
   const line = triangleMesh({ x: x.map((v, i) => i % 3 ? 0 : i), faces: Uint32Array.of(0, 1, 2, 1, 0, 3) })
   const still = meshEdits(connectivity(line), { conserve: { heat: sample(line, x => x) } })

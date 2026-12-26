@@ -1,0 +1,14 @@
+/* On a phone, put the pictures in a column and let the page scroll. */
+@media (max-width: 700px) {
+  .figure-page {
+    overflow: auto;
+  }
+  .figure-page .figures {
+    flex: none;
+    flex-direction: column;
+  }
+  .figure-page .figures > div {
+    flex: none !important;
+    height: 300px;
+  }
+}

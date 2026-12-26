@@ -60,9 +60,17 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
     bar.append(row)
     return row
   }
-  /** Everything from the first movement of an input element to its release is one edit. */
+  /** Everything from the first movement of an input element to its release is one edit.
+   *
+   * A browser sends no `change` for text that ends as it began, so leaving the field is a release
+   * too. It sends one for every repeat of an arrow key that is held down, so those wait for the key. */
   function following<S>(input: HTMLInputElement, value: Changeable<S>, rule: () => (present: S) => S) {
     let hold: Hold<S> | undefined
+    let keyIsDown = false
+    function release() {
+      hold?.release()
+      hold = undefined
+    }
     input.addEventListener('input', () => {
       try {
         const next = rule()
@@ -72,10 +80,18 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
         report(error)
       }
     })
-    input.addEventListener('change', () => {
-      hold?.release()
-      hold = undefined
+    input.addEventListener('change', () => { if (!keyIsDown) release() })
+    input.addEventListener('blur', () => {
+      keyIsDown = false
+      release()
     })
+    if (input.type !== 'range') return
+    input.addEventListener('keydown', () => { keyIsDown = true })
+    input.addEventListener('keyup', () => {
+      keyIsDown = false
+      release()
+    })
+    for (const end of ['pointerup', 'pointercancel']) input.addEventListener(end, release)
   }
   function sliderFor<S>(label: string, value: Changeable<S>, range: SliderRange, read: (state: S) => number, write: (state: S, x: number) => S) {
     const { min, max, step = (max - min)/200 } = range
@@ -169,7 +185,14 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
     /** A typed function of the named variables. While it cannot be read, the last one that could
      * stays, and the reason is written beside it. */
     formula(label: string, text: string, names: readonly string[]): Changeable<Formula> {
-      const value = model.control(label, formula(text, names))
+      // One function for each text, so that typing something and taking it back changes nothing.
+      const known = new Map<string, Formula>()
+      function parsed(text: string) {
+        const found = known.get(text) ?? formula(text, names)
+        known.set(text, found)
+        return found
+      }
+      const value = model.control(label, parsed(text))
       const input = document.createElement('input')
       Object.assign(input, { type: 'text', spellcheck: false, value: text })
       const reason = document.createElement('small')
@@ -178,7 +201,7 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
       following(input, value, () => {
         reason.textContent = ''
         try {
-          typed = formula(input.value, names)
+          typed = parsed(input.value)
         } catch (error) {
           reason.textContent = (error as Error).message
           typed = model.asked(value)!

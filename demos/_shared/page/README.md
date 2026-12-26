@@ -74,7 +74,7 @@ Every value has `.value`, what the page shows now. A control or a state also has
 
 To take something without a jump, let the grip be the offset from the pointer to its center. To choose between several things, return an index, or `{ index, offset }` for both. An index of 0 is a grip. `move` keeps a slider's own value within its limits. A number inside a state is yours to limit.
 
-**One undo** is a whole drag, a whole slider movement, one button, or one run. It covers sliders. Undo stops the motion of what it brings back, and passes over settings that were refused. What merely follows a change goes back with it and keeps moving.
+**One undo** is a whole drag, a whole slider movement, an arrow key held down, one button, or one run. It covers sliders. Undo stops the motion of what it brings back, and passes over settings that were refused. What merely follows a change goes back with it and keeps moving.
 
 Return `true` from `press` only if the whole picture may be taken. On a phone a finger could then not scroll past it.
 

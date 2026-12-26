@@ -7,10 +7,11 @@ function addMultiple(y: Vector, x: Vector, a: number) {
 
 /** Make v orthonormal to the basis and append it. Returns false if v depends
  * on the basis. A second pass repairs what cancellation spoils in the first. */
-function append(basis: Vector[], v: Vector) {
+function append(basis: Vector[], v: Vector, project?: (v: Vector) => void) {
   const initial = Math.sqrt(dot(v, v))
   if (!Number.isFinite(initial)) throw new RangeError('Nonfinite direction')
   for (let pass = 0; pass < 2; pass++) {
+    project?.(v)
     for (const u of basis) addMultiple(v, u, -dot(v, u))
     const length = Math.sqrt(dot(v, v))
     if (length < 0.7 * initial && pass === 0) continue
@@ -77,6 +78,9 @@ export interface BlockSettings {
   progress?: (step: BlockStep) => void
   /** Replace ‖r‖ / ‖v‖ by another norm of the residual r of a unit vector v. */
   measure?: (r: Vector, v: Vector) => number
+  /** Search only a subspace, by projecting each vector onto it in place. A
+   * must map the subspace to itself. */
+  project?: (v: Vector) => void
 }
 
 /** Find the lowest eigenpairs of a symmetric positive operator A.
@@ -90,14 +94,14 @@ export interface BlockSettings {
  * Small residuals check the pairs returned. They cannot show that no lower
  * one was missed. */
 export function lowest(A: Apply, correct: Apply, initial: Vector[], settings: BlockSettings) {
-  const { count, tolerance, limit, progress, measure } = settings
+  const { count, tolerance, limit, progress, measure, project } = settings
   const size = initial.length
   const n = initial[0]?.length ?? 0
   if (!Number.isInteger(count) || count < 1 || count > size || !(tolerance > 0) || !Number.isInteger(limit) || limit < 0)
     throw new RangeError('Invalid block settings')
   let basis: Vector[] = []
   for (const x of initial) {
-    if (x.length !== n || !append(basis, x.slice())) throw new RangeError('Dependent initial block')
+    if (x.length !== n || !append(basis, x.slice(), project)) throw new RangeError('Dependent initial block')
   }
   const residual = new Float64Array(n)
   const history: BlockStep[] = []
@@ -130,7 +134,7 @@ export function lowest(A: Apply, correct: Apply, initial: Vector[], settings: Bl
       if (iteration) directions.push(direction)
       const v = direction.slice()
       for (let i = 0; i < size; i++) addMultiple(v, basis[i]!, coeff[i]!)
-      if (!append(vectors, v)) return result('breakdown')
+      if (!append(vectors, v, project)) return result('breakdown')
       A(v, residual)
       products++
       addMultiple(residual, v, -value)
@@ -152,6 +156,6 @@ export function lowest(A: Apply, correct: Apply, initial: Vector[], settings: Bl
     if (step.errors.every(e => e <= tolerance)) return result('converged')
     if (iteration === limit || !corrected.length) return result('limit')
     basis = vectors
-    for (const v of [...corrected, ...directions]) append(basis, v)
+    for (const v of [...corrected, ...directions]) append(basis, v, project)
   }
 }

@@ -114,6 +114,31 @@ test('separate pieces each keep their own functions, and units do not matter', (
   }
 })
 
+test('every eigenvalue of a small mesh can be asked for', () => {
+  // Each vertex of a regular octahedron has four neighbors, and the weights and
+  // masses are all equal. The graph has eigenvalues 0, 4, 4, 4, 6, 6.
+  const octahedron = {
+    x: Float64Array.of(1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1),
+    faces: Uint32Array.of(0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5),
+  }
+  values(octahedron, { count: 5 }).forEach((v, k) => near(v, [2, 2, 2, 3, 3][k], 1e-12))
+  assert.throws(() => values(octahedron, { count: 6 }), /Too few/)
+
+  // The sum of all eigenvalues is the trace.
+  const all = values(sphere(2), { count: 161 })
+  const S = assemble(sphere(2)), unit = new Float64Array(S.n), column = new Float64Array(S.n)
+  let trace = 0
+  for (let i = 0; i < S.n; i++) {
+    unit[i] = 1
+    S.stiffness(unit, column)
+    trace += column[i] / S.mass[i]
+    unit[i] = 0
+  }
+  near(all.reduce((sum, v) => sum + v, 0) / trace, 1, 1e-12)
+  // Here the search runs out of room, and the constants must still stay out.
+  values(sphere(2), { count: 60 }).forEach((v, k) => near(v / all[k], 1, 1e-9))
+})
+
 test('a run says when it failed and when it cut a repeated eigenvalue', () => {
   const g = meshMetric(triangleMesh(sphere(2)))
   const rushed = eigenfunctions(g, { count: 4, maxIterations: 2 })
@@ -126,6 +151,6 @@ test('a run says when it failed and when it cut a repeated eigenvalue', () => {
   const whole = eigenfunctions(g, { count: 3 })
   assert.ok(whole.report.next > 2 * whole.solution[2].eigenvalue)
   for (const count of [0, 1.5, NaN]) assert.throws(() => eigenfunctions(g, { count }), /count/)
-  assert.throws(() => eigenfunctions(g, { count: 150 }), /Too few/)
+  assert.throws(() => eigenfunctions(g, { count: 162 }), /Too few/)
   assert.throws(() => eigenfunctions(g, { count: 3, boundary: 'fixed' }), /boundary/)
 })

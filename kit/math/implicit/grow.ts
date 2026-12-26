@@ -5,7 +5,7 @@ import { spacingAt, type Local, type Spacing } from './spacing.ts'
 import { agreement, type Frame } from './tangent.ts'
 
 /** A point of the surface with a tangent frame, standing for the disk around it. */
-export interface Chart {
+export interface LocalChart {
   readonly point: Vector
   readonly frame: Frame
   /** Distance wanted to the neighbouring charts. */
@@ -28,7 +28,7 @@ export interface Stop {
 }
 
 export interface Growth {
-  readonly charts: Chart[]
+  readonly charts: LocalChart[]
   readonly stops: Stop[]
   /** Surface points just outside the region, where growth crossed its edge. */
   readonly exits: Vector[]
@@ -46,7 +46,7 @@ const grading = 0.5
 /** Whether the surface point q, with its own frame, is on the piece of surface
  * seen by the chart. A point on another sheet rises steeply from the tangent
  * plane or, on the next sheet of F = 0, has its normal reversed. */
-export function onSheet({ point, frame, spacing }: Chart, q: Vector, frameAtQ: Frame) {
+export function onSheet({ point, frame, spacing }: LocalChart, q: Vector, frameAtQ: Frame) {
   if (agreement(frame, frameAtQ) <= 0) return false
   const d = along(q, point, -1)
   const square = dot(d, d)
@@ -59,11 +59,11 @@ export function onSheet({ point, frame, spacing }: Chart, q: Vector, frameAtQ: F
  * step finds uncovered surface. */
 export function growCharts(
   local: Local,
-  seeds: readonly Chart[],
+  seeds: readonly LocalChart[],
   sizes: Required<Spacing>,
   limit: number,
 ): Growth {
-  const charts: Chart[] = []
+  const charts: LocalChart[] = []
   const exits: Vector[] = []
   const stops = new Map<number, Stop[]>()
   const nearby = neighbors(sizes.spacing)
@@ -71,7 +71,7 @@ export function growCharts(
   // Charts whose fans are still to be tried, in order.
   const waiting = new Set<number>()
 
-  function add(chart: Chart) {
+  function add(chart: LocalChart) {
     nearby.insert(chart.point, charts.length)
     waiting.add(charts.length)
     charts.push(chart)
@@ -107,7 +107,7 @@ export function growCharts(
     return spacing
   }
 
-  function step(parent: Chart, direction: Vector, length: number): StopReason | undefined {
+  function step(parent: LocalChart, direction: Vector, length: number): StopReason | undefined {
     const guess = along(parent.point, direction, length)
     if (nearby.near(guess).some(i => distance(charts[i]!.point, guess) < 0.4 * charts[i]!.spacing))
       return undefined
@@ -131,7 +131,7 @@ export function growCharts(
     return undefined
   }
 
-  function attempt(parent: Chart, direction: Vector, length: number) {
+  function attempt(parent: LocalChart, direction: Vector, length: number) {
     const result = whereDefined(() => ({ reason: step(parent, direction, length) }))
     return result ? result.reason : 'lost'
   }

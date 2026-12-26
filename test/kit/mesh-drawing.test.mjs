@@ -32,7 +32,7 @@ test('after a new mesh, hits land on it at its own place', () => {
     x: sphere(1).x.map((v, i) => (i % 3 ? v : v + 100)),
     faces: sphere(1).faces,
   })
-  drawing.show(next)
+  drawing.update(next)
   drawing.updateMatrixWorld()
   const down = new T.Vector3(0, 0, -1)
   assert.equal(
@@ -71,7 +71,7 @@ test('triangle values are the same at all three corners', () => {
     assert.deepEqual([attribute.getX(k), attribute.getY(k)], [2 * f, 2 * f + 1])
   }
   assert.throws(
-    () => drawing.show(mesh, { triangle: { paint: new Float64Array(faces.length + 1) } }),
+    () => drawing.update(mesh, { triangle: { paint: new Float64Array(faces.length + 1) } }),
     /1 to 4/,
   )
 })
@@ -83,7 +83,7 @@ test('new values reuse the surface, and a new mesh replaces it', () => {
     attribute = geometry.getAttribute('u')
   let freed = 0
   geometry.addEventListener('dispose', () => freed++)
-  drawing.show(mesh, { vertex: { u: sample(mesh, () => 2) } })
+  drawing.update(mesh, { vertex: { u: sample(mesh, () => 2) } })
   assert.equal(drawing.geometry.getAttribute('u'), attribute)
   assert.ok(values(drawing, 'u').every(v => v === 2))
   assert.equal(attribute.version, 1)
@@ -91,7 +91,7 @@ test('new values reuse the surface, and a new mesh replaces it', () => {
     values(drawing, 'v'),
     [...faces].map(i => Math.fround(x[3 * i])),
   )
-  drawing.show(triangleMesh(sphere(1)))
+  drawing.update(triangleMesh(sphere(1)))
   assert.equal(freed, 1)
   assert.equal(drawing.geometry.getAttribute('u'), undefined)
   let freedNext = 0
@@ -105,10 +105,10 @@ test('values of a new size free the old buffer', () => {
   const drawing = meshDrawing(mesh, { material, vertex: { place: x } })
   let freed = 0
   drawing.geometry.addEventListener('dispose', () => freed++)
-  drawing.show(mesh, { vertex: { place: x } })
+  drawing.update(mesh, { vertex: { place: x } })
   assert.equal(freed, 0)
   const position = values(drawing, 'position')
-  drawing.show(mesh, { vertex: { place: sample(mesh, x => x) } })
+  drawing.update(mesh, { vertex: { place: sample(mesh, x => x) } })
   assert.equal(drawing.geometry.getAttribute('place').itemSize, 1)
   assert.equal(freed, 1)
   assert.deepEqual(values(drawing, 'position'), position)
@@ -120,18 +120,18 @@ test('a mistake leaves the drawing as it was', () => {
   const drawing = meshDrawing(mesh, { material, vertex: { u } })
   const { geometry } = drawing,
     before = values(drawing, 'u')
-  assert.throws(() => drawing.show(next, { vertex: { u } }), /another mesh/)
+  assert.throws(() => drawing.update(next, { vertex: { u } }), /another mesh/)
   const twos = sample(mesh, () => 2)
   assert.throws(
-    () => drawing.show(mesh, { vertex: { u: twos }, corner: { bad: new Float64Array(5) } }),
+    () => drawing.update(mesh, { vertex: { u: twos }, corner: { bad: new Float64Array(5) } }),
     /1 to 4/,
   )
-  assert.throws(() => drawing.show(mesh, { vertex: { normal: x } }), /already belongs/)
+  assert.throws(() => drawing.update(mesh, { vertex: { normal: x } }), /already belongs/)
   assert.throws(
-    () => drawing.show(mesh, { vertex: { w: u }, corner: { w: new Float64Array(faces.length) } }),
+    () => drawing.update(mesh, { vertex: { w: u }, corner: { w: new Float64Array(faces.length) } }),
     /Two values/,
   )
-  assert.throws(() => drawing.show(mesh, { vertex: { u: x.map(() => 1e300) } }), /Float32/)
+  assert.throws(() => drawing.update(mesh, { vertex: { u: x.map(() => 1e300) } }), /Float32/)
   assert.equal(drawing.geometry, geometry)
   assert.deepEqual(values(drawing, 'u'), before)
 })
@@ -164,10 +164,10 @@ test('field colors and edges go into any node material, and a field sheet owns i
   )
   // An unlit surface needs no normals.
   assert.deepEqual(Object.keys(sheet.geometry.attributes).sort(), ['fieldValue', 'position'])
-  sheet.show(sample(mesh, () => 0.5))
+  sheet.update(sample(mesh, () => 0.5))
   assert.ok(values(sheet, 'fieldValue').every(v => v === 0.5))
   const small = triangleMesh(sphere(1))
-  sheet.show(sample(small, () => 0.25))
+  sheet.update(sample(small, () => 0.25))
   assert.deepEqual(values(sheet, 'fieldValue'), Array(3 * small.triangles).fill(0.25))
   let freed = false
   sheet.material.addEventListener('dispose', () => {

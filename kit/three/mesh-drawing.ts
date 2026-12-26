@@ -26,12 +26,12 @@ export interface MeshDrawingOptions extends MeshValues {
  * memory of shared vertices. Positions are measured from the middle of the
  * mesh before rounding to 32 bits, and the drawing is placed there. */
 export function meshDrawing(mesh: TriangleMesh, { material, ...values }: MeshDrawingOptions) {
-  const { object, show, readHit } = drawMesh(mesh, values, {
+  const { object, update, readHit } = drawMesh(mesh, values, {
     material,
     ownsMaterial: false,
     normals: true,
   })
-  return Object.assign(object, { show, readHit })
+  return Object.assign(object, { update, readHit })
 }
 
 interface Surface {
@@ -55,7 +55,7 @@ export function drawMesh(
   /** Draw another mesh, or new values on the same one. On the same mesh,
    * values you do not name stay as they are. If this throws, the drawing stays
    * as it was. */
-  function show(next: TriangleMesh, values: MeshValues = {}) {
+  function update(next: TriangleMesh, values: MeshValues = {}) {
     if (next === current) {
       const attributes = valueAttributes(next, values)
       // A renderer keeps the old buffer if a value changes size in place.
@@ -75,7 +75,7 @@ export function drawMesh(
   }
 
   /** The point of the mesh under a hit from a Raycaster. Read it before the
-   * next `show`. */
+   * next `update`. */
   function readHit(hit: T.Intersection) {
     if (hit.object !== object || hit.faceIndex == null || !hit.barycoord)
       throw new TypeError('Expected a hit on this drawing')
@@ -83,7 +83,7 @@ export function drawMesh(
     const sum = a + b + c
     return current.point(hit.faceIndex, [a / sum, b / sum, c / sum])
   }
-  return { object, show, readHit }
+  return { object, update, readHit }
 }
 
 function meshGeometry(mesh: TriangleMesh, values: MeshValues, normals: boolean) {

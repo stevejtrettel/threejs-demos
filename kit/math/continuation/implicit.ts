@@ -5,8 +5,8 @@ import {
   makeJet,
   pushJet,
   series as along,
-  prepare,
-  prepareLinearization,
+  compile,
+  compileLinearization,
   space,
   stack,
   taylor,
@@ -20,8 +20,8 @@ import { check, dot, factor, max, type Vector } from './rows.ts'
 export function evaluator(f: Formula) {
   const n = f.source.size,
     m = f.target.size
-  const run = prepare(f),
-    at = prepareLinearization(f)
+  const run = compile(f),
+    at = compileLinearization(f)
   const seed = new Float64Array(m)
   function value(x: Vector) {
     const out = new Float64Array(m)

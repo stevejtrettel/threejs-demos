@@ -97,7 +97,7 @@ export function rods(paths: Paths, options: RodsOptions = {}) {
 
   /** Draw only the first n rods of each path. If n is not whole, the last rod
    * is partly grown. */
-  function show(n: number) {
+  function showFirst(n: number) {
     if (!(n >= 0)) throw new RangeError('Expected a number of rods')
     // Put the layer that was growing back to its full length.
     if (shown % 1 > 0) placeLayer(Math.ceil(shown))
@@ -132,7 +132,7 @@ export function rods(paths: Paths, options: RodsOptions = {}) {
     }
     const n = shown
     shown = Infinity
-    show(n)
+    showFirst(n)
   }
 
   function replace(old: T.InstancedMesh, capacity: number) {
@@ -157,7 +157,7 @@ export function rods(paths: Paths, options: RodsOptions = {}) {
   }
 
   update(paths)
-  return Object.assign(group, { show, update, dispose })
+  return Object.assign(group, { showFirst, update, dispose })
 }
 
 function instances(geometry: T.BufferGeometry, material: T.Material, capacity: number) {

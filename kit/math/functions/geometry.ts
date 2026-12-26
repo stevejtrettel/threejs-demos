@@ -1,13 +1,13 @@
 import { checkCoordinates, type Chart, type Range } from '../domain.ts'
 import { chartPath, metric } from '../metric.ts'
 import { apply, formula, partial, space, stack, type Formula } from './formula.ts'
-import { prepare } from './execute.ts'
+import { compile } from './execute.ts'
 
 /** A one-variable formula for (u,v). Differentiate once at construction. */
 export function chartPathFromFormula(range: Range, chart: Chart, f: Formula) {
   if (f.source.size !== 1 || f.target.size !== 2) throw new TypeError('Expected an R → R² formula')
   checkCoordinates(chart, { coordinateSpace: f.target })
-  const run = prepare(stack(f, partial(f, 0)))
+  const run = compile(stack(f, partial(f, 0)))
   const input = new Float64Array(1),
     out = new Float64Array(4)
   const path = chartPath(range, chart, t => {
@@ -46,7 +46,7 @@ export function metricFromFormula(chart: Chart, f: Formula) {
     const K = dVomegaU!.sub(dUomegaV!).div(A!.mul(C!))
     return [A!, B!, C!, omegaU!, omegaV!, K]
   })
-  const run = prepare(frame)
+  const run = compile(frame)
   const input = new Float64Array(2),
     out = new Float64Array(6)
   return metric(

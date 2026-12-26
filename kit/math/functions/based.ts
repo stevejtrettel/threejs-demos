@@ -12,7 +12,7 @@ import type { Space } from './formula.ts'
 import { evaluate, linearize, type MathMap } from './maps.ts'
 
 /** A local coordinate value. A point's identity identifies its fiber. */
-export interface Point<N extends number = number> {
+export interface BasedPoint<N extends number = number> {
   readonly kind: 'point'
   readonly space: Space<N>
   readonly coordinates: readonly number[]
@@ -20,13 +20,13 @@ export interface Point<N extends number = number> {
 
 export interface Tangent<N extends number = number> {
   readonly kind: 'tangent'
-  readonly at: Point<N>
+  readonly at: BasedPoint<N>
   readonly components: readonly number[]
 }
 
 export interface Covector<N extends number = number> {
   readonly kind: 'covector'
-  readonly at: Point<N>
+  readonly at: BasedPoint<N>
   readonly components: readonly number[]
 }
 
@@ -38,29 +38,35 @@ function snapshot(space: Space, values: ArrayLike<number>) {
   return Object.freeze(copy)
 }
 
-export function point<N extends number>(space: Space<N>, coordinates: ArrayLike<number>): Point<N> {
+export function point<N extends number>(
+  space: Space<N>,
+  coordinates: ArrayLike<number>,
+): BasedPoint<N> {
   return Object.freeze({ kind: 'point', space, coordinates: snapshot(space, coordinates) })
 }
 
-function checkPoint(p: Point, space?: Space) {
+function checkPoint(p: BasedPoint, space?: Space) {
   if (p.kind !== 'point') throw new TypeError('Expected a point')
   if (space && p.space !== space) throw new TypeError('Different coordinate space')
 }
 
-export function tangent<N extends number>(at: Point<N>, components: ArrayLike<number>): Tangent<N> {
+export function tangent<N extends number>(
+  at: BasedPoint<N>,
+  components: ArrayLike<number>,
+): Tangent<N> {
   checkPoint(at)
   return Object.freeze({ kind: 'tangent', at, components: snapshot(at.space, components) })
 }
 
 export function covector<N extends number>(
-  at: Point<N>,
+  at: BasedPoint<N>,
   components: ArrayLike<number>,
 ): Covector<N> {
   checkPoint(at)
   return Object.freeze({ kind: 'covector', at, components: snapshot(at.space, components) })
 }
 
-function checkBase(p: Point, x: Tangent | Covector, kind: 'tangent' | 'covector') {
+function checkBase(p: BasedPoint, x: Tangent | Covector, kind: 'tangent' | 'covector') {
   if (x.kind !== kind) throw new TypeError('Expected a ' + kind)
   if (x.at !== p) throw new TypeError('Different base point')
 }
@@ -75,14 +81,14 @@ export function pair(a: Covector, v: Tangent) {
   return sum
 }
 
-export function evaluateAt(f: MathMap, p: Point) {
+export function evaluateAt(f: MathMap, p: BasedPoint) {
   checkPoint(p, f.source)
   return point(f.target, evaluate(f, p.coordinates))
 }
 
 /** Retain one local calculation. Its output point is the base of every
  * pushed tangent and the required base of every covector to pull back. */
-export function linearizeAt<N extends number>(f: MathMap, p: Point<N>) {
+export function linearizeAt<N extends number>(f: MathMap, p: BasedPoint<N>) {
   checkPoint(p, f.source)
   const L = linearize(f, p.coordinates)
   const value = point(f.target, L.value)
@@ -100,7 +106,7 @@ export function linearizeAt<N extends number>(f: MathMap, p: Point<N>) {
   })
 }
 
-function checkDomain(domain: Chart, p: Point) {
+function checkDomain(domain: Chart, p: BasedPoint) {
   const u = p.coordinates[0]!,
     v = p.coordinates[1]!
   if (!domain.contains(u, v)) throw new EvaluationError('outside', 'chart', u, v)
@@ -150,7 +156,7 @@ interface FactoredMetric extends ChartCoordinates {
   frame(u: number, v: number): Pick<SurfaceFrame, 'A' | 'B' | 'C'>
 }
 
-export function metricAt<N extends number>(metric: FactoredMetric, p: Point<N>) {
+export function metricAt<N extends number>(metric: FactoredMetric, p: BasedPoint<N>) {
   checkPoint(p, coordinatesOf(metric))
   checkDomain(metric.chart, p)
   const { A, B, C } = metric.frame(p.coordinates[0]!, p.coordinates[1]!)

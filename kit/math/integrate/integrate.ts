@@ -7,7 +7,7 @@ import {
   type Trajectory,
 } from './trajectory.ts'
 
-export interface SolveOptions {
+export interface IntegrateOptions {
   from: number
   to: number
   /** Ordered in the direction of travel. Repeats are allowed. */
@@ -36,12 +36,12 @@ export interface Solution {
  * The stepper is reset and borrowed for this call. It may have stepped past
  * a terminal event. Use the owned result (t,y) to restart there.
  */
-export function solve(
+export function integrate(
   stepper: Stepper,
   initial: readonly number[] | Float64Array,
-  options: SolveOptions,
+  options: IntegrateOptions,
 ): Solution {
-  return integrate(stepper, initial, options)
+  return advance(stepper, initial, options)
 }
 
 export interface Recording extends Solution {
@@ -53,7 +53,7 @@ export interface Recording extends Solution {
 export function record(
   stepper: RecordingStepper,
   initial: readonly number[] | Float64Array,
-  options: SolveOptions & {
+  options: IntegrateOptions & {
     /** Inspect the stepper after each retained interval, clipped to a terminal event. */
     onStep?: (from: number, reached: number) => void
   },
@@ -61,7 +61,7 @@ export function record(
   if (typeof stepper.captureStep !== 'function')
     throw new TypeError('Stepper cannot record dense output')
   const pieces: RecordedStep[] = []
-  const result = integrate(stepper, initial, options, reached => {
+  const result = advance(stepper, initial, options, reached => {
     const piece = stepper.captureStep()
     if (piece.from !== stepper.tPrev || piece.reached !== stepper.t)
       throw new Error('Recorded step disagrees with accepted times')
@@ -72,10 +72,10 @@ export function record(
   return { ...result, trajectory: trajectory(pieces, result.t, result.y) }
 }
 
-function integrate(
+function advance(
   stepper: Stepper,
   initial: readonly number[] | Float64Array,
-  options: SolveOptions,
+  options: IntegrateOptions,
   capture?: (reached: number) => void,
 ): Solution {
   const { from, to, sampleAt = [], events = [], initialStep, maxSteps = 100_000 } = options

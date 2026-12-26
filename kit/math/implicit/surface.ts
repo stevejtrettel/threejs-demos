@@ -2,7 +2,7 @@ import type { Range } from '../domain.ts'
 import { differential, type Formula } from '../functions/index.ts'
 import type { Vector } from '../continuation/rows.ts'
 import { correct, distance, equations, whereDefined } from './equations.ts'
-import { onSheet, type Chart, type Growth, type Stop } from './grow.ts'
+import { onSheet, type LocalChart, type Growth, type Stop } from './grow.ts'
 import { joinCharts } from './join.ts'
 import { reportOn, type Report } from './report.ts'
 import { growToRims } from './rim.ts'
@@ -25,7 +25,7 @@ export interface SurfaceMesh {
 }
 
 export interface Atlas {
-  readonly charts: readonly Chart[]
+  readonly charts: readonly LocalChart[]
   /** Places growth could not continue past, even at the finest spacing. */
   readonly stops: readonly Stop[]
   readonly limited: boolean
@@ -85,7 +85,7 @@ export function implicitSurface(
   }
 
   /** A chart at a seed, or the reason there cannot be one. */
-  function seedChart(p: Point, sizes: Required<Spacing>): Chart | Stop {
+  function seedChart(p: Point, sizes: Required<Spacing>): LocalChart | Stop {
     const seed = coordinates(p)
     const point = correct(seed, sizes.spacing, rows)
     if (!point) return { reason: 'lost', point: seed }
@@ -116,7 +116,7 @@ export function implicitSurface(
       const { limit = 100_000 } = options
       if (!(Number.isSafeInteger(limit) && limit > 0))
         throw new RangeError('Expected a positive chart limit')
-      const starts: Chart[] = []
+      const starts: LocalChart[] = []
       const failed: Stop[] = []
       for (const seed of seeds) {
         const start = seedChart(seed, sizes)

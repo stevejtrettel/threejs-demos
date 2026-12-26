@@ -2,7 +2,7 @@ import { checkCoordinates, EvaluationError, type Chart, type Triple } from '../d
 import { patch, type Surface } from '../maps.ts'
 import type { SurfaceJet } from '../surface-geometry.ts'
 import type { Formula } from './formula.ts'
-import { prepare } from './execute.ts'
+import { compile } from './execute.ts'
 import { taylor } from './taylor.ts'
 
 export interface FormulaSurface extends Surface {
@@ -16,7 +16,7 @@ export function surfaceFromFormula(domain: Chart, f: Formula): FormulaSurface {
   if (f.source.size !== 2 || f.target.size !== 3)
     throw new TypeError('Expected a map from R² to R³')
   checkCoordinates(domain, { coordinateSpace: f.source })
-  const run = prepare(f)
+  const run = compile(f)
   const point = new Float64Array(2),
     value = new Float64Array(3)
   const X = patch<Triple>(domain, 3, (u, v) => {

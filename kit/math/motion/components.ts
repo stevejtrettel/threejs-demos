@@ -7,7 +7,7 @@ import {
   type Formula,
   type Space,
 } from '../functions/formula.ts'
-import { prepare } from '../functions/execute.ts'
+import { compile } from '../functions/execute.ts'
 import { Matrix } from '../linear/matrix.ts'
 
 // A metric is stored as the formula q ↦ (gᵢⱼ), all n² entries row by row.
@@ -71,7 +71,7 @@ function identity(n: number) {
 /** Evaluate the matrix at a point. Each result owns its storage. */
 export function matrixReader(g: Formula) {
   const n = g.source.size
-  const run = prepare(g)
+  const run = compile(g)
   return (q: Float64Array) => {
     const G = new Matrix(n, n)
     run(q, G.data)

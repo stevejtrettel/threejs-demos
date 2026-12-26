@@ -1,5 +1,5 @@
 import { EvaluationError } from '../domain.ts'
-import { jacobian, prepare, stack, type Formula } from '../functions/index.ts'
+import { jacobian, compile, stack, type Formula } from '../functions/index.ts'
 import { dot, type Vector } from '../continuation/rows.ts'
 
 /** One equation at one point: the linear condition value + gradient · step = 0. */
@@ -27,7 +27,7 @@ export function distance(p: Vector, q: Vector) {
 export function equations(F: Formula): Equations {
   const n = F.source.size
   const m = F.target.size
-  const run = prepare(stack(F, jacobian(F, 'pull')))
+  const run = compile(stack(F, jacobian(F, 'pull')))
   const out = new Float64Array(m * (n + 1))
   return p => {
     run(p, out)

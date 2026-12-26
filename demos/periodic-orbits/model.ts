@@ -1,4 +1,4 @@
-import { Dop853, solve } from 'kit/math'
+import { Dop853, integrate } from 'kit/math'
 import { trace, type System, type Row } from '../_shared/equations/branch.ts'
 
 export function initial(z: number[]) {
@@ -39,7 +39,7 @@ export function shoot(z: number[], variations = true, tol = 2e-12) {
     v = y[2]!,
     p = y[3]!
   if (variations) y.push(0, 1, (q * q - q) / v, 0, 0, 0, -p / v, 1, 0, 0, 1 / v, 0)
-  const run = solve(integrator(y.length, tol), y, {
+  const run = integrate(integrator(y.length, tol), y, {
     from: 0,
     to: 30,
     events: [crossing],
@@ -94,7 +94,7 @@ export type Orbit = ReturnType<typeof family>[number]
 // Separate four-state integration, with no event termination or sensitivities.
 export function replay({ z, period }: Orbit) {
   const start = initial(z)!
-  const s = solve(integrator(4, 2e-14), start, {
+  const s = integrate(integrator(4, 2e-14), start, {
     from: 0,
     to: period,
     sampleAt: Array.from({ length: 401 }, (_, i) => period * (i / 400)),
@@ -105,7 +105,7 @@ export function replay({ z, period }: Orbit) {
 export function returns(z: number[], duration = 300) {
   const start = initial(z)
   if (!start) return []
-  const run = solve(integrator(4, 1e-9), start, {
+  const run = integrate(integrator(4, 1e-9), start, {
     from: 0,
     to: duration,
     events: [{ ...crossing, terminal: false }],

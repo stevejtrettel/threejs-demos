@@ -1,9 +1,9 @@
-import { Dop853, solve, type Crossing, type RecordedStep } from 'kit/math'
+import { Dop853, integrate, type Crossing, type RecordedStep } from 'kit/math'
 import {
   space as coordinates,
   formula,
   action,
-  prepare,
+  compile,
   real,
   taylor,
   makeJet,
@@ -46,8 +46,8 @@ export function observeArc(measure: Observation) {
 }
 
 export function fifthMaximum({ hmax = 0.12, horizon = 120, tol = 2e-12 } = {}) {
-  const flow = prepare(field),
-    variation = prepare(action(field, 'push', true))
+  const flow = compile(field),
+    variation = compile(action(field, 'push', true))
   let integrations = 0
   function run(speed: number, withVariation: boolean) {
     if (!(speed > 1 && speed < Math.SQRT2))
@@ -168,7 +168,7 @@ export function fifthMaximum({ hmax = 0.12, horizon = 120, tol = 2e-12 } = {}) {
         { atol: tol, rtol: tol, hmax },
       )
       integrations++
-      const fixed = solve(stepper, initial, { from: 0, to: arc.time })
+      const fixed = integrate(stepper, initial, { from: 0, to: arc.time })
       if (fixed.status !== 'ok') throw new Error('Unresolved variational solve: ' + fixed.status)
 
       // X(h,tau) is the solution at speed s+h and time T+T'h+tau. Determine

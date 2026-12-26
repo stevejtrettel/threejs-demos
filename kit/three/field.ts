@@ -37,7 +37,7 @@ export function fieldSheet(field: MeshField, colors: FieldColors) {
   const material = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, toneMapped: false })
   material.colorNode = fieldColor('fieldValue', colors)
   const values = (u: MeshField) => ({ vertex: { fieldValue: u } })
-  const { object, show, readHit } = drawMesh(field.mesh, values(field), {
+  const { object, update, readHit } = drawMesh(field.mesh, values(field), {
     material,
     ownsMaterial: true,
     normals: false,
@@ -50,6 +50,6 @@ export function fieldSheet(field: MeshField, colors: FieldColors) {
     recolor,
     readHit,
     /** Draw another field, on the same mesh or on another. */
-    show: (next: MeshField) => show(next.mesh, values(next)),
+    update: (next: MeshField) => update(next.mesh, values(next)),
   })
 }

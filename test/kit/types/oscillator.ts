@@ -1,4 +1,4 @@
-import { Dop853, solve } from 'kit/math'
+import { Dop853, integrate } from 'kit/math'
 
 const oscillator = new Dop853(
   {
@@ -11,7 +11,7 @@ const oscillator = new Dop853(
   { rtol: 1e-12, atol: 1e-12 },
 )
 
-export const run = solve(oscillator, [1, 0], {
+export const run = integrate(oscillator, [1, 0], {
   from: 0,
   to: 2 * Math.PI,
   sampleAt: [0, 1, 2, 3, 4, 5, 6],

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Dop853, EvaluationError, record, solve } from 'kit/math'
+import { Dop853, EvaluationError, record, integrate } from 'kit/math'
 
 const fixed = { rtol: 0, atol: 0, fixedStep: true }
 const oscillator = {
@@ -27,7 +27,7 @@ for (const sign of [1, -1])
       from = 0.75,
       to = from + sign * 9
     const events = [{ name: 'axis', g: (_t, y) => y[0] }]
-    const baseline = solve(s, y0, { from, to, events })
+    const baseline = integrate(s, y0, { from, to, events })
     const expected = []
     s.reset(from, y0, sign)
     while (s.t !== to) {
@@ -106,7 +106,7 @@ test('a failed run owns only accepted steps, a single point has no curve', () =>
 test('recording opts in to dense work, solve keeps the endpoint-only cost', () => {
   const s = new Dop853(oscillator, fixed)
   const options = { from: 0, to: 1, initialStep: 0.25 }
-  const run = solve(s, [0, 1], options)
+  const run = integrate(s, [0, 1], options)
   assert.ok(!('trajectory' in run))
   const saved = record(s, [0, 1], options)
   assert.equal(saved.stats.evaluations, run.stats.evaluations + 3 * run.stats.accepted)
@@ -128,7 +128,7 @@ test('a nonfinite dense-only stage cannot produce a successful recording', () =>
     fixed,
   )
   const options = { from: 0, to: 1, initialStep: 1 }
-  assert.equal(solve(s, [0], options).status, 'ok')
+  assert.equal(integrate(s, [0], options).status, 'ok')
   assert.throws(
     () => record(s, [0], options),
     e => e instanceof EvaluationError && e.problem.kind === 'nonfinite',

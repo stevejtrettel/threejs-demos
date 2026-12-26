@@ -1,7 +1,7 @@
 import { EvaluationError } from '../domain.ts'
 import { Dop853 } from '../integrate/dop853.ts'
 import type { OdeEvent } from '../integrate/events.ts'
-import { record } from '../integrate/solve.ts'
+import { record } from '../integrate/integrate.ts'
 import type { StepStatus } from '../integrate/types.ts'
 import type { MechanicalSystem } from './mechanical.ts'
 import type { MetricField } from './metric.ts'

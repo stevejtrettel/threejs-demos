@@ -16,7 +16,7 @@ export function angle(y: number, x: number) {
 }
 
 // One scratch array per prepared evaluator. Read all inputs before output.
-export function prepare(f: Formula): Kernel {
+export function compile(f: Formula): Kernel {
   const v = new Float64Array(f.nodes.length)
   return (x, out) => {
     check(x, f.source.size)
@@ -126,7 +126,7 @@ export function emitNodes(f: Formula, input: (axis: number) => string, args = 'x
 
 // One owned snapshot per call, including its scratch. No dense matrix.
 // A different point can be linearized without invalidating previous results.
-export function prepareLinearization(f: Formula, backend = prepare) {
+export function compileLinearization(f: Formula, backend = compile) {
   const { values, from, to } = weights(f)
   const run = backend(values),
     n = f.source.size,

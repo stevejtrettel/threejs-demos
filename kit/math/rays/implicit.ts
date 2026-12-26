@@ -1,5 +1,5 @@
 import type { Triple } from '../domain.ts'
-import { prepare, valueAndGradient, type Formula } from '../functions/index.ts'
+import { compile, valueAndGradient, type Formula } from '../functions/index.ts'
 import { dot } from '../points.ts'
 import { checkUnit, pointAt, unit, type Ray } from './ray.ts'
 import type { Meeting, Shape } from './solids.ts'
@@ -29,7 +29,7 @@ export function implicitSolid(F: Formula, { within, step }: ImplicitOptions): Sh
   if (F.source.size !== 3 || F.target.size !== 1)
     throw new TypeError('Expected a scalar function on R³')
   if (!(step > 0 && Number.isFinite(step))) throw new RangeError('Expected a positive step')
-  const run = prepare(valueAndGradient(F))
+  const run = compile(valueAndGradient(F))
   const out = new Float64Array(4)
 
   function evaluate(p: Triple) {

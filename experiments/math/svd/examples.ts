@@ -1,5 +1,5 @@
 import { Matrix, matrix } from 'kit/math'
-import { prepareSystem, series } from 'kit/math/functions'
+import { systemFromFormula, series } from 'kit/math/functions'
 import { octa, platform } from '../linkages/examples.ts'
 import { linkage } from '../linkages/graph.ts'
 import { ranging } from '../least-squares/examples.ts'
@@ -9,7 +9,7 @@ import { ranging } from '../least-squares/examples.ts'
 // for the motion w to extend to second order.
 export function stress(kind: 'bricard' | 'locked' | 'generic') {
   const { constraints, seed } = linkage(octa(kind))
-  const J = prepareSystem(constraints)(seed).jacobian
+  const J = systemFromFormula(constraints)(seed).jacobian
   const F = J.svd({ rtol: 1e-10 })
   const stresses = F.leftKernel()
   const modes = F.kernel().map(w => {

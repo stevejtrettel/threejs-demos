@@ -53,7 +53,7 @@ restart()
 page.start(seconds => {
   // The longest walks take hundreds of steps, so speed up as they go.
   if (seconds > 0) steps += seconds * (2 + steps / 2)
-  drawing.show(steps)
+  drawing.showFirst(steps)
   if (steps > Math.max(...paths.map(path => path.length))) page.toggle(false)
   stage.render()
 })

@@ -58,21 +58,21 @@ test('every segment becomes a rod and every point a ball, in two draws', () => {
 
 test('show draws the first part of each path and grows the last rod', () => {
   const drawing = rods(paths)
-  drawing.show(0)
+  drawing.showFirst(0)
   assert.deepEqual([read(drawing).rods.length, read(drawing).balls.length], [0, 3])
-  drawing.show(1.5)
+  drawing.showFirst(1.5)
   const seen = read(drawing)
   assert.equal(seen.rods.length, 3)
   near(seen.rods[2][0], [2, 0, 0])
   near(seen.rods[2][1], [2, 1.5, 0])
   near(seen.balls.at(-1), [2, 1.5, 0])
-  drawing.show(2.25)
+  drawing.showFirst(2.25)
   near(read(drawing).rods[2][1], [2, 3, 0])
   near(read(drawing).rods[3][1], [2, 3, 0.25])
-  drawing.show(Infinity)
+  drawing.showFirst(Infinity)
   assert.deepEqual(read(drawing), read(rods(paths)))
-  assert.throws(() => drawing.show(-1), RangeError)
-  assert.throws(() => drawing.show(NaN), RangeError)
+  assert.throws(() => drawing.showFirst(-1), RangeError)
+  assert.throws(() => drawing.showFirst(NaN), RangeError)
 })
 
 test('update takes more paths or fewer and keeps what is shown', () => {
@@ -83,11 +83,11 @@ test('update takes more paths or fewer and keeps what is shown', () => {
     ],
   ])
   drawing.children[0].castShadow = true
-  drawing.show(1)
+  drawing.showFirst(1)
   drawing.update(paths)
   assert.equal(drawing.children[0].castShadow, true)
   assert.equal(read(drawing).rods.length, 2)
-  drawing.show(Infinity)
+  drawing.showFirst(Infinity)
   assert.deepEqual(read(drawing), read(rods(paths)))
   const [bars] = drawing.children
   drawing.update([

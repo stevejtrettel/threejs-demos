@@ -8,7 +8,7 @@ Suppose I click the third collinear configuration of the figure eight. I want to
 
 ## Record an orbit
 
-Use [`solve`](../../../kit/math/integrate/solve.ts) for a final state, requested samples and events. Use `record` when you want to ask new questions between those times after integration has finished.
+Use [`solve`](../../../kit/math/integrate/integrate.ts) for a final state, requested samples and events. Use `record` when you want to ask new questions between those times after integration has finished.
 
 ```ts
 const problem = planarThreeBody([1/3, 1/3, 1/3])

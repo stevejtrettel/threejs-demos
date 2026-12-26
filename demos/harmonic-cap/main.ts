@@ -61,7 +61,7 @@ function update() {
         ? ''
         : ' · gap from stereographic projection ' + stereographicGap(map, height).toExponential(1))
   }
-  surface.show(flatten(map, page.value('flat')), { vertex: { chart: coordinates(map) } })
+  surface.update(flatten(map, page.value('flat')), { vertex: { chart: coordinates(map) } })
 }
 
 page.bind(

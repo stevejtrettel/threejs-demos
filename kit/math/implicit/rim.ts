@@ -1,6 +1,6 @@
 import { dot, type Vector } from '../continuation/rows.ts'
 import { along, correct, distance, plane, whereDefined, type Equations } from './equations.ts'
-import { growCharts, type Chart, type Growth } from './grow.ts'
+import { growCharts, type LocalChart, type Growth } from './grow.ts'
 import { spacingAt, type Local, type Spacing } from './spacing.ts'
 import type { Frame } from './tangent.ts'
 
@@ -20,7 +20,7 @@ function traceRim(
   G: Equations,
   start: Vector,
   sizes: Required<Spacing>,
-): Chart[] | undefined {
+): LocalChart[] | undefined {
   function station(point: Vector): Station | undefined {
     const frame = local.frame(point)
     if (!frame) return undefined
@@ -91,11 +91,11 @@ function traceRim(
   }
   return undefined
 
-  function place(): Chart[] | undefined {
+  function place(): LocalChart[] | undefined {
     const total = count.at(-1)!
     const n = Math.ceil(total)
     if (n < 6) return undefined
-    const charts: Chart[] = []
+    const charts: LocalChart[] = []
     let j = 0
     for (let i = 0; i < n; i++) {
       const target = (i * total) / n
@@ -124,12 +124,12 @@ function traceRim(
  * loop that was crossed, and start again from the loops. */
 export function growToRims(
   local: Local,
-  seeds: readonly Chart[],
+  seeds: readonly LocalChart[],
   sizes: Required<Spacing>,
   limit: number,
 ): Growth {
   const { region } = local
-  const rims: Chart[][] = []
+  const rims: LocalChart[][] = []
   const untraced: Vector[] = []
   for (;;) {
     const growth = growCharts(local, [...rims.flat(), ...seeds], sizes, limit)
@@ -150,6 +150,6 @@ export function growToRims(
   }
 }
 
-function isNear(p: Vector, charts: readonly Chart[]) {
+function isNear(p: Vector, charts: readonly LocalChart[]) {
   return charts.some(chart => distance(chart.point, p) < 0.75 * chart.spacing)
 }

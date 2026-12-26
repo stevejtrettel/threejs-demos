@@ -1,15 +1,15 @@
 import { Matrix } from '../linear/matrix.ts'
 import { jacobian, stack } from './formula.ts'
-import { prepare } from './execute.ts'
+import { compile } from './execute.ts'
 import { linearize, type MathMap } from './maps.ts'
 
 /** Prepare a joint value and dense Jacobian callback for Newton and fitting.
  * Each result owns its storage. A numerical map is linearized once per call. */
-export function prepareSystem(f: MathMap) {
+export function systemFromFormula(f: MathMap) {
   const n = f.source.size,
     m = f.target.size
   if ('nodes' in f) {
-    const run = prepare(stack(f, jacobian(f)))
+    const run = compile(stack(f, jacobian(f)))
     return (x: Float64Array) => {
       const out = new Float64Array(m * (n + 1))
       run(x, out)

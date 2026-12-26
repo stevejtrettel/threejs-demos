@@ -20,8 +20,8 @@ const paths = [
 const drawing = rods(paths, { radius: 0.03, joint: 0.06, color: k => ['gold', 'skyblue'][k]! })
 scene.add(drawing)
 
-drawing.show(1.5) // the first rod of each path, and half of the second
-drawing.show(Infinity) // everything
+drawing.showFirst(1.5) // the first rod of each path, and half of the second
+drawing.showFirst(Infinity) // everything
 drawing.update(others) // other paths, as many as you like
 drawing.dispose()
 ```
@@ -35,6 +35,6 @@ However many paths there are, this takes two draw calls, one for the cylinders a
 | `color`    | One color, or a function of the path's index. It is read again at each `update`.  |
 | `material` | Your own Three.js material. It is multiplied by the color, and you dispose of it. |
 
-- **`show(n)`** keeps the first n rods of every path. A path with fewer is shown whole. To grow paths at a steady pace, pass a number that increases with time. After an `update` the same n still applies.
+- **`showFirst(n)`** keeps the first n rods of every path. A path with fewer is shown whole. To grow paths at a steady pace, pass a number that increases with time. After an `update` the same n still applies.
 - **`update(paths)`** may change the number of paths and their lengths. It rewrites every rod, which is cheap for thousands of them.
 - For shadows, set `castShadow` on `drawing.children`. It survives updates.

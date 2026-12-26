@@ -16,7 +16,7 @@ export {
   type Expr,
   type Formula,
 } from './formula.ts'
-export { prepare, prepareLinearization, emit, type Kernel } from './execute.ts'
+export { compile, compileLinearization, emit, type Kernel } from './execute.ts'
 export {
   compose,
   numerical,
@@ -32,7 +32,7 @@ export { elementEnergy, elementSum, emitElementSum } from './element-sum.ts'
 export { surfaceFromFormula, type FormulaSurface } from './surface.ts'
 export { partial } from './partial.ts'
 export { chartPathFromFormula, metricFromFormula } from './geometry.ts'
-export { prepareSystem } from './system.ts'
+export { systemFromFormula } from './system.ts'
 export {
   flow,
   type FlowOptions,
@@ -50,7 +50,7 @@ export {
   linearizeAt,
   metricAt,
   velocityAt,
-  type Point,
+  type BasedPoint,
   type Tangent,
   type Covector,
 } from './based.ts'

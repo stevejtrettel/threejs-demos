@@ -172,7 +172,7 @@ The field must extend past the visible rectangle so that internal Runge–Kutta 
 For $x''=-x$, start at rest at $x=1$. Request the state at integer times and find every crossing of $x=0$ along the way.
 
 ```ts
-import { Dop853, solve } from 'kit/math'
+import { Dop853, integrate } from 'kit/math'
 
 const oscillator = new Dop853(
   {
@@ -185,7 +185,7 @@ const oscillator = new Dop853(
   { rtol: 1e-12, atol: 1e-12 },
 )
 
-const run = solve(oscillator, [1, 0], {
+const run = integrate(oscillator, [1, 0], {
   from: 0,
   to: 2 * Math.PI,
   sampleAt: [0, 1, 2, 3, 4, 5, 6],
@@ -317,12 +317,12 @@ Run `npm run cut` to compare the [3D surface and planar chart](../demos/saddle-c
 
 ```ts
 import { surface } from 'kit/math'
-import { triangulate, cut, ball, sections } from 'kit/geometry'
+import { triangulate, cut, insideBall, sections } from 'kit/geometry'
 
 const saddle = surface([-1.25, 1.25], [-1.25, 1.25], (u, v) => [u, v, u * v])
 const patch = triangulate(saddle, { samples: [65, 65] })
 const K = patch.sampleField((u, v) => -1 / (1 + u * u + v * v) ** 2)
-const piece = cut(patch.mesh, ball(1))
+const piece = cut(patch.mesh, insideBall(1))
 const curvature = piece.restrict(K)
 const contours = sections(curvature, [-0.75, -0.5, -0.3])
 
@@ -336,7 +336,7 @@ for (const { level, lines } of contours) {
 ```
 
 - Reuse the patch and field when changing the radius. `restrict` interpolates the existing values at new vertices. The rim already refers to the original faces, so use `rim.inChart(patch.coordinates)`. Contours of the restricted field refer to the cut mesh. Use `piece.source` to recover their original face and barycentric weights. Pass `line.path` to `pathTubes` and the chart path to `svgPath`.
-- `cut(mesh, f, level = 0)` keeps the area where the linear interpolation of vertex values is at most the level. Supply a mesh field or a function of x, y, z. `ball(R, center)` samples squared distance from the center minus R². Features entirely between samples can disappear. At R = 1 the smooth outer contour fits just inside the ball. The 17 × 17 grid splits it into four arcs. At 65 × 65 it closes and the maximum radial error at rim vertices falls from 0.01079 to 0.000695.
+- `cut(mesh, f, level = 0)` keeps the area where the linear interpolation of vertex values is at most the level. Supply a mesh field or a function of x, y, z. `insideBall(R, center)` samples squared distance from the center minus R². Features entirely between samples can disappear. At R = 1 the smooth outer contour fits just inside the ball. The 17 × 17 grid splits it into four arcs. At 65 × 65 it closes and the maximum radial error at rim vertices falls from 0.01079 to 0.000695.
 - `piece.rim` contains boundary edges on the level. `boundary(piece.mesh)` includes inherited boundaries and holes. Sections follow the same sublevel boundary convention. Flat faces appear in `plateaus` by face index. Shared interior edges cancel, isolated contacts contribute no line and junctions split paths. Use consistently oriented manifold triangles.
 - Samples run fastest in u. Cells touching failed evaluations are omitted and `patch.issues` uses the original grid indices. For `periodic: 'u'`, `'v'` or `'both'`, count distinct samples. The seam shares vertices while each face keeps its own chart coordinates. Chart paths break at jumps across the seam.
 - For existing buffers use `triangleMesh({ x, faces })` from `kit/geometry` and `mesh.field(values)`. The [mesh file](#save-and-read-vertex-fields) preserves triangles and fields only. Keep chart and source mappings separately. See the [geometry tests](../test/kit/geometry.test.mjs).

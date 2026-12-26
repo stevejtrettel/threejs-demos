@@ -6,7 +6,7 @@ import {
   RegularizedStepper,
   planarThreeBody,
   record,
-  solve,
+  integrate,
 } from 'kit/math'
 import { pairProjection } from '../../kit/math/regularize/levi-civita-pair.ts'
 import { chooseChart } from '../../kit/math/regularize/switching.ts'
@@ -27,8 +27,8 @@ const model = fall()
 
 test('Burrau agrees with Cartesian dynamics and conserves energy', () => {
   const s = new RegularizedStepper(problem, opts)
-  const a = solve(s, start, { from: 0, to: 10 })
-  const b = solve(new Dop853(problem.system, opts), start, { from: 0, to: 10 })
+  const a = integrate(s, start, { from: 0, to: 10 })
+  const b = integrate(new Dop853(problem.system, opts), start, { from: 0, to: 10 })
   a.y.forEach((v, i) => near(v, b.y[i], 1e-8))
   assert.ok(a.stats.accepted < 0.6 * b.stats.accepted)
   const E = problem.energy(initial)

@@ -1,6 +1,6 @@
 // Node only. Compare the same Float64 RHS in a tight loop on varying states.
 import assert from 'node:assert/strict'
-import { action, emit, prepare } from 'kit/math/functions'
+import { action, emit, compile } from 'kit/math/functions'
 import { pendulum } from './examples.ts'
 
 function direct(x, y) {
@@ -49,7 +49,7 @@ for (const F of [dynamics, action(dynamics, 'push', true)]) {
   const code = emit(F)
   const compiled = (await import('data:text/javascript,' + encodeURIComponent(code))).default
   console.log(n, 'components,', F.nodes.length, 'nodes,', code.length, 'bytes JS')
-  const a = measure('interpreted', prepare(F), n)
+  const a = measure('interpreted', compile(F), n)
   const b = measure('emitted', compiled, n)
   assert(Math.abs(a - b) < 1e-8)
   if (n === 4) assert(Math.abs(b - ref) < 1e-8)

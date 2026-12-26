@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { Dop853, solve } from 'kit/math'
+import { Dop853, integrate } from 'kit/math'
 import { run as example } from './types/oscillator.ts'
 
 const oscillator = {
@@ -66,14 +66,14 @@ test('dense sampling and events leave integration unchanged and results survive 
   const stepper = adaptive(oscillator),
     initial = [1, 0]
   const sampleAt = Array.from({ length: 1001 }, (_, i) => i / 100)
-  const run = solve(stepper, initial, {
+  const run = integrate(stepper, initial, {
     from: 0,
     to: 10,
     sampleAt,
     events: [{ name: 'axis', g: (_, y) => y[0], slope: (_, y) => y[1] }],
   })
   assert.equal(run.status, 'ok')
-  const bare = solve(stepper, initial, { from: 0, to: 10 })
+  const bare = integrate(stepper, initial, { from: 0, to: 10 })
   assert.deepEqual(run.y, bare.y)
   assert.equal(run.stats.accepted, bare.stats.accepted)
   assert.equal(run.stats.rejected, bare.stats.rejected)
@@ -104,7 +104,7 @@ test('two crossings inside one step, including a narrow excursion and backward t
       const from = dir > 0 ? 0 : 1,
         to = 1 - from
       const g = t => (t - 0.5) ** 2 - halfWidth ** 2
-      const run = solve(fixed(constant), [2], {
+      const run = integrate(fixed(constant), [2], {
         from,
         to,
         initialStep: 1,
@@ -123,7 +123,7 @@ test('two crossings inside one step, including a narrow excursion and backward t
 })
 
 test('endpoint roots belong to the incoming step, starting zero is skipped', () => {
-  const line = solve(fixed(constant), [1], {
+  const line = integrate(fixed(constant), [1], {
     from: 0,
     to: 2,
     initialStep: 0.5,
@@ -136,7 +136,7 @@ test('endpoint roots belong to the incoming step, starting zero is skipped', () 
     line.events.map(e => e.t),
     [1],
   )
-  const twice = solve(fixed(constant), [1], {
+  const twice = integrate(fixed(constant), [1], {
     from: 0,
     to: 1,
     initialStep: 1,
@@ -150,7 +150,7 @@ test('endpoint roots belong to the incoming step, starting zero is skipped', () 
 
 test('terminal events trim both samples and later events, retaining ties in declaration order', () => {
   const stepper = fixed(constant)
-  const run = solve(stepper, [9], {
+  const run = integrate(stepper, [9], {
     from: 1,
     to: 0,
     initialStep: 1,
@@ -182,7 +182,7 @@ test('time-dependent RHS, descending samples, empty intervals and failures', () 
       out[0] = 2 * t
     },
   })
-  const run = solve(s, [1], {
+  const run = integrate(s, [1], {
     from: 1,
     to: 0,
     initialStep: 0.5,
@@ -193,7 +193,7 @@ test('time-dependent RHS, descending samples, empty intervals and failures', () 
   assert.equal(run.t, 0.5)
   assert.equal(run.values.length, 3)
   run.times.forEach((t, i) => near(run.values[i], t * t))
-  const zero = solve(adaptive(constant), [4], { from: 1, to: 1, sampleAt: [1] })
+  const zero = integrate(adaptive(constant), [4], { from: 1, to: 1, sampleAt: [1] })
   assert.equal(zero.stats.accepted, 0)
   assert.deepEqual([...zero.values], [4])
   const broken = fixed({
@@ -202,7 +202,7 @@ test('time-dependent RHS, descending samples, empty intervals and failures', () 
       out[0] = NaN
     },
   })
-  const bad = solve(broken, [4], { from: 0, to: 1, initialStep: 0.5, sampleAt: [0, 0.5] })
+  const bad = integrate(broken, [4], { from: 0, to: 1, initialStep: 0.5, sampleAt: [0, 0.5] })
   assert.equal(bad.status, 'nonFinite')
   assert.equal(bad.t, 0)
   assert.deepEqual([...bad.values], [4])
@@ -220,9 +220,9 @@ test('reject invalid requests and nonfinite event evaluations', () => {
     { initialStep: 0 },
     { events: [{ name: 'bad', g: () => NaN }] },
   ]) {
-    assert.throws(() => solve(s, [1], { from: 0, to: 1, ...opts }), RangeError)
+    assert.throws(() => integrate(s, [1], { from: 0, to: 1, ...opts }), RangeError)
   }
-  assert.throws(() => solve(s, [0, 1], { from: 0, to: 1 }), RangeError)
+  assert.throws(() => integrate(s, [0, 1], { from: 0, to: 1 }), RangeError)
   assert.throws(() => new Dop853(constant, { hmax: -1, rtol: 1e-8, atol: 1e-8 }), RangeError)
 })
 
@@ -262,7 +262,7 @@ test('a planar figure eight returns through six syzygies with only two output sa
     { rtol: 1e-13, atol: 1e-13 },
   )
   const area = (_, q) => (q[2] - q[0]) * (q[5] - q[1]) - (q[3] - q[1]) * (q[4] - q[0])
-  const run = solve(three, initial, {
+  const run = integrate(three, initial, {
     from: 0,
     to: period * 1.01,
     sampleAt: [0, period],
@@ -278,7 +278,7 @@ test('subdivide a single accepted step in either direction, counting shared endp
   for (const from of [0, 1]) {
     const to = 1 - from
     const g = t => (t - 0.25) * (t - 0.5) * (t - 0.75)
-    const run = solve(fixed(constant), [2], {
+    const run = integrate(fixed(constant), [2], {
       from,
       to,
       initialStep: 1,
@@ -298,7 +298,7 @@ test('subdivide a single accepted step in either direction, counting shared endp
   for (const subdivisions of [0, -1, 0.5, Infinity, NaN]) {
     assert.throws(
       () =>
-        solve(fixed(constant), [0], {
+        integrate(fixed(constant), [0], {
           from: 0,
           to: 1,
           initialStep: 1,

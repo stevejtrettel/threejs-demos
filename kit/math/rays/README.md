@@ -38,7 +38,7 @@ threeScene.add(
 
 `bounces` counts every point after the start, including those where light passes through a surface or scatters inside a medium. A generous number costs nothing, since a path stops when it is absorbed or leaves.
 
-To draw paths growing from the start, use `show` from [rods](../../three/rods.md), as in [two rays among mirrors](../../../demos/ray-chaos/main.ts).
+To draw paths growing from the start, use `showFirst` from [rods](../../three/rods.md), as in [two rays among mirrors](../../../demos/ray-chaos/main.ts).
 
 **Randomness.** `seeded(k)` is a stream of random numbers fixed by the integer k. Give each path its own seed. The picture is then the same every time, and paths move smoothly when you change the scene. If nothing in the scene is random you can leave `random` out. If something is, leaving it out throws.
 

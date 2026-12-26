@@ -9,7 +9,7 @@ export { triangleMesh, type MeshField, type MeshPoint, type TriangleMesh }
 type Scalar = (x: number, y: number, z: number) => number
 
 /** Sample squared distance minus r². The cut interpolates these samples. */
-export function ball(radius: number, [a, b, c]: Triple = [0, 0, 0]): Scalar {
+export function insideBall(radius: number, [a, b, c]: Triple = [0, 0, 0]): Scalar {
   if (!(radius > 0) || ![radius, a, b, c].every(Number.isFinite))
     throw new RangeError('Invalid ball')
   return (x, y, z) => (x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2 - radius ** 2

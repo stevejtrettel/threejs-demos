@@ -4,7 +4,7 @@ import {
   differential,
   formula,
   partial,
-  prepare,
+  compile,
   real,
   space,
   taylor,
@@ -55,7 +55,7 @@ function firstKind(g: Formula) {
 
 export function metric(U: Chart, g: Formula) {
   if (g.source !== U.coords || g.target !== symmetric) throw new TypeError('Wrong metric spaces')
-  const read = prepare(g)
+  const read = compile(g)
   const state = space('chart position and velocity', 4)
   const rate = space('chart velocity and acceleration', 4)
   let connection: Formula | undefined
@@ -98,7 +98,7 @@ export function metric(U: Chart, g: Formula) {
   function hessian(f: Formula) {
     if (f.source !== U.coords || f.target !== real) throw new TypeError('Wrong field spaces')
     const plan = taylor(f, 2),
-      gamma = prepare(coefficients())
+      gamma = compile(coefficients())
     return (p: Point) => {
       const M = at(p)
       const j = plan.at(p.xy)

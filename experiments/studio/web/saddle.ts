@@ -1,7 +1,7 @@
 import * as T from 'three-study/webgpu'
 import { mix, smoothstep, color } from 'three-study/tsl'
 import { surface } from 'kit/math'
-import { ball, cut, sections, triangulate, type MeshPoint } from 'kit/geometry'
+import { insideBall, cut, sections, triangulate, type MeshPoint } from 'kit/geometry'
 import { samplePath } from 'kit/paths'
 import { gridInk } from 'kit/three'
 import { pathTubes } from 'kit/three/path'
@@ -20,7 +20,7 @@ function sampled(n: number) {
   return { patch, curvature: patch.sampleField(K), u: patch.sampleField(u => u), v: patch.sampleField((_, v) => v) }
 }
 function cutAt({ patch, curvature, u, v }: ReturnType<typeof sampled>, R: number) {
-  const piece = cut(patch.mesh, ball(R))
+  const piece = cut(patch.mesh, insideBall(R))
   const field = piece.restrict(curvature)
   const uv = (p: MeshPoint) => patch.coordinates(piece.source(p))
   return { patch, piece, field, uv, chart: [piece.restrict(u), piece.restrict(v)] as const, rim: piece.rim, contour: sections(field, [level])[0]!.lines }

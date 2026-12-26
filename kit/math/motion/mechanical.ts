@@ -1,5 +1,5 @@
 import { EvaluationError } from '../domain.ts'
-import { prepare, type Kernel } from '../functions/execute.ts'
+import { compile, type Kernel } from '../functions/execute.ts'
 import {
   apply,
   differential,
@@ -39,8 +39,8 @@ export function mechanicalSystem(g: MetricField, V?: Formula): MechanicalSystem 
     const kinetic = bilinear(apply(g.components, ...q), v, v).mul(0.5)
     return V ? kinetic.sub(apply(V, ...q)[0]!) : kinetic
   })
-  const lagrangian = prepare(L)
-  const dL = prepare(differential(L))
+  const lagrangian = compile(L)
+  const dL = compile(differential(L))
   const matrix = matrixReader(g.components)
 
   // From (q, p) find (q, v), and keep the factors of g for further solves.
@@ -99,7 +99,7 @@ function linearization(
   const n = L.source.size / 2
   let hessian: Kernel | undefined
   return state => {
-    hessian ??= prepare(hessianAction(L))
+    hessian ??= compile(hessianAction(L))
     const { x, factors } = legendre(state)
     const value = new Float64Array(2 * n)
     run(state, value)

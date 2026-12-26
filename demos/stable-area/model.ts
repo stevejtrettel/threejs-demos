@@ -1,5 +1,5 @@
 import type { Pair } from 'kit/math'
-import { formula, prepare as compile, space } from 'kit/math/functions'
+import { formula, compile, space } from 'kit/math/functions'
 import { levelSet } from 'kit/math/continuation'
 import { chart, equation, fan, fixedInner } from './fan.ts'
 

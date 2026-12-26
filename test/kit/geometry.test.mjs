@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { surface } from 'kit/math'
-import { triangleMesh, triangulate, cut, ball, boundary, sections } from 'kit/geometry'
+import { triangleMesh, triangulate, cut, insideBall, boundary, sections } from 'kit/geometry'
 import { encodeMeshFields, readMeshFields } from 'kit/mesh-fields'
 import { runs } from 'kit/paths'
 import { experiment, X, K, levels, smoothRim } from '../../demos/saddle-cut/model.ts'
@@ -11,7 +11,7 @@ const plane = surface([-1, 1], [-1, 1], (u, v) => [u, v, 0])
 
 test('the rim uses exactly the oriented boundary edges and positions of the clipped saddle', () => {
   const { mesh } = triangulate(X, { samples: [17, 17] })
-  const piece = cut(mesh, ball(1))
+  const piece = cut(mesh, insideBall(1))
   const borders = boundary(piece.mesh)
   assert.equal(borders.length, 1)
   assert.equal(piece.rim.length, 1)
@@ -41,7 +41,7 @@ test('the rim uses exactly the oriented boundary edges and positions of the clip
 test('a linear field agrees at face interiors before and after clipping and file replay', () => {
   const patch = triangulate(X, { samples: [11, 9] })
   const k = patch.sampleField(K)
-  const piece = cut(patch.mesh, ball(0.95))
+  const piece = cut(patch.mesh, insideBall(0.95))
   const field = piece.restrict(k)
   const saved = readMeshFields(encodeMeshFields({ curvature: field }))
   for (let i = 0; i < piece.mesh.triangles; i++) {
@@ -152,7 +152,7 @@ test('edge ties, plateaus, branch points, contact and empty area have explicit o
     x: Float64Array.of(-2, -2, 0, 2, -2, 0, 0, 2, 0),
     faces: Uint32Array.of(0, 1, 2),
   })
-  assert.equal(cut(triangle, ball(0.1)).mesh.triangles, 0)
+  assert.equal(cut(triangle, insideBall(0.1)).mesh.triangles, 0)
 })
 
 test('rectangular grids keep u-fastest order across positions and fields', () => {

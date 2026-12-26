@@ -1,5 +1,5 @@
 import { EvaluationError } from '../domain.ts'
-import { prepare, type Kernel } from '../functions/execute.ts'
+import { compile, type Kernel } from '../functions/execute.ts'
 import { apply, differential, formula, type Formula, type Space } from '../functions/formula.ts'
 import type { MathMap } from '../functions/maps.ts'
 import type { OdeSystem } from '../integrate/types.ts'
@@ -27,9 +27,9 @@ export function hamiltonianSystem(H: Formula): HamiltonianSystem {
     const d = apply(dH, ...state)
     return [...d.slice(n), ...d.slice(0, n).map(force => force.mul(-1))]
   })
-  const value = prepare(H)
+  const value = compile(H)
   return {
-    ...odeSystem(phase, prepare(field)),
+    ...odeSystem(phase, compile(field)),
     phase,
     field,
     separable: isSeparable(field),

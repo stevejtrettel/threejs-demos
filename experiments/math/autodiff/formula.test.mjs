@@ -7,17 +7,17 @@ import {
   action,
   partial,
   jacobian,
-  prepare,
+  compile,
   evaluate,
   emit,
-  prepareLinearization,
+  compileLinearization,
   taylor,
 } from 'kit/math/functions'
 import { planarThreeBody } from '../../../kit/math/three-body.ts'
 import { jet } from './jets.mjs'
 import { orbit, kepler } from './examples.ts'
 import { Dop853 } from '../../../kit/math/integrate/dop853.ts'
-import { solve } from '../../../kit/math/integrate/solve.ts'
+import { integrate } from '../../../kit/math/integrate/integrate.ts'
 import {
   real,
   time,
@@ -68,7 +68,7 @@ test('reverse accumulation with duplicate outputs, inactive input and constant',
   const point = [2, 3],
     w = [3, -1, 7]
   near(evaluate(action(dup, 'pull'), [...point, ...w]), [2, 0])
-  near(call(prepareLinearization(dup)(vec(...point)).pull, w, 2), [2, 0])
+  near(call(compileLinearization(dup)(vec(...point)).pull, w, 2), [2, 0])
   near(evaluate(jacobian(dup, 'push'), point), [1, 0, 1, 0, 0, 0])
   near(evaluate(jacobian(dup, 'pull'), point), [1, 0, 1, 0, 0, 0])
 })
@@ -77,7 +77,7 @@ test('gravity value, push and pull, durable snapshots, emitted modules', async (
   const x = vec(3, 4, 2),
     v = vec(0.3, -0.7, 0.6),
     w = vec(2, 1)
-  const at = prepareLinearization(gravity)
+  const at = compileLinearization(gravity)
   const L = at(x)
   x.fill(1)
   at(x)
@@ -166,7 +166,7 @@ test('planetary field matches original implementation, translations and step swe
     field = planarThreeBody(masses).system
   const x = vec(1, 3, -2, -1, 1, -1, 0, 0, 0, 0, 0, 0)
   const rhs = (y) => call((p, out) => field.rhs(0, p, out), y, 12)
-  const at = prepareLinearization(f)(x)
+  const at = compileLinearization(f)(x)
   near(at.value, rhs(x))
   near(call(at.push, [1, 2, 1, 2, 1, 2, 0, 0, 0, 0, 0, 0], 12), new Float64Array(12))
   const v = x.map((_, i) => Math.sin(i)),
@@ -185,10 +185,10 @@ test('planetary field matches original implementation, translations and step swe
 test('value domain and derivative domain can differ', () => {
   const root = formula(time, real, (x) => [x.sqrt()])
   near(evaluate(root, [0]), [0])
-  assert.throws(() => prepareLinearization(root)(vec(0)), RangeError)
+  assert.throws(() => compileLinearization(root)(vec(0)), RangeError)
   assert.throws(() => taylor(root, 2).at([0]), RangeError)
   assert.throws(() => evaluate(gravity, [0, 0, 1]), RangeError)
-  assert.throws(() => prepare(gravity)(vec(1), vec(0, 0)), RangeError)
+  assert.throws(() => compile(gravity)(vec(1), vec(0, 0)), RangeError)
 })
 
 test('Kepler solve with custom implicit rule and formula after it', () => {
@@ -239,7 +239,7 @@ test('full gravity matrix and both products against analytic blocks and finite d
     u / r ** 3,
   ])
   near(evaluate(jacobian(gravity), x), J)
-  const L = prepareLinearization(gravity)(vec(...x))
+  const L = compileLinearization(gravity)(vec(...x))
   const push = call(L.push, v, 2),
     pull = call(L.pull, w, 3)
   near(push, [dot(J.slice(0, 3), v), dot(J.slice(3), v)])
@@ -280,7 +280,7 @@ test('integrate state and one variation with a fused emitted field, check fresh 
   const initial = [1, 3, -2, -1, 1, -1, 0, 0, 0, 0, 0, 0],
     v = initial.map((_, i) => Math.sin(i))
   function end(system, x) {
-    const s = solve(new Dop853(system, { atol: 1e-12, rtol: 1e-12 }), x, { from: 0, to: 1 })
+    const s = integrate(new Dop853(system, { atol: 1e-12, rtol: 1e-12 }), x, { from: 0, to: 1 })
     assert.equal(s.status, 'ok')
     return s.y
   }

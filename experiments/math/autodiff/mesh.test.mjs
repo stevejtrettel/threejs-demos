@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { sphere, torus } from '../../../demos/ddg/mesh.ts'
-import { valueAndGradient, emitElementSum, prepare, space, formula } from 'kit/math/functions'
+import { valueAndGradient, emitElementSum, compile, space, formula } from 'kit/math/functions'
 import { triangleArea, wholeArea, assembleArea } from './mesh-energy.ts'
 import { check, cotangent, deform, compileJS, handwritten } from './mesh-checks.mjs'
 
@@ -26,7 +26,7 @@ test('assembled pullback matches whole-graph AD and centered differences', () =>
   const run = assembleArea(compiled, x.length, faces).run
   const gradient = new Float64Array(x.length),
     area = run(x, gradient)
-  const whole = prepare(valueAndGradient(wholeArea(x.length, faces)))
+  const whole = compile(valueAndGradient(wholeArea(x.length, faces)))
   const result = new Float64Array(x.length + 1)
   whole(x, result)
   assert.ok(Math.abs(area - result[0]) < 1e-12)

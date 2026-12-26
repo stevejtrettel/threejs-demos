@@ -1,6 +1,6 @@
 export { implicitSurface } from './surface.ts'
 export type { Atlas, GrowOptions, ImplicitSurface, Point, SurfaceMesh } from './surface.ts'
-export type { Chart, Stop, StopReason } from './grow.ts'
+export type { LocalChart, Stop, StopReason } from './grow.ts'
 export type { Hole, Report } from './report.ts'
 export type { Spacing } from './spacing.ts'
 export type { Curvature, Frame } from './tangent.ts'

@@ -1,6 +1,6 @@
 // Float64 study of the symmetric marked chart in the sibling stable-norm
 // project. Finite values and path derivatives only. No certified endpoints.
-import { space, formula, scalar, prepare, taylor } from 'kit/math/functions'
+import { space, formula, scalar, compile, taylor } from 'kit/math/functions'
 import { levelSet } from 'kit/math/continuation'
 import { chart, equation, fan as buildFan, fixedInner } from '../../../demos/stable-area/fan.ts'
 import { implicitPath } from './implicit.ts'
@@ -16,7 +16,7 @@ const lengthEquation = scalar(space('length and trace', 2), (l, t) =>
   l.mul(0.5).exp().add(l.mul(-0.5).exp()).sub(t),
 )
 const contribution = scalar(space('neighboring lengths', 2), (x, y) => x.mul(y).reciprocal())
-const residual = prepare(equation)
+const residual = compile(equation)
 
 export function chartRoot(a: number, b: number) {
   if (!(Math.abs(a) <= 0.25 && Math.abs(b) <= 0.25)) throw new RangeError('Outside local chart')
@@ -39,7 +39,7 @@ export function chartRoot(a: number, b: number) {
 // This is a geometric estimate. Ill-resolved caps are reported, never dropped.
 export function polygon(n: number) {
   const { marked, local, gaps } = fan(n)
-  const run = prepare(local),
+  const run = compile(local),
     table = new Float64Array(3 * gaps.length)
   function areas(a: number, b: number) {
     run(Float64Array.of(chartRoot(a, b), a, b), table)

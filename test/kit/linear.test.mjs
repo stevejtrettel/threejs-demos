@@ -179,7 +179,7 @@ test('Newton distinguishes singular, ill-conditioned, stagnant and exhausted ste
 })
 
 test('dense numerical Jacobians use one linearization and match symbolic rectangular maps', async () => {
-  const { formula, numerical, prepareSystem, space } = await import('kit/math/functions')
+  const { formula, numerical, systemFromFormula, space } = await import('kit/math/functions')
   const line = space('line', 1),
     plane = space('plane', 2)
   for (const f of [
@@ -188,7 +188,7 @@ test('dense numerical Jacobians use one linearization and match symbolic rectang
   ]) {
     const map = numerical(f)
     let calls = 0
-    const system = prepareSystem({
+    const system = systemFromFormula({
       ...map,
       linearize(x) {
         calls++
@@ -199,7 +199,7 @@ test('dense numerical Jacobians use one linearization and match symbolic rectang
     const a = system(p)
     assert.equal(calls, 1)
     system(p.map(x => x + 1))
-    const b = prepareSystem(f)(p)
+    const b = systemFromFormula(f)(p)
     assert.deepEqual(a.residual, b.residual)
     assert.deepEqual(a.jacobian.data, b.jacobian.data)
   }

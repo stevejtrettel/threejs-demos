@@ -1,4 +1,4 @@
-export { markedTorus, remark, type Curve, type MarkedTorus } from './torus.ts'
+export { markedTorus, remark, type ClosedCurve, type MarkedTorus } from './torus.ts'
 export { stableNorm, traceOf } from './curves.ts'
 export { normBall, type NormBall, type Polygon } from './ball.ts'
 export {

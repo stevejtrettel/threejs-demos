@@ -1,5 +1,5 @@
 import { surface } from 'kit/math'
-import { ball, cut, sections, triangulate } from 'kit/geometry'
+import { insideBall, cut, sections, triangulate } from 'kit/geometry'
 import { samplePath } from 'kit/paths'
 import { study } from '../saddle-geodesic/model.ts'
 
@@ -50,7 +50,7 @@ export function experiment() {
       previous = radius
     }
     const { patch, curvature } = surface
-    const piece = cut(patch.mesh, ball(radius))
+    const piece = cut(patch.mesh, insideBall(radius))
     const field = piece.restrict(curvature)
     const contours = sections(field, levels)
     const rim = piece.rim[0]!

@@ -1,5 +1,5 @@
 import type { OdeEvent } from '../integrate/events.ts'
-import { record, type Recording } from '../integrate/solve.ts'
+import { record, type Recording } from '../integrate/integrate.ts'
 import type { OdeSystem } from '../integrate/types.ts'
 import { fixedStepper } from '../motion/fixed-step.ts'
 import { dot, type Vector } from './equations.ts'

@@ -1,4 +1,4 @@
-import { prepare } from '../functions/execute.ts'
+import { compile } from '../functions/execute.ts'
 import { differential, scalar, type Expr, type Formula, type Space } from '../functions/formula.ts'
 import type { Matrix } from '../linear/matrix.ts'
 import { components, matrixReader, pullbackComponents, type Rows } from './components.ts'
@@ -95,7 +95,7 @@ export function metricField(components: Formula): MetricField {
     gradient(f) {
       if (f.source !== space || f.target.size !== 1)
         throw new TypeError('Expected a scalar formula on ' + space.name)
-      const df = prepare(differential(f))
+      const df = compile(differential(f))
       return point => {
         const covector = new Float64Array(n)
         df(vector(point), covector)

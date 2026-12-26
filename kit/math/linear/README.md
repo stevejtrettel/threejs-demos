@@ -132,11 +132,11 @@ For an independent comparison, run `python3 experiments/math/svd/compare_lapack.
 
 ```ts
 import { newton } from 'kit/math'
-import { formula, prepareSystem, space } from 'kit/math/functions'
+import { formula, systemFromFormula, space } from 'kit/math/functions'
 
 const plane = space('xy', 2)
 const f = formula(plane, plane, (x, y) => [x.square().add(y.square()).sub(5), x.sub(y).sub(1)])
-const result = newton(prepareSystem(f), [1, 0])
+const result = newton(systemFromFormula(f), [1, 0])
 if (result.status !== 'converged') throw new Error(result.status)
 const solution = result.x // near (2, 1)
 const J = result.evaluation.jacobian // at the accepted point
@@ -148,7 +148,7 @@ Newton takes full steps by default. Scale the equations and start near a solutio
 
 ## Choose a nonlinear solve
 
-Each solver takes a callback returning `{ residual, jacobian }` at a point. Supply a prepared formula with `prepareSystem` or return your own evaluation, optionally carrying a trajectory or other data. Treat inputs as read-only and give each result its own storage.
+Each solver takes a callback returning `{ residual, jacobian }` at a point. Supply a formula with `systemFromFormula` or return your own evaluation, optionally carrying a trajectory or other data. Treat inputs as read-only and give each result its own storage.
 
 ```ts
 import { newton, nonlinearLeastSquares, correctLevelSet } from 'kit/math'

@@ -9,7 +9,7 @@ import {
   makeJet,
   composeJets,
   type NumericalMap,
-  prepare,
+  compile,
   type Formula,
 } from 'kit/math/functions'
 import { medium, square, one, zero, type Field, type Functional } from './elliptic.ts'
@@ -25,8 +25,8 @@ export const fields = space<Field, Field, Functional>('sampleable scalar fields'
 export function family(f: Formula) {
   if (f.source !== parameters || f.target.size !== 1)
     throw new TypeError('Expected a scalar family on (p,x,y)')
-  const value = prepare(f),
-    derivative = prepare(partial(f, 0))
+  const value = compile(f),
+    derivative = compile(partial(f, 0))
   function bind(p: number, run: typeof value): Field {
     const point = Float64Array.of(p, 0, 0),
       out = new Float64Array(1)

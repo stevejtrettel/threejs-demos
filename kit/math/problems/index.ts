@@ -8,7 +8,7 @@ import {
 import type { Tangent } from '../functions/based.ts'
 import { Dop853, type Dop853Options } from '../integrate/dop853.ts'
 import type { OdeEvent } from '../integrate/events.ts'
-import { record } from '../integrate/solve.ts'
+import { record } from '../integrate/integrate.ts'
 import type { Trajectory } from '../integrate/trajectory.ts'
 import type { OdeSystem, StepStats, StepStatus } from '../integrate/types.ts'
 import { chartPath } from '../metric.ts'

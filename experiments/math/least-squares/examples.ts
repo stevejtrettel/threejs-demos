@@ -1,5 +1,5 @@
 import { Vector, type Triple } from 'kit/math'
-import { prepareSystem, series } from 'kit/math/functions'
+import { systemFromFormula, series } from 'kit/math/functions'
 import { octa, platform } from '../linkages/examples.ts'
 import { linkage, type Edge } from '../linkages/graph.ts'
 
@@ -7,7 +7,7 @@ import { linkage, type Edge } from '../linkages/graph.ts'
 // The least-squares residual measures the component outside the image of J.
 export function flex(kind: 'bricard' | 'locked' | 'generic') {
   const { constraints, seed } = linkage(octa(kind))
-  const { jacobian: J } = prepareSystem(constraints)(seed)
+  const { jacobian: J } = systemFromFormula(constraints)(seed)
   const F = J.qr({ rtol: 1e-10 })
   const modes = F.kernel().map(w => {
     const d2 = series(constraints, seed, w.data, 2).partial(2)
@@ -29,7 +29,7 @@ export function ranging() {
   const anchors = graph.points.slice(6)
   const bars: Edge[] = anchors.map((_, i) => [0, i+1])
   const model = linkage({ points: [graph.points[0]!, ...anchors], pins: bars.map(e => e[1]), bars })
-  const evaluate = prepareSystem(model.distances(bars))
+  const evaluate = systemFromFormula(model.distances(bars))
   const truth = model.seed
   const noise = [0.003, -0.005, 0.007, 0.001, -0.004, 0.002]
   const observed = evaluate(truth).residual.map((d, i) => d + noise[i]!)

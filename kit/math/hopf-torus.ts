@@ -1,6 +1,6 @@
 import type { Triple } from './domain.ts'
 import { Dop853 } from './integrate/dop853.ts'
-import { record } from './integrate/solve.ts'
+import { record } from './integrate/integrate.ts'
 
 type Spinor = readonly [number, number, number, number]
 export type SphereLoop = (t: number) => { point: Triple; velocity: Triple }

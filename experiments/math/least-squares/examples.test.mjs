@@ -3,7 +3,7 @@ import test from 'node:test'
 import { flex, ranging } from './examples.ts'
 import { coupled, octa, web } from '../linkages/examples.ts'
 import { linkage } from '../linkages/graph.ts'
-import { prepareSystem } from 'kit/math/functions'
+import { systemFromFormula } from 'kit/math/functions'
 
 test('same infinitesimal nullity, different second-order obstruction', () => {
   for (const kind of ['bricard', 'locked', 'generic']) {
@@ -23,7 +23,7 @@ test('same infinitesimal nullity, different second-order obstruction', () => {
 test('column QR and existing independent-row solver agree on linkage null spaces', () => {
   for (const graph of [octa(), web(), coupled()]) {
     const model = linkage(graph)
-    const { jacobian: J } = prepareSystem(model.constraints)(model.seed)
+    const { jacobian: J } = systemFromFormula(model.constraints)(model.seed)
     const F = J.qr({rtol:1e-10})
     const old = model.inspect(model.seed)
     assert.equal(F.rank,old.rank)

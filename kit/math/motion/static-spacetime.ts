@@ -1,5 +1,5 @@
 import { apply, space, type Formula } from '../functions/formula.ts'
-import { prepare } from '../functions/execute.ts'
+import { compile } from '../functions/execute.ts'
 import { components } from './components.ts'
 import { metricField, type MetricField } from './metric.ts'
 
@@ -45,7 +45,7 @@ export function staticSpacetime(lapseSquared: Formula, h: MetricField): StaticSp
     }),
   )
 
-  const evaluateLapse = prepare(lapseSquared)
+  const evaluateLapse = compile(lapseSquared)
   return {
     space: h,
     metric,

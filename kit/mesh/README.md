@@ -35,7 +35,7 @@ A mesh never changes. An edit makes a new one and leaves the old one and its fie
 | From                          | Use                                                                                                                                                                                                                                     |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A function of two variables   | `triangulate(surface, { samples, periodic })` from `kit/geometry`, where `samples` counts points along u and v. `periodic` joins the ends of `'u'`, `'v'` or `'both'`. In a direction that is not joined, n points make n − 1 intervals |
-| Part of another mesh          | `cut(mesh, f).mesh` from `kit/geometry`, which keeps f ≤ 0 for a function f(x, y, z). `(x, y, z) => 0.2 - z` keeps z ≥ 0.2, and `ball(radius, center)` is ready made. New vertices lie on the old edges                                 |
+| Part of another mesh          | `cut(mesh, f).mesh` from `kit/geometry`, which keeps f ≤ 0 for a function f(x, y, z). `(x, y, z) => 0.2 - z` keeps z ≥ 0.2, and `insideBall(radius, center)` is ready made. New vertices lie on the old edges                                 |
 | An equation, such as a sphere | [`implicitSurface`](../math/implicit/README.md)                                                                                                                                                                                         |
 | Your own arrays               | `triangleMesh({ x, faces })` from `kit/mesh-fields`. `x` is a `Float64Array` of coordinates x₀, y₀, z₀, x₁, … and `faces` a `Uint32Array` of three vertex numbers per triangle, counterclockwise from outside                           |
 | A saved file                  | `readMeshFields(bytes)` from `kit/mesh-fields`                                                                                                                                                                                          |
@@ -79,9 +79,9 @@ The solvers return a run. `requireComplete(run)` gives the field, or throws and 
 
 ```ts
 import { harmonicExtension } from 'kit/mesh'
-import { ball, cut } from 'kit/geometry'
+import { cut, insideBall } from 'kit/geometry'
 
-const { mesh: piece } = cut(mesh, ball(0.7, [1, 0, 0])) // the torus inside a ball
+const { mesh: piece } = cut(mesh, insideBall(0.7, [1, 0, 0])) // the torus inside a ball
 const k = meshMetric(piece)
 const x = requireComplete(
   harmonicExtension(

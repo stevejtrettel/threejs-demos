@@ -1,5 +1,5 @@
 import { Matrix, newton, Vector } from 'kit/math'
-import { compose, flow, formula, prepareSystem, real, scalar, space } from 'kit/math/functions'
+import { compose, flow, formula, systemFromFormula, real, scalar, space } from 'kit/math/functions'
 
 // The same longitude-parametrized geodesic as surface-curves/closed.ts.
 // Only the state equations are supplied. The initial length is fixed.
@@ -16,7 +16,7 @@ export function torusReturn(epsilon: number) {
   const end = flow(field,{timeDependent:true, initial, rtol:1e-13, atol:1e-13}).atTime(2*Math.PI)
   const read = formula(state,section,(v,theta) => [v,theta])
   const P = compose(read,end)
-  const at = prepareSystem(P)
+  const at = systemFromFormula(P)
   const identity = Matrix.identity(2)
   const orbit = newton(x => {
     const {residual: image, jacobian: DP} = at(x)

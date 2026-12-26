@@ -2,7 +2,7 @@
 
 [Working example](../../kit/README.md#solve-an-ode-and-find-crossings) · [Design](numerics.md) · [Three-body studies](generative.md)
 
-Use [`solve`](../../kit/math/integrate/solve.ts) to request states at physical times and locate events during the same pass. It accepts a [stepper](../../kit/math/integrate/types.ts) with dense output. [DOP853](../../kit/math/integrate/dop853.ts) is the first method in the kit. It advances an eighth-order solution and uses a seventh-order interpolant within each accepted step.
+Use [`solve`](../../kit/math/integrate/integrate.ts) to request states at physical times and locate events during the same pass. It accepts a [stepper](../../kit/math/integrate/types.ts) with dense output. [DOP853](../../kit/math/integrate/dop853.ts) is the first method in the kit. It advances an eighth-order solution and uses a seventh-order interpolant within each accepted step.
 
 ## What a run promises
 

@@ -1,6 +1,6 @@
 import { Dop853 } from '../integrate/dop853.ts'
 import type { Detection, OdeEvent } from '../integrate/events.ts'
-import { record, solve, type Recording, type Solution } from '../integrate/solve.ts'
+import { record, integrate, type Recording, type Solution } from '../integrate/integrate.ts'
 import type { Trajectory } from '../integrate/trajectory.ts'
 import type { StepStats } from '../integrate/types.ts'
 import { Matrix } from '../linear/matrix.ts'
@@ -232,8 +232,8 @@ export function flow(field: MathMap, options: FlowOptions = {}) {
 
     function integrateShot(x: ArrayLike<number>, request: true | Float64Array, retain: boolean) {
       const initial = start(x, request)
-      const integrate = retain ? record : solve
-      const result: Recording = checked(integrate(stepper(initial.length), initial, settings))
+      const follow = retain ? record : integrate
+      const result: Recording = checked(follow(stepper(initial.length), initial, settings))
       const { t, y, stats, trajectory } = result
       const normal = stop?.normal(t, y)
       if (stop && normal && Math.abs(normal.slope) <= stop.minSlope) {
@@ -312,7 +312,7 @@ export function flow(field: MathMap, options: FlowOptions = {}) {
       shootDirection,
       run(x: Float64Array, out: Float64Array) {
         if (out.length !== n) throw new RangeError('Wrong flow output dimension')
-        out.set(checked(solve(stepper(n), start(x, false), settings)).y)
+        out.set(checked(integrate(stepper(n), start(x, false), settings)).y)
       },
       record(x: ArrayLike<number>) {
         return checked(record(stepper(n), start(x, false), settings))

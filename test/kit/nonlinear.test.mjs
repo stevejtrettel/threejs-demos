@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { newton, nonlinearLeastSquares, correctLevelSet, matrix, EvaluationError } from 'kit/math'
-import { emit, formula, prepare, prepareSystem, real, scalar, space } from 'kit/math/functions'
+import { emit, formula, compile, systemFromFormula, real, scalar, space } from 'kit/math/functions'
 
 test('interpreted and standalone formulas classify the same invalid Newton trial', async () => {
   const f = scalar(real, x => x.log())
   const generated = await import('data:text/javascript,' + encodeURIComponent(emit(f)))
-  for (const run of [prepare(f), generated.default]) {
+  for (const run of [compile(f), generated.default]) {
     function system(x, size = 1) {
       const residual = new Float64Array(size)
       run(x, residual)
@@ -31,7 +31,7 @@ test('interpreted and standalone formulas classify the same invalid Newton trial
 
 test('a full Newton step can leave the chart while a shorter trial succeeds', () => {
   const line = space('positive', 1)
-  const F = prepareSystem(formula(line, line, x => [x.log()]))
+  const F = systemFromFormula(formula(line, line, x => [x.log()]))
   assert.throws(() => newton(F, [10]), EvaluationError)
   for (const solve of [newton, correctLevelSet, nonlinearLeastSquares]) {
     let calls = 0

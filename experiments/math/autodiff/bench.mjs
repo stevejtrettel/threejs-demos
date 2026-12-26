@@ -1,11 +1,11 @@
 import { performance } from 'node:perf_hooks'
 import assert from 'node:assert/strict'
-import { action, jacobian, formula, prepare, prepareLinearization, emit, taylor } from 'kit/math/functions'
+import { action, jacobian, formula, compile, compileLinearization, emit, taylor } from 'kit/math/functions'
 import { threeBody, chart, real, torus, surfaceExpansion, objective, hessianAction } from './examples.ts'
 import { planarThreeBody } from '../../../kit/math/three-body.ts'
 import { jet } from './jets.mjs'
 import { Dop853 } from '../../../kit/math/integrate/dop853.ts'
-import { solve } from '../../../kit/math/integrate/solve.ts'
+import { integrate } from '../../../kit/math/integrate/integrate.ts'
 // Node-only harness. Evaluate standalone module text in memory for comparison.
 
 let sink = 0
@@ -48,7 +48,7 @@ function measure(name, run, x, m, reference, count = 50000) {
 async function compare(name, build, x, ref) {
   const start = performance.now()
   const f = build(),
-    interpreted = prepare(f)
+    interpreted = compile(f)
   const ready = performance.now()
   const code = emit(f)
   const run = (await import('data:text/javascript,' + encodeURIComponent(code))).default
@@ -77,7 +77,7 @@ measure('three-body handwritten', hand, state, 12)
 await compare('three-body value', () => threeBody(masses), state, hand)
 const v = state.map((_, i) => Math.cos(i)),
   w = state.map((_, i) => Math.sin(i))
-const at = prepareLinearization(body)
+const at = compileLinearization(body)
 const L = at(Float64Array.from(state))
 for (const [mode, seed] of [
   ['push', v],
@@ -183,7 +183,7 @@ assert.ok(Number.isFinite(sink))
 function integration(run, dimension) {
   const stepper = new Dop853({ dimension, rhs: (_, x, out) => run(x, out) }, { atol: 1e-12, rtol: 1e-12 })
   return (x, out) => {
-    const solution = solve(stepper, x, { from: 0, to: 1 })
+    const solution = integrate(stepper, x, { from: 0, to: 1 })
     if (solution.status !== 'ok') throw new Error(solution.status)
     out.set(solution.y)
   }
@@ -192,13 +192,13 @@ const generated = async (f) => (await import('data:text/javascript,' + encodeURI
 const fused = action(body, 'push', true)
 const baseline = integration(hand, 12)
 measure('solve value, handwritten', baseline, state, 12, null, 200)
-measure('solve value, interpreted', integration(prepare(body), 12), state, 12, baseline, 200)
+measure('solve value, interpreted', integration(compile(body), 12), state, 12, baseline, 200)
 measure('solve value, emitted', integration(await generated(body), 12), state, 12, baseline, 200)
 const combined = integration(await generated(fused), 24)
 measure('solve value + push, emitted', combined, [...state, ...v], 24, null, 200)
 measure(
   'solve value + push, interpreted',
-  integration(prepare(fused), 24),
+  integration(compile(fused), 24),
   [...state, ...v],
   24,
   combined,

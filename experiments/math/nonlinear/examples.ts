@@ -1,5 +1,5 @@
 import { correctLevelSet, newton, nonlinearLeastSquares, Vector, type Pair, type Triple } from 'kit/math'
-import { formula, prepareSystem, space } from 'kit/math/functions'
+import { formula, systemFromFormula, space } from 'kit/math/functions'
 import { ranging } from '../least-squares/examples.ts'
 
 const plane = space('plane', 2)
@@ -7,7 +7,7 @@ const plane = space('plane', 2)
 // The three-cusp ray map at a = 1. At the fold (-1,0) two axial
 // preimages coalesce. Near that fold the full Newton step can be huge.
 export function rays(target: Pair = [-0.9999, 0], start: Pair = [-1+1e-8, 0]) {
-  const F = prepareSystem(formula(plane, plane, (x,y) => [
+  const F = systemFromFormula(formula(plane, plane, (x,y) => [
     x.square().sub(y.square()).add(x.mul(2)).sub(target[0]),
     x.mul(-2).add(2).mul(y).sub(target[1]),
   ]))
@@ -37,7 +37,7 @@ export function ranges(start: Triple = [1,0,1e-6]) {
 // strictly from > 1 to 0. The positive-definite Lagrangian proves optimality.
 export function ellipse(query: Pair = [4,2]) {
   const q = Vector.from(query)
-  const F = prepareSystem(formula(plane, space('constraint',1), (x,y) => [
+  const F = systemFromFormula(formula(plane, space('constraint',1), (x,y) => [
     x.square().div(9).add(y.square()).sub(1),
   ]))
   function at(lambda: number) {

@@ -2,7 +2,7 @@ import type { Pair } from '../domain.ts'
 import { cap } from './cap.ts'
 import { lengthFromTrace } from './curves.ts'
 import { fan } from './fan.ts'
-import type { Curve, MarkedTorus } from './torus.ts'
+import type { ClosedCurve, MarkedTorus } from './torus.ts'
 
 export interface Polygon {
   /** Vertices in counterclockwise order. */
@@ -12,7 +12,7 @@ export interface Polygon {
 
 export interface NormBall {
   /** The curves used, one from each opposite pair, counterclockwise. */
-  readonly curves: readonly Curve[]
+  readonly curves: readonly ClosedCurve[]
   /** The convex hull of ±v/ℓ(v) over these curves. It lies inside the unit ball. */
   readonly inner: Polygon
   /** The intersection of the half-planes bounded by the two support lines at each
@@ -46,7 +46,7 @@ export function normBall(torus: MarkedTorus, cutoff: number): NormBall {
   }
   if (!traces.every(Number.isFinite)) throw new RangeError(`Traces overflow at cutoff ${cutoff}`)
 
-  const curves = gaps.map(({ left }): Curve => {
+  const curves = gaps.map(({ left }): ClosedCurve => {
     const [m, n] = classes[left]!
     return { slope: combine(m, a.slope, n, b.slope), trace: traces[left]! }
   })

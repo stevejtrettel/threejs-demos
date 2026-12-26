@@ -2,7 +2,7 @@
 // differential, and a formula. All buffers use Float64 chart coordinates.
 import { compose as composeFormula, type Formula, type Space } from './formula.ts'
 import { pushJet, type Jet } from './taylor.ts'
-import { prepare, prepareLinearization, type Kernel } from './execute.ts'
+import { compile, compileLinearization, type Kernel } from './execute.ts'
 
 export interface Local {
   readonly value: Float64Array
@@ -17,14 +17,14 @@ export interface NumericalMap {
   readonly linearize?: (point: Float64Array) => Local
 }
 export function numerical(f: Formula): NumericalMap {
-  let at: ReturnType<typeof prepareLinearization> | undefined
+  let at: ReturnType<typeof compileLinearization> | undefined
   return {
     source: f.source,
     target: f.target,
-    run: prepare(f),
+    run: compile(f),
     pushJet: input => pushJet(f, input),
     linearize(x) {
-      at ??= prepareLinearization(f)
+      at ??= compileLinearization(f)
       return at(x)
     },
   }
@@ -86,7 +86,7 @@ export function evaluate(f: MathMap, point: ArrayLike<number>) {
   if (point.length !== f.source.size) throw new RangeError('Wrong input dimension')
   const out = new Float64Array(f.target.size)
   const x = Float64Array.from(point)
-  if ('nodes' in f) prepare(f)(x, out)
+  if ('nodes' in f) compile(f)(x, out)
   else f.run(x, out)
   return out
 }
@@ -101,7 +101,7 @@ export interface Differential extends Local {
 export function linearize(f: MathMap, point: ArrayLike<number>): Differential {
   if (point.length !== f.source.size) throw new RangeError('Wrong input dimension')
   const x = Float64Array.from(point)
-  const local = 'nodes' in f ? prepareLinearization(f)(x) : f.linearize?.(x)
+  const local = 'nodes' in f ? compileLinearization(f)(x) : f.linearize?.(x)
   if (!local) throw new TypeError('Differential unavailable')
   return checkedDifferential(local, f.source.size, f.target.size)
 }

@@ -2,7 +2,7 @@
 import { chart, Dop853, record, type Pair, type Triple } from 'kit/math'
 import {
   formula,
-  prepare,
+  compile,
   scalar,
   space,
   surfaceFromFormula,
@@ -44,7 +44,7 @@ export const heights = {
 /** The graph of a height function, with its exact gradient. */
 export function landscape(height: Height, a: number, b: number) {
   const f = scalar(plane, (x, y) => height(x, y, a, b))
-  const run = prepare(valueAndGradient(f))
+  const run = compile(valueAndGradient(f))
   const out = new Float64Array(3)
 
   function at(point: ArrayLike<number>) {

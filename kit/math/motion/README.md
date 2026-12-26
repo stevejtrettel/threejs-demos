@@ -93,7 +93,7 @@ const orbit = record(verlet(kepler, { step: 0.01 }), [1, 0, 0, 1.2], { from: 0, 
 
 ## Running and reading a system
 
-`record(method, start, { from, to, events, sampleAt })` integrates and keeps the whole path. `solve` takes the same arguments and keeps only the end and the samples. Both come from `kit/math`.
+`record(method, start, { from, to, events, sampleAt })` integrates and keeps the whole path. `integrate` takes the same arguments and keeps only the end and the samples. Both come from `kit/math`.
 
 | Result            | Meaning                                                                                                           |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------- |

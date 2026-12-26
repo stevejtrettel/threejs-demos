@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Dop853, EvaluationError, hopfCircle, matrix, solve } from 'kit/math'
+import { Dop853, EvaluationError, hopfCircle, matrix, integrate } from 'kit/math'
 import { complex, finite, I, infinity } from 'kit/math/complex'
 import {
   classify,
@@ -919,7 +919,7 @@ test('rotation and torque agree with an adaptive solver', () => {
     },
   }
   const start = { R: SO3.exp([0.4, 0, 0]), L: [0.2, 1, 0.5] }
-  const exact = solve(new Dop853(system, { rtol: 1e-12, atol: 1e-13 }), numbers(start), {
+  const exact = integrate(new Dop853(system, { rtol: 1e-12, atol: 1e-13 }), numbers(start), {
     from: 0,
     to: 5,
   }).y

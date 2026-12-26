@@ -139,7 +139,7 @@ export async function view(canvas: HTMLCanvasElement, flat: boolean, pick: (p: M
       Array.from(faces, (i, k) => at(Math.floor(k / 3), i).toArray()).flat(),
     )
     const values = { vertex: { chart: uv }, corner: { paint: tint } }
-    if (object) object.show(surface, values)
+    if (object) object.update(surface, values)
     else world.add((object = meshDrawing(surface, { material, ...values })))
     render()
   }

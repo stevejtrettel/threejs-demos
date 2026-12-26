@@ -25,12 +25,12 @@ export type { MPHole, ConeOptions, LightCone } from './light-cone.ts'
 export { Dop853, type Dop853Options } from './integrate/dop853.ts'
 export type { OdeSystem, Stepper, StepStats, StepStatus } from './integrate/types.ts'
 export {
-  solve,
+  integrate,
   record,
   type Solution,
-  type SolveOptions,
+  type IntegrateOptions,
   type Recording,
-} from './integrate/solve.ts'
+} from './integrate/integrate.ts'
 export type { Trajectory, RecordedStep, RecordingStepper } from './integrate/trajectory.ts'
 export type { OdeEvent, Crossing } from './integrate/events.ts'
 export { planarThreeBody, type PlanarThreeBody } from './three-body.ts'

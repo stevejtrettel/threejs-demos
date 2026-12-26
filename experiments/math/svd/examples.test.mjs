@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Matrix, Vector, matrix } from 'kit/math'
-import { prepareSystem } from 'kit/math/functions'
+import { systemFromFormula } from 'kit/math/functions'
 import { linkage } from '../linkages/graph.ts'
 import { web, coupled } from '../linkages/examples.ts'
 import { flex } from '../least-squares/examples.ts'
@@ -24,7 +24,7 @@ test('self-stress work recovers the QR second-order residual independently of ba
 test('hinged web and eight coupled octahedra agree on the infinitesimal motion space',()=>{
   for(const graph of [web(),coupled()]) {
     const model=linkage(graph)
-    const {jacobian:J}=prepareSystem(model.constraints)(model.seed)
+    const {jacobian:J}=systemFromFormula(model.constraints)(model.seed)
     const F=J.svd({rtol:1e-10})
     const {rank,basis}=model.inspect(model.seed)
     assert.equal(F.rank,rank)

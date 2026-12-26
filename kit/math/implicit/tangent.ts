@@ -1,5 +1,5 @@
 import { matrix } from '../linear/matrix.ts'
-import { jacobian, prepare, type Formula } from '../functions/index.ts'
+import { jacobian, compile, type Formula } from '../functions/index.ts'
 import { dot, type Vector } from '../continuation/rows.ts'
 import { along, orthonormal, shortestStep, type Equations, type Row } from './equations.ts'
 
@@ -63,7 +63,7 @@ export interface Curvature {
 export function curvatureOf(F: Formula) {
   const n = F.source.size
   const m = F.target.size
-  const run = prepare(jacobian(jacobian(F, 'pull'), 'push'))
+  const run = compile(jacobian(jacobian(F, 'pull'), 'push'))
   const second = new Float64Array(m * n * n)
 
   return (p: Vector, rows: ReturnType<Equations>, { e, f }: Frame): Curvature => {

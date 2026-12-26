@@ -72,7 +72,7 @@ function fate(k: number) {
 page.start(seconds => {
   if (seconds > 0 && shown < LAST) setShown(shown + 1.3 * seconds)
   // The first rod leads to the first bounce.
-  drawing.show(shown + 1)
+  drawing.showFirst(shown + 1)
   const gaps = separations(paths.map(path => path.points))
   const landed = Math.min(gaps.length - 1, Math.floor(shown + 1))
   page.el('stats').textContent =

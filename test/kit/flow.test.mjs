@@ -7,7 +7,7 @@ import {
   formula,
   linearize,
   numerical,
-  prepareSystem,
+  systemFromFormula,
   real,
   scalar,
   series,
@@ -53,7 +53,7 @@ test('constant parameter and parameter-dependent initial value contribute to the
   const field = formula(plane, plane, (y, p) => [y.mul(p), 0])
   const initial = formula(real, plane, p => [p.square(), p])
   const end = flow(field, { initial }).atTime(2)
-  const J = prepareSystem(end)(Float64Array.of(0.5))
+  const J = systemFromFormula(end)(Float64Array.of(0.5))
   near(J.residual[0], Math.E / 4)
   near(J.jacobian.get(0, 0), 1.5 * Math.E)
   near(J.jacobian.get(1, 0), 1)

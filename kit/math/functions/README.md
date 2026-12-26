@@ -224,8 +224,8 @@ Run `node experiments/math/flows/run.mjs` for four examples and `node --test tes
 
 | Workload                       | Prepare once                                          | Per evaluation                                                             |
 | ------------------------------ | ----------------------------------------------------- | -------------------------------------------------------------------------- |
-| Many positions                 | `const run = prepare(X)`                              | `run(x,out)`                                                               |
-| Several directions per point   | `const at = prepareLinearization(X)`                  | `const L = at(x)`, then `L.push(v,out)` or `L.pull(w,out)`                 |
+| Many positions                 | `const run = compile(X)`                              | `run(x,out)`                                                               |
+| Several directions per point   | `const at = compileLinearization(X)`                  | `const L = at(x)`, then `L.push(v,out)` or `L.pull(w,out)`                 |
 | Many expansions                | `const plan = taylor(X,k)`                            | `plan.at(x)` or `plan.run(x,out)`                                          |
 | Indexed scalar energy as a map | `const f = elementEnergy(local,width,source,indices)` | `linearize(f,x).pull([1])` or `series(f,x,v,k)`                            |
 | One input curve                | `const plan = taylor(X,k,'path')`                     | Give each input its own block of k+1 ordinary series coefficients.         |
@@ -235,7 +235,7 @@ For `L = linearize(f, point)`, omit the output to obtain an owned result or pass
 
 Use Float64Array for the prepared paths. A Taylor output contains one block per component. Read `plan.size` and `plan.slot(...alpha)` for the stride and offset. Each snapshot owns its results. Prepared scratch is local to one evaluator, so give simultaneous evaluations separate instances. For an indexed sum, width is the number of coordinates per vertex. Supply fixed Uint32Array connectivity and separate input and gradient buffers.
 
-The default evaluator interprets a prepared graph. The fast timings in the [compiled study](../../../docs/library/compiled-autodiff.md) and [mesh study](../../../docs/library/mesh-autodiff.md) use generated modules. At build time write `emit(f)` or `emitElementSum(energy,width)` to an ES module and import the default export in place of `prepare(f)` or `elementSum(energy,width)`. Generate only from trusted formulas. Runtime compilation and Vite integration are outside this first release.
+The default evaluator interprets a compiled graph. The fast timings in the [compiled study](../../../docs/library/compiled-autodiff.md) and [mesh study](../../../docs/library/mesh-autodiff.md) use generated modules. At build time write `emit(f)` or `emitElementSum(energy,width)` to an ES module and import the default export in place of `prepare(f)` or `elementSum(energy,width)`. Generate only from trusted formulas. Runtime compilation and Vite integration are outside this first release.
 
 Both backends report nonfinite formula nodes as `EvaluationError` with the operation and input coordinates. For an indexed sum these are the coordinates of the offending element. This lets a solver reject an invalid trial during backtracking. Wrong buffer sizes and other programming errors still propagate. Regenerate previously emitted modules to get this behavior.
 

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { square, one, zero, medium } from './elliptic.ts'
 import { compose, operator, scalar } from './operator.ts'
 import { sine } from '../../../demos/laplacian/sine.ts'
-import { space, scalar as formula, prepare } from 'kit/math/functions'
+import { space, scalar as formula, compile } from 'kit/math/functions'
 
 const close = (x, y, t = 1e-11) => assert.ok(Math.abs(x - y) < t, x + ' vs ' + y)
 const probes = [
@@ -96,7 +96,7 @@ test('two inverse operators compose with no resampling, including the dual maps'
 test('analytic formula as load, exact discrete eigenmode and continuum refinement', () => {
   const D = space('square', 2)
   const mode = formula(D, (x, y) => x.mul(Math.PI).sin().mul(y.mul(Math.PI).sin()))
-  const run = prepare(mode),
+  const run = compile(mode),
     inout = new Float64Array(2),
     out = new Float64Array(1)
   const f = (x, y) => {

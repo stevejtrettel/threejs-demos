@@ -3,7 +3,7 @@
 // continuation demo. Its last coordinate must be the parameter being watched.
 import {
   evaluate,
-  prepareLinearization,
+  compileLinearization,
   stack,
   real,
   type NumericalMap,
@@ -39,7 +39,7 @@ function graphSystem(F: Formula, g: Formula): System {
   const n = F.source.size
   if (F.target.size !== n - 1 || g.source !== F.source || g.target.size !== 1)
     throw new TypeError('Expected a curve with one scalar observation')
-  const at = prepareLinearization(stack(F, g))
+  const at = compileLinearization(stack(F, g))
   const seed = new Float64Array(n),
     row = new Float64Array(n)
   return (p) => {

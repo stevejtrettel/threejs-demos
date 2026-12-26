@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { correct, torusMetric } from '../surface-curves/closed.ts'
 import { D } from '../surface-curves/study.ts'
 import { fifthMaximum } from '../operators/maximum.ts'
-import { prepareSystem } from 'kit/math/functions'
+import { systemFromFormula } from 'kit/math/functions'
 import { family, shoot } from '../../../demos/periodic-orbits/model.ts'
 import { kepler, torusReturn, vanDerPol, vanDerPolReturn, henonHeiles } from './examples.ts'
 
@@ -125,7 +125,7 @@ test('shoot a van der Pol cycle and check its multiplier via integrated divergen
 })
 
 test('Hénon–Heiles return derivatives across all three archived families, including energy', () => {
-  const at = prepareSystem(henonHeiles())
+  const at = systemFromFormula(henonHeiles())
   for (const index of [0,1,2]) {
     const orbits = family(index)
     assert.ok(orbits.length >= 75)

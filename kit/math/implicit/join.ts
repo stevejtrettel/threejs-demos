@@ -1,6 +1,6 @@
 import { dot, type Vector } from '../continuation/rows.ts'
 import { along, correct, distance, plane, type Equations } from './equations.ts'
-import type { Chart } from './grow.ts'
+import type { LocalChart } from './grow.ts'
 import { neighbors } from './neighbors.ts'
 
 export type Face = readonly [number, number, number]
@@ -22,7 +22,7 @@ const reach = 2.4
  * depend only on the chart decide every such tie the same way from all sides.
  * Squaring the index matters: on a grid, opposite corners have equal index
  * sums, and weights linear in the index would cancel. */
-function weight(chart: Chart, index: number) {
+function weight(chart: LocalChart, index: number) {
   const scrambled = (index ** 2 * 0.6180339887498949) % 1
   return 1e-6 * scrambled * chart.spacing ** 2
 }
@@ -30,7 +30,7 @@ function weight(chart: Chart, index: number) {
 /** Join charts by the restricted Delaunay rule: three charts span a triangle
  * when some ball centred on the surface touches them and contains no other.
  * [Edelsbrunner and Shah, Triangulating topological spaces, 1997] */
-export function joinCharts(F: Equations, charts: readonly Chart[]): Face[] {
+export function joinCharts(F: Equations, charts: readonly LocalChart[]): Face[] {
   const widest = charts.reduce((max, chart) => Math.max(max, chart.spacing), 0)
   const nearby = neighbors(reach * widest)
   charts.forEach(({ point }, i) => nearby.insert(point, i))
@@ -73,7 +73,7 @@ export function joinCharts(F: Equations, charts: readonly Chart[]): Face[] {
  * contains no other neighbour. */
 function touchesEmptyBall(
   F: Equations,
-  { point: p, spacing }: Chart,
+  { point: p, spacing }: LocalChart,
   a: Neighbor,
   b: Neighbor,
   near: readonly Neighbor[],

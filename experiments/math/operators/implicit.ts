@@ -1,4 +1,4 @@
-import { partial, prepare, taylor, type Formula } from 'kit/math/functions'
+import { partial, compile, taylor, type Formula } from 'kit/math/functions'
 
 // R(s,p)=0. The caller supplies a selected root at the base point.
 // At degree j, the unknown s_j enters with coefficient R_s(s0,p0).
@@ -6,7 +6,7 @@ import { partial, prepare, taylor, type Formula } from 'kit/math/functions'
 // the series for every degree and is intended as a low-order reference.
 export function implicitPath(R: Formula, k: number) {
   if (R.target.size !== 1 || R.source.size < 2) throw new TypeError('Expected a scalar residual R(s,p)')
-  const d = prepare(partial(R, 0)),
+  const d = compile(partial(R, 0)),
     series = taylor(R, k, 'path')
   const step = k + 1,
     point = new Float64Array(R.source.size)

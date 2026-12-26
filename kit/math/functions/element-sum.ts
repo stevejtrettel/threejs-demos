@@ -1,7 +1,7 @@
 import { valueAndGradient, type Formula, type Space } from './formula.ts'
 import type { NumericalMap } from './maps.ts'
 import { makeJet, seededTaylor } from './taylor.ts'
-import { emitFailure, emitNodes, prepare, type Kernel } from './execute.ts'
+import { emitFailure, emitNodes, compile, type Kernel } from './execute.ts'
 
 // Build-time transformation for sums over indexed elements. One scalar
 // formula per element. Every vertex contributes "width" consecutive variables.
@@ -28,7 +28,7 @@ export function elementSum(energy: Formula, width: number) {
       indices.some(i => i * width >= size)
     )
       throw new RangeError('Invalid elements')
-    const run = prepare(local)
+    const run = compile(local)
     const x = new Float64Array(energy.source.size),
       y = new Float64Array(local.target.size)
     return (point: Float64Array, out: Float64Array) => {
@@ -95,7 +95,7 @@ export function elementEnergy(
   const count = elementSize(energy, width)
   const faces = indices.slice()
   const assemble = elementSum(energy, width)(source.size, faces)
-  const value = prepare(energy)
+  const value = compile(energy)
   function accumulate(run: Kernel, columns: Float64Array[]) {
     const stride = columns.length
     const local = new Float64Array(energy.source.size * stride)

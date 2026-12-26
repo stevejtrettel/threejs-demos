@@ -1,7 +1,7 @@
 import type { Chart, Pair, Range } from './domain.ts'
 import { asInterval } from './domain.ts'
 import { Dop853 } from './integrate/dop853.ts'
-import { record, solve } from './integrate/solve.ts'
+import { record, integrate } from './integrate/integrate.ts'
 import type { OdeEvent } from './integrate/events.ts'
 import type { OdeSystem } from './integrate/types.ts'
 import type { FrameField, SurfaceFrame } from './surface-geometry.ts'
@@ -66,7 +66,7 @@ export function arcLength(
     },
     accuracy,
   )
-  const result = solve(stepper, [0], { from: a, to: b })
+  const result = integrate(stepper, [0], { from: a, to: b })
   if (result.status !== 'ok') throw new Error('Length integration: ' + result.status)
   return result.y[0]!
 }

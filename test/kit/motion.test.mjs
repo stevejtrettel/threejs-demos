@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Dop853, chart, inducedMetric, mpLightCone, record, solve } from 'kit/math'
+import { Dop853, chart, inducedMetric, mpLightCone, record, integrate } from 'kit/math'
 import {
   compose,
   evaluate,
@@ -387,7 +387,7 @@ for (const [name, method] of Object.entries(methods)) {
   test(`${name} samples between steps without changing them`, () => {
     const options = { from: 0, to: 6 }
     const stepper = method(kepler, { step: 0.01 })
-    const plain = solve(stepper, perihelion, options)
+    const plain = integrate(stepper, perihelion, options)
     const sampled = record(stepper, perihelion, { ...options, sampleAt: [0.01, 1.234, 6] })
     assert.deepEqual(sampled.y, plain.y)
     close(sampled.trajectory.evaluate(1.234), [...sampled.values.slice(4, 8)], 0)
@@ -424,7 +424,7 @@ test('steps stay on their lattice, and rewinding repeats one', () => {
 
 test('a step too small to change the time is reported', () => {
   for (const method of [verlet, gauss4]) {
-    const { status } = solve(method(kepler, { step: 0.5 }), perihelion, {
+    const { status } = integrate(method(kepler, { step: 0.5 }), perihelion, {
       from: 1e17,
       to: 1e17 + 1000,
     })
@@ -451,7 +451,7 @@ test('an implicit step that cannot be solved is reported', () => {
     scalar(space('x, p', 2), (x, p) => x.square().mul(5000).add(p.square().mul(0.5))),
   )
   for (const method of [midpoint, gauss4]) {
-    const result = solve(method(stiff, { step: 1 }), [1, 0], { from: 0, to: 10 })
+    const result = integrate(method(stiff, { step: 1 }), [1, 0], { from: 0, to: 10 })
     assert.equal(result.status, 'nonFinite')
     assert.equal(result.t, 0)
   }
@@ -466,7 +466,7 @@ test('implicit steps are solved to rounding for states of any size', () => {
   for (const method of [midpoint, gauss4]) {
     for (const size of [1, 1e-6, 1e-12]) {
       const start = [size, 0.005 * size]
-      const { status, y } = solve(method(uneven, { step: 0.1 }), start, { from: 0, to: 100 })
+      const { status, y } = integrate(method(uneven, { step: 0.1 }), start, { from: 0, to: 100 })
       assert.equal(status, 'ok')
       near(uneven.energy(y) / uneven.energy(start), 1, 1e-12, `${method.name}, size ${size}`)
     }
@@ -478,7 +478,7 @@ test('an implicit step that diverges is reported for a small state too', () => {
     scalar(space('x, p', 2), (x, p) => x.square().add(p.square()).mul(0.5)),
   )
   for (const method of [midpoint, gauss4]) {
-    const result = solve(method(oscillator, { step: 4 }), [1e-13, 0], { from: 0, to: 40 })
+    const result = integrate(method(oscillator, { step: 4 }), [1e-13, 0], { from: 0, to: 40 })
     assert.equal(result.status, 'nonFinite')
     assert.equal(result.t, 0)
   }

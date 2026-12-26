@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cut, ball } from 'kit/geometry'
+import { cut, insideBall } from 'kit/geometry'
 import { kernels } from 'kit/math/discrete'
 import { prepare, requireComplete, solve } from 'kit/math/problems'
 import {
@@ -192,7 +192,7 @@ test('heat and harmonic functions on a cylinder approach the exact ones', () => 
 
 test('heat stays inside a surface with boundary and settles to its mean', () => {
   const whole = triangleMesh(sphere(3))
-  const { mesh: cap } = cut(whole, ball(0.93, [0.1, 0.05, 1]))
+  const { mesh: cap } = cut(whole, insideBall(0.93, [0.1, 0.05, 1]))
   const g = meshMetric(cap)
   assert.ok(connectivity(cap).loops().length === 1)
   const initial = sample(cap, (x, y, z) => 1 + x + z)

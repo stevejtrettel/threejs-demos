@@ -7,12 +7,12 @@ import { pathToFileURL } from 'node:url'
 import { performance } from 'node:perf_hooks'
 import { roseKernels } from './rose-kernels.mjs'
 import { Dop853 } from '../../../kit/math/integrate/dop853.ts'
-import { solve } from '../../../kit/math/integrate/solve.ts'
+import { integrate } from '../../../kit/math/integrate/integrate.ts'
 import { planarThreeBody } from '../../../kit/math/three-body.ts'
 
 const now = () => performance.now()
 const start = now()
-const { action, apply, formula, jacobian, emit, prepareLinearization, taylor } =
+const { action, apply, formula, jacobian, emit, compileLinearization, taylor } =
   await import('kit/math/functions')
 const { threeBody, torus, surfaceExpansion, objective, differential } = await import('./examples.ts')
 const localLoaded = now()
@@ -34,7 +34,7 @@ const v = list(12, Math.cos),
   w = list(12, Math.sin)
 const field = threeBody(masses),
   other = rose.field(masses)
-const linearize = prepareLinearization(field)
+const linearize = compileLinearization(field)
 const original = planarThreeBody(masses).system.rhs
 const hand = (p, out) => original(0, p, out)
 const at = (run, x, n) => {
@@ -229,7 +229,7 @@ const orbit = [...pos, ...pos.map((_, i) => ((i % 2 ? pos[i - 1] : -pos[i + 1]) 
 function integrate(run, dimension) {
   const stepper = new Dop853({ dimension, rhs: (_, p, out) => run(p, out) }, { atol: 1e-12, rtol: 1e-12 })
   return (p, out) => {
-    const solution = solve(stepper, p, { from: 0, to: 3 * Math.PI })
+    const solution = integrate(stepper, p, { from: 0, to: 3 * Math.PI })
     if (solution.status !== 'ok') throw new Error(solution.status)
     out.set(solution.y)
   }

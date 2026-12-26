@@ -1,6 +1,6 @@
 import { dot, type Vector } from '../continuation/rows.ts'
 import { along, distance, shortestStep, whereDefined, type Equations } from './equations.ts'
-import type { Chart, Growth, Stop, StopReason } from './grow.ts'
+import type { LocalChart, Growth, Stop, StopReason } from './grow.ts'
 import type { Face } from './join.ts'
 import { singularNear } from './singular.ts'
 import { topology } from './topology.ts'
@@ -73,7 +73,7 @@ export function reportOn(
   }
 }
 
-function facesUp([i, j, k]: Face, charts: readonly Chart[]) {
+function facesUp([i, j, k]: Face, charts: readonly LocalChart[]) {
   const p = charts[i]!.point
   const u = along(charts[j]!.point, p, -1)
   const v = along(charts[k]!.point, p, -1)
@@ -81,7 +81,7 @@ function facesUp([i, j, k]: Face, charts: readonly Chart[]) {
 }
 
 function explain(
-  rim: Chart[],
+  rim: LocalChart[],
   loop: number[],
   stops: readonly Stop[],
   F: Equations,
@@ -97,7 +97,7 @@ function explain(
 /** The double point inside a hole. It counts only if it can be reached from the
  * middle of the hole without crossing the surface. The apex of a narrow cone is
  * many hole radii away. */
-function singularPoint(rim: readonly Chart[], F: Equations, gradient: Equations) {
+function singularPoint(rim: readonly LocalChart[], F: Equations, gradient: Equations) {
   let middle: Vector = new Float64Array(rim[0]!.point.length)
   for (const { point } of rim) middle = along(middle, point, 1 / rim.length)
   const radius = Math.max(...rim.map(({ point }) => distance(point, middle)))
@@ -109,7 +109,7 @@ function singularPoint(rim: readonly Chart[], F: Equations, gradient: Equations)
   return crosses ? undefined : point
 }
 
-function largestError(F: Equations, charts: readonly Chart[], faces: readonly Face[]) {
+function largestError(F: Equations, charts: readonly LocalChart[], faces: readonly Face[]) {
   let largest = 0
   function check(...corners: number[]) {
     let middle: Vector = new Float64Array(charts[0]!.point.length)

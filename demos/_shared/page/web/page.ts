@@ -171,10 +171,16 @@ export function page({ title, about = '', notes }: PageOptions) {
       figure.classList.add('space')
       const canvas = document.createElement('canvas')
       place.append(canvas)
-      const space = await makeSpace(model, canvas, options, { invalidate, report })
-      figure.querySelector('figcaption')!.textContent = options.caption ?? ''
-      views.push(space)
-      return space
+      const caption = figure.querySelector('figcaption')!
+      try {
+        const space = await makeSpace(model, canvas, options, { invalidate, report })
+        caption.textContent = options.caption ?? ''
+        views.push(space)
+        return space
+      } catch (error) {
+        caption.textContent = `This picture could not be made: ${error instanceof Error ? error.message : error}`
+        throw error
+      }
     },
 
     reset,

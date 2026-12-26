@@ -1,4 +1,4 @@
-import { asComplex, type Complex } from '../complex/complex.ts'
+import { asComplex, complex, type Complex } from '../complex/complex.ts'
 import { sqrt } from '../complex/elementary.ts'
 import { carlsonRF } from './carlson.ts'
 import type { Coordinates, CurvePoint, Weierstrass } from './weierstrass.ts'
@@ -7,8 +7,9 @@ type Curve = Pick<Weierstrass, 'lattice' | 'g2' | 'g3' | 'roots' | 'point'>
 
 /**
  * The z with ℘(z) = x and ℘′(z) = y. Up to sign it is ∫ dt/√(4t³ − g₂t − g₃) from x
- * to ∞ along the horizontal ray, DLMF 23.6.30. Each factor √(t − e) is a principal root and is
- * continuous on that ray, so ℘′ = −2√(x − e₁)√(x − e₂)√(x − e₃) at the answer. The
+ * to ∞, DLMF 23.6.30, along the ray in the direction 1/r for a number r with |r| = 1. That
+ * is √r R_F(a, b, c) for a = r(x − e₁), b = r(x − e₂) and c = r(x − e₃). Each
+ * principal root is continuous on the ray, so ℘′ = −2√a√b√c/√r³ at the answer. The
  * sign of y chooses between z and −z.
  */
 export function parameter(curve: Curve, coordinates: Coordinates): Complex {
@@ -24,11 +25,24 @@ export function parameter(curve: Curve, coordinates: Coordinates): Complex {
   }
   const x = X.div(W)
   const y = Y.div(W)
-  const [a, b, c] = curve.roots.map(e => x.sub(e)) as [Complex, Complex, Complex]
-  const slope = sqrt(a).mul(sqrt(b)).mul(sqrt(c)).mul(-2)
-  const z = carlsonRF(a, b, c)
+  const differences = curve.roots.map(e => x.sub(e))
+  const r = turnFromCut(differences)
+  const [a, b, c] = differences.map(v => v.mul(r)) as [Complex, Complex, Complex]
+  const slope = sqrt(a).mul(sqrt(b)).mul(sqrt(c)).mul(-2).div(sqrt(r).pow(3))
+  const z = carlsonRF(a, b, c).mul(sqrt(r))
   const start = y.sub(slope).abs() <= y.add(slope).abs() ? z : z.neg()
   return L.shortest(polish(curve, start, x, y))
+}
+
+/** The r with |r| = 1 that turns the widest gap between three directions onto the
+ * negative axis. It leaves all three at least 60° from the cut of √. Beside the cut,
+ * rounding would choose the root. */
+function turnFromCut(directions: readonly Complex[]) {
+  const [p, q, s] = directions.map(v => v.arg()).sort((a, b) => a - b) as [number, number, number]
+  const gaps = [[p, q], [q, s], [s, p + 2 * Math.PI]] as const
+  const [from, to] = gaps.reduce((widest, gap) => gap[1] - gap[0] > widest[1] - widest[0] ? gap : widest)
+  const angle = Math.PI - (from + to) / 2
+  return complex(Math.cos(angle), Math.sin(angle))
 }
 
 // Next to a root of the cubic, x fixes z only to half the digits and y fixes it

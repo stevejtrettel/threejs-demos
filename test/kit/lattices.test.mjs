@@ -282,6 +282,24 @@ test('Abel’s map at x = 0', () => {
   }
 })
 
+test('Abel’s map where the differences x − e are beside the cut of the square root', () => {
+  // On these lattices ℘ is real on many lines, and rounding puts x on either side of them.
+  const ratios = [I, complex(0, 1.7), complex(0.5, 0.9), complex(0.5, 2), complex(-0.5, Math.sqrt(3) / 2)]
+  for (const tau of ratios) {
+    for (const w of [complex(1), I, complex(-1), complex(0.6, -0.8)]) {
+      const E = weierstrass(lattice(w, w.mul(tau)))
+      const L = E.lattice
+      for (let k = 0; k < 24 * 24; k++) {
+        const node = L.at((k % 24) / 24, Math.floor(k / 24) / 24)
+        for (const step of [0, 1e-17, complex(0, 1e-12), complex(0, -1e-3)]) {
+          const z = node.add(step)
+          close(L.shortest(E.parameter(E.point(z)).sub(z)), 0, 1e-13, `τ = ${text(tau)}, node ${k}`, 1)
+        }
+      }
+    }
+  }
+})
+
 test('periods of a curve give the curve back', () => {
   const next = random(41)
   const any = () => complex(200 * next() - 100, 200 * next() - 100)

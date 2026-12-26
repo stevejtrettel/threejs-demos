@@ -27,10 +27,7 @@ export function path(I: Interval, rule: Rule, D?: Chart) {
   const f = formula(real, uv, rule)
   const value = (t: number) => pair(evaluate(f, [t]))
   const c = D ? chartCurve(I, D, value) : curve(I, value)
-  function point(t: number): Pair {
-    const p = c.evaluate(t)
-    return p
-  }
+  const point = (t: number): Pair => pair(c.evaluate(t))
   function derivatives(t: number, order: 1 | 2) {
     if (!I.contains(t)) throw new RangeError('Outside curve interval')
     return jet(f, [t], order)

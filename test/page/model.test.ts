@@ -208,6 +208,70 @@ test('Starting again is one edit that puts everything back', () => {
   assert.equal(a.value, 1)
 })
 
+test('A button that sets a value and starts its motion is one undo', () => {
+  const p = page()
+  const x = p.state('x', [], () => 5)
+  const fall = p.motion('Fall', x, [], (x, dt) => x + dt, { running: false })
+  p.edit('Drop', () => {
+    x.set(0)
+    fall.start()
+  })
+  p.tick(1)
+  p.tick(1)
+  assert.equal(x.value, 2)
+  p.undo()
+  assert.deepEqual([x.value, fall.running, p.canUndo], [5, false, false])
+  p.redo()
+  assert.deepEqual([x.value, p.canRedo], [2, false])
+})
+
+test('A button that moves a motion on by one step can be undone', () => {
+  const p = page()
+  const x = p.state('x', [], () => 5)
+  const y = p.control('y', 0)
+  const walk = p.motion('Walk', x, [], (x, dt) => x + dt, { running: false })
+  p.edit('Step', () => walk.advance(1))
+  p.edit('Step', () => {
+    walk.advance(1)
+    y.set(1)
+  })
+  assert.deepEqual([x.value, y.value], [7, 1])
+  p.undo()
+  assert.deepEqual([x.value, y.value], [6, 0])
+  p.undo()
+  assert.equal(x.value, 5)
+})
+
+test('While a value is held, nothing else makes an undo of it', () => {
+  const p = page()
+  const x = p.state('x', [], () => 0)
+  const run = p.motion('Run', x, [], (x, dt) => x + dt, { running: false })
+  const hand = p.take(x)
+  hand.move(() => 10)
+  run.start()                          // with another finger
+  assert.equal(run.running, false)
+  x.set(15)
+  run.advance(1)
+  assert.equal(x.value, 16)
+  hand.move(() => 20)
+  hand.release()
+  p.undo()
+  assert.deepEqual([x.value, p.canUndo], [0, false])
+})
+
+test('A button that throws leaves motion as it was', () => {
+  const p = page()
+  const x = p.state('x', [], () => 5)
+  const run = p.motion('Run', x, [], (x, dt) => x + dt, { running: false })
+  assert.throws(() => p.edit('Go', () => {
+    x.set(0)
+    run.start()
+    throw new RangeError('no')
+  }), /no/)
+  p.tick(1)
+  assert.deepEqual([x.value, run.running, p.canUndo], [5, false, false])
+})
+
 test('carry is told the old and the new inputs', () => {
   const p = page()
   const a = p.control('a', 1)

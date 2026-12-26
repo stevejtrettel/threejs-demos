@@ -50,14 +50,14 @@ export function makeHistory(stop: (source: Source) => void) {
     recordRuns([source])
     edit.touched.set(source, source.wanted!)
   }
-  /** Keep an edit that changed something. */
+  /** Keep an edit that changed something, or that started a run and so will change something. */
   function finish(edit: Edit) {
-    if (changes(edit)) push(edit)
+    const runs = [...edit.touched.keys()].some(source => inRecordedRun.has(source))
+    if (runs || changes(edit)) push(edit)
   }
-  /** The reader starts a source running. The run is one edit, up to the next touch. */
-  function startRun(source: Source) {
-    recordRuns([source])
-    push({ touched: new Map([[source, source.wanted!]]), followed: new Map() })
+  /** A source starts to run as part of an edit. Its run belongs to that edit, up to the next touch. */
+  function startRun(edit: Edit, source: Source) {
+    touch(edit, source)
     inRecordedRun.add(source)
   }
   /** A source moved by itself. */

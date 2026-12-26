@@ -30,7 +30,8 @@ export interface Hold<T> {
 export function makeEngine(wake: () => void) {
   const nodes: Node[] = []
   const motions: MotionNode[] = []
-  const held = new Set<Source>()
+  /** What the reader is holding, each with the edit that its hold will make. */
+  const held = new Map<Source, Edit>()
   const history = makeHistory(source => {
     for (const motion of motions) if (motion.state === source) motion.running = false
   })
@@ -131,22 +132,29 @@ export function makeEngine(wake: () => void) {
   function edit(label: string, run: () => void) {
     if (open) return run()
     const edit = newEdit()
+    const before = motions.map(motion => motion.running)
     refusal = undefined
     try {
       within(edit, run)
     } catch (error) {
-      for (const [source, before] of edit.touched) source.wanted = before
+      for (const [source, result] of edit.touched) source.wanted = result
+      motions.forEach((motion, i) => { motion.running = before[i]! })
       refusal = problem(label, error)
       changed()
       throw error
     }
     close(edit)
   }
+  /** The edit that a change belongs to, if there is one. While the reader holds a value, whatever
+   * else changes it belongs to that hold. */
+  function editOf(source: Source) {
+    return held.get(source) ?? open
+  }
   function change(source: Source, rule: (present: any) => unknown) {
     if (working !== undefined) throw new Error(`it changes “${source.label}”. Only the reader, a button or a motion may do that`)
     edit(source.label, () => {
       if (source.kind === 'state') ready(source)
-      history.touch(open!, source)
+      history.touch(editOf(source)!, source)
       put(source, rule(source.wanted!.value))
     })
   }
@@ -154,7 +162,7 @@ export function makeEngine(wake: () => void) {
     if (held.has(source)) throw new Error(`“${source.label}” is already held`)
     ready(source)
     const edit = newEdit()
-    held.add(source)
+    held.set(source, edit)
     refusal = undefined
     history.touch(edit, source)
     // The reader has taken over. It would be rude to pull the value away at the release.
@@ -183,6 +191,10 @@ export function makeEngine(wake: () => void) {
   function advance(moving: readonly MotionNode[], dt: number) {
     if (failure || moving.some(motion => pending(motion.state) || motion.inputs.some(pending))) settle()
     if (failure) return       // time waits until the page works again
+    for (const { state } of moving) {
+      const edit = editOf(state)
+      if (edit) history.touch(edit, state)
+    }
     const before = new Map(moving.map(motion => [motion.state, motion.state.wanted!]))
     let why: Problem | undefined
     try {
@@ -199,7 +211,9 @@ export function makeEngine(wake: () => void) {
       why = failure
     }
     if (!why) {
-      for (const [source, start] of before) history.moved(source, start)
+      for (const [source, start] of before) {
+        if (!editOf(source)) history.moved(source, start)
+      }
       return
     }
     for (const [source, start] of before) source.wanted = start
@@ -210,12 +224,12 @@ export function makeEngine(wake: () => void) {
     for (const motion of moving) stop(motion)
   }
   function start(motion: MotionNode) {
-    if (motion.running) return
-    ready(motion.state)
-    refusal = undefined
-    history.startRun(motion.state)
-    motion.running = true
-    wake()
+    if (motion.running || held.has(motion.state)) return
+    edit(motion.label, () => {
+      ready(motion.state)
+      history.startRun(open!, motion.state)
+      motion.running = true
+    })
   }
   function stop(motion: MotionNode) {
     if (!motion.running) return

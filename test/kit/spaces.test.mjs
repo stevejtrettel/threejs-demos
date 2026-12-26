@@ -96,6 +96,20 @@ test('motions keep distances, invert and compose', () => {
   close(S.act(S.inverse(g), S.act(g, [0.6, 0, 0.8])), [0.6, 0, 0.8])
 })
 
+test('a tiny slide is a tiny motion', () => {
+  for (const X of spaces) {
+    const p = point(X)
+    close(X.translation(p, p).flat(), X.identity.flat(), 1e-14)
+    for (const d of [1e-15, 1e-12, 1e-6]) {
+      const q = X.exp(p, X.frame(p)[1], d)
+      const g = X.translation(p, q)
+      close(X.act(g, p), q, 1e-14)
+      close(g.flat(), X.identity.flat(), 10 * d + 1e-14)
+    }
+  }
+  assert.throws(() => spherical(2).translation([1, 0, 0], [-1, 0, 0]), /Opposite/)
+})
+
 test('reflections fix their mirror and exchange its sides', () => {
   for (const X of spaces) {
     const [p, q] = [point(X), point(X)]

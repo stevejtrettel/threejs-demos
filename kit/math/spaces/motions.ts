@@ -24,15 +24,7 @@ export interface Motions<D extends Dimension> {
 
 type Geometry<D extends Dimension> = Pick<
   SpaceForm<D>,
-  | 'curvature'
-  | 'origin'
-  | 'direction'
-  | 'distance'
-  | 'mirror'
-  | 'bisector'
-  | 'reflect'
-  | 'normalize'
-  | 'inner'
+  'curvature' | 'reflect' | 'normalize' | 'inner'
 >
 
 export function motions<D extends Dimension>(dimension: D, X: Geometry<D>): Motions<D> {
@@ -69,11 +61,23 @@ export function motions<D extends Dimension>(dimension: D, X: Geometry<D>): Moti
     return transpose(identity.map(axis => X.reflect(mirror, axis)))
   }
 
+  /** The product p₀q₀ + k p·q that every motion preserves. It is cs of the distance. */
+  const product = (p: Point, q: Point) => p[0]! * q[0]! * (1 - k) + k * dot(p, q)
+
+  // The slide along the line through p and q takes x to
+  // x - ⟨x, p + q⟩ / (1 + ⟨p, q⟩) (p + q) + 2⟨x, p⟩ q. Nothing is divided by the
+  // distance, so it is as good for a tiny step as for a long one.
   function translation(p: P, q: P): M {
-    if (X.distance(p, q) === 0) return identity
-    // Two mirrors perpendicular to the line: one at p, and one halfway to q.
-    const start = X.mirror(p, X.direction(p, q))
-    return mul(reflection(X.bisector(p, q)), reflection(start))
+    const sum = add(p as Point, q as Point)
+    const size = 1 + product(p, q)
+    if (!(size > 1e-14)) throw new RangeError('Opposite points of a sphere have no single slide')
+    return transpose(
+      identity.map(axis => {
+        const back = scale(-product(axis, sum) / size, sum)
+        const on = scale(2 * product(axis, p), q as Point)
+        return add(add(axis as Point, back), on) as unknown as P
+      }),
+    )
   }
 
   function tidy(g: M): M {
@@ -81,8 +85,7 @@ export function motions<D extends Dimension>(dimension: D, X: Geometry<D>): Moti
     const p = X.normalize(first!)
     const columns: P[] = []
     for (const column of rest) {
-      const along = column[0] * p[0] + k * (dot(column, p) - column[0] * p[0])
-      let v = add(column as Point, scale(-along, p as Point)) as unknown as P
+      let v = add(column as Point, scale(-product(column, p), p as Point)) as unknown as P
       for (const e of columns) {
         v = add(v as Point, scale(-X.inner(v, e), e as Point)) as unknown as P
       }

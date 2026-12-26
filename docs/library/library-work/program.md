@@ -71,6 +71,11 @@ Done on `library-next` in the order of [the proposal](one-system.md). Each step 
 - **Type checks** now find the demos that use the kit from their imports. The list kept by hand had missed eleven.
 - **Figures** still do not import the mathematics, which a test forbids on purpose. They know its “no value here” error by a tag.
 
+## After the cleanup
+
+- **Curves and roots.** `circle`, `through`, `atUnitSpeed`, `revolve` and `root` in `kit/math`, which the ten newcomers had each written by hand.
+- **Spaces, mirrors and tilings.** `kit/math/spaces`, the first of the three gaps in the proposal. [Report](reports/spaces.md). The number of tiles of each word length agrees with Steinberg's formula for nine polygons and a hyperbolic honeycomb.
+
 ## Open questions about merged code
 
 - **Undo on the page** has two small gaps. Setting −0 where there was 0 makes an undo that shows nothing. If the reader gives a state exactly the value that a slider then resets it to, undoing the slider brings back the state's first value and not the reader's.

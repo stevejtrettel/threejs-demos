@@ -44,6 +44,28 @@ Start with a mathematical task. Each guide uses public imports. The examples run
 | Draw a field of arrows, in space or in the plane                                      | [Arrows](three/arrows.md)                                                                                                   | [Steepest descent](../demos/steepest-descent/main.ts) · [Predators and prey](../demos/lotka-volterra/main.ts)                                                      |
 | Bracket the stable norm ball of a punctured torus                                     | [Stable norms](subjects/stable-norm/README.md)                                                                              | [Two polygons](../demos/norm-ball-bracket/main.ts) · [Area over moduli space](../demos/stable-norm-landscape/model.ts)                                             |
 
+## Make a curve or a surface of revolution
+
+```ts
+import { atUnitSpeed, circle, revolve, root, through } from 'kit/math'
+
+const loop = through([[2, 0], [1, 1.5], [-1.5, 1], [-1, -1.5]], { closed: true })
+const even = atUnitSpeed(loop)
+const length = even.domain.b
+const dots = Array.from({ length: 12 }, (_, i) => even.evaluate((i * length) / 12))
+
+const torus = revolve(circle([2, 0], 0.7)) // the profile is [radius, height], about the z axis
+const spool = revolve(through([[1.2, -1], [0.5, 0], [1.2, 1]]))
+const tilted = circle([0, 0, 1], 0.5, [1, 0, 1]) // center, radius, normal
+
+root(x => Math.cos(x) - x, [0, 1]) // 0.7390851332151607
+```
+
+- **`through(points)`** passes through every point in order, in any dimension, and its curvature is continuous. With `closed: true` do not repeat the first point. A point that moves changes the whole curve a little.
+- **`atUnitSpeed(c)`** is the same curve with the distance along it as its parameter. Length is measured in the coordinates that c gives, so use the curve in space, not one in a chart. It accepts corners and pauses.
+- **`revolve(profile)`** has the angle first and the parameter of the profile second. Its normals point out where the profile runs upward on the outside.
+- **`root(f, [a, b])`** needs opposite signs at the two ends. It throws at a pole or a jump. For several equations use `newton`.
+
 ## Draw the same path in two spaces
 
 ```ts

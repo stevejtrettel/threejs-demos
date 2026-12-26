@@ -153,7 +153,7 @@ function form<D extends Dimension>(dimension: D, k: number): SpaceForm<D> {
 
   function log(p: P, q: P): P {
     const d = distance(p, q)
-    return d === 0 ? times(0, p) : times(d, direction(p, q))
+    return d < 1e-12 ? minus(q, p) : times(d, direction(p, q))
   }
 
   function geodesic(p: P, v: P, to: number): Curve<P> {
@@ -201,22 +201,11 @@ function form<D extends Dimension>(dimension: D, k: number): SpaceForm<D> {
         Array.from({ length: dimension }, (_, j) => (i === j ? 1 : 0)),
       ),
     )
-    if (distance(origin, p) === 0) return axes
     const g = group.translation(origin, p)
     return axes.map(axis => group.act(g, axis))
   }
 
-  const group = motions<D>(dimension, {
-    curvature: k,
-    origin,
-    direction,
-    distance,
-    mirror,
-    bisector,
-    reflect,
-    normalize,
-    inner,
-  })
+  const group = motions<D>(dimension, { curvature: k, reflect, normalize, inner })
 
   return {
     dimension,

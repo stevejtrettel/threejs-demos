@@ -272,6 +272,20 @@ test('A button does all of its work or none, even if it reads a value on the way
   assert.match(p.problem!.message, /too big/)
 })
 
+test('A button pressed during a run leaves the run before it as an undo of its own', () => {
+  const p = page()
+  const x = p.state('x', [], () => 0)
+  p.motion('Run', x, [], (x, dt) => x + dt)
+  for (let i = 0; i < 3; i++) p.tick(1)
+  x.change(x => x + 100)
+  p.tick(1)
+  assert.equal(x.value, 104)
+  for (const expected of [103, 3, 0]) {
+    p.undo()
+    assert.equal(x.value, expected)
+  }
+})
+
 test('A button that throws leaves motion as it was', () => {
   const p = page()
   const x = p.state('x', [], () => 5)

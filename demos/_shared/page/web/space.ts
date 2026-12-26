@@ -74,7 +74,7 @@ export async function makeSpace(model: Model, canvas: HTMLCanvasElement, options
   return {
     ...stage,
     /** Draw marks and Three.js objects. The label names them in errors and to `press`. An object
-     * that is no longer in the list is disposed of. */
+     * that leaves the list has its `dispose` called, if it has one, as those of kit/three do. */
     draw<const I extends readonly Known<any>[]>(label: string, inputs: I, rule: (...inputs: Values<I>) => Drawing3) {
       const group = new T.Group()
       group.name = label

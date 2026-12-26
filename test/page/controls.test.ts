@@ -85,3 +85,12 @@ test('Starting again clears words that could not be read', () => {
   assert.equal(input().value, 'sin(x)')
 })
 
+test('A state that leaves the limits of its slider is refused, however it left them', () => {
+  const { model, controls } = setup()
+  const point = model.state('point', [], () => [1, 2] as const)
+  controls.slider('x', { of: point, min: 0, max: 5, read: ([x]) => x, write: ([, y], x) => [x, y] as const })
+  point.set([5, 2])
+  point.set([5.1, 2])
+  assert.deepEqual(point.value, [5, 2])
+  assert.match(model.problem!.message, /x is 5.1, outside its slider from 0 to 5/)
+})

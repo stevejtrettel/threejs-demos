@@ -47,7 +47,7 @@ npx tsc -p demos/_shared/page     # types
 
 ## Values
 
-Every value has `.value`, what the page shows now. A control or a state also has `.set(next)` and `.change(present => next)`.
+Every value has `.value`, what the page shows now. A control or a state also has `.set(next)` and `.change(present => next)`. Always give a new list or object: a change made inside the present one is not noticed.
 
 | Call | What it makes |
 | --- | --- |

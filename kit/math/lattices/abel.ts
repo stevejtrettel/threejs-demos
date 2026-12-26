@@ -45,17 +45,15 @@ function polish({ lattice: L, g2, point }: Curve, z: Complex, x: Complex, y: Com
   return z.add(step.mul(size))
 }
 
-function checkOnCurve({ g2, g3 }: Curve, [X, Y, W]: CurvePoint) {
-  const terms = [
-    Y.mul(Y).mul(W),
-    X.pow(3).mul(-4),
-    g2.mul(X).mul(W).mul(W),
-    g3.mul(W.pow(3)),
-  ]
-  const sum = terms.reduce((s, t) => s.add(t))
-  const scale = Math.max(...terms.map(t => t.abs()))
-  const zero = X.abs() === 0 && Y.abs() === 0 && W.abs() === 0
-  if (zero || sum.abs() > 1e-8 * scale) {
-    throw new RangeError('Expected a point of the curve Y²W = 4X³ − g₂XW² − g₃W³')
-  }
+/** Throws unless the equation holds to about 8 digits. At (0, 0) on y² = 4x³ − 4x every
+ * term is 0, so the error is compared with the size of the cubic near its roots too. */
+function checkOnCurve({ g2, g3 }: Curve, point: CurvePoint) {
+  const largest = Math.max(...point.map(v => v.abs()))
+  if (largest === 0) throw new RangeError('Expected a point of the curve, received [0 : 0 : 0]')
+  // The factor is free. Cubes of very small or very large coordinates would leave the range.
+  const [X, Y, W] = point.map(v => v.div(largest)) as [Complex, Complex, Complex]
+  const cubic = X.pow(3).mul(4).sub(g2.mul(X).mul(W.pow(2))).sub(g3.mul(W.pow(3)))
+  const error = Y.pow(2).mul(W).sub(cubic).abs()
+  const size = 4 * X.abs() ** 3 + Y.abs() ** 2 * W.abs() + (g2.abs() ** 1.5 + g3.abs()) * W.abs() ** 3
+  if (error > 1e-8 * size) throw new RangeError('Expected a point of the curve Y²W = 4X³ − g₂XW² − g₃W³')
 }

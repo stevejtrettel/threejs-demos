@@ -253,6 +253,21 @@ test('Abel’s map at and beside the points where a formula fails', () => {
   close(E.parameter([x, y.neg(), complex(1)]), z.neg(), 1e-14, 'the other answer')
 })
 
+test('the equation of the curve where all its terms are small', () => {
+  // On y² = 4x³ − 4x every term is 0 at (0, 0), and rounding leaves g₃ beside 0.
+  const square = weierstrass(lattice(1, I))
+  const half = square.lattice.at(0.5, 0.5)
+  close(square.lattice.shortest(square.parameter([0, 0, 1]).sub(half)), 0, 1e-15, 'the root 0', 1)
+
+  // Homogeneous coordinates can be very small or very large.
+  const E = weierstrass(lattice(1, complex(0.2, 1.1)))
+  const z = complex(0.3, 0.2)
+  for (const k of [1e-170, 1e-110, 1e110, 1e200]) {
+    assert.throws(() => E.parameter([k, k, k]), /point of the curve/)
+    close(E.parameter(E.point(z).map(v => v.mul(k))), z, 1e-14, `coordinates of size ${k}`)
+  }
+})
+
 test('periods of a curve give the curve back', () => {
   const next = random(41)
   const any = () => complex(200 * next() - 100, 200 * next() - 100)

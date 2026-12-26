@@ -43,10 +43,19 @@ export function makeChart(model: Model, host: Element, options: ChartOptions, re
     },
     /** Let the reader drag a value. */
     grab<S, Grip>(value: Changeable<S>, grab: Grab<Pointer, S, Grip>) {
-      const { press, move, release } = grabbing(model, value, grab, report)
-      flat.grab<Grip>({ press, move })
-      // The kit's figure says nothing at the release, but its events pass through here.
-      flat.element.addEventListener('lostpointercapture', release)
+      const drag = grabbing(model, value, grab, report)
+      flat.grab<Grip>(drag)
+      // The kit's figure says nothing of who drags or when it ends, but its events pass through here.
+      // Another finger may come and go meanwhile.
+      let dragger: number | undefined
+      flat.element.addEventListener('pointerdown', event => {
+        if (drag.holding) dragger ??= event.pointerId
+      })
+      flat.element.addEventListener('lostpointercapture', event => {
+        if (dragger !== undefined && event.pointerId !== dragger) return
+        dragger = undefined
+        drag.release()
+      })
     },
     resetView: () => flat.setView(home),
     dispose: () => flat.dispose(),

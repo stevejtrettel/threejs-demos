@@ -21,8 +21,10 @@ Kept by the coordinating chat. Started 25 December 2026.
 | 2 · Break | [A fresh chat](breaking.md) for motion, special functions, Lie groups, implicit surfaces and stable norms | Done, all five merged |
 | 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Done, all three merged |
 | 4 · Build and use | [The demo page](demo-page.md), [light paths](light-paths.md), [World scenes](world-scenes.md), batch one | World batch one and light paths merged. The page goes on in round 5 |
-| 5 · Rebuild and extend | The demo page with the five World scenes on it. Older mesh demos on `kit/mesh`, with eigenfunctions. Bars, slices and arrows. Lattices and elliptic functions. A reading survey of the linkage, black hole and oscillator demos | Running |
-| Later | Projective curves, more World scenes on the page, families of demos that Steve chooses after the survey | Waiting for round 5 |
+| 5 · Rebuild and extend | The demo page with the five World scenes on it. Older mesh demos on `kit/mesh`, with eigenfunctions. Bars, slices and arrows. Lattices and elliptic functions. A reading survey of the linkage, black hole and oscillator demos | Done, all merged |
+| 6 · One system | [A proposal](one-system.md) for making the parts one library, then ten new graphics made from its guide alone | Waiting for Steve |
+
+**What the program is for.** Steve, 26 December: a beautiful engine that can make all his graphics, easy for him and for agents, guided by the mathematics he uses. Old demos are evidence of what it must do. They are not a list to rebuild.
 
 The worklist changed the order. World is held back mostly by drawing: a sheet that cannot move, graphs, and bars and slices.
 
@@ -55,10 +57,17 @@ A page changes as a whole: no part runs ahead of a slow calculation. Choosing am
 - **One complex number.** `kit/math/complex` now serves numbers, formulas, Möbius maps and SL(2,ℂ). [Review](reports/one-complex-review.md). The new Lie code agrees with the old to about 15 digits on 20,000 random cases, and jets of z² + i/z = w agree with Cauchy's integral.
 - **Triangle meshes.** `kit/mesh`, and `meshDrawing` in `kit/three`. `ClosedSurface` is gone. [Report](reports/mesh-kit.md) · [Review](reports/mesh-kit-review.md). Rechecked on a flat disk: the decay of a Bessel mode and a harmonic function from its edge values converge at second order, and thousands of random edits keep the integral to rounding. With both merged, all 872 kit tests pass.
 
+- **Bars, slices and arrows.** `boxes`, `disks` and `arrows`, and sums over a partition. [Review](reports/bars-and-arrows-review.md). In 3,000 directions, half of them nearly vertical, every arrow meets its tip and its head meets its shaft to rounding.
+- **Lattices.** `kit/math/lattices`. [Review](reports/lattices-review.md), which repaired Abel's map. Three collinear points add to zero on 400 random curves to 15 digits, and a real period agrees with quadrature to 14.
+- **The demo page.** `demos/_shared/page`, with five World scenes. [Review](reports/page-review.md). 24,000 random changes, drags, undos and impossible settings agree with a separate record of what the page should show.
+- **Modes, forms and flow on meshes.** `eigenfunctions`, `harmonicForm`, `meanCurvatureStep`, and contracting and moving in `meshEdits`. [Review](reports/mesh-demos-review.md). Modes of a torus of revolution agree with a one-dimensional problem solved separately, at second order. With all four merged, 932 kit tests and 49 page tests pass.
+
 ## Open questions about merged code
 
+- **Undo on the page** has two small gaps. Setting −0 where there was 0 makes an undo that shows nothing. If the reader gives a state exactly the value that a slider then resets it to, undoing the slider brings back the state's first value and not the reader's.
+- **Nearly vertical rods** can miss their joints. `turnTo` in `kit/three/copies.ts` is the repair.
 - **Small pieces of a mesh.** Heat and harmonic functions are solved to a tolerance relative to the whole mesh, so a piece a million times smaller than the rest can be wrong with no warning.
-- **Twelve demos** still borrow the older mesh code in `demos/ddg` and `demos/half-edge`.
+- **Mesh shapes.** Several demos still take their sphere and torus from `demos/ddg/mesh.ts`. The kit has no function that makes one.
 - **Real spherical harmonics** leave out the Condon–Shortley sign, so degree 1 is x, y, z. The complex ones keep it.
 - **The stable norm cutoff** counts from the shortest curves, so areas do not depend on the marking, but the polygon's vertices jump when the shortest curves change.
 - **A solid cut off by its search region** has no far side in `implicitSolid`, so glass and clouds must lie wholly inside the region. Closing it there would fix them and also close open mirrors.

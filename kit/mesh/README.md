@@ -102,7 +102,7 @@ for (const { eigenvalue, field } of requireComplete(run)) {
 - **Do not stop in the middle of one.** `run.report.next` is roughly the eigenvalue after the last. If they are as close as the copies you already have, raise `count`.
 - A small residual shows that each pair is right. It cannot prove that no lower one was missed.
 
-The error in an eigenvalue falls by four when the edges are halved, and grows with the eigenvalue. Fifteen functions take 0.3 s with 642 vertices and about 9 s with 10,242, so use a worker for a fine mesh. If the solver does not finish, `run.kind` is `'failed'`.
+The error in an eigenvalue falls by four when the edges are halved, and grows with the eigenvalue. Fifteen functions take 0.3 s with 642 vertices and about 5 s with 10,242, so use a worker for a fine mesh. If the solver does not finish, `run.kind` is `'failed'`.
 
 ## Harmonic forms
 

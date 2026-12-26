@@ -67,7 +67,7 @@ export function eigenfunctions(g: MeshMetric, options: EigenOptions) {
   const rough = kernels.jacobi(shifted, diagonal.map((k, i) => k + shift * mass[i]!))
   const correct: Apply = (r, out) => {
     for (let i = 0; i < n; i++) scaled[i] = held[i] ? 0 : root[i]! * r[i]!
-    const { x } = rough.solve(scaled, 0.01, 1000)
+    const { x } = rough.solve(scaled, 0.05, 1000)
     for (let i = 0; i < n; i++) out[i] = root[i]! * x[i]!
   }
   /** ‖Ku − λMu‖ / ‖Mu‖, in terms of the residual r and v = √M u. */

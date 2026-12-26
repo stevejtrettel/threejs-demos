@@ -37,6 +37,14 @@ test('an arrow starts at its point and its tip is exactly at the end of the vect
   })
 })
 
+test('an arrow that points almost straight down is not turned to point exactly down', () => {
+  for (const x of [1e-3, 1e-4, 1e-5, 1e-8, 0]) {
+    const seen = read(arrows([[[0, 0, 0], [1000*x, -1000, 0]]]), 0)
+    near(seen.neck, seen.base, 1e-4)
+    near(seen.tip, [1000*x, -1000, 0], 1e-4)
+  }
+})
+
 test('equal lengths keep the direction, whatever the size of the vector', () => {
   const sizes = [1e-200, 1e-9, 1, 1e200]
   const drawing = arrows(sizes.map(s => [[1, 1, 1], [3*s, 0, -4*s]]), { length: 0.5 })

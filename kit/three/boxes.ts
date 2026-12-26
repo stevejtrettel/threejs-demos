@@ -1,7 +1,7 @@
 import * as T from 'three-study/webgpu'
 import { mix, uv, vec3 } from 'three-study/tsl'
 import type { Triple } from 'kit/math'
-import { copies, thickness, type ItemColor } from './copies.ts'
+import { copies, thickness, turnTo, type ItemColor } from './copies.ts'
 import { gridInk } from './sheet.ts'
 
 /** Two opposite corners, in either order. The sides are parallel to the axes. */
@@ -56,7 +56,6 @@ export function disks(list: readonly Disk[], options: SolidOptions = {}) {
   })
 }
 
-const upright = new T.Vector3(0, 1, 0)
 const axis = new T.Vector3()
 const middle = new T.Vector3()
 const turn = new T.Quaternion()
@@ -68,6 +67,6 @@ function placeDisk([p, q, radius]: Disk, [matrix]: readonly T.Matrix4[]) {
   if (length === 0) throw new RangeError(`A disk needs two different faces, received (${p}) twice`)
   if (radius < 0) throw new RangeError(`A disk needs a radius that is not negative, received ${radius}`)
   middle.set(...p).addScaledVector(axis, 0.5)
-  turn.setFromUnitVectors(upright, axis.divideScalar(length))
+  turnTo(axis.divideScalar(length), turn)
   matrix!.compose(middle, turn, size.set(thickness(radius), length, thickness(radius)))
 }

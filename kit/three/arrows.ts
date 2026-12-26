@@ -1,6 +1,6 @@
 import * as T from 'three-study/webgpu'
 import type { Triple } from 'kit/math'
-import { copies, thickness, type ItemColor } from './copies.ts'
+import { copies, thickness, turnTo, type ItemColor } from './copies.ts'
 
 /** A point and the vector to draw there. */
 export type Arrow = readonly [point: Triple, vector: Triple]
@@ -25,8 +25,6 @@ const DOT_RADIUS = 2
 /** An arrow shorter than this is drawn smaller in every direction. */
 const FULL_LENGTH = 1.5*HEAD_LENGTH
 
-const upright = new T.Vector3(0, 1, 0)
-
 /**
  * Draw a list of arrows. The tip is exactly at the end of the vector. A vector
  * of length zero has no direction, and is drawn as a dot.
@@ -50,8 +48,8 @@ export function arrows(list: readonly Arrow[], options: ArrowsOptions = {}) {
     const ballRadius = magnitude === 0 ? DOT_RADIUS*radius : r
 
     direction.set(v[0]/magnitude, v[1]/magnitude, v[2]/magnitude)
-    if (magnitude === 0) direction.copy(upright)
-    turn.setFromUnitVectors(upright, direction)
+    if (magnitude === 0) direction.set(0, 1, 0)
+    turnTo(direction, turn)
     tail.set(...p)
     if (anchor === 'middle') tail.addScaledVector(direction, -drawn/2)
 

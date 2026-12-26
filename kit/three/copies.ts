@@ -123,6 +123,18 @@ function show(mesh: T.InstancedMesh, matrices: Float32Array, colors: Float32Arra
   mesh.boundingBox = null  // Three.js computes it when asked
 }
 
+const up = new T.Vector3(0, 1, 0)
+const down = new T.Vector3(0, -1, 0)
+const halfTurn = new T.Quaternion(1, 0, 0, 0)
+
+/** A rotation that takes the y axis to a unit vector. Three.js treats every
+ * direction within 10⁻⁴ of straight down as straight down, so go there by a
+ * half turn first. */
+export function turnTo(direction: T.Vector3, turn: T.Quaternion) {
+  if (direction.y >= 0) return turn.setFromUnitVectors(up, direction)
+  return turn.setFromUnitVectors(down, direction).multiply(halfTurn)
+}
+
 /** A side of length zero has no normals, so make it merely very short. */
 export function thickness(length: number) {
   return Math.max(length, 1e-9)

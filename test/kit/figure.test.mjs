@@ -1,3 +1,4 @@
+import { curve as mathCurve, EvaluationError } from 'kit/math'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { PNG } from 'pngjs'
@@ -721,4 +722,30 @@ test('strong colors differ for every kind of color vision, and words have contra
     const contrast = paper / (luminance(linear(look[role].color)) + 0.05)
     assert.ok(contrast >= 4.5, `${role} has contrast ${contrast.toFixed(2)}`)
   }
+})
+
+test('a curve from kit/math is drawn in the plane, with a gap where it has no value', () => {
+  const circle = mathCurve([0, 2 * Math.PI], t => [Math.cos(t), Math.sin(t)])
+  const view = { x: [-2, 2], y: [-2, 2] }
+  assert.equal(curve(circle, { segments: 100 }).strokes[0].length, 101)
+  assert.deepEqual(render(curve(circle), view).problems, [])
+  const hyperbola = mathCurve([-1, 1], t => [t, 1 / t])
+  const drawn = curve(hyperbola, { segments: 10 })
+  assert.deepEqual([drawn.strokes.length, render(drawn, view).problems.length], [2, 1])
+  assert.throws(() => curve(mathCurve([0, 1], t => [t, 0, 0])), /in the plane/)
+  // The Weierstrass function is not defined at a lattice point.
+  const pole = x => {
+    if (Math.abs(x) < 0.1) throw new EvaluationError('nonfinite', 'pole', x)
+    return x
+  }
+  const { svg, problems } = render(graph(pole), view)
+  assert.ok(svg.includes('<path') && problems.length === 1)
+  assert.throws(
+    () =>
+      render(
+        graph(() => null.x),
+        view,
+      ),
+    TypeError,
+  )
 })

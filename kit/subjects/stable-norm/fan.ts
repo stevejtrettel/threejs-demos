@@ -1,4 +1,4 @@
-import type { Pair } from '../domain.ts'
+import type { Pair } from 'kit/math'
 
 /** Two neighbouring curves u, v with det(u,v) = 1, and the curve u − v, given as
  * indices into a list of curves. They determine t(u + v) = t(u) t(v) − t(u − v). */

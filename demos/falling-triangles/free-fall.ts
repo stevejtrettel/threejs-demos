@@ -1,5 +1,5 @@
-import type { Pair } from './domain.ts'
-import { planarThreeBody } from './three-body.ts'
+import type { Pair } from 'kit/math'
+import { planarThreeBody } from 'kit/subjects/three-body'
 
 // Equal unit masses. Lambert equal-area coordinates divided by sqrt(2)
 // put the counterclockwise shape hemisphere in the unit disk.

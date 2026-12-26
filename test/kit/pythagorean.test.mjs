@@ -1,15 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {
-  Dop853,
-  EvaluationError,
-  RegularizedStepper,
-  planarThreeBody,
-  record,
-  integrate,
-} from 'kit/math'
-import { pairProjection } from '../../kit/math/regularize/levi-civita-pair.ts'
-import { chooseChart } from '../../kit/math/regularize/switching.ts'
+import { Dop853, EvaluationError, record, integrate } from 'kit/math'
+import { RegularizedStepper, planarThreeBody } from 'kit/subjects/three-body'
+import { pairProjection } from '../../kit/subjects/three-body/levi-civita-pair.ts'
+import { chooseChart } from '../../kit/subjects/three-body/switching.ts'
 import {
   fall,
   cursor,

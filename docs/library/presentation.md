@@ -2,7 +2,7 @@
 
 **[Current project checkpoint](review/current.md)** · Increment 8 results, rendering direction and open decisions.
 
-**Increment 7 · Implemented.** Start with the [authoring guide](../../kit/README.md#find-a-working-example) for public imports. This page records how the pieces fit together, what the tests establish and what remains open.
+**Increment 7 · Implemented.** Start with the [authoring guide](../../kit/guides.md#find-a-working-example) for public imports. This page records how the pieces fit together, what the tests establish and what remains open.
 
 ## What shipped
 
@@ -10,11 +10,11 @@ Authors decide when to compute, which result to keep and which drawings share it
 
 | Stage | Where to start | Check the result |
 | --- | --- | --- |
-| 1. Save vertex fields | [Sphere writer and reader](../../kit/README.md#save-and-read-vertex-fields) | Evaluate face 17 and independently recompute the weighted RMS below. |
+| 1. Save vertex fields | [Sphere writer and reader](../../kit/guides.md#save-and-read-vertex-fields) | Evaluate face 17 and independently recompute the weighted RMS below. |
 | 2. Link Canvas and Three.js | `npm run replay` · [sphere-heat-replay](../../demos/sphere-heat-replay/replay.ts) | Point at either view. The readings refer to one triangle and one set of weights. Rotate the sphere to hide a far-side marker. |
-| 3. Replay paths | `npm run kepler` · [sampled paths](../../kit/README.md#sample-a-path-once-for-two-drawings) | Select the first and fifth apocenters. Position repeats while the parameter and turn differ. |
-| 4. Coordinate edits | `npm run dev` · [interactive updates](../../kit/README.md#interactive-updates) | In **associate-geodesic**, bend at natural height without a new solve. In **field-sensor**, move the probe without rebuilding the field. |
-| 5. Construct geometry | `npm run cut` · [cuts and contours](../../kit/README.md#cut-a-surface-and-trace-contours) | At radius 1 compare 17 × 17 with 65 × 65. Six contour pieces become three loops. |
+| 3. Replay paths | `npm run kepler` · [sampled paths](../../kit/guides.md#sample-a-path-once-for-two-drawings) | Select the first and fifth apocenters. Position repeats while the parameter and turn differ. |
+| 4. Coordinate edits | `npm run dev` · [interactive updates](../../kit/guides.md#interactive-updates) | In **associate-geodesic**, bend at natural height without a new solve. In **field-sensor**, move the probe without rebuilding the field. |
+| 5. Construct geometry | `npm run cut` · [cuts and contours](../../kit/guides.md#cut-a-surface-and-trace-contours) | At radius 1 compare 17 × 17 with 65 × 65. Six contour pieces become three loops. |
 | 6. Copy a GPU field | `npm run torus` · [torus-pde](#capturing-one-torus-step) | Freeze the chart. Its step stays fixed while the live step increases. Requires WebGPU. |
 
 ### What survives replay

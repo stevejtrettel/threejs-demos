@@ -1,6 +1,6 @@
 /**
  * The area of the stable norm ball over the space of punctured tori.
- * stable-norm-graph, rebuilt on kit/math/stable-norm and computed as it loads.
+ * stable-norm-graph, rebuilt on kit/subjects/stable-norm and computed as it loads.
  *
  * The area does not depend on the marking, so the landscape repeats. Its wells
  * are the hexagonal torus and its passes are the square torus. One fundamental
@@ -8,7 +8,7 @@
  */
 import './style.css'
 import { curve, type Pair } from 'kit/math'
-import { markedTorus } from 'kit/math/stable-norm'
+import { markedTorus } from 'kit/subjects/stable-norm'
 import { sheet, tube } from 'kit/three'
 import * as T from 'three-study/webgpu'
 import { color, fract, fwidth, mix, positionLocal, smoothstep } from 'three-study/tsl'

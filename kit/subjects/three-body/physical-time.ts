@@ -7,8 +7,7 @@
 // [q | v] in the center-of-mass frame. Examples: LeviCivitaPair (one pair) and
 // LemaitreThreeBody (all pairs).
 //
-import type { OdeSystem, StepStatus, Stepper } from '../integrate/types.ts'
-import type { Triple } from '../domain.ts'
+import type { OdeSystem, StepStatus, Stepper, Triple } from 'kit/math'
 
 export interface RegularizedSystem extends OdeSystem {
   /** Index of the physical time t in the state. */

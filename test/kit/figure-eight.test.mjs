@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { norm, planarThreeBody } from 'kit/math'
+import { norm } from 'kit/math'
+import { planarThreeBody } from 'kit/subjects/three-body'
 import { orbit, period, player, problem } from '../../demos/figure-eight/model.ts'
 
 function near(actual, expected, tolerance = 2e-11) {

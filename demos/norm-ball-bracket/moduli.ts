@@ -1,6 +1,11 @@
 import type { Pair } from 'kit/math'
 import { evaluate } from 'kit/math/functions'
-import { projectTraces, remark, tracesFromSimplex, type MarkedTorus } from 'kit/math/stable-norm'
+import {
+  projectTraces,
+  remark,
+  tracesFromSimplex,
+  type MarkedTorus,
+} from 'kit/subjects/stable-norm'
 
 /** The point of the plane with simplex coordinates α, β and γ = 1 − α − β. */
 export function fromSimplex(alpha: number, beta: number): Pair {

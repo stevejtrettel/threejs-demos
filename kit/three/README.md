@@ -18,7 +18,7 @@ Each function makes a Three.js object from mathematical data. Add it to any scen
 
 ## Sheets that move
 
-`sheet` draws a surface. `update` gives the drawing a new shape. For still sheets and tubes see [the kit's main guide](../README.md#draw-a-sheet-and-a-tube).
+`sheet` draws a surface. `update` gives the drawing a new shape. For still sheets and tubes see [the kit's main guide](../guides.md#draw-a-sheet-and-a-tube).
 
 A torus whose tube breathes:
 

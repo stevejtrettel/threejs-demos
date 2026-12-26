@@ -8,7 +8,7 @@ import { performance } from 'node:perf_hooks'
 import { roseKernels } from './rose-kernels.mjs'
 import { Dop853 } from '../../../kit/math/integrate/dop853.ts'
 import { integrate } from '../../../kit/math/integrate/integrate.ts'
-import { planarThreeBody } from '../../../kit/math/three-body.ts'
+import { planarThreeBody } from '../../../kit/subjects/three-body/planar.ts'
 
 const now = () => performance.now()
 const start = now()

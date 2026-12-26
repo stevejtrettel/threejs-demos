@@ -1,32 +1,33 @@
-# Three.js Math Demos
+# Three.js math demos
 
-A personal framework and mathematics library for building interactive
-mathematical-visualization demos in the browser, with [Three.js](https://threejs.org)
-and TypeScript. Each *demo* is a small self-contained scene (`demos/<name>/main.ts`);
-the existing framework, mathematical objects and scene helpers live in `src/`.
-The new portable mathematics library is growing alongside them in [kit/](kit/README.md).
+Interactive pictures of mathematics for the browser, and the library that makes them.
 
-[Find an example by mathematical task](kit/README.md#find-a-working-example) · [Find a periodic orbit with Newton shooting](docs/library/shooting.md) · [Browse the research studies](docs/library/studies.md)
+**[kit/](kit/README.md) is the library. Start there.** Its front page has a whole demo in about twenty lines and says what it can draw and calculate.
 
-There are ~140 demos spanning differential geometry, algebraic geometry,
-dynamical systems, general relativity, Teichmüller theory, and classical
-mechanics.
+```sh
+npm install
+npm run dev          # a gallery of every demo
+npm run dev <name>   # one demo
+```
 
----
+| Folder              | What it holds                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| [`kit/`](kit/README.md) | The library: mathematics, drawing and pages                                      |
+| `demos/`            | One folder for each graphic, starting from its `main.ts`                             |
+| `test/`             | Tests of the library, `npm run test:kit` and `npm run test:page`                     |
+| `docs/library/`     | [How the library was designed](docs/library/README.md), and [studies](docs/library/studies.md) of single graphics |
+| `experiments/`      | Trials of ideas for the library                                                      |
+| `src/`              | The older engine, kept as an archive                                                 |
 
-## First working math example
+New work goes in `kit/` and in demos that use it. `src/`, with its `App`, and the demos built on it still run and are not being changed.
 
-Run `npm run dev` and open **[saddle](demos/saddle/main.ts)** in the gallery. Rotate a line in the plane and see its lift to $z=xy$. The [equations](demos/saddle/model.ts) use `kit/math`. The [WebGPU scene](demos/saddle/scene.ts) draws them with `sheet` and `tube` from `kit/three`.
-
-[The saddle example](test/kit/saddle.ts) uses `kit/math` to lift a curve and sample a surface. Run `npm run check:kit` and `npm run test:kit` from the root. See the [guide](kit/README.md) for browser, worker and buffer examples.
-
-## Rendering studies
+## Some graphics to open
 
 Choose **[moving-apocenter](demos/moving-apocenter/main.ts)** and vary the launch speed. Compare the position at a fixed time with the position at the fifth apocenter. The [flow guide](kit/math/functions/README.md#differentiate-an-ode-flow) explains why their derivatives differ.
 
 Choose **[ellipse-projection](demos/ellipse-projection/main.ts)** and drag the query off an axis. Compare the nearest point with the result of repeated [minimum-norm corrections](kit/math/linear/README.md#choose-a-nonlinear-solve).
 
-Choose **[geodesic-boards](demos/geodesic-boards/main.ts)** to compare parallel stripes and an angular fan. Try **Jump to focus**, then switch to the plane. See the [working example](kit/README.md#launch-geodesics-from-a-guide).
+Choose **[geodesic-boards](demos/geodesic-boards/main.ts)** to compare parallel stripes and an angular fan. Try **Jump to focus**, then switch to the plane. See the [working example](kit/guides.md#launch-geodesics-from-a-guide).
 
 Choose **[falling-triangles](demos/falling-triangles/main.ts)** to explore the equal-mass escape survey. Pin a shape, play its orbit, then choose **Refine here** to compute nearby starts. [The study notes](docs/library/falling-triangles.md) explain the two maps and numerical limits.
 
@@ -34,13 +35,17 @@ Choose **[pythagorean](demos/pythagorean/main.ts)** to release a 3–4–5 trian
 
 Choose **[figure-eight](demos/figure-eight/main.ts)** and drag any of the three masses. Press **1** and **4** to see two visits to the same point on the shape sphere. [One recording](docs/library/figure-eight.md) drives both views.
 
-Choose **[light-cone](demos/light-cone/main.ts)** and scrub time to follow a flash of light around two charged black holes. **Display** shows how many rays the [adaptive sampler](kit/README.md#refine-a-generated-family) placed in each angular sector. See [the equations and accuracy checks](docs/library/light-cone.md).
+Choose **[light-cone](demos/light-cone/main.ts)** and scrub time to follow a flash of light around two charged black holes. **Display** shows how many rays the [adaptive sampler](kit/guides.md#refine-a-generated-family) placed in each angular sector. See [the equations and accuracy checks](docs/library/light-cone.md).
 
 Choose **[hopf-links](demos/hopf-links/main.ts)** to explore a family of linked circles. Select a strand to find its point on the sphere. Drag the point to change the whole family. [The construction](docs/library/hopf-links.md) explains the projection, taper and linking tests.
 
 For a matte WebGPU drawing, choose **[unwind](demos/unwind/main.ts)**. Select **Catenoid** and press Play. The marked circle straightens into the axis of a helicoid. In Display, enable **Surface normal** and drag on the sheet before playing again. See the [construction](docs/library/first-study.md).
 
 Run `npm run dev` to open the gallery. Try **associate-family**, **lighting-study** and **radiance-study**. See the [lighting comparisons](docs/library/rendering.md) and [library plan](docs/library/README.md).
+
+# The archive
+
+Everything below describes the older demos and `src/`.
 
 ## Quick start
 

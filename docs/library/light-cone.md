@@ -8,7 +8,7 @@ Work in the symmetry plane of a Majumdar–Papapetrou solution, with all centers
 
 $$ds^2=-U^{-2}dt^2+U^2(dx^2+dy^2).$$
 
-Normalize the affine parameter $\lambda$ by $E=-p_t=1$. Then $dt/d\lambda=U^2$ and the null condition gives $|dq/d\lambda|=1$. Thus $\lambda$ is Euclidean distance along a spatial ray in these coordinates. The optical path integral is $\int U^2\,d\lambda$. Its Euler–Lagrange equation for the unit tangent $e=(\cos\theta,\sin\theta)$ is $d(U^2 e)/d\lambda=\nabla(U^2)$. Projecting onto $e^\perp$ gives the system used in [the solver](../../kit/math/light-cone.ts).
+Normalize the affine parameter $\lambda$ by $E=-p_t=1$. Then $dt/d\lambda=U^2$ and the null condition gives $|dq/d\lambda|=1$. Thus $\lambda$ is Euclidean distance along a spatial ray in these coordinates. The optical path integral is $\int U^2\,d\lambda$. Its Euler–Lagrange equation for the unit tangent $e=(\cos\theta,\sin\theta)$ is $d(U^2 e)/d\lambda=\nabla(U^2)$. Projecting onto $e^\perp$ gives the system used in [the solver](../../kit/subjects/light-cone/index.ts).
 
 $$
 \frac{dq}{dt}=U^{-2} e,\qquad
@@ -37,7 +37,7 @@ console.table(cone.unresolved)
 
 ## Where the next ray goes
 
-[Lightfall's adaptive cone](https://github.com/stevejtrettel/lightfall/blob/59a6d4bf38278e5b97b8c62b8c23cf055463c3f3/src/lightcone/adaptive.ts) inspired the [general refinement tool](../../kit/README.md#refine-a-generated-family). Its key economy is that two traced paths already give useful information about the strip between them. Bisecting a strip costs exactly one new trace.
+[Lightfall's adaptive cone](https://github.com/stevejtrettel/lightfall/blob/59a6d4bf38278e5b97b8c62b8c23cf055463c3f3/src/lightcone/adaptive.ts) inspired the [general refinement tool](../../kit/guides.md#refine-a-generated-family). Its key economy is that two traced paths already give useful information about the strip between them. Bisecting a strip costs exactly one new trace.
 
 1. Compare neighboring rays at every shared time. Also compare their piecewise linear paths in $(x,y,t)$ at equal $\lambda$ over their common extent. Check both sets of knots. Between consecutive knots the difference is linear, so its norm is bounded by the larger endpoint norm. Using both comparisons catches steep time delays.
 2. Divide the largest separation by `edgeTol`. Use infinite priority if the first marker entered differs or the entry rows differ by more than three. Omit `markerRadius` for the pure geometric criterion.

@@ -1,6 +1,6 @@
 /**
  * Polygons inside and outside the stable norm ball. norm-ball-estimates, rebuilt
- * on kit/math/stable-norm.
+ * on kit/subjects/stable-norm.
  *
  * Left, the Teichmüller space of the punctured torus, as the surface
  * x² + y² + z² = xyz seen along (1,1,1). Move over it to choose a torus.
@@ -8,7 +8,7 @@
  */
 import './style.css'
 import type { Pair } from 'kit/math'
-import { markedTorus, normBall, tracesAbove } from 'kit/math/stable-norm'
+import { markedTorus, normBall, tracesAbove } from 'kit/subjects/stable-norm'
 import { copies, domainEdges } from './moduli.ts'
 
 const radius = 3

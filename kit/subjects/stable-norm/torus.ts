@@ -1,4 +1,4 @@
-import type { Pair, Triple } from '../domain.ts'
+import type { Pair, Triple } from 'kit/math'
 import { det, traceOf } from './curves.ts'
 
 /** A simple closed curve. Its slope is a primitive class in H₁ = ℤ², and the

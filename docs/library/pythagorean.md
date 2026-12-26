@@ -1,6 +1,6 @@
 # Free fall
 
-[Demo](../../demos/pythagorean/main.ts) · [Model](../../demos/pythagorean/model.ts) · [Kit example](../../kit/README.md#follow-a-close-pair) · [Checks](../../test/kit/pythagorean.test.mjs)
+[Demo](../../demos/pythagorean/main.ts) · [Model](../../demos/pythagorean/model.ts) · [Kit example](../../kit/guides.md#follow-a-close-pair) · [Checks](../../test/kit/pythagorean.test.mjs)
 
 Press play to release the triangle. Press **7** to jump directly to the tightest pass. Drag across the main scene to scrub, or use the left and right arrows on the slider. Hold Shift for larger steps. **Display** lets you turn off slow motion or show the full paths.
 
@@ -13,7 +13,7 @@ For each pair let $q=q_j-q_i$. A rising zero of $q\cdot\dot q$ identifies a mini
 ## Three clocks
 
 1. **Physical time** $t$ is the argument of the recorded trajectory and the value printed above the slider.
-2. **Integration time** $s$ is local to one close encounter. The [switching stepper](../../kit/math/regularize/switching.ts) enters the pair chart when $r_{ij}/\min(r_{ik},r_{jk})<0.1$ and leaves above $0.2$. In the center-of-mass frame it evolves $q=z^2$ with $dt/ds=|z|^2$, keeping the third body's tidal force. See the [equations](../../kit/math/regularize/levi-civita-pair.ts) adapted from `choreographies@c93885a`. Each recorded step retains its native interpolant, the correct pair projection and the motion of the frame. A [bracketed Newton iteration](../../kit/math/regularize/physical-time.ts) recovers $s$ for new queries in $t$.
+2. **Integration time** $s$ is local to one close encounter. The [switching stepper](../../kit/subjects/three-body/switching.ts) enters the pair chart when $r_{ij}/\min(r_{ik},r_{jk})<0.1$ and leaves above $0.2$. In the center-of-mass frame it evolves $q=z^2$ with $dt/ds=|z|^2$, keeping the third body's tidal force. See the [equations](../../kit/subjects/three-body/levi-civita-pair.ts) adapted from `choreographies@c93885a`. Each recorded step retains its native interpolant, the correct pair projection and the motion of the frame. A [bracketed Newton iteration](../../kit/subjects/three-body/physical-time.ts) recovers $s$ for new queries in $t$.
 3. **Playback time** is a monotone function of $t$. At a pass with distance $d$ we use a time scale $\tau=\sqrt{d^3/(m_i+m_j)}$. With $x=(t-t_{\rm pass})/\tau$, a term proportional to $\arctan x$ slows the immediate turn. A second term proportional to $\operatorname{asinh} x$ extends the transition. The slider inverts this sum by bisection. Switching playback modes preserves the physical instant.
 
 ## Reading the drawing

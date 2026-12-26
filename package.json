@@ -11,7 +11,7 @@
     "./types": "./src/types.ts"
   },
   "scripts": {
-    "check:kit": "node scripts/format.mjs --check && tsc -p kit && node scripts/check-kit-imports.mjs && node scripts/check-types.mjs",
+    "check:kit": "node scripts/format.mjs --check && tsc -p kit && node scripts/check-kit-imports.mjs && node scripts/check-types.mjs && node scripts/check-links.mjs",
     "format": "node scripts/format.mjs",
     "test:page": "node --test test/page/*.test.ts",
     "test:kit": "node --test test/kit/*.test.mjs",

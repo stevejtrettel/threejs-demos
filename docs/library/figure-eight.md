@@ -1,6 +1,6 @@
 # One orbit and its shape sphere
 
-[Demo](../../demos/figure-eight/main.ts) · [Model](../../demos/figure-eight/model.ts) · [Three-body equations](../../kit/math/three-body.ts) · [Checks](../../test/kit/figure-eight.test.mjs)
+[Demo](../../demos/figure-eight/main.ts) · [Model](../../demos/figure-eight/model.ts) · [Three-body equations](../../kit/subjects/three-body/planar.ts) · [Checks](../../test/kit/figure-eight.test.mjs)
 
 Press **1**, then **4**. The three bodies lie on different lines, but body 3 is in the middle both times. The labeled triangles have exactly the same shape. Play forward from each alignment and watch which hemisphere the point enters.
 

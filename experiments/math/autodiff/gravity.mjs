@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-// Pair kernel from kit/math/three-body.ts, including source mass.
+// Pair kernel from kit/subjects/three-body/planar.ts, including source mass.
 // Supply "use" only for backends where reading a value consumes it.
 function gravity({ add, mul, div, sqrt, use = (x) => x }, [x, y, m]) {
   const s = add(mul(use(x), use(x)), mul(use(y), use(y)))

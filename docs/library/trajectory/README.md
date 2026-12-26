@@ -34,7 +34,7 @@ if (instant) {
 }
 ```
 
-Here the first six numbers are three planar positions and the remaining six are velocities. [The three-body module](../../../kit/math/three-body.ts) provides the signed area and its time derivative. See [the figure eight](../figure-eight.md) for initial data and how to count the start of a periodic orbit.
+Here the first six numbers are three planar positions and the remaining six are velocities. [The three-body module](../../../kit/subjects/three-body/planar.ts) provides the signed area and its time derivative. See [the figure eight](../figure-eight.md) for initial data and how to count the start of a periodic orbit.
 
 At a single frame, read one state into working storage and derive all moving markers from it. For the three trails use separate curves. A close-up of the first body can request finer line work than the other two. A pinned time identifies the same configuration on all of them.
 

@@ -57,7 +57,7 @@ for (const demo of [
         : demo === 'geodesic-boards'
           ? '/kit/math/geodesics.ts'
           : demo === 'pythagorean'
-            ? '/kit/math/regularize/switching.ts'
+            ? '/kit/subjects/three-body/switching.ts'
             : demo === 'figure-eight'
               ? '/kit/math/integrate/trajectory.ts'
               : demo === 'hopf-links'

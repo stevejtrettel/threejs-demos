@@ -1,5 +1,4 @@
-import type { Triple } from './domain.ts'
-import type { OdeSystem } from './integrate/types.ts'
+import type { Triple, OdeSystem } from 'kit/math'
 
 // Planar Newtonian problem, G = 1. State is [q1,q2,q3,v1,v2,v3] in XY pairs.
 // The coordinate conventions follow choreographies@c93885a, model/nbody.ts

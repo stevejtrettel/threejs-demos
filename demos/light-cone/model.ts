@@ -1,4 +1,4 @@
-import { mpLightCone, type MPHole } from 'kit/math'
+import { mpLightCone, type MPHole } from 'kit/subjects/light-cone'
 
 const hole = (x: number): MPHole => ({ center: [x, 0], mass: 1 })
 export const systems = {

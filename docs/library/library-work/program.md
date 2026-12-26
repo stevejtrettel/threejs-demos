@@ -22,7 +22,7 @@ Kept by the coordinating chat. Started 25 December 2026.
 | 3 · Build | [The moving sheet](moving-sheet.md), [figures](figures.md), [mechanisms](mechanisms.md) | Done, all three merged |
 | 4 · Build and use | [The demo page](demo-page.md), [light paths](light-paths.md), [World scenes](world-scenes.md), batch one | World batch one and light paths merged. The page goes on in round 5 |
 | 5 · Rebuild and extend | The demo page with the five World scenes on it. Older mesh demos on `kit/mesh`, with eigenfunctions. Bars, slices and arrows. Lattices and elliptic functions. A reading survey of the linkage, black hole and oscillator demos | Done, all merged |
-| 6 · One system | [A proposal](one-system.md) for making the parts one library, then ten new graphics made from its guide alone | Waiting for Steve |
+| 6 · One system | [A proposal](one-system.md) for making the parts one library, then ten new graphics made from its guide alone | Steve agreed on 26 December. Steps 1 to 5 done, the test under way |
 
 **What the program is for.** Steve, 26 December: a beautiful engine that can make all his graphics, easy for him and for agents, guided by the mathematics he uses. Old demos are evidence of what it must do. They are not a list to rebuild.
 
@@ -62,10 +62,18 @@ A page changes as a whole: no part runs ahead of a slow calculation. Choosing am
 - **The demo page.** `demos/_shared/page`, with five World scenes. [Review](reports/page-review.md). 24,000 random changes, drags, undos and impossible settings agree with a separate record of what the page should show.
 - **Modes, forms and flow on meshes.** `eigenfunctions`, `harmonicForm`, `meanCurvatureStep`, and contracting and moving in `meshEdits`. [Review](reports/mesh-demos-review.md). Modes of a torus of revolution agree with a one-dimensional problem solved separately, at second order. With all four merged, 932 kit tests and 49 page tests pass.
 
+## The cleanup
+
+Done on `library-next` in the order of [the proposal](one-system.md). Each step passed every test, and all 105 demos that use the kit were opened in a browser and compared with pictures taken before.
+
+- **Points.** The proposal kept `Vec3` views inside sampling for speed. Measured side by side, plain lists sample a sheet about twice as fast, so the views are gone altogether, and with them the second meaning of `Space`.
+- **Results.** A run that stops at an event the author asked for is complete, because it did what was asked. `endedBy` holds the event. A geodesic problem that leaves its `bounds` is still partial, because its requested time was not reached.
+- **Type checks** now find the demos that use the kit from their imports. The list kept by hand had missed eleven.
+- **Figures** still do not import the mathematics, which a test forbids on purpose. They know its “no value here” error by a tag.
+
 ## Open questions about merged code
 
 - **Undo on the page** has two small gaps. Setting −0 where there was 0 makes an undo that shows nothing. If the reader gives a state exactly the value that a slider then resets it to, undoing the slider brings back the state's first value and not the reader's.
-- **Nearly vertical rods** can miss their joints. `turnTo` in `kit/three/copies.ts` is the repair.
 - **Small pieces of a mesh.** Heat and harmonic functions are solved to a tolerance relative to the whole mesh, so a piece a million times smaller than the rest can be wrong with no warning.
 - **Mesh shapes.** Several demos still take their sphere and torus from `demos/ddg/mesh.ts`. The kit has no function that makes one.
 - **Real spherical harmonics** leave out the Condon–Shortley sign, so degree 1 is x, y, z. The complex ones keep it.

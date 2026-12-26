@@ -1,10 +1,5 @@
-import {
-  RegularizedStepper,
-  freeFallStart,
-  equalMassGravity,
-  escapeCandidate,
-  longestSide,
-} from 'kit/math'
+import { RegularizedStepper } from 'kit/subjects/three-body'
+import { freeFallStart, equalMassGravity, escapeCandidate, longestSide } from './free-fall.ts'
 import type { Point } from './map.ts'
 
 export const horizon = 80

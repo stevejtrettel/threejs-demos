@@ -15,5 +15,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["math/**/*.ts", "mesh/**/*.ts", "mesh-fields/**/*.ts", "paths/**/*.ts", "interactive/**/*.ts", "geometry/**/*.ts", "../test/kit/saddle.ts", "../test/kit/types/**/*.ts"]
+  "include": ["math/**/*.ts", "subjects/**/*.ts", "mesh/**/*.ts", "mesh-fields/**/*.ts", "paths/**/*.ts", "interactive/**/*.ts", "geometry/**/*.ts", "../test/kit/saddle.ts", "../test/kit/types/**/*.ts"]
 }

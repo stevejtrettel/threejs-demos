@@ -54,7 +54,7 @@ Two velocity half-steps surround a linear drift of length parameter 0.025. The w
 
 [Double pendulums](../../demos/double-pendulum/flow.ts) evolves both absolute angles and their angular velocities from rest. With unit lengths, masses and gravity, the mass matrix has diagonal 2,1 and off-diagonal cos(θ₁−θ₂). Solve the two acceleration equations at each RK4 stage. The [two views](../../demos/double-pendulum/scene.ts) share one state index, even when changing the phase projection. The drawing uses two line segments and two disk instances per mechanism. The outer bob's path is lifted before recording, so angle wrapping creates no spatial gap. A click reads back one snapshot for nearest-point selection. Fixed RK4 is not symplectic and drift over long runs remains possible.
 
-[Coordinate views](../../kit/math/coordinate-view.ts) treat an angle as a circle and a bounded linear axis as an interval. Their products give the torus, cylinder and plane. Set wrap to false for a flat chart. [The TSL view](../../kit/three/coordinate-view.ts) shares its map with CPU selection. The pendulum retains the four coordinates of each sample so that switching axes also reprojects the selected trajectory.
+[Coordinate views](../../demos/double-pendulum/coordinate-view.ts) treat an angle as a circle and a bounded linear axis as an interval. Their products give the torus, cylinder and plane. Set wrap to false for a flat chart. [The TSL view](../../kit/three/coordinate-view.ts) shares its map with CPU selection. The pendulum retains the four coordinates of each sample so that switching axes also reprojects the selected trajectory.
 
 ### Checks
 

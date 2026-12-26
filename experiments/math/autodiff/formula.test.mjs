@@ -13,7 +13,7 @@ import {
   compileLinearization,
   taylor,
 } from 'kit/math/functions'
-import { planarThreeBody } from '../../../kit/math/three-body.ts'
+import { planarThreeBody } from '../../../kit/subjects/three-body/planar.ts'
 import { jet } from './jets.mjs'
 import { orbit, kepler } from './examples.ts'
 import { Dop853 } from '../../../kit/math/integrate/dop853.ts'

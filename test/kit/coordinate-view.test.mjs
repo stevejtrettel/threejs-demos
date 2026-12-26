@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coordinateView } from 'kit/math'
+import { coordinateView } from '../../demos/double-pendulum/coordinate-view.ts'
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-12, a + ' vs ' + b)
 function same(a, b) {

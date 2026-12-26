@@ -8,7 +8,7 @@ import {
   equalMassGravity,
   escapeCandidate,
   longestSide,
-} from 'kit/math'
+} from '../../demos/falling-triangles/free-fall.ts'
 import { archive, fromChart, toChart, fold, angles } from '../../demos/falling-triangles/map.ts'
 import {
   simulate,

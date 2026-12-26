@@ -1,4 +1,4 @@
-import type { Pair } from '../domain.ts'
+import type { Pair } from 'kit/math'
 import { cap } from './cap.ts'
 import { lengthFromTrace } from './curves.ts'
 import { fan } from './fan.ts'

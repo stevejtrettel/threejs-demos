@@ -1,5 +1,4 @@
-import { surface } from './maps.ts'
-import type { Triple } from './domain.ts'
+import { surface, type Triple } from 'kit/math'
 
 /** Angles are in radians. A line's limit specifies the half-width of the
  * displayed chart, not a bound on the evolving coordinate. */

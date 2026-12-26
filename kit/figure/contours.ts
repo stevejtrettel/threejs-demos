@@ -1,5 +1,5 @@
 import type { Curve, CurveStyle } from './marks.ts'
-import { valueOrNaN, type Pair, type Window } from './window.ts'
+import { valueOr, type Pair, type Window } from './window.ts'
 
 export type PlaneFunction = (x: number, y: number) => number
 
@@ -47,7 +47,7 @@ function sampleGrid(f: PlaneFunction, window: Window, every: number): Grid {
     const j = Math.floor(k / columns)
     return window.fromPixel([(i / (columns - 1)) * width, (j / (rows - 1)) * height])
   })
-  const heights = Float64Array.from(points, ([x, y]) => valueOrNaN(() => f(x, y)))
+  const heights = Float64Array.from(points, ([x, y]) => valueOr(NaN, () => f(x, y)))
   return { columns, rows, points, heights, missing: points[heights.findIndex(Number.isNaN)] }
 }
 
@@ -123,7 +123,7 @@ function locate(
       return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
     }
     const middle: Pair = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-    const height = valueOrNaN(() => f(...middle))
+    const height = valueOr(NaN, () => f(...middle))
     if (!Number.isFinite(height)) return null
     if (height >= value === fa >= value) {
       a = middle

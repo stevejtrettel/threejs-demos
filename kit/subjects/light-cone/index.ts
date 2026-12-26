@@ -1,6 +1,4 @@
-import type { Pair } from './domain.ts'
-import { Dop853 } from './integrate/dop853.ts'
-import { refine } from './refine.ts'
+import { type Pair, Dop853, refine } from 'kit/math'
 
 export interface MPHole {
   readonly center: Pair

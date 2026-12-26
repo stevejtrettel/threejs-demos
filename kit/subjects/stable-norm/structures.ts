@@ -1,5 +1,5 @@
-import type { Pair, Triple } from '../domain.ts'
-import { formula, scalar, space } from '../functions/index.ts'
+import type { Pair, Triple } from 'kit/math'
+import { formula, scalar, space } from 'kit/math/functions'
 import { fan } from './fan.ts'
 
 /** Traces of the curves (1,0), (0,1) and (1,1). */

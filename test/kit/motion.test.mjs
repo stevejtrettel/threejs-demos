@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Dop853, chart, inducedMetric, mpLightCone, record, integrate } from 'kit/math'
+import { Dop853, chart, inducedMetric, record, integrate } from 'kit/math'
+import { mpLightCone } from 'kit/subjects/light-cone'
 import {
   compose,
   evaluate,

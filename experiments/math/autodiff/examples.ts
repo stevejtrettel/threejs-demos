@@ -55,7 +55,7 @@ export { differential } from 'kit/math/functions'
 export const hessianAction = hessianProduct(objective)
 
 // Static loops are ordinary TypeScript. The generated program sees 3 pairs.
-// Same state layout as kit/math/three-body.ts. Masses fixed at definition.
+// Same state layout as kit/subjects/three-body/planar.ts. Masses fixed at definition.
 export const state = space('positions and velocities', 12)
 export function threeBody(masses: Triple) {
   if (!masses.every((m) => Number.isFinite(m) && m > 0)) throw new RangeError('Invalid mass')

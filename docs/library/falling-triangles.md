@@ -1,6 +1,6 @@
 # Atlas of falling triangles
 
-[Study](../../demos/falling-triangles/main.ts) · [Shape coordinates](../../kit/math/free-fall.ts) · [Numerical preview](../../demos/falling-triangles/compute.ts) · [Checks](../../test/kit/atlas.test.mjs)
+[Study](../../demos/falling-triangles/main.ts) · [Shape coordinates](../../demos/falling-triangles/free-fall.ts) · [Numerical preview](../../demos/falling-triangles/compute.ts) · [Checks](../../test/kit/atlas.test.mjs)
 
 Hover to inspect nearby starts. Click to pin a shape before moving to the controls. Click the ring, choose Unpin or press Esc to resume hover previews. Clicking another shape moves the pin. Use **Anosova** to see a single fundamental region or **Shape disk** for all six labelings. Zoom with the wheel or the buttons. Drag a zoomed map to pan. Select **First fall** to fit just the first two dynamical times $2\sqrt{L_0^3/3}$, where $L_0$ is the initial longest side. Both orbit views use a fixed camera throughout playback.
 

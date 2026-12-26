@@ -1,5 +1,5 @@
 import { chart, surface, type Pair, type Triple } from 'kit/math'
-import { markedTorus, normBall, tracesAbove } from 'kit/math/stable-norm'
+import { markedTorus, normBall, tracesAbove } from 'kit/subjects/stable-norm'
 
 export const radius = 3
 export const cutoff = 6

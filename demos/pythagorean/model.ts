@@ -1,11 +1,5 @@
-import {
-  planarThreeBody,
-  RegularizedStepper,
-  record,
-  refine,
-  type Trajectory,
-  requireComplete,
-} from 'kit/math'
+import { record, refine, type Trajectory, requireComplete } from 'kit/math'
+import { planarThreeBody, RegularizedStepper } from 'kit/subjects/three-body'
 
 export const start = [1, 3, -2, -1, 1, -1, 0, 0, 0, 0, 0, 0] as const
 export const problem = planarThreeBody([3, 4, 5])

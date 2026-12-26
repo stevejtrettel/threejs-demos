@@ -1,7 +1,7 @@
 import * as T from 'three-study/webgpu'
 import { cos, float, mix, normalView, sin, uniform, uv, vec2, vec3 } from 'three-study/tsl'
-import { coordinateMap, coordinateView } from 'kit/math'
-import { gridInk, sheet } from './sheet.ts'
+import { gridInk, sheet } from 'kit/three'
+import { coordinateMap, type coordinateView } from './coordinate-view.ts'
 
 type View = ReturnType<typeof coordinateView>
 type Scalar = T.Node<'float'>

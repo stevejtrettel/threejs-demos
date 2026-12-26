@@ -4,7 +4,7 @@
 
 **Start with the [recommended architecture and build order](design.md).** It gives the [authoring examples](design.md#authoring), technical decisions, tradeoffs and [implementation progress](design.md#build). Explicit computation and author-managed sharing are agreed. The seven planned increments have working examples. The working guide describes what you can use today.
 
-**[Architecture checkpoint after increment 7](review/after-seven.md)** · What held up across the seven increments, the [increment 8 contour fix](review/after-seven.md#increment-8-contour-fix), [linked field transfer](review/after-seven.md#checking-a-second-field-after-a-cut) and [dependency checks](../../kit/README.md#portable-imports).
+**[Architecture checkpoint after increment 7](review/after-seven.md)** · What held up across the seven increments, the [increment 8 contour fix](review/after-seven.md#increment-8-contour-fix), [linked field transfer](review/after-seven.md#checking-a-second-field-after-a-cut) and [dependency checks](../../kit/guides.md#portable-imports).
 
 [Review record](review/README.md) · [Independent objections and counterexamples](review/findings.md) · [Study inventory](studies.md)
 
@@ -20,7 +20,7 @@
 
 **[A field and a sensor](field-sensor.md)** measures a Poisson solution repeatedly and checks a sensor derivative in two ways. Open **field-sensor** or run `node demos/field-sensor/check.mjs`.
 
-**[Working library guide](../../kit/README.md#find-a-working-example)** · Choose an operation by task, find its public import and open a runnable example. The [documentation checklist](../../kit/README.md#document-a-new-operation) covers additions to the kit.
+**[Working library guide](../../kit/guides.md#find-a-working-example)** · Choose an operation by task, find its public import and open a runnable example. The [documentation checklist](../../kit/guides.md#document-a-new-operation) covers additions to the kit.
 
 **[Find a periodic orbit without guessing its period](shooting.md)** works through a return map, Newton correction, stability check and trajectory replay. See also [linear algebra and nonlinear solves](../../kit/math/linear/README.md) and [differentiable flows](../../kit/math/functions/README.md#differentiate-an-ode-flow).
 
@@ -44,7 +44,7 @@
 
 [Braiding the roots](complex-monodromy.md) discovers entire complex fibers, certifies their monodromy permutations and transports jets through the [continuation API](../../kit/math/continuation/README.md).
 
-[A surface, a curve and their samples](../../kit/README.md#draw-the-same-path-in-two-spaces) introduces the geometry API. [Lines on a saddle](../../demos/saddle/main.ts) draws them with [sheet and tube](../../kit/README.md#draw-a-sheet-and-a-tube). The [migration plan](foundation-plan.md) explains how to replace a demo while keeping its URL.
+[A surface, a curve and their samples](../../kit/guides.md#draw-the-same-path-in-two-spaces) introduces the geometry API. [Lines on a saddle](../../demos/saddle/main.ts) draws them with [sheet and tube](../../kit/guides.md#draw-a-sheet-and-a-tube). The [migration plan](foundation-plan.md) explains how to replace a demo while keeping its URL.
 
 [Equations, varieties and caustics](equations.md) links a ray map and an implicit renderer through a shared polynomial root problem.
 
@@ -54,7 +54,7 @@ Compare the glazed saddle with [Unwinding a circle](first-study.md#working-compa
 
 [Hopf fibers](hopf-links.md) explores linked selection across a sphere and a family of tapered tubes. Its projection agrees with the original Hopf chart.
 
-[Light cones](light-cone.md) uses [adaptive sampling](../../kit/README.md#refine-a-generated-family) to resolve a family of null geodesics. The same function can distribute points along a curve or curves across a surface.
+[Light cones](light-cone.md) uses [adaptive sampling](../../kit/guides.md#refine-a-generated-family) to resolve a family of null geodesics. The same function can distribute points along a curve or curves across a surface.
 
 [Free fall](pythagorean.md) follows Burrau’s Pythagorean problem through nine close passes. The switching stepper records each pair in Levi-Civita coordinates and replays in physical time.
 
@@ -72,7 +72,7 @@ The [next six PDE studies](pdes.md#what-the-studies-share) explore reaction and 
 
 [Generative mathematics](generative.md) proposes the next experiments, starting with a three-body close encounter, a return map and a geodesic board. Each tests a library decision against a picture a mathematician would want to make.
 
-[Solving ODEs](ode.md) records the working DOP853 implementation, event detection and comparison with the three-body code. Try [the oscillator](../../kit/README.md#solve-an-ode-and-find-crossings).
+[Solving ODEs](ode.md) records the working DOP853 implementation, event detection and comparison with the three-body code. Try [the oscillator](../../kit/guides.md#solve-an-ode-and-find-crossings).
 
 [One motion, many pictures](trajectory/README.md) shows how to record a solution for later queries. [Figure eight](figure-eight.md) uses one recording to connect an orbit with its shape sphere. A close-encounter experiment tests which coordinates and clock the recording must preserve.
 

@@ -1,7 +1,7 @@
 import * as T from 'three-study/webgpu'
 import { uniform, vec3 } from 'three-study/tsl'
-import { coordinateView, type Axis } from 'kit/math'
-import { coordinateGrid, coordinateNode } from 'kit/three'
+import { coordinateView, type Axis } from './coordinate-view.ts'
+import { coordinateGrid, coordinateNode } from './coordinate-grid.ts'
 
 const coordinates = [
   { label: 'θ₁', axis: 'angle' },

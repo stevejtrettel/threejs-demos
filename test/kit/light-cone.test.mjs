@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mpLightCone } from 'kit/math'
+import { mpLightCone } from 'kit/subjects/light-cone'
 import { build, steps, systems, radius } from '../../demos/light-cone/model.ts'
 
 const base = { time: 9, steps: 64, edgeTol: 0.1, initialRays: 8, maxRays: 8, tolerance: 1e-12 }

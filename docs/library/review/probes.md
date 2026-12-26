@@ -1,6 +1,6 @@
 # Five small probes of the original contracts
 
-**Implementation update.** These are the pre-change observations. See the [build record](../design.md#build). For P1, [record a joint shot](../../../kit/math/functions/README.md#which-crossing) to share the detected crossing across a trajectory and its derivative. Independent solves can still disagree. P2 now converges on both backends. P3 and P4 now throw on overlap and incompatible coordinate spaces respectively. P5 deliberately violates the [stable capture requirement](../../../kit/README.md#supply-a-metric-independently-of-the-drawing) and still illustrates why it matters.
+**Implementation update.** These are the pre-change observations. See the [build record](../design.md#build). For P1, [record a joint shot](../../../kit/math/functions/README.md#which-crossing) to share the detected crossing across a trajectory and its derivative. Independent solves can still disagree. P2 now converges on both backends. P3 and P4 now throw on overlap and incompatible coordinate spaces respectively. P5 deliberately violates the [stable capture requirement](../../../kit/guides.md#supply-a-metric-independently-of-the-drawing) and still illustrates why it matters.
 
 [Plan](README.md) · [Decisions](decisions.md) · [Review brief](handoff.md)
 

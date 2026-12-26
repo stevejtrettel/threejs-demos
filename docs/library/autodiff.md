@@ -124,7 +124,7 @@ Avoid building a tape, compiler, symbolic simplifier or tensor runtime until a m
 
 ## First evidence from gravity
 
-The [executable probe](../../experiments/math/autodiff/gravity.mjs) factors out the acceleration of one body due to another from [planarThreeBody](../../kit/math/three-body.ts). It uses displacement d in the plane and source mass m. For r = ‖d‖ > 0,
+The [executable probe](../../experiments/math/autodiff/gravity.mjs) factors out the acceleration of one body due to another from [planarThreeBody](../../kit/subjects/three-body/planar.ts). It uses displacement d in the plane and source mass m. For r = ‖d‖ > 0,
 
 $$
 f(d,m)=m d/r^3,\qquad Df(d,m)[v,\mu]

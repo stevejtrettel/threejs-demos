@@ -1,6 +1,6 @@
 # Solving ODEs
 
-[Working example](../../kit/README.md#solve-an-ode-and-find-crossings) · [Design](numerics.md) · [Three-body studies](generative.md)
+[Working example](../../kit/guides.md#solve-an-ode-and-find-crossings) · [Design](numerics.md) · [Three-body studies](generative.md)
 
 Use [`solve`](../../kit/math/integrate/integrate.ts) to request states at physical times and locate events during the same pass. It accepts a [stepper](../../kit/math/integrate/types.ts) with dense output. [DOP853](../../kit/math/integrate/dop853.ts) is the first method in the kit. It advances an eighth-order solution and uses a seventh-order interpolant within each accepted step.
 
@@ -46,6 +46,6 @@ One local Node 26.13.1 run gave these median microseconds per solve over 13 time
 | Kepler, eccentricity 0.9, one period | 117 | 123.24 | 54.76 | 62.43 |
 | Burrau through 20, Cartesian | 1,754 | 4,534.61 | 1,436.58 | 1,691.84 |
 
-Separately, the script passes the original switching regularized stepper to `solve`. It compares signed-area crossings against the original detector. Burrau had 18 chart changes and 19 crossings. Simó's figure eight had six crossings in 1.01 periods. The largest observed difference in the two detectors' times was below $2\times10^{-15}$. Both detectors used the same trajectory. This tests compatibility and event location. [The kit version](../../kit/math/regularize/switching.ts) now supports both `solve` and `record`. See [Free fall](pythagorean.md) for the tests of physical replay.
+Separately, the script passes the original switching regularized stepper to `solve`. It compares signed-area crossings against the original detector. Burrau had 18 chart changes and 19 crossings. Simó's figure eight had six crossings in 1.01 periods. The largest observed difference in the two detectors' times was below $2\times10^{-15}$. Both detectors used the same trajectory. This tests compatibility and event location. [The kit version](../../kit/subjects/three-body/switching.ts) now supports both `solve` and `record`. See [Free fall](pythagorean.md) for the tests of physical replay.
 
 [Kit tests](../../test/kit/ode.test.mjs) independently check oscillator convergence, time sampling, event order, partial results and closure of the three-body figure eight. When distributing a demo using DOP853, include [the original license](../../kit/math/integrate/dop853-license.txt) in the delivered materials. The light cone, [figure eight](figure-eight.md) and [Free fall](pythagorean.md) include it in their mathematics panels.

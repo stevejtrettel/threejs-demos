@@ -1,7 +1,8 @@
 // Periodic motions in which three equal masses follow one curve, after
 // World/worlds/dynam-sys/choreography. The orbits are Carles Simó's, listed at
 // https://analyticphysics.com/Gravitational%20Choreographies/
-import { Dop853, planarThreeBody, record, type Pair, requireComplete } from 'kit/math'
+import { Dop853, record, type Pair, requireComplete } from 'kit/math'
+import { planarThreeBody } from 'kit/subjects/three-body'
 
 export interface Orbit {
   /** Position in the table, from 1. */

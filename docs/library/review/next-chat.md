@@ -22,7 +22,7 @@ On the smooth saddle \(z=xy\), the level \(K=-0.3\) projects to the circle \(x^2
 
 ### What to inspect
 
-1. Read the [authoring principles](../design.md#authoring) and [working public guide](../../../kit/README.md#find-a-working-example). Keep the model short enough to read independently of the scene.
+1. Read the [authoring principles](../design.md#authoring) and [working public guide](../../../kit/guides.md#find-a-working-example). Keep the model short enough to read independently of the scene.
 2. Compare the [cut model](../../../demos/saddle-cut/model.ts) and [linked chart drawing](../../../demos/saddle-cut/main.ts) with the [physical saddle scene](../../../demos/saddle/scene.ts). The latter shows what the finish could look like. Its parametrized disk and moving section are different geometry. Reuse the actual cut and its contours if pursuing this proposal.
 3. Inspect [sheet](../../../kit/three/sheet.ts), [fieldSheet](../../../kit/three/field.ts), [pathTubes](../../../kit/three/path.ts) and [cut source mapping](../../../kit/geometry/index.ts). A sheet accepts an author's material. A field drawing supplies a scalar attribute, unlit ramp and face-based picking. It does not supply normals or chart coordinates. Ask what belongs in a reusable drawing and what the scene can already do directly.
 4. Challenge any proposed API against [a bending sheet](../../../demos/associate-family/moving-sheet.ts), [saved heat fields](../../../demos/sphere-heat-replay/replay.ts) and [a GPU-owned field](../../../demos/torus-pde/main.ts). A chart, analytic normal or CPU array may be unavailable. A chart seam may need different coordinates on two corners sharing a vertex. See [triangulation](../../../kit/geometry/grid.ts).

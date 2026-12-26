@@ -1,5 +1,5 @@
 import type { Curve, CurveStyle, Region, RegionStyle } from './marks.ts'
-import { valueOrNaN, type Pair, type Window } from './window.ts'
+import { valueOr, type Pair, type Window } from './window.ts'
 
 export type RealFunction = (x: number) => number
 
@@ -106,7 +106,7 @@ export function sampleGraph(f: RealFunction, window: Window, options: GraphOptio
   let budget = 0
 
   function sample(x: number): Sample {
-    const y = valueOrNaN(() => f(x))
+    const y = valueOr(NaN, () => f(x))
     const [u, v] = window.toPixel([x, y])
     // An infinite value is a pole, and one too large to have a pixel is as good as a pole.
     if (Number.isNaN(y) || (window.log.y && y <= 0)) missing ??= x

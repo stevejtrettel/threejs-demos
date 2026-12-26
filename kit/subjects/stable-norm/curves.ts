@@ -1,4 +1,4 @@
-import type { Pair } from '../domain.ts'
+import type { Pair } from 'kit/math'
 import type { MarkedTorus } from './torus.ts'
 
 /** The determinant of two integer classes, exact while the result is below 2^53. */

@@ -13,8 +13,8 @@ import {
   traceOf,
   tracesAbove,
   tracesFromSimplex,
-} from 'kit/math/stable-norm'
-import { det as exactDet } from '../../kit/math/stable-norm/curves.ts'
+} from 'kit/subjects/stable-norm'
+import { det as exactDet } from '../../kit/subjects/stable-norm/curves.ts'
 import { chart, equation, fan as studyFan } from '../../demos/stable-area/fan.ts'
 
 const near = (actual, expected, tolerance) =>

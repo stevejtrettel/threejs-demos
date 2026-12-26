@@ -20,8 +20,6 @@ export { grid, sample, sampleInto } from './sampling.ts'
 export type { GridPlan, Samples } from './sampling.ts'
 export { refine } from './refine.ts'
 export type { RefinementOptions } from './refine.ts'
-export { mpLightCone } from './light-cone.ts'
-export type { MPHole, ConeOptions, LightCone } from './light-cone.ts'
 export { Dop853, type Dop853Options } from './integrate/dop853.ts'
 export type { OdeSystem, Stepper, StepStats, StepStatus } from './integrate/types.ts'
 export {
@@ -34,16 +32,6 @@ export {
 } from './integrate/integrate.ts'
 export type { Trajectory, RecordedStep, RecordingStepper } from './integrate/trajectory.ts'
 export type { OdeEvent, Crossing } from './integrate/events.ts'
-export { planarThreeBody, type PlanarThreeBody } from './three-body.ts'
-export { RegularizedStepper, type RegularizedStepperOptions } from './regularize/switching.ts'
-export {
-  shapeDisk,
-  thirdVertex,
-  equalMassGravity,
-  freeFallStart,
-  longestSide,
-  escapeCandidate,
-} from './free-fall.ts'
 export {
   surfaceGeometry,
   graphFrame,
@@ -61,12 +49,6 @@ export {
   type GeometryAccuracy,
   type RayOptions,
 } from './geodesics.ts'
-export {
-  coordinateView,
-  coordinateMap,
-  type Axis,
-  type CoordinateShape,
-} from './coordinate-view.ts'
 export { chartPath, metric, inducedMetric, type ChartPath, type Metric } from './metric.ts'
 export type { InnerProduct } from './inner-product.ts'
 export { vector, Vector, type VectorInput } from './linear/vector.ts'

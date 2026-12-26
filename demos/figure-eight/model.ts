@@ -1,4 +1,5 @@
-import { curve, Dop853, planarThreeBody, record, type Trajectory, requireComplete } from 'kit/math'
+import { curve, Dop853, record, type Trajectory, requireComplete } from 'kit/math'
+import { planarThreeBody } from 'kit/subjects/three-body'
 
 // Simó's figure eight on the collinear section. Units and initial data
 // from choreographies@c93885a, src/sections/figure-eight.ts.

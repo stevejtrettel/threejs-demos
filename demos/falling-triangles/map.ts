@@ -1,4 +1,5 @@
-import { shapeDisk, thirdVertex, type Pair } from 'kit/math'
+import type { Pair } from 'kit/math'
+import { shapeDisk, thirdVertex } from './free-fall.ts'
 
 export type Chart = 'disk' | 'triangle'
 export type Point = { u: number; v: number }

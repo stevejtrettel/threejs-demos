@@ -20,10 +20,15 @@
 // time t is found as the s with t(s) = t (physical-time.ts). Internally
 // everything is in the center-of-mass frame, which moves uniformly.
 
-import { Dop853 } from '../integrate/dop853.ts'
-import type { StepStats, StepStatus, OdeSystem } from '../integrate/types.ts'
-import type { PlanarThreeBody } from '../three-body.ts'
-import type { RecordedStep, RecordingStepper } from '../integrate/trajectory.ts'
+import {
+  Dop853,
+  type StepStats,
+  type StepStatus,
+  type OdeSystem,
+  type RecordedStep,
+  type RecordingStepper,
+} from 'kit/math'
+import type { PlanarThreeBody } from './planar.ts'
 import { LeviCivitaPair } from './levi-civita-pair.ts'
 import { CenterOfMassMotion, landAtTime, sAtTime } from './physical-time.ts'
 

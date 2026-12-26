@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { figure, points } from 'kit/figure'
 
-const WIDTH = 654 // leaves a window of 600 by 400 pixels
-const HEIGHT = 436
+const WIDTH = 620 // leaves a window of 600 by 400 pixels
+const HEIGHT = 420
 
 class Element extends EventTarget {
   style = {}
@@ -70,7 +70,7 @@ function open(options) {
   const svg = chart.element.children[0]
   chart.draw([])
   function send(type, [x, y], { id = 1, scale = 1, ...more } = {}) {
-    const [u, v] = [100 * x + 40, 400 - 100 * y + 10] // pixels in the original window
+    const [u, v] = [100 * x + 10, 400 - 100 * y + 10] // pixels in the original window
     svg.dispatchEvent(
       Object.assign(new Event(type, { cancelable: true }), {
         pointerId: id,

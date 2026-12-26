@@ -5,7 +5,9 @@ import { decimal, isFinitePair, shapeOf, type Shape } from './shapes.ts'
 import { escapeXML } from './text.ts'
 import {
   makeWindow,
-  MARGIN,
+  NARROW,
+  WIDE,
+  type Margin,
   type Pair,
   type View,
   type Window,
@@ -24,6 +26,22 @@ export interface Picture {
   readonly problems: readonly string[]
 }
 
+/** The picture of a drawing, with a margin for numbers on the axes only if it has any. */
+export function composeIn(
+  drawing: Drawing,
+  windowWith: (margin: Margin) => Window,
+  look: Look,
+  previous?: Picture,
+): Picture {
+  // Whether there are numbers is known only once the drawing is worked out, so
+  // start from what the last picture needed.
+  const margin = previous?.window.margin ?? WIDE
+  const picture = compose(drawing, windowWith(margin), look, previous)
+  const numbered = picture.marks.some(mark => mark.mark === 'label' && mark.role === 'number')
+  if (numbered === (margin === WIDE)) return picture
+  return compose(drawing, windowWith(numbered ? WIDE : NARROW), look)
+}
+
 /** `previous` saves work: a mark that is the same object, in the same window, keeps its shape. */
 export function compose(drawing: Drawing, window: Window, look: Look, previous?: Picture): Picture {
   const marks = resolve(drawing, window)
@@ -32,11 +50,12 @@ export function compose(drawing: Drawing, window: Window, look: Look, previous?:
     if (previous?.window === window && previous.marks[i] === mark) return previous.shapes[i]
     return shapeOf(mark, window, look)
   })
-  const { placed, crowded } = placeLabels(marks, window, look, previous?.labels)
+  const { placed, crowded, cut } = placeLabels(marks, window, look, previous?.labels)
   const problems = [
     ...marks.flatMap(mark => ('note' in mark && mark.note ? [mark.note] : [])),
     ...marks.flatMap(mark => undrawable(mark, window)),
     ...crowded.map(({ text }) => `No room for the label ${text}`),
+    ...cut.map(({ text }) => `The label ${text} runs off the picture`),
   ]
   return {
     window,
@@ -82,11 +101,12 @@ function coordinatesOf(mark: Mark): readonly Pair[] {
 /** Inside the SVG: the background, the marks cut off at the window, and the words. */
 export function layers(picture: Picture, look: Look) {
   const { width, height } = outerSize(picture.window)
+  const { left, top } = picture.window.margin
   const background: Shape = {
     tag: 'rect',
     attributes: {
-      x: String(-MARGIN.left),
-      y: String(-MARGIN.top),
+      x: String(-left),
+      y: String(-top),
       width: decimal(width),
       height: decimal(height),
       fill: look.background!.color,
@@ -99,8 +119,9 @@ export function layers(picture: Picture, look: Look) {
   }
 }
 
-export function outerSize({ width, height }: Window) {
-  return { width: width + MARGIN.left + MARGIN.right, height: height + MARGIN.top + MARGIN.bottom }
+export function outerSize({ width, height, margin }: Window) {
+  const { left, top, right, bottom } = margin
+  return { width: width + left + right, height: height + top + bottom }
 }
 
 /** The window left inside a picture of this size. */
@@ -109,13 +130,10 @@ export function windowIn(
   height: number,
   view: View,
   options: WindowOptions,
+  margin: Margin,
 ): Window {
-  return makeWindow(
-    view,
-    width - MARGIN.left - MARGIN.right,
-    height - MARGIN.top - MARGIN.bottom,
-    options,
-  )
+  const { left, top, right, bottom } = margin
+  return makeWindow(view, width - left - right, height - top - bottom, options, margin)
 }
 
 export interface RenderOptions extends View, WindowOptions {
@@ -132,16 +150,17 @@ export function render(
 ): { svg: string; problems: readonly string[] } {
   const { width = 640, height = 420, look: changes, ...rest } = options
   const look = lookWith(changes)
-  const picture = compose(drawing, windowIn(width, height, rest, rest), look)
+  const picture = composeIn(drawing, margin => windowIn(width, height, rest, rest, margin), look)
   return { svg: toSVG(picture, look), problems: picture.problems }
 }
 
 export function toSVG(picture: Picture, look: Look): string {
   const { width, height } = outerSize(picture.window)
   const { background, body, words } = layers(picture, look)
+  const { left, top } = picture.window.margin
   // An inner svg element cuts off what lies outside it, and needs no id that could clash on a page.
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${decimal(width)}" height="${decimal(height)}" viewBox="${-MARGIN.left} ${-MARGIN.top} ${decimal(width)} ${decimal(height)}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${decimal(width)}" height="${decimal(height)}" viewBox="${-left} ${-top} ${decimal(width)} ${decimal(height)}">`,
     markup(background),
     `<svg width="${decimal(picture.window.width)}" height="${decimal(picture.window.height)}">`,
     ...body.map(markup),

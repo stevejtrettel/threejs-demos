@@ -445,7 +445,7 @@ test('distant coordinates stay near the window and keep their direction', () => 
         [0, 1e9],
       ]),
     ],
-    { x: [-1, 1], y: [-1, 1], width: 454, height: 436 },
+    { x: [-1, 1], y: [-1, 1], width: 420, height: 420 },
   )
   const [stroke, loop] = [...svg.matchAll(/ d="([^"]*)"/g)].map(m =>
     [...m[1].matchAll(/-?[\d.]+ -?[\d.]+/g)].map(p => p[0].split(' ').map(Number)),
@@ -473,7 +473,7 @@ test('a loop inside another is a hole, whichever way it turns', () => {
 test('a field is a PNG with the right color in the right place', () => {
   const { svg } = render(
     field((x, y) => (x < 0 ? null : y > 0 ? [1, 0, 0] : [0, 0, 1, 128 / 255]), { every: 1 }),
-    { x: [-1, 1], y: [-1, 1], width: 354, height: 236 },
+    { x: [-1, 1], y: [-1, 1], width: 320, height: 220 },
   )
   const { width, height, data } = PNG.sync.read(
     Buffer.from(svg.match(/base64,([^"]*)/)[1], 'base64'),
@@ -727,12 +727,26 @@ test('strong colors differ for every kind of color vision, and words have contra
 test('a curve from kit/math is drawn in the plane, with a gap where it has no value', () => {
   const circle = mathCurve([0, 2 * Math.PI], t => [Math.cos(t), Math.sin(t)])
   const view = { x: [-2, 2], y: [-2, 2] }
-  assert.equal(curve(circle, { segments: 100 }).strokes[0].length, 101)
+  const window = makeWindow({ x: [-2, 2], y: [-2, 2] }, 400, 400)
   assert.deepEqual(render(curve(circle), view).problems, [])
+  const [stroke] = curve(circle)(window).strokes
+  for (let i = 1; i < stroke.length; i++) {
+    // Every chord is within a fifth of a pixel of the circle.
+    const middle = Math.hypot(...stroke[i].map((x, k) => (x + stroke[i - 1][k]) / 2))
+    assert.ok(100 * (1 - middle) < 0.2)
+  }
   const hyperbola = mathCurve([-1, 1], t => [t, 1 / t])
-  const drawn = curve(hyperbola, { segments: 10 })
-  assert.deepEqual([drawn.strokes.length, render(drawn, view).problems.length], [2, 1])
-  assert.throws(() => curve(mathCurve([0, 1], t => [t, 0, 0])), /in the plane/)
+  assert.equal(curve(hyperbola)(window).strokes.length, 2)
+  // A small loop in the middle of a long way is not missed.
+  const loop = mathCurve([-1000, 1000], t => {
+    const turn = Math.PI * Math.tanh(t)
+    return [t + Math.sin(turn) * 3, Math.cos(turn)]
+  })
+  const drawn = curve(loop)(window).strokes.flat()
+  assert.ok(Math.max(...drawn.map(p => p[1])) > 0.999)
+  const jump = mathCurve([0, 1], t => [t, Math.sign(t - 0.3)])
+  assert.equal(curve(jump)(window).strokes.length, 2)
+  assert.throws(() => curve(mathCurve([0, 1], t => [t, 0, 0]))(window), /in the plane/)
   // The Weierstrass function is not defined at a lattice point.
   const pole = x => {
     if (Math.abs(x) < 0.1) throw new EvaluationError('nonfinite', 'pole', x)
@@ -748,4 +762,14 @@ test('a curve from kit/math is drawn in the plane, with a gap where it has no va
       ),
     TypeError,
   )
+})
+
+test('there is room for numbers only where there are any, and a cut label is reported', () => {
+  const dot = points([[0, 0]])
+  const view = { x: [-1, 1], y: [-1, 1], width: 300, height: 200 }
+  const innerWidth = drawing => Number(render(drawing, view).svg.match(/<svg width="([\d.]+)"/)[1])
+  assert.equal(innerWidth(dot), 280)
+  assert.equal(innerWidth([axes(), dot]), 246)
+  const long = label('a name much too long for this', [0.9, 0], { side: 'e' })
+  assert.match(render(long, view).problems[0], /runs off the picture/)
 })

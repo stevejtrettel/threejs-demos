@@ -39,12 +39,12 @@ npm run dev knots-on-a-torus  # or one of them
 
 ## What you can draw
 
-| In space: `space.draw(…)`, from `kit/page`                    | In the plane: `chart.draw(…)`, from [`kit/figure`](figure/README.md) |
-| ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| In space: `space.draw(…)`, from `kit/page`                    | In the plane: `chart.draw(…)`, from [`kit/figure`](figure/README.md)    |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `tube(curve)`, `rods(paths)`                                  | `curve(curve)` or `curve(points)`, `graph(f)`, `line(point, direction)` |
-| `sheet(surface)`, `mesh(triangles)`                           | `area(f)`, `region(loop)`, `contours(f, values)`, `field(color)`     |
-| `balls(points)`, `ball(point)`, `boxes(pairs)`, `disks(list)` | `points(list)`, `label(text, at)`, `axes({ x: 'x', y: 'y' })`        |
-| `arrows(list)`, `moved(mark, by)`                             | `arrows(list)`                                                       |
+| `sheet(surface)`, `mesh(triangles)`                           | `area(f)`, `region(loop)`, `contours(f, values)`, `field(color)`        |
+| `balls(points)`, `ball(point)`, `boxes(pairs)`, `disks(list)` | `points(list)`, `label(text, at)`, `axes({ x: 'x', y: 'y' })`           |
+| `arrows(list)`, `moved(mark, by)`                             | `arrows(list)`                                                          |
 
 The data comes first and the options second: `tube(c, { radius: 0.05, color: 'teal' })`. For your own shaders or a scene without a page, use the Three.js objects in [`kit/three`](three/README.md), which have the same names and arguments.
 
@@ -52,27 +52,29 @@ The data comes first and the options second: `tube(c, { radius: 0.05, color: 'te
 
 **A point is a list of numbers**, in any dimension. **A curve is anything with a `domain` and `evaluate(t)`**, so a curve, a geodesic and a recorded solution can all be drawn or lifted to a surface.
 
-| Mathematics                                                               | Start with                                                             | From                                                        |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Curves and surfaces                                                       | `curve(I, t => …)`, `surface(U, V, (u, v) => …)`, `lift(surface, path)` | [`kit/math`](guides.md#draw-the-same-path-in-two-spaces)    |
-| Vectors                                                                   | `add`, `sub`, `scale`, `dot`, `cross`, `norm`, `normalize`              | `kit/math`                                                  |
-| Formulas with exact derivatives                                           | `formula(uv, xyz, (u, v) => [u.cos(), …])`, `differential`, `partial`   | [`kit/math/functions`](math/functions/README.md)            |
-| Surfaces with exact normals and curvature                                 | `surfaceFromFormula(chart, formula)`                                   | [`kit/math/functions`](math/functions/README.md)            |
-| Geodesics, curvature and transport on a surface                           | `inducedMetric(X)`, then `g.geodesic(p, v, to)`, `g.launch(p, angle, length)` | [`kit/math`](guides.md#measure-a-path-transport-a-direction-and-draw-a-geodesic) |
-| Metrics in any dimension, light rays, pendulums                           | `metricOn(space, …)`, `pullback(X)`, `mechanicalSystem(g, V)`           | [`kit/math/motion`](math/motion/README.md)                  |
-| Differential equations and their events                                   | `record(new Dop853(system, …), start, { from, to })`                    | [`kit/math`](guides.md#solve-an-ode-and-find-crossings)     |
-| Rotations, S³ and the Hopf map, rigid motions, Möbius maps, hyperbolic plane | `SO3`, `SU2`, `SE3`, `SL2C`, `hopfFiber`, `halfPlane`, `disk`        | [`kit/math/lie`](math/lie/README.md)                        |
-| Complex numbers and coloring by phase                                     | `complex(x, y)`, `exp`, `rational`, `phaseColor`                        | [`kit/math/complex`](math/complex/README.md)                |
-| Lattices, ℘, theta functions, elliptic curves                             | `lattice(w1, w2)`, `weierstrass(L)`                                     | [`kit/math/lattices`](math/lattices/README.md)              |
-| Bessel functions, spherical harmonics, hydrogen                           | `besselJ`, `realSphericalHarmonic`                                      | [`kit/math/special`](math/special/README.md)                |
-| Surfaces given by an equation F = 0                                       | `implicitSurface(F, { inside })`                                        | [`kit/math/implicit`](math/implicit/README.md)              |
-| Triangle meshes: heat, distance, eigenfunctions, flow, editing            | `meshMetric(mesh)`, `eigenfunctions(g, { count })`                      | [`kit/mesh`](mesh/README.md)                                |
-| Cutting a surface and tracing level curves on it                          | `triangulate(X)`, `cut`, `sections`                                     | [`kit/geometry`](guides.md#cut-a-surface-and-trace-contours) |
-| Solving equations, fitting, linear algebra                                | `newton`, `nonlinearLeastSquares`, `matrix`                             | [`kit/math`](math/linear/README.md)                         |
-| Following a solution as a parameter moves, monodromy                      | `implicitFamily`                                                        | [`kit/math/continuation`](math/continuation/README.md)      |
-| Linkages of bars and joints                                               | `mechanism`, `dynamics`, `drag`                                         | [`kit/math/mechanisms`](math/mechanisms/README.md)          |
-| Light among mirrors, glass and clouds                                     | `trace(ray, scene)`                                                     | [`kit/math/rays`](math/rays/README.md)                      |
-| Work on one question                                                      | [Stable norms](subjects/stable-norm/README.md), three bodies, light cones | `kit/subjects/…`                                          |
+| Mathematics                                                                  | Start with                                                                    | From                                                                             |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Curves and surfaces                                                          | `curve(I, t => …)`, `surface(U, V, (u, v) => …)`, `lift(surface, path)`       | [`kit/math`](guides.md#draw-the-same-path-in-two-spaces)                         |
+| Vectors                                                                      | `add(p, q)`, `sub`, `scale(2, p)`, `dot`, `cross`, `norm`, `normalize`                    | `kit/math`                                                                       |
+| Formulas with exact derivatives                                              | `formula(uv, xyz, (u, v) => [u.cos(), …])`, `differential`, `partial`         | [`kit/math/functions`](math/functions/README.md)                                 |
+| Surfaces with exact normals and curvature                                    | `surfaceFromFormula(chart, formula)`                                          | [`kit/math/functions`](math/functions/README.md)                                 |
+| Geodesics, curvature and transport on a surface                              | `inducedMetric(X)`, then `g.geodesic(p, v, to)`, `g.launch(p, angle, length)` | [`kit/math`](guides.md#measure-a-path-transport-a-direction-and-draw-a-geodesic) |
+| Metrics in any dimension, light rays, pendulums                              | `metricOn(space, …)`, `pullback(X)`, `mechanicalSystem(g, V)`                 | [`kit/math/motion`](math/motion/README.md)                                       |
+| Differential equations and their events                                      | `record(new Dop853(system, …), start, { from, to })`                          | [`kit/math`](guides.md#solve-an-ode-and-find-crossings)                          |
+| Rotations, S³ and the Hopf map, rigid motions, Möbius maps, hyperbolic plane | `SO3`, `SU2`, `SE3`, `SL2C`, `hopfFiber`, `halfPlane`, `disk`                 | [`kit/math/lie`](math/lie/README.md)                                             |
+| Complex numbers and coloring by phase                                        | `complex(x, y)`, `exp`, `rational`, `phaseColor`                              | [`kit/math/complex`](math/complex/README.md)                                     |
+| Lattices, ℘, theta functions, elliptic curves                                | `lattice(w1, w2)`, `weierstrass(L)`                                           | [`kit/math/lattices`](math/lattices/README.md)                                   |
+| Bessel functions, spherical harmonics, hydrogen                              | `besselJ`, `realSphericalHarmonic`                                            | [`kit/math/special`](math/special/README.md)                                     |
+| Surfaces given by an equation F = 0                                          | `implicitSurface(F, { inside })`                                              | [`kit/math/implicit`](math/implicit/README.md)                                   |
+| Triangle meshes: heat, distance, eigenfunctions, flow, editing               | `meshMetric(mesh)`, `eigenfunctions(g, { count })`                            | [`kit/mesh`](mesh/README.md)                                                     |
+| Cutting a surface and tracing level curves on it                             | `triangulate(X)`, `cut`, `sections`                                           | [`kit/geometry`](guides.md#cut-a-surface-and-trace-contours)                     |
+| Sampling a family more closely where it changes fast | `refine(range, make, { score, … })` | [`kit/math`](guides.md#refine-a-generated-family) |
+| Solving equations, fitting, linear algebra                                   | `newton`, `nonlinearLeastSquares`, `matrix`                                   | [`kit/math`](math/linear/README.md)                                              |
+| Following a solution as a parameter moves, monodromy                         | `implicitFamily`                                                              | [`kit/math/continuation`](math/continuation/README.md)                           |
+| Linkages of bars and joints                                                  | `mechanism`, `dynamics`, `drag`                                               | [`kit/math/mechanisms`](math/mechanisms/README.md)                               |
+| Light among mirrors, glass and clouds                                        | `trace(ray, scene)`                                                           | [`kit/math/rays`](math/rays/README.md)                                           |
+| Reflections and tilings of the hyperbolic plane | not here yet: the groups hold only motions that keep orientation | |
+| Work on one question                                                         | [Stable norms](subjects/stable-norm/README.md), three bodies, light cones     | `kit/subjects/…`                                                                 |
 
 A calculation that can stop early says so: its `kind` is `'complete'`, `'partial'` or `'failed'`, with a `reason`. `requireComplete(run)` returns a complete answer and throws for any other. Bad input always throws.
 

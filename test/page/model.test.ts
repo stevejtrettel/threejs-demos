@@ -246,6 +246,36 @@ test('Starting again is one edit that puts everything back', () => {
   assert.equal(a.value, 1)
 })
 
+test('A motion that changes nothing makes no undo of its own', () => {
+  const p = page()
+  const distance = p.control('distance', 1)
+  const film = p.state('film', [distance], () => 'whole', {
+    carry: (old, [distance]) => (distance > 1.3 ? 'broken' : old),
+  })
+  p.motion('Wait', film, [], film => film)
+  p.settle()
+  const change = (what: () => void) => {
+    what()
+    p.settle()
+    p.tick(0.01)
+    return [distance.value, film.value]
+  }
+  change(() => distance.set(2))
+  change(() => distance.set(1))
+  assert.deepEqual(
+    change(() => film.set('whole')),
+    [1, 'whole'],
+  )
+  assert.deepEqual(
+    [1, 2, 3].map(() => change(p.undo)),
+    [
+      [1, 'broken'],
+      [2, 'broken'],
+      [1, 'whole'],
+    ],
+  )
+})
+
 test('A button that sets a value and starts its motion is one undo', () => {
   const p = page()
   const x = p.state('x', [], () => 5)

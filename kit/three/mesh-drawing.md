@@ -8,11 +8,7 @@ import { edgeInk, fieldColor, meshDrawing } from 'kit/three'
 const material = new MeshPhysicalNodeMaterial({ roughness: 0.4, side: DoubleSide })
 const heat = fieldColor('temperature', {
   range: [0, 2],
-  palette: [
-    '#1a3d6c',
-    '#f7f4e0',
-    '#a02e2c',
-  ],
+  palette: ['#1a3d6c', '#f7f4e0', '#a02e2c'],
 })
 material.colorNode = mix(heat, color('black'), edgeInk(1))
 

@@ -1,6 +1,6 @@
 import { outerSize } from './picture.ts'
 import { isFinitePair } from './shapes.ts'
-import { MARGIN, panned, zoomed, type Pair, type View, type Window } from './window.ts'
+import { panned, zoomed, type Pair, type View, type Window } from './window.ts'
 
 export interface Pointer {
   /** Where it is, in the coordinates of the axes. Outside the window, the nearest place inside. */
@@ -43,8 +43,8 @@ export function followPointer(
     // A page may show the figure larger or smaller, as slides do with a CSS transform.
     const scale = outerSize(window).width / box.width
     return [
-      scale * (event.clientX - box.left) - MARGIN.left,
-      scale * (event.clientY - box.top) - MARGIN.top,
+      scale * (event.clientX - box.left) - window.margin.left,
+      scale * (event.clientY - box.top) - window.margin.top,
     ]
   }
   function pointerAt(event: MouseEvent | Touch, window: Window, touch: boolean): Pointer {

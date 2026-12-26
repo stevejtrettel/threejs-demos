@@ -9,12 +9,18 @@ export interface Place {
   readonly up: 'y' | 'z'
   readonly center: T.Vector3
   readonly radius: number
+  /** How far the first view is turned around the center from the usual one, in
+   * radians. The light turns with it, so that every view starts well lit. */
+  readonly turn: number
   /** Height of a floor that only receives shadows. */
   readonly floor: number | undefined
 }
 
 /** A renderer and a lit scene for what lies within a ball. */
-export async function makeStudio(canvas: HTMLCanvasElement, { up, center, radius, floor }: Place) {
+export async function makeStudio(
+  canvas: HTMLCanvasElement,
+  { up, center, radius, turn, floor }: Place,
+) {
   const renderer = new T.WebGPURenderer({ canvas, antialias: true, alpha: true })
   const [, light] = await Promise.all([renderer.init(), new HDRLoader().loadAsync(studio)])
   renderer.setClearColor(0, 0)
@@ -27,21 +33,26 @@ export async function makeStudio(canvas: HTMLCanvasElement, { up, center, radius
   // These addons are typed against the older three.
   scene.environment = light as unknown as T.Texture
   scene.environmentIntensity = 0.42
-  if (up === 'z') scene.environmentRotation.set(Math.PI / 2, 0, 0.4)
+  const axis = up === 'z' ? new T.Vector3(0, 0, 1) : new T.Vector3(0, 1, 0)
+  const surroundings = new T.Quaternion()
+  if (up === 'z') surroundings.setFromEuler(new T.Euler(Math.PI / 2, 0, 0.4))
+  surroundings.premultiply(new T.Quaternion().setFromAxisAngle(axis, turn))
+  scene.environmentRotation.setFromQuaternion(surroundings)
 
   /** A point given as right, away from the camera and up, in units of the radius. */
   function placed(right: number, away: number, height: number) {
     const direction =
       up === 'z' ? ([right, away, height] as const) : ([right, height, -away] as const)
-    return new T.Vector3(...direction).multiplyScalar(radius).add(center)
+    return new T.Vector3(...direction).applyAxisAngle(axis, turn).multiplyScalar(radius).add(center)
   }
   const key = new T.DirectionalLight(0xfff1d9, 2.6)
   key.position.copy(placed(-2, -1.4, 4))
   key.castShadow = true
   key.shadow.mapSize.setScalar(2048)
-  key.shadow.radius = 5
-  key.shadow.normalBias = 0.006 * radius
-  key.shadow.bias = -0.0002
+  key.shadow.radius = 16 // a soft edge
+  // Enough that a flat sheet does not throw streaks of shadow on itself.
+  key.shadow.normalBias = 0.03 * radius
+  key.shadow.bias = -0.002
   const reach = 1.7 * radius
   Object.assign(key.shadow.camera, {
     left: -reach,

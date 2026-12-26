@@ -12,9 +12,9 @@ export interface ArrowsOptions extends CurveStyle {
   anchor?: 'tail' | 'middle'
 }
 
-const HEAD = 7 // pixels along each side of the head
+const HEAD = 10 // pixels along each side of the head
 const SHARE = 0.4 // but at most this part of the arrow
-const ANGLE = 0.45 // radians between the shaft and each side of the head
+const ANGLE = 0.4 // radians between the shaft and each side of the head
 
 /** A list of arrows. A zero vector has no direction, and is drawn as a dot. */
 export function arrows(list: readonly Arrow[], options: ArrowsOptions = {}) {

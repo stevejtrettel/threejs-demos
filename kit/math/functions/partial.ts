@@ -1,6 +1,9 @@
 import { partial as symbolicPartial, space, type Formula } from './formula.ts'
 import type { Local, MathMap, NumericalMap } from './maps.ts'
-import { composeJets, jet, makeJet, maxJetVariables, pushJet, series, type Jet } from './taylor.ts'
+import { composeJets } from './compose-jets.ts'
+import { makeJet, type Jet } from './jet.ts'
+import { maxJetVariables } from './monomials.ts'
+import { jet, pushJet, series } from './push-jet.ts'
 
 /** Coordinate derivative as a map, preserving the symbolic path for formulas. */
 export function partial(f: Formula, axis: number): Formula

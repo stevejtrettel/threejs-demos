@@ -40,15 +40,9 @@ export {
   type SurfaceFrame,
   type FrameField,
 } from './surface-geometry.ts'
-export {
-  arcLength,
-  parallelGuide,
-  transportAlong,
-  geodesic,
-  type GuidePoint,
-  type GeometryAccuracy,
-  type RayOptions,
-} from './geodesics.ts'
+export type { GeometryAccuracy } from './frame-field.ts'
+export { arcLength, parallelGuide, transportAlong, type GuidePoint } from './transport.ts'
+export { geodesic, type RayOptions } from './geodesics.ts'
 export { chartPath, metric, inducedMetric, type ChartPath, type Metric } from './metric.ts'
 export type { InnerProduct } from './inner-product.ts'
 export { vector, Vector, type VectorInput } from './linear/vector.ts'

@@ -2,7 +2,7 @@ import { inkFor, type Ink, type Look } from './look.ts'
 import type { Label, Mark, Side } from './marks.ts'
 import { css, decimal, isFinitePair, path, visibleSegments, type Shape } from './shapes.ts'
 import { textMarkup, textWidth } from './text.ts'
-import { MARGIN, type Pair, type Window } from './window.ts'
+import type { Pair, Window } from './window.ts'
 
 /** Directions from the point to the label, in the order they are tried. */
 const DIRECTIONS: Readonly<Record<Side, Pair>> = {
@@ -47,6 +47,7 @@ export function placeLabels(
   const taken = free.length ? occupancy(marks, window) : undefined
   const placed: PlacedLabel[] = []
   const crowded: Label[] = []
+  const cut: Label[] = []
   const oldChoices = previous.filter(({ label }) => !label.side).map(({ choice }) => choice)
 
   // A side the author chose comes first. Numbers on the axes give way to everything else.
@@ -73,9 +74,10 @@ export function placeLabels(
       }
     }
     if (best) placed.push(best)
-    else if (!isNumber(label)) crowded.push(label)
+    if (best && label.side && cutOff(best, window)) cut.push(label)
+    if (!best && !isNumber(label)) crowded.push(label)
   }
-  return { placed, crowded }
+  return { placed, crowded, cut }
 }
 
 function candidates(label: Label, point: Pair, ink: Ink): PlacedLabel[] {
@@ -116,8 +118,8 @@ function inside({ x, y, width, height }: Box, window: Window) {
 }
 
 /** Whether the left or right edge of the whole picture cuts the box. */
-function cutOff({ x, width }: Box, window: Window) {
-  return x < -MARGIN.left || x + width > window.width + MARGIN.right
+function cutOff({ x, width }: Box, { width: full, margin }: Window) {
+  return x < -margin.left || x + width > full + margin.right
 }
 
 /** Count the small squares that curves and points pass through within a box. */

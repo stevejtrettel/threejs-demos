@@ -55,6 +55,7 @@ ray.at(3) // the point and the velocity
 A geodesic is a curve, so it can be drawn. For a metric pulled back by a surface X, `lift(X, ray)` is the geodesic in space. Metrics on surfaces from `kit/math` have the same `at` and `geodesic`, and add [launch by angle, transport and focal points](../../guides.md#measure-a-path-transport-a-direction-and-draw-a-geodesic).
 
 - `geodesic(point, velocity, to)` runs over the affine parameter from 0 to `to`, which may be negative. The velocity keeps its length, so a unit vector gives arc length and a null vector gives light.
+- `metricOn` also takes the whole matrix, as rows: `metricOn(half, (x, y, z) => [[a, b, 0], [b, c, 0], [0, 0, d]])`.
 - `pullback(X)` is the metric induced by a map X into Euclidean space. `pullback(X, h)` pulls back a metric h on the target of X. With X a change of coordinates, that is the same metric in another chart.
 - Signature is free, and so are null coordinates. The metric only has to be invertible. Where it is degenerate up to rounding, `raise`, `gradient` and `geodesic` throw.
 

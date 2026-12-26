@@ -42,7 +42,7 @@ Start with a mathematical task. Each guide uses public imports. The examples run
 | Follow light among mirrors, glass and clouds, or find where a ray meets a surface     | [Light paths](math/rays/README.md) · [Rods](three/rods.md)                                                                  | [Two rays among mirrors](../demos/ray-chaos/model.ts) · [Rough glass](../demos/rough-glass/model.ts) · [A cloudy ball](../demos/cloudy-ball/model.ts)              |
 | Draw bars, slabs or slices, with their number on a slider                             | [Boxes and disks](three/boxes.md)                                                                                           | [One volume, three ways](../demos/fubini-boxes/main.ts) · [Slicing a solid](../demos/disk-slices/main.ts) · [A hundred sums](../demos/riemann-convergence/main.ts) |
 | Draw a field of arrows, in space or in the plane                                      | [Arrows](three/arrows.md)                                                                                                   | [Steepest descent](../demos/steepest-descent/main.ts) · [Predators and prey](../demos/lotka-volterra/main.ts)                                                      |
-| Bracket the stable norm ball of a punctured torus                                     | [Stable norms](subjects/stable-norm/README.md)                                                                                  | [Two polygons](../demos/norm-ball-bracket/main.ts) · [Area over moduli space](../demos/stable-norm-landscape/model.ts)                                             |
+| Bracket the stable norm ball of a punctured torus                                     | [Stable norms](subjects/stable-norm/README.md)                                                                              | [Two polygons](../demos/norm-ball-bracket/main.ts) · [Area over moduli space](../demos/stable-norm-landscape/model.ts)                                             |
 
 ## Draw the same path in two spaces
 
@@ -418,11 +418,7 @@ In a Three.js WebGPU scene, import `fieldSheet` from `kit/three/field`. This ent
 ```ts
 const globe = fieldSheet(u, {
   range: [-0.6, 0.6],
-  palette: [
-    '#1a3d6c',
-    '#f7f4e0',
-    '#a02e2c',
-  ],
+  palette: ['#1a3d6c', '#f7f4e0', '#a02e2c'],
 })
 scene.add(globe)
 const hit = ray.intersectObject(globe)[0]
@@ -531,9 +527,9 @@ Run `node scripts/check-kit-imports.mjs` from the repository root to check sourc
 | `kit/math`                                        | Relative TypeScript files under math. The four sampling files below depend only on one another.                                                                                                                         |
 | `kit/mesh-fields`, `kit/paths`, `kit/interactive` | Relative TypeScript files within the same module. Each can be used alone.                                                                                                                                               |
 | `kit/mesh`                                        | Its own relative TypeScript files, and the public `kit/mesh-fields`, `kit/math`, `kit/math/problems` and `kit/math/discrete` entries. Nothing it depends on may import it back, so a saved mesh opens without a solver. |
-| `kit/geometry`                                    | Its own relative TypeScript files, the public `kit/paths` and `kit/mesh-fields` entries, and relative imports of `math/domain.ts`, `maps.ts`, `points.ts` and `sampling.ts` under `kit/math`. |
-| `kit/figure` | Its own files and `kit/paths`, so that a flat figure stays light. |
-| `kit/subjects` | Its own files, `kit/math` and `kit/math/functions`. Nothing outside may import a subject. |
+| `kit/geometry`                                    | Its own relative TypeScript files, the public `kit/paths` and `kit/mesh-fields` entries, and relative imports of `math/domain.ts`, `maps.ts`, `points.ts` and `sampling.ts` under `kit/math`.                           |
+| `kit/figure`                                      | Its own files and `kit/paths`, so that a flat figure stays light.                                                                                                                                                       |
+| `kit/subjects`                                    | Its own files, `kit/math` and `kit/math/functions`. Nothing outside may import a subject.                                                                                                                               |
 
 Run `node --test test/kit/imports.test.mjs` to exercise the rules in temporary directories. The [replay build tests](../test/kit/build.test.mjs) separately inspect emitted modules. For example, the saved sphere uses mesh clipping while its bundle excludes the math library. When adding a portable module, update the checker, [TypeScript include list](tsconfig.json), public exports and tests together.
 

@@ -1,6 +1,6 @@
 import { curve, label, type Drawing } from './marks.ts'
 import { textWidth } from './text.ts'
-import { MARGIN, type Pair, type Window } from './window.ts'
+import type { Pair, Window } from './window.ts'
 
 /** A place on an axis and the text beside it. */
 export type Tick = readonly [number, string]
@@ -45,7 +45,7 @@ export function axes(options: AxesOptions = {}) {
     const down = v0 > height - TICK ? -TICK : TICK
     const left = u0 < TICK ? TICK : -TICK
     const widest = Math.max(0, ...yTicks.map(([, text]) => textWidth(text, 12)))
-    const numbersLeft = widest + 7 < u0 + MARGIN.left
+    const numbersLeft = widest + 7 < u0 + window.margin.left
     // Where the axes cross, a number would sit on a line.
     const xNumbers = xTicks.filter(([t]) => t !== origin[0] || v0 > height - 20)
     const yNumbers = yTicks.filter(([t]) => t !== origin[1] || (u0 < 34 && numbersLeft))

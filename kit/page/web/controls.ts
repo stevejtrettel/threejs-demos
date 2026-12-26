@@ -298,7 +298,8 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
       button.addEventListener('click', () => (motion.running ? motion.stop() : motion.start()))
       bar.append(button)
       refreshers.push(() => {
-        button.textContent = `${motion.running ? 'Stop' : 'Run'}: ${motion.label}`
+        button.textContent = `${motion.running ? '❚❚' : '▶'} ${motion.label}`
+        button.ariaLabel = `${motion.running ? 'Stop' : 'Run'}: ${motion.label}`
         button.setAttribute('aria-pressed', String(motion.running))
       })
     },

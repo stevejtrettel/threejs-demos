@@ -45,7 +45,7 @@ scene.add(disks(slices))
 | `drawing.dispose()` | Free everything. Updating after that throws |
 
 - **One draw call** for the whole list.
-- **A mistake is safe.** If a coordinate is NaN or infinite, `update` throws an error that gives the index, and the drawing stays as it was. So does a color of NaN, a negative radius, or a disk whose two faces coincide. If f has no value somewhere, leave that bar out of the list. Decide this from x and not from the height: next to a pole the height is finite and enormous.
+- **A mistake is safe.** If a coordinate is NaN or infinite, `update` throws an error that gives the index, and the drawing stays as it was. So does a color that is missing or misspelled, a negative radius, or a disk whose two faces coincide. If f has no value somewhere, leave that bar out of the list. Decide this from x and not from the height: next to a pole the height is finite and enormous.
 - **Your functions run when you call them.** The drawing keeps no function but `color`, so it never computes a height behind your back.
 - **Picking.** A hit from a `Raycaster` on `drawing` has an `instanceId`, which is the index in the list.
 - **Shadows.** Set `castShadow` on each of `drawing.children`, which are the instanced meshes. It survives updates.

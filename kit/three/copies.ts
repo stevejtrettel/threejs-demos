@@ -51,9 +51,12 @@ export function copies<Item>(items: readonly Item[], options: Copies<Item>) {
       }
     })
     const paint = typeof color === 'function' ? color(k) : color
-    // Three.js would turn this into black.
-    if (Number.isNaN(paint)) throw new RangeError(`${noun} ${k} has no color: received NaN`)
-    tint.set(paint).toArray(next.colors, 3*k)
+    // Three.js turns the number NaN into black, and leaves the tint alone if it
+    // cannot read the color.
+    tint.setRGB(NaN, NaN, NaN)
+    if (!Number.isNaN(paint)) tint.set(paint)
+    if (!tint.toArray().every(Number.isFinite)) throw new RangeError(`${noun} ${k} has no color: received ${paint}`)
+    tint.toArray(next.colors, 3*k)
   }
 
   /** Draw another list, of any length. If an item cannot be drawn, this throws

@@ -117,6 +117,13 @@ test('a piece that cannot be drawn throws, and the drawing stays as it was', () 
   assert.throws(() => disks([[[0, 0, 0], [1, 0, 0], NaN]]), /Disk 0/)
 })
 
+test('a color that is missing or misspelled throws, and never repeats the color before it', () => {
+  const palettes = [['red', undefined], ['red', 'no such color'], ['red', new T.Color(NaN, 0, 0)]]
+  for (const palette of palettes) {
+    assert.throws(() => boxes(bars(2), { color: k => palette[k] }), /Box 1 has no color/)
+  }
+})
+
 test('picking names the piece, and bounds follow an update', () => {
   const drawing = boxes(bars(6))
   const moved = bars(6).map(([p, q]) => [[p[0] + 100, 0, 0], [q[0] + 100, 1, q[2]]])

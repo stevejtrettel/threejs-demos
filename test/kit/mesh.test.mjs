@@ -324,6 +324,10 @@ test('mean curvature flow shrinks a sphere on time, at second order', () => {
   const once = run(12), fine = run(24)
   assert.ok(fine < 0.0005 && fine < 0.3 * once)
   assert.ok(fine < 0.1 * run(24, { extrapolate: false }))
+  // This sphere is gone at time 1/4. A step far past that must not pass.
+  const late = meanCurvatureStep(meshMetric(triangleMesh(sphere(2))), 1)
+  assert.equal(late.kind, 'failed')
+  assert.match(late.reason, /too large/)
   assert.throws(() => meanCurvatureStep(meshMetric(triangleMesh(disk('cap', 3))), 0.1), /without boundary/)
   assert.throws(() => meanCurvatureStep(meshMetric(triangleMesh(sphere(1))), 0), /time step/)
 })

@@ -2,13 +2,15 @@ import { kernels, type Apply } from 'kit/math/discrete'
 import { triangleMesh, type TriangleMesh } from 'kit/mesh-fields'
 import { anglesAndAreas } from './curvature.ts'
 import { assembly, meshMetric, type MeshMetric } from './metric.ts'
+import { inner, measure } from './triangle.ts'
 
 /** Move a surface without boundary by its mean curvature vector for a time dt.
  *
  * A round sphere of radius r shrinks as r² − 4t. Each step freezes the
  * stiffness K and the vertex areas A, and solves (A + dt K)x' = Ax. By default
  * it takes one whole step and two halves and combines them, so that the error
- * is of second order in dt.
+ * is of second order in dt. If combining them turns an edge around, dt was too
+ * large and the step fails. A sphere would come out inside out.
  *
  * Triangles are never improved. The flow throws once one becomes too thin. */
 export function meanCurvatureStep(g: MeshMetric, dt: number, { extrapolate = true } = {}) {
@@ -22,11 +24,18 @@ export function meanCurvatureStep(g: MeshMetric, dt: number, { extrapolate = tru
   if (twice.kind === 'failed') return twice
   const { x: once } = whole.solution.geometry()
   const { x, faces } = twice.solution.geometry()
+  const combined = x.map((v, i) => 2 * v - once[i]!)
   const report = {
     residual: Math.max(whole.report.residual, half.report.residual, twice.report.residual),
     iterations: whole.report.iterations + half.report.iterations + twice.report.iterations,
   }
-  return { kind: 'complete' as const, solution: triangleMesh({ x: x.map((v, i) => 2 * v - once[i]!), faces }), report }
+  for (let f = 0; f < g.mesh.triangles; f++) {
+    const { sides } = measure(x, faces, f)
+    const { sides: turned } = measure(combined, faces, f)
+    if (sides.some((side, k) => inner(side, turned[k]!) < 0))
+      return { kind: 'failed' as const, reason: 'time step too large', report }
+  }
+  return { kind: 'complete' as const, solution: triangleMesh({ x: combined, faces }), report }
 }
 
 type Run =

@@ -71,7 +71,7 @@ The solvers return a run. `requireComplete(run)` gives the field, or throws and 
 - **`harmonicExtension(g, u)`** keeps u on the boundary and makes it harmonic inside. The values of u inside do not matter. Every piece of the surface needs a boundary. With `{ weights }`, one positive number per edge, each value inside is a weighted average of its neighbors. Equal weights see only the connectivity.
 - **`distance(g, vertex)`** is the distance along the surface from a vertex, by the heat method. It is approximate, even on a flat mesh. On the unit sphere the RMS error is 0.022 with 642 vertices and 0.012 with 2,562.
 - **`eigenfunctions(g, { count })`** finds the lowest positive eigenvalues of −Δ and their functions. More [below](#eigenfunctions).
-- **`meanCurvatureStep(g, dt)`** gives the mesh after flowing by mean curvature for a time dt. Call `meshMetric` on it and repeat. It needs a surface without boundary, never improves the triangles, and throws when one gets too thin.
+- **`meanCurvatureStep(g, dt)`** gives the mesh after flowing by mean curvature for a time dt. Call `meshMetric` on it and repeat. It needs a surface without boundary, never improves the triangles, and throws when one gets too thin. A sphere of radius r is gone at time r²/4. The run fails if dt is so large that edges turn around, but a step somewhat past the end can still give a surface, so take many small steps and compare with half the dt.
 - **`harmonicForm(g, z)`** finds the harmonic form with the same periods. More [below](#harmonic-forms).
 - **`curvature(g)`** gives fields `gaussian` and `mean` on a surface without boundary. `mean` is the size of the mean curvature, without a sign.
 

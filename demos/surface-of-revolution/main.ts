@@ -1,6 +1,6 @@
 import { axes, graph, points, vertical, type Pair } from 'kit/figure'
 import { curve } from 'kit/math'
-import { page, paint, sheet, tube } from '../_shared/page/index.ts'
+import { page, paint, sheet, tube } from 'kit/page'
 import {
   curvature,
   ends,
@@ -61,14 +61,12 @@ p.readout('Gaussian curvature', [profile, level], (profile, { z }) =>
 
 const clay = paint('#c98d62', { bothSides: true })
 const space = await p.space({ up: 'z', radius: 2.7, from: [3, -4, 2] })
-space.draw('surface', [profile], profile => sheet(revolve(profile), clay))
+space.draw('surface', [profile], profile => sheet(revolve(profile), { material: clay }))
 space.draw('circle', [profile, level], (profile, { z }) => {
   const r = profile.r(z)
   return tube(
     curve([0, 2 * Math.PI], t => [r * Math.cos(t), r * Math.sin(t), z]),
-    0.035,
-    '#1f5fa8',
-    { closed: true },
+    { radius: 0.035, color: '#1f5fa8', closed: true },
   )
 })
 

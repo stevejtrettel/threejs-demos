@@ -1,7 +1,8 @@
+import { scale, type Triple } from 'kit/math'
 import { color, mix, positionLocal } from 'three-study/tsl'
 import { SU2 } from 'kit/math/lie'
-import { arrows, ball, cord, page, paint } from '../_shared/page/index.ts'
-import { distance, rollAround, rollTo, scaled, setOut, turned, unit, type Point3 } from './model.ts'
+import { arrows, ball, page, paint, rods } from 'kit/page'
+import { distance, rollAround, rollTo, scaled, setOut, turned, unit } from './model.ts'
 
 const p = page({
   title: 'Roll a ball home',
@@ -44,31 +45,35 @@ const axes = [
   { along: [0, 0, 1], solid: paint('#4a5fb5'), faint: paint('#4a5fb5', { opacity: 0.4 }) },
 ] as const
 
-const centerOver = (contact: Point3, r: number) => scaled(contact, 1 + r)
-const spoke = (center: Point3, r: number, direction: Point3) =>
-  [center, center.map((x, i) => x + 1.7 * r * direction[i]!) as unknown as Point3] as const
+const centerOver = (contact: Triple, r: number) => scaled(contact, 1 + r)
+const spoke = (center: Triple, r: number, direction: Triple) =>
+  [center, scale(1.7 * r, direction)] as const
 
-space.draw('globe', [], () => ball([0, 0, 0], 1, globe))
+space.draw('globe', [], () => ball([0, 0, 0], { radius: 1, material: globe }))
 space.draw('rolling ball', [trip, radius], ({ contact, turn }, r) => {
   const center = centerOver(contact, r)
   return [
-    ball(center, r, quarters, { turn }),
-    axes.map(({ along, solid }) => arrows([spoke(center, r, SU2.act(turn, along))], 0.014, solid)),
+    ball(center, { radius: r, material: quarters, turn }),
+    axes.map(({ along, solid }) =>
+      arrows([spoke(center, r, SU2.act(turn, along))], {
+        radius: 0.014,
+        color: 'white',
+        material: solid,
+      }),
+    ),
   ]
 })
 space.draw('ghost', [trip, radius], ({ home }, r) => {
   const center = centerOver(home, r)
   return [
-    ball(center, r, ghostly),
-    axes.map(({ along, faint }) => arrows([spoke(center, r, along)], 0.014, faint)),
+    ball(center, { radius: r, material: ghostly }),
+    axes.map(({ along, faint }) =>
+      arrows([spoke(center, r, along)], { radius: 0.014, material: faint }),
+    ),
   ]
 })
 space.draw('path', [trip], ({ path }) =>
-  cord(
-    path.map(q => q && scaled(q, 1.004)),
-    0.01,
-    '#7a1f2c',
-  ),
+  rods([path.map(q => q && scaled(q, 1.004))], { radius: 0.01, color: '#7a1f2c' }),
 )
 
 // The hand moves on the sphere of centers. The grip is the way from there to the center of the
@@ -81,6 +86,6 @@ space.grab(trip, {
   },
   move(pointer, trip, offset) {
     const hand = pointer.onSphere([0, 0, 0], 1 + radius.value)
-    return rollTo(trip, unit(hand.map((x, i) => x + offset[i]!) as unknown as Point3), radius.value)
+    return rollTo(trip, unit(hand.map((x, i) => x + offset[i]!) as unknown as Triple), radius.value)
   },
 })

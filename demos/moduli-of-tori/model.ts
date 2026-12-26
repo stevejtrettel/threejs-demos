@@ -29,11 +29,10 @@ export function colorOfJ(x: number, y: number): readonly [number, number, number
   if (!(y > 0.004)) return null
   try {
     const j = kleinJ(complex(x, y)).div(1728)
-    const [r, g, b] = phaseColor(j.abs() === 0 ? j : j.mul(j.abs() ** (-3 / 4)))
-    return [255 * r, 255 * g, 255 * b]
+    return phaseColor(j.abs() === 0 ? j : j.mul(j.abs() ** (-3 / 4)))
   } catch (error) {
     // Beside a rational number j can pass the largest number, 10³⁰⁸.
-    if (error instanceof EvaluationError) return [255, 255, 255]
+    if (error instanceof EvaluationError) return [1, 1, 1]
     throw error
   }
 }

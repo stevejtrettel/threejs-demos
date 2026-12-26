@@ -1,8 +1,8 @@
 // The torus of revolution with ring radius 1 and tube radius r. The angle u goes
 // around the axis and v around the tube, with v = 0 on the outermost circle.
 
-import { extend, lift, type Trail } from '../_shared/page/core/trail.ts'
-import type { Point3 } from '../_shared/page/web/marks.ts'
+import { extend, jump as jumpTo, type Trail } from 'kit/paths'
+import type { Triple } from 'kit/math'
 
 export type Angles = readonly [u: number, v: number]
 
@@ -21,7 +21,7 @@ export function torus(r: number) {
     )
   }
 
-  function point(u: number, v: number): Point3 {
+  function point(u: number, v: number): Triple {
     const fromAxis = 1 + r * Math.cos(v)
     return [fromAxis * Math.cos(u), fromAxis * Math.sin(u), r * Math.sin(v)]
   }
@@ -44,7 +44,7 @@ export function start(at: Angles): Path {
 /** Puts the point somewhere else, without drawing the way there. */
 export function jump(path: Path, to: Angles): Path {
   const at = wrap(to)
-  return { at, trail: lift(path.trail, at) }
+  return { at, trail: jumpTo(path.trail, at) }
 }
 
 /** Moves the point along a straight line, which leaves the square on one side and returns on the other. */
@@ -66,7 +66,7 @@ export function travel(path: Path, [du, dv]: Angles): Path {
     timeU === time ? turn - side(du) : leaves[0],
     timeV === time ? turn - side(dv) : leaves[1],
   ]
-  const trail = lift(extend(path.trail, leaves, { gap: 0.05 }), returns)
+  const trail = jumpTo(extend(path.trail, leaves, { gap: 0.05 }), returns)
   return travel({ at: returns, trail }, [(1 - time) * du, (1 - time) * dv])
 }
 

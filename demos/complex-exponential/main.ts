@@ -10,7 +10,7 @@ import {
   type Pair,
   type Pointer,
 } from 'kit/figure'
-import { page } from '../_shared/page/index.ts'
+import { page } from 'kit/page'
 import { errors, partialSums, products } from './model.ts'
 
 const MOST = 100

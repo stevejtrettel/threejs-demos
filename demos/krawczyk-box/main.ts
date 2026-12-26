@@ -1,20 +1,11 @@
+import type { Box as Corners } from 'kit/three'
 import { axes, field, points, vertical, type RGBA } from 'kit/figure'
 import { sections, triangulate } from 'kit/geometry'
-import { surface } from 'kit/math'
+import { surface, type Triple } from 'kit/math'
 import { certifiedRadiusWindow, krawczyk, type KrawczykVerdict } from '@/math/certify'
 import { newton } from '@/math/rootfind'
 import { F, SOLUTIONS, height, intervalSystem, squareSystem } from '../_shared/fermatSystem'
-import {
-  balls,
-  boxes,
-  cord,
-  page,
-  paint,
-  rods,
-  sheet,
-  type Point3,
-  type Segment,
-} from '../_shared/page/index.ts'
+import { balls, boxes, page, paint, rods, sheet } from 'kit/page'
 
 type Box = readonly (readonly [number, number])[]
 
@@ -24,18 +15,18 @@ const p = page({
     'The frame is a box X around an approximate root. The solid is its image K(X). If K(X) lies inside X, there is exactly one root in X. Drag the center, or take the radius, and see the two ways it can fail.',
 })
 const VERDICTS: Record<KrawczykVerdict, { words: string; color: string; rgb: RGBA }> = {
-  certified: { words: 'One root, proved', color: '#3f8f5e', rgb: [63, 143, 94] },
+  certified: { words: 'One root, proved', color: '#3f8f5e', rgb: [0.25, 0.56, 0.37] },
   'no-contraction': {
     words: 'Box too big, K does not contract',
     color: '#8e3d6b',
-    rgb: [205, 170, 192],
+    rgb: [0.8, 0.67, 0.75],
   },
-  'center-off': { words: 'K(X) slips out', color: '#c25a35', rgb: [233, 188, 170] },
-  singular: { words: 'Singular', color: '#777777', rgb: [200, 200, 200] },
+  'center-off': { words: 'K(X) slips out', color: '#c25a35', rgb: [0.91, 0.74, 0.67] },
+  singular: { words: 'Singular', color: '#777777', rgb: [0.78, 0.78, 0.78] },
 }
 const root = toPoint(newton(squareSystem, SOLUTIONS[0]!).point)
 
-function toPoint(q: ArrayLike<number>): Point3 {
+function toPoint(q: ArrayLike<number>): Triple {
   return [q[0]!, q[1]!, q[2]!]
 }
 
@@ -43,7 +34,7 @@ function toPoint(q: ArrayLike<number>): Point3 {
 
 const LEAST = -16
 const MOST = -0.8
-const center = p.state('center', [], (): Point3 => [
+const center = p.state('center', [], (): Triple => [
   root[0] + 0.012,
   root[1] - 0.009,
   root[2] + 0.006,
@@ -100,20 +91,20 @@ const space = await p.space({
 // Space, magnified about the root
 
 const MAGNIFICATION = 8
-const magnified = (q: ArrayLike<number>): Point3 => [
+const magnified = (q: ArrayLike<number>): Triple => [
   MAGNIFICATION * (q[0]! - root[0]),
   MAGNIFICATION * (q[1]! - root[1]),
   MAGNIFICATION * (q[2]! - root[2]),
 ]
-const cornersOf = (box: Box): Segment => [
+const cornersOf = (box: Box): Corners => [
   magnified(box.map(([low]) => low)),
   magnified(box.map(([, high]) => high)),
 ]
 
 /** The twelve edges of a box with these opposite corners. */
-function edges([a, b]: Segment): Segment[] {
+function edges([a, b]: Corners): Corners[] {
   return [0, 1, 2].flatMap(k =>
-    [0, 1, 2, 3].map((side): Segment => {
+    [0, 1, 2, 3].map((side): Corners => {
       const start = [...a] as [number, number, number]
       if (side & 1) start[(k + 1) % 3] = b[(k + 1) % 3]!
       if (side & 2) start[(k + 2) % 3] = b[(k + 2) % 3]!
@@ -134,7 +125,7 @@ const level = (component: 0 | 1, value: number) =>
   sections(
     triangles.sampleField((x, y) => F.value([x, y, height(x, y)])[component]!),
     [value],
-  )[0]!.lines.map(({ path }) => path.points as readonly (Point3 | null)[])
+  )[0]!.lines.map(({ path }) => path.points as readonly (Triple | null)[])
 
 const cloth = paint('#cfd8d8', { opacity: 0.55, roughness: 0.9, bothSides: true })
 const glass = Object.fromEntries(
@@ -145,16 +136,20 @@ const glass = Object.fromEntries(
 )
 
 space.draw('equations', [], () => [
-  level(0, 0).map(path => cord(path, 0.012, '#7a1f2c')),
-  level(1, 1).map(path => cord(path, 0.012, '#c79025')),
-  balls([[0, 0, 0]], 0.035, '#2e8b87'),
+  rods(level(0, 0), { radius: 0.012, color: '#7a1f2c' }),
+  rods(level(1, 1), { radius: 0.012, color: '#c79025' }),
+  balls([[0, 0, 0]], { radius: 0.035, color: '#2e8b87' }),
 ])
-space.draw('surface', [], () => sheet(patch, cloth, { samples: [81, 81] }))
-space.draw('box X', [test], ({ box }) => rods(edges(cornersOf(box)), 0.012, '#2c2c2c'))
-space.draw('image K(X)', [test], ({ image, verdict }) =>
-  image.length ? boxes([cornersOf(image)], glass[verdict]!) : null,
+space.draw('surface', [], () => sheet(patch, { material: cloth, samples: [81, 81] }))
+space.draw('box X', [test], ({ box }) =>
+  rods(edges(cornersOf(box)), { radius: 0.012, color: '#2c2c2c' }),
 )
-space.draw('center', [center], center => balls([magnified(center)], 0.03, '#2c2c2c'))
+space.draw('image K(X)', [test], ({ image, verdict }) =>
+  image.length ? boxes([cornersOf(image)], { material: glass[verdict]! }) : null,
+)
+space.draw('center', [center], center =>
+  balls([magnified(center)], { radius: 0.03, color: '#2c2c2c' }),
+)
 space.grab(center, {
   press: (pointer, center) =>
     pointer.near([magnified(center)]) === null ? null : magnified(center),

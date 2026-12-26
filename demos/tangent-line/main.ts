@@ -1,5 +1,5 @@
 import { axes, graph, line, points } from 'kit/figure'
-import { page } from '../_shared/page/index.ts'
+import { page } from 'kit/page'
 
 const p = page({ title: 'A tangent line', about: 'Drag the point, or let it run.' })
 const f = p.formula('f(x) =', 'sin(a x)', ['x', 'a'])

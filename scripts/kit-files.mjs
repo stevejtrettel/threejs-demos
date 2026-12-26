@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url'
 
 export const root = fileURLToPath(new URL('..', import.meta.url))
 
-const shared = ['page', 'studies', 'equations', 'implicit']
+const shared = ['studies', 'equations', 'implicit']
 const usesKit =
-  /(from|import)\s*\(?['"](kit\/|(\.\.\/)+kit\/|(\.\.\/)+_shared\/(page|studies|equations|implicit)\/)/
+  /(from|import)\s*\(?['"](kit\/|(\.\.\/)+kit\/|(\.\.\/)+_shared\/(studies|equations|implicit)\/)/
 
 function sources(folder) {
   return readdirSync(join(root, folder), { recursive: true })

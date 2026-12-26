@@ -70,7 +70,7 @@ Options are fixed when the drawing is made. To offer both kinds, make two drawin
 
 ## In space
 
-`drawing.update(list)` takes a list of any length and keeps its buffers unless the list is longer than any before. `drawing.dispose()` frees everything. All arrows together take three draw calls. For shadows, set `castShadow` on each of `drawing.children`, which are the shafts, the heads and the balls. The `instanceId` of a `Raycaster`'s hit is the index in the list.
+`drawing.update(list)` takes a list of any length and keeps its buffers unless the list is longer than any before. `drawing.dispose()` frees everything. All arrows together take three draw calls. For shadows, set `castShadow` on each of `drawing.children`, which are the shafts, the heads and the balls. `itemAt(hit)` is the index in the list of what a `Raycaster` hit.
 
 Coordinates are drawn as they are, and in Three.js y points up. For a plane with z upward, put the drawing in a group and set `group.rotation.x = -Math.PI/2`.
 

@@ -1,31 +1,20 @@
-/** A camera, studio light and shadows for one picture in space. */
+/** How a picture in space looks: the light, the shadows and how bright colors come out. Together with
+ * page.css, `paint` in kit/three and the look in kit/figure, this is all there is to the appearance
+ * of a page. Change them here and every demo follows. */
 import * as T from 'three-study/webgpu'
-import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
 import { HDRLoader } from 'three-study/addons/loaders/HDRLoader.js'
-import studio from '../../../../assets/hdri/studio.hdr?url'
-import type { Point3 } from './marks.ts'
+import studio from '../../../assets/hdri/studio.hdr?url'
 
-export interface StageOptions {
-  /** The axis that points up on the screen. 'z' by default. */
-  up?: 'y' | 'z'
-  /** The ball that should fill the picture. 1.5 about the origin by default. */
-  radius?: number
-  center?: Point3
-  /** The direction of the camera, seen from the center. */
-  from?: Point3
-  /** Height of a floor that only receives shadows. None by default. */
-  floor?: number
+export interface Place {
+  readonly up: 'y' | 'z'
+  readonly center: T.Vector3
+  readonly radius: number
+  /** Height of a floor that only receives shadows. */
+  readonly floor: number | undefined
 }
 
-export async function makeStage(
-  canvas: HTMLCanvasElement,
-  options: StageOptions,
-  invalidate: () => void,
-) {
-  const { up = 'z', radius = 1.5, floor } = options
-  const from = options.from ?? (up === 'z' ? [2, -4, 2.3] : [2, 2.3, 4])
-  const center = new T.Vector3(...(options.center ?? [0, 0, 0]))
-
+/** A renderer and a lit scene for what lies within a ball. */
+export async function makeStudio(canvas: HTMLCanvasElement, { up, center, radius, floor }: Place) {
   const renderer = new T.WebGPURenderer({ canvas, antialias: true, alpha: true })
   const [, light] = await Promise.all([renderer.init(), new HDRLoader().loadAsync(studio)])
   renderer.setClearColor(0, 0)
@@ -85,45 +74,5 @@ export async function makeStage(
     ground.receiveShadow = true
     scene.add(ground)
   }
-
-  const camera = new T.PerspectiveCamera(26, 1, 0.02 * radius, 100 * radius)
-  if (up === 'z') camera.up.set(0, 0, 1)
-  camera.position
-    .set(...(from as Point3))
-    .setLength(5.6 * radius)
-    .add(center)
-  const orbit = new OrbitControls(
-    camera as unknown as ConstructorParameters<typeof OrbitControls>[0],
-    canvas,
-  )
-  orbit.enablePan = false
-  orbit.target.set(center.x, center.y, center.z)
-  orbit.update()
-  // The typings for these addons leave out the base class.
-  const events = orbit as unknown as T.EventDispatcher<{ change: object }>
-  events.addEventListener('change', invalidate)
-  orbit.saveState()
-
-  const observer = new ResizeObserver(() => {
-    const { clientWidth: width, clientHeight: height } = canvas
-    if (!width || !height) return
-    renderer.setPixelRatio(Math.min(2, devicePixelRatio))
-    renderer.setSize(width, height, false)
-    camera.aspect = width / height
-    camera.zoom = Math.min(1, width / height) // a tall picture shows as much across as a square one
-    camera.updateProjectionMatrix()
-    invalidate()
-  })
-  observer.observe(canvas)
-
-  return {
-    renderer,
-    scene,
-    camera,
-    orbit,
-    render: () => {
-      renderer.render(scene, camera)
-    },
-    resetView: () => orbit.reset(),
-  }
+  return { renderer, scene }
 }

@@ -1,6 +1,6 @@
 import { axes, curve, field, horizontal, multiplesOfPi, points } from 'kit/figure'
 import { surface } from 'kit/math'
-import { ball, cord, page, paint, sheet } from '../_shared/page/index.ts'
+import { ball, page, paint, sheet, rods } from 'kit/page'
 import { jump, start, torus, travel, type Angles } from './model.ts'
 
 const p = page({
@@ -39,17 +39,15 @@ const outside = paint('#dd9484', { bothSides: true })
 const inside = paint('#86a9d6', { bothSides: true })
 
 space.draw('torus', [shape], ({ point }) => [
-  sheet(surface([0, 2 * Math.PI], [-Math.PI / 2, Math.PI / 2], point), outside),
-  sheet(surface([0, 2 * Math.PI], [Math.PI / 2, (3 * Math.PI) / 2], point), inside),
+  sheet(surface([0, 2 * Math.PI], [-Math.PI / 2, Math.PI / 2], point), { material: outside }),
+  sheet(surface([0, 2 * Math.PI], [Math.PI / 2, (3 * Math.PI) / 2], point), { material: inside }),
 ])
 space.draw('trail', [shape, path], ({ point }, { trail }) =>
-  cord(
-    trail.map(at => at && point(...at)),
-    0.012,
-    '#333333',
-  ),
+  rods([trail.map(at => at && point(...at))], { radius: 0.012, color: '#333333' }),
 )
-space.draw('point', [shape, path], ({ point }, { at }) => ball(point(...at), 0.05, '#e8b500'))
+space.draw('point', [shape, path], ({ point }, { at }) =>
+  ball(point(...at), { radius: 0.05, color: '#e8b500' }),
+)
 
 space.grab(path, {
   press: pointer => (pointer.hit?.name === 'point' ? true : null),
@@ -95,10 +93,6 @@ function isInSquare(u: number, v: number): boolean {
 /** White where K = 0, toward red where K > 0 and toward blue where K < 0. */
 function curvatureColor(K: number): [number, number, number] {
   const strength = Math.abs(Math.tanh(K / 2))
-  const [red, green, blue] = K > 0 ? [205, 80, 55] : [50, 105, 185]
-  return [
-    255 + strength * (red - 255),
-    255 + strength * (green - 255),
-    255 + strength * (blue - 255),
-  ]
+  const [red, green, blue] = K > 0 ? [0.8, 0.31, 0.22] : [0.2, 0.41, 0.73]
+  return [1 + strength * (red - 1), 1 + strength * (green - 1), 1 + strength * (blue - 1)]
 }

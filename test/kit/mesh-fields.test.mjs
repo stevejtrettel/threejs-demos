@@ -97,10 +97,7 @@ test('translated triangle survives Float32 conversion, two drawings pick indepen
   const u = data.field('u')
   const colors = {
     range: [0, 2],
-    palette: [
-      [0, 0, 0],
-      [255, 255, 255],
-    ],
+    palette: ['#000000', '#ffffff'],
   }
   const a = fieldSheet(u, colors),
     b = fieldSheet(u, colors)

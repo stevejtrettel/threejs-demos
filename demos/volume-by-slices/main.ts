@@ -1,3 +1,4 @@
+import { triangleMesh } from 'kit/mesh-fields'
 import {
   area,
   axes,
@@ -9,7 +10,7 @@ import {
   vertical,
 } from 'kit/figure'
 import { surface } from 'kit/math'
-import { balls, cord, mesh, page, paint, sheet } from '../_shared/page/index.ts'
+import { balls, mesh, page, paint, sheet, rods } from 'kit/page'
 import {
   defined,
   other,
@@ -84,29 +85,31 @@ const bead = (region: Region, held: Name, s: number) =>
 space.draw('graph', [f, region], (f, { x, y }) =>
   sheet(
     surface(x, y, (x, y) => [x, y, f(x, y)]),
-    glass,
-    { samples: [81, 81] },
+    { material: glass, samples: [81, 81] },
   ),
 )
 space.draw('wall', [f, region, held, position], (f, region, held, s) => {
   const { corners, faces } = wall(f, region, held, s)
-  return mesh(corners, faces, slab)
+  return mesh(triangleMesh({ x: Float64Array.from(corners), faces: Uint32Array.from(faces) }), {
+    material: slab,
+  })
 })
 space.draw('outline', [region], ({ x: [a, b], y: [c, d] }) =>
-  cord(
+  rods(
     [
-      [a, c, 0],
-      [b, c, 0],
-      [b, d, 0],
-      [a, d, 0],
-      [a, c, 0],
+      [
+        [a, c, 0],
+        [b, c, 0],
+        [b, d, 0],
+        [a, d, 0],
+        [a, c, 0],
+      ],
     ],
-    0.012,
-    '#1d3440',
+    { radius: 0.012, color: '#1d3440' },
   ),
 )
 space.draw('bead', [region, held, position], (region, held, s) =>
-  balls([bead(region, held, s)], 0.09, '#d9481c'),
+  balls([bead(region, held, s)], { radius: 0.09, color: '#d9481c' }),
 )
 space.grab(part, {
   press: pointer => pointer.near([bead(region.value, held.value, position.value)], 20),

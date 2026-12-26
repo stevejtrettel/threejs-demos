@@ -46,7 +46,7 @@ export interface Points extends PointStyle {
   readonly points: readonly Pair[]
 }
 
-/** Red, green, blue and optional opacity, each from 0 to 255. */
+/** Red, green, blue and optional opacity, each from 0 to 1. */
 export type RGBA = readonly [number, number, number, number?]
 
 export interface Field {

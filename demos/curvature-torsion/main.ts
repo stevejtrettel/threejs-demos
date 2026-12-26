@@ -1,3 +1,4 @@
+import type { Triple } from 'kit/math'
 import * as T from 'three-study/webgpu'
 import { attribute, mix } from 'three-study/tsl'
 import {
@@ -11,7 +12,7 @@ import {
   type Pointer,
 } from 'kit/figure'
 import { tube } from 'kit/three'
-import { arrows, balls, page, paint, type Point3 } from '../_shared/page/index.ts'
+import { arrows, balls, page, paint } from 'kit/page'
 import { examples, spaceCurve, withBumps, type Bump } from './model.ts'
 
 const REACH = 10
@@ -83,7 +84,7 @@ const scale = p.step(
       ...Array.from({ length: 201 }, (_, i) => Math.hypot(...frame(REACH * (i / 100 - 1)).X)),
     ),
 )
-const scaled = (x: Point3, scale: number): Point3 => [scale * x[0], scale * x[1], scale * x[2]]
+const scaled = (x: Triple, scale: number): Triple => [scale * x[0], scale * x[1], scale * x[2]]
 
 const material = paint(tints.zero, { roughness: 0.35 })
 const twist = attribute<'float'>('torsion', 'float')
@@ -122,17 +123,15 @@ p.show('the shape of the curve', [solution, scale, tau], (solution, scale, tau) 
 space.draw('ends', [solution, scale], ({ frame }, scale) =>
   balls(
     [-REACH, REACH].map(s => scaled(frame(s).X, scale)),
-    0.05,
-    'white',
+    { radius: 0.05, color: 'white' },
   ),
 )
 space.draw('frame', [solution, scale, s], ({ frame }, scale, s) => {
   const { X, T, N, B } = frame(s)
   const from = scaled(X, scale)
-  const arrow = (v: Point3, color: string) =>
-    arrows([[from, [from[0] + v[0], from[1] + v[1], from[2] + v[2]]]], 0.022, color)
+  const arrow = (v: Triple, color: string) => arrows([[from, v]], { radius: 0.022, color })
   return [
-    balls([from], 0.095, 'white'),
+    balls([from], { radius: 0.095, color: 'white' }),
     arrow(T, '#2a3238'),
     arrow(N, '#4fb36a'),
     arrow(B, '#a874d8'),

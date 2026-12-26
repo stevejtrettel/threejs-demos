@@ -1,12 +1,13 @@
 import * as T from 'three-study/webgpu'
-import type { Point3 } from './marks.ts'
+import type { Triple } from 'kit/math'
+import { itemAt } from 'kit/three'
 
 /** What the line of sight meets first. */
 export interface Hit {
   /** The label of the drawing. */
   readonly name: string
-  readonly point: Point3
-  /** The number of the ball, rod, arrow or box in its list. */
+  readonly point: Triple
+  /** The number of the ball, arrow, box or path of rods in its list. */
   readonly index: number | null
   /** The coordinates (u, v) on a sheet. */
   readonly chart: readonly [number, number] | null
@@ -21,13 +22,13 @@ export interface SpacePointer {
    * pointer. For dragging something along a surface, which the thing itself would hide. */
   on(name: string): Hit | null
   /** The index of the nearest point on the screen within some pixels, or null. */
-  near(points: readonly Point3[], pixels?: number): number | null
+  near(points: readonly Triple[], pixels?: number): number | null
   /** The point of the plane through `point`, facing the camera. For dragging something freely. */
-  beside(point: Point3): Point3
+  beside(point: Triple): Triple
   /** The point of a plane, or null if the line of sight misses it. */
-  onPlane(normal: Point3, through?: Point3): Point3 | null
+  onPlane(normal: Triple, through?: Triple): Triple | null
   /** The point of a sphere, or the nearest one if the line of sight misses it. */
-  onSphere(center: Point3, radius: number): Point3
+  onSphere(center: Triple, radius: number): Triple
 }
 
 export function makePointer(
@@ -49,7 +50,7 @@ export function makePointer(
     const [first] = caster.intersectObject(object, true)
     return first ? describe(first, drawn) : null
   }
-  function onPlane(normal: Point3, through: Point3 = [0, 0, 0]): Point3 | null {
+  function onPlane(normal: Triple, through: Triple = [0, 0, 0]): Triple | null {
     const plane = new T.Plane().setFromNormalAndCoplanarPoint(
       new T.Vector3(...normal).normalize(),
       new T.Vector3(...through),
@@ -99,11 +100,10 @@ export function makePointer(
 function describe(hit: T.Intersection, drawn: T.Group): Hit {
   let group: T.Object3D = hit.object
   while (group.parent !== drawn) group = group.parent!
-  const numbers = hit.object.userData.numbers as number[] | undefined
   return {
     name: group.name,
     point: tuple(hit.point),
-    index: hit.instanceId === undefined ? null : (numbers?.[hit.instanceId] ?? hit.instanceId),
+    index: itemAt(hit),
     chart: chartPoint(hit),
   }
 }
@@ -115,4 +115,4 @@ function chartPoint({ object, uv }: T.Intersection): Hit['chart'] {
   return [u.a + uv.x * (u.b - u.a), v.a + uv.y * (v.b - v.a)]
 }
 
-const tuple = ({ x, y, z }: T.Vector3): Point3 => [x, y, z]
+const tuple = ({ x, y, z }: T.Vector3): Triple => [x, y, z]

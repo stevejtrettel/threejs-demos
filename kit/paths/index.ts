@@ -1,3 +1,5 @@
+export { extend, jump, type Trail, type TrailOptions } from './trail.ts'
+
 type Point = readonly number[]
 type Pair = readonly [number, number]
 export interface PathSamples<P extends Point = Point> {

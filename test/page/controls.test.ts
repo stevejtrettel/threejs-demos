@@ -1,8 +1,8 @@
 // The controls, on a stand-in for the few parts of a browser that they use.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { makeModel } from '../../demos/_shared/page/core/model.ts'
-import { makeControls } from '../../demos/_shared/page/web/controls.ts'
+import { makeModel } from '../../kit/page/core/model.ts'
+import { makeControls } from '../../kit/page/web/controls.ts'
 
 class FakeElement extends EventTarget {
   children: FakeElement[] = []

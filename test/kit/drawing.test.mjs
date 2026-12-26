@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { MeshPhysicalNodeMaterial, Vector3 } from 'three-study/webgpu'
+import { Color, Matrix4, MeshPhysicalNodeMaterial, Raycaster, Vector3 } from 'three-study/webgpu'
 import { curve, surface } from 'kit/math'
-import { sheet, tube } from 'kit/three'
+import { ball, balls, itemAt, rods, sheet, tube } from 'kit/three'
 import { disk, radius, section } from '../../demos/saddle/model.ts'
 
 const at = (attr, i) => new Vector3().fromBufferAttribute(attr, i)
@@ -122,6 +122,82 @@ test('drawings release owned resources once and leave shared materials alone', (
       assert.equal(buffers, 1)
       assert.equal(materials, borrowed ? 0 : 1)
       borrowed?.dispose()
+    }
+  }
+})
+
+test('a tube leaves a gap where its curve has no value, and closes it again', () => {
+  const hole = width => curve([-1, 1], t => (Math.abs(t) < width ? [NaN, 0, 0] : [t, t * t, 0]))
+  const mesh = tube(hole(0.25), { segments: 20, sides: 6, radius: 0.05 })
+  /** Pieces of the tube, each with two triangles for each side. */
+  const drawn = () => {
+    const { array } = mesh.geometry.index
+    let triangles = 0
+    for (let i = 0; i < array.length; i += 3) triangles += Number(array[i] !== array[i + 1])
+    return triangles / 12
+  }
+  // Samples at -0.2 … 0.2 are missing, so 14 of the 20 pieces remain.
+  assert.equal(mesh.issues.size, 5)
+  assert.equal(drawn(), 14)
+  const index = mesh.geometry.index
+  mesh.update(hole(0))
+  assert.deepEqual([mesh.issues.size, drawn()], [0, 20])
+  assert.equal(mesh.geometry.index, index)
+  assert.ok(mesh.geometry.getAttribute('position').array.every(Number.isFinite))
+  mesh.update(hole(2))
+  assert.deepEqual([mesh.issues.size, drawn()], [21, 0])
+  mesh.dispose()
+  const mistake = curve([0, 1], () => {
+    throw new TypeError('a bug')
+  })
+  assert.throws(() => tube(mistake), /a bug/)
+})
+
+test('every drawing changes color by update and names what a hit is on', () => {
+  const red = new Color('red').getHex()
+  const line = curve([0, 1], t => [t, 0, 0])
+  const flat = surface([0, 1], [0, 1], (u, v) => [u, v, 0])
+  for (const [make, data] of [
+    [tube, line],
+    [sheet, flat],
+    [ball, [0, 0, 0]],
+  ]) {
+    const mesh = make(data, { color: 'blue' })
+    mesh.update(data, { color: 'red' })
+    assert.equal(mesh.material.color.getHex(), red)
+    mesh.dispose()
+  }
+  const row = balls([[0, 0, 0], null, [1, 0, 0]], { radius: 0.2, color: 'blue' })
+  row.update([[0, 0, 0], null, [1, 0, 0]], { color: k => (k === 2 ? 'red' : 'blue') })
+  const color = new Color()
+  row.children[0].getColorAt(1, color)
+  assert.equal(color.getHex(), red)
+  const at = x => new Raycaster(new Vector3(x, 0, 5), new Vector3(0, 0, -1))
+  assert.equal(itemAt(at(1).intersectObject(row)[0]), 2)
+  const lines = rods([
+    [[0, 0, 0], null, [0, 1, 0], [1, 1, 0]],
+    [
+      [0, 2, 0],
+      [1, 2, 0],
+    ],
+  ])
+  assert.equal(at(0.5).intersectObject(lines).length, 0)
+  assert.equal(
+    itemAt(new Raycaster(new Vector3(0.5, 2, 5), new Vector3(0, 0, -1)).intersectObject(lines)[0]),
+    1,
+  )
+  assert.throws(() => ball([0, 0, 0], { turn: [1, 1, 0, 0] }), /unit quaternion/)
+})
+
+test('a rod that is nearly vertical reaches both of its joints', () => {
+  for (const tilt of [1e-3, 1e-5, 1e-7]) {
+    for (const height of [-100, 100]) {
+      const end = [100 * tilt, height, 0]
+      const drawing = rods([[[0, 0, 0], end]], { radius: 0.01 })
+      const matrix = new Matrix4()
+      drawing.children[0].getMatrixAt(0, matrix)
+      const tip = new Vector3(0, 0.5, 0).applyMatrix4(matrix)
+      assert.ok(tip.distanceTo(new Vector3(...end)) < 2e-5, `${tilt} ${height} ${tip.toArray()}`)
     }
   }
 })

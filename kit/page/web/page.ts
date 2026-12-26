@@ -1,4 +1,4 @@
-import './page.css'
+import '../look/page.css'
 import { makeModel } from '../core/model.ts'
 import type { Changeable, Known, Values } from '../core/values.ts'
 import { makeChart, type ChartOptions } from './chart.ts'
@@ -192,8 +192,22 @@ export function page({ title, about = '', notes }: PageOptions) {
       place.append(canvas)
       const caption = figure.querySelector('figcaption')!
       try {
-        const space = await makeSpace(model, canvas, options, { invalidate, report })
-        caption.textContent = options.caption ?? ''
+        const notes = new Map<string, string>()
+        const describe = () => {
+          const told = [...notes].map(([label, words]) => `${label}: ${words}`)
+          caption.textContent = [options.caption, ...told].filter(Boolean).join(' · ')
+        }
+        const space = await makeSpace(model, canvas, options, {
+          invalidate,
+          report,
+          note(label, words) {
+            if (notes.get(label) === words) return
+            if (words) notes.set(label, words)
+            else notes.delete(label)
+            describe()
+          },
+        })
+        describe()
         views.push(space)
         return space
       } catch (error) {

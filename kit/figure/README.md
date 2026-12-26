@@ -39,7 +39,7 @@ The first mark is at the back. Lists may be nested, and `[]` draws nothing. To c
 | `curve(path, style?)`               | Points `[x, y]` joined in order. `null` lifts the pen. Takes a sampled path from `kit/paths`, or an array of several paths |
 | `region(loop, style?)`              | The inside of a closed loop. Give several loops for holes                                                                  |
 | `points(list, style?)`              | A dot at each point                                                                                                        |
-| `field(color, { every? })`          | `color(x, y)` returns `[r, g, b]` or `[r, g, b, a]`, each from 0 to 255, or `null` for clear. One sample every 2 pixels    |
+| `field(color, { every? })`          | `color(x, y)` returns `[r, g, b]` or `[r, g, b, a]`, each from 0 to 1, or `null` for clear. One sample every 2 pixels    |
 | `label(text, at, { side?, role? })` | Words beside a point                                                                                                       |
 
 `style` and every other options object below can also hold the settings in [Color](#color), such as `role`. A point is `readonly [number, number]`, exported as the type `Pair`.
@@ -70,7 +70,7 @@ const middle = (w: Window) => points([w.fromPixel([w.width / 2, w.height / 2])])
 
 **Poles and gaps.** The pen lifts at a pole or a jump. It decides by splitting the interval down to rounding error, so a steep stroke in the picture means that the values in between were found.
 
-**Nothing is dropped silently.** In a `curve` or `field`, `null` is a gap you chose. A color that is NaN throws. In a `graph`, choose the interval with `from` and `to`. A NaN, an infinite coordinate, a point ≤ 0 on a logarithmic axis or a label without room is left out, and the figure says so in its corner and in `chart.problems`. `graph(Math.sqrt)` reports that it cannot be drawn for negative x. `graph(Math.sqrt, { from: 0 })` has nothing to report. Two things leave without a word: a label whose point is out of view, and a number on an axis that would touch another label or be cut off by the edge of the picture. If a drawing throws, the last picture stays.
+**Nothing is dropped silently.** In a `curve` or `field`, `null` is a gap you chose. A color that is NaN throws. In a `graph`, choose the interval with `from` and `to`. A NaN, an infinite coordinate, a function from `kit/math` that says it has no value there, a point ≤ 0 on a logarithmic axis or a label without room is left out, and the figure says so in its corner and in `chart.problems`. `graph(Math.sqrt)` reports that it cannot be drawn for negative x. `graph(Math.sqrt, { from: 0 })` has nothing to report. Two things leave without a word: a label whose point is out of view, and a number on an axis that would touch another label or be cut off by the edge of the picture. If a drawing throws, the last picture stays.
 
 ## Color
 

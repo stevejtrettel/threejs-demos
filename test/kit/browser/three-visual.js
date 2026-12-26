@@ -62,7 +62,7 @@ async function sphereViews() {
   const max=Math.max(...temperature.coefficients().map(Math.abs))
   for(const cut of [false,true]) {
     const field=cut?heatCut(temperature,data.field('difference'),.01).temperature:temperature
-    const globe=fieldSheet(field,{range:[-max,max],palette})
+    const globe=fieldSheet(field,{range:[-max,max],palette:palette.map(c=>c.map(x=>x/255))})
     globe.material.side=T.FrontSide
     scene.add(globe)
     try {
@@ -95,7 +95,7 @@ function saddleViews() {
   const cream=new T.MeshBasicNodeMaterial({color:0xfffee7})
   for(const radius of [1.1,.95]) {
     const {field,rim,contours}=update(65,radius)
-    const base=fieldSheet(field,{range:[-1,0],palette:[[17,106,130],[17,106,130]]})
+    const base=fieldSheet(field,{range:[-1,0],palette:['#116a82','#116a82']})
     const boundary=pathTubes(rim.path,{radius:.016,material:orange})
     const curves=contours.flatMap(family=>family.lines.map(line=>
       pathTubes(line.path,{radius:.014,material:cream})))

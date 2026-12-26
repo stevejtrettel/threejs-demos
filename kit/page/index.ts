@@ -4,16 +4,14 @@ export {
   ball,
   balls,
   boxes,
-  cord,
+  disks,
+  mark,
   mesh,
   moved,
-  paint,
   rods,
   sheet,
   tube,
+  type Drawing,
   type Mark,
-  type Paint,
-  type Point3,
-  type Segment,
 } from './web/marks.ts'
-export { extend, lift, type Trail } from './core/trail.ts'
+export { paint, type PaintOptions } from 'kit/three'

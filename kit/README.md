@@ -424,9 +424,9 @@ In a Three.js WebGPU scene, import `fieldSheet` from `kit/three/field`. This ent
 const globe = fieldSheet(u, {
   range: [-0.6, 0.6],
   palette: [
-    [26, 61, 108],
-    [247, 244, 224],
-    [160, 46, 44],
+    '#1a3d6c',
+    '#f7f4e0',
+    '#a02e2c',
   ],
 })
 scene.add(globe)

@@ -1,14 +1,17 @@
 import * as T from 'three-study/webgpu'
-import { fract, fwidth, max, mix, smoothstep, uv, vec2 } from 'three-study/tsl'
+import { fract, fwidth, materialColor, max, mix, smoothstep, uv, vec2 } from 'three-study/tsl'
 import { grid, sampleInto, type GridPlan, type Pair, type Problem, type Surface } from 'kit/math'
 import type { FormulaSurface } from 'kit/math/functions'
 import { sampleFormula } from './formula-grid.ts'
 import { drawing } from './mesh.ts'
+import { defaults, paint, recolor } from './paint.ts'
 import { continueNormals, hasNormal, sampleNormals, type SmoothSurface } from './sheet-normals.ts'
 
 export interface SheetOptions {
   samples?: Pair
+  /** Yours to dispose of. It has its own color. */
   material?: T.Material
+  color?: T.ColorRepresentation
   grid?: Pair
 }
 
@@ -23,16 +26,11 @@ export function gridInk(cells: T.Node<'vec2'>, width = 1) {
   return max(ink.x, ink.y)
 }
 
-function finish(counts?: Pair) {
-  const material = new T.MeshPhysicalNodeMaterial({
-    color: 0x35a5a9,
-    roughness: 0.36,
-    clearcoat: 0.2,
-    side: T.DoubleSide,
-  })
+function finish(color: T.ColorRepresentation, counts?: Pair) {
+  const material = paint(color, { bothSides: true })
   if (counts) {
     const lines = gridInk(uv().mul(vec2(...counts)))
-    material.colorNode = mix(new T.Color(0x35a5a9), new T.Color(0x072e42), lines.mul(0.65))
+    material.colorNode = mix(materialColor, new T.Color(0x072e42), lines.mul(0.65))
   }
   return material
 }
@@ -40,6 +38,8 @@ function finish(counts?: Pair) {
 type Appearance = Omit<SheetOptions, 'samples'>
 
 function checkAppearance(options: Appearance) {
+  if (options.material && options.color !== undefined)
+    throw new TypeError('Set color on the custom material')
   if (options.material && options.grid) throw new TypeError('Use gridInk in a custom material')
   if (options.grid?.some(n => !Number.isFinite(n) || n <= 0))
     throw new RangeError('Invalid grid spacing')
@@ -67,7 +67,7 @@ function movable(mesh: ReturnType<typeof draw>, drawn: Uint8Array) {
 
   /** Redraw the sheet as X, keeping its buffers, material and sample counts.
    * If X throws, the drawing stays as it was. */
-  function update(X: Surface | SmoothSurface) {
+  function update(X: Surface | SmoothSurface, changes: { color?: T.ColorRepresentation } = {}) {
     if (disposed) throw new Error('Cannot update a disposed sheet')
     const plan =
       X.domain === mesh.plan.domain ? mesh.plan : grid(X.domain, { samples: mesh.plan.samples })
@@ -87,6 +87,7 @@ function movable(mesh: ReturnType<typeof draw>, drawn: Uint8Array) {
     if (geometry.boundingBox) geometry.computeBoundingBox()
     mesh.plan = plan
     mesh.issues = issues
+    recolor(mesh, changes.color)
   }
   return Object.assign(mesh, { update })
 }
@@ -192,6 +193,6 @@ function draw(
   geometry.setIndex(indices)
   shade(geometry, valid, normals)
   geometry.computeBoundingSphere()
-  const material = options.material ?? finish(options.grid)
+  const material = options.material ?? finish(options.color ?? defaults.surface, options.grid)
   return Object.assign(drawing(geometry, material, !options.material), { plan, issues })
 }

@@ -3,7 +3,7 @@
  * With n the unit normal at the contact and r the radius of the ball, its center is (1 + r) n. Not
  * slipping means that its angular velocity is ω = k n × n′, with k = (1 + r)/r. */
 import { SO3, SU2 } from 'kit/math/lie'
-import { extend, type Trail } from '../_shared/page/core/trail.ts'
+import { extend, type Trail } from 'kit/paths'
 
 export type Point3 = readonly [number, number, number]
 

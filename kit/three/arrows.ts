@@ -1,21 +1,18 @@
 import * as T from 'three-study/webgpu'
 import type { Triple } from 'kit/math'
-import { copies, thickness, turnTo, type ItemColor } from './copies.ts'
+import { copies, thickness, turnTo, type ListOptions } from './copies.ts'
+import { defaults } from './paint.ts'
 
 /** A point and the vector to draw there. */
 export type Arrow = readonly [point: Triple, vector: Triple]
 
-export interface ArrowsOptions {
+export interface ArrowsOptions extends ListOptions {
   /** Draw every arrow this long. By default each is as long as its vector. */
   length?: number
   /** What sits at the point: the tail, by default, or the middle of the arrow. */
   anchor?: 'tail' | 'middle'
   /** Radius of the shaft. The head is 2.5 times as wide. */
   radius?: number
-  /** One color, or a color for each index in the list. */
-  color?: ItemColor
-  /** Multiplies the color. Yours to dispose of if you supply it. */
-  material?: T.Material
 }
 
 // Sizes in units of the shaft's radius.
@@ -29,8 +26,8 @@ const FULL_LENGTH = 1.5 * HEAD_LENGTH
  * Draw a list of arrows. The tip is exactly at the end of the vector. A vector
  * of length zero has no direction, and is drawn as a dot.
  */
-export function arrows(list: readonly Arrow[], options: ArrowsOptions = {}) {
-  const { length, anchor = 'tail', radius = 0.02, color = 0xff5017 } = options
+export function arrows(list: readonly (Arrow | null)[], options: ArrowsOptions = {}) {
+  const { length, anchor = 'tail', radius = 0.02 } = options
   if (!(radius > 0)) throw new RangeError('Arrows need a positive radius')
   if (length !== undefined && !(length > 0)) throw new RangeError('Arrows need a positive length')
 
@@ -62,6 +59,8 @@ export function arrows(list: readonly Arrow[], options: ArrowsOptions = {}) {
   }
 
   return copies(list, {
+    standard: defaults.line,
+    ...options,
     noun: 'Arrow',
     // Each stands on the origin and points up.
     shapes: [
@@ -70,9 +69,5 @@ export function arrows(list: readonly Arrow[], options: ArrowsOptions = {}) {
       new T.SphereGeometry(1, 10, 6),
     ],
     place: placeArrow,
-    color,
-    material:
-      options.material ?? new T.MeshPhysicalNodeMaterial({ roughness: 0.35, clearcoat: 0.3 }),
-    ownsMaterial: !options.material,
   })
 }

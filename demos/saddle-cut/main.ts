@@ -60,13 +60,7 @@ const ink = new T.MeshBasicNodeMaterial({ color: 0x172238, depthTest: false, dep
 const cream = new T.MeshBasicNodeMaterial({ color: 0xfffee7 })
 const orange = new T.MeshBasicNodeMaterial({ color: 0xf05722 })
 const pen = new T.LineBasicMaterial({ color: 0x10303d, transparent: true, opacity: 0.28 })
-const palette = [
-  [18, 53, 89],
-  [17, 106, 130],
-  [54, 157, 157],
-  [141, 201, 178],
-  [208, 231, 186],
-] as const
+const palette = ['#123559', '#116a82', '#369d9d', '#8dc9b2', '#d0e7ba'] as const
 const project = ([u, v]: readonly [number, number]) => [200 + 160 * u, 200 - 160 * v] as const
 
 function draw({ patch, piece, field, rim, contours, error, path, radius: r }: Answer) {

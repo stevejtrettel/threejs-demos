@@ -193,7 +193,10 @@ function image({ color, every }: Field, window: Window): Shape {
         throw new RangeError(
           `A field has no color at (${x}, ${y}). Return null to leave a place clear.`,
         )
-      pixels.set([place[0], place[1], place[2], place[3] ?? 255], 4 * (j * columns + i))
+      if (!place.every((c = 1) => c >= 0 && c <= 1))
+        throw new RangeError(`Colors run from 0 to 1, and at (${x}, ${y}) a field gave (${place})`)
+      const [r, g, b, a = 1] = place
+      pixels.set([255 * r, 255 * g, 255 * b, 255 * a], 4 * (j * columns + i))
     }
   }
   return {

@@ -51,7 +51,7 @@ scene.add(disks(slices))
 - **One draw call** for the whole list.
 - **A mistake is safe.** If a coordinate is NaN or infinite, `update` throws an error that gives the index, and the drawing stays as it was. So does a color that is missing or misspelled, a negative radius, or a disk whose two faces coincide. If f has no value somewhere, leave that bar out of the list. Decide this from x and not from the height: next to a pole the height is finite and enormous.
 - **Your functions run when you call them.** The drawing keeps no function but `color`, so it never computes a height behind your back.
-- **Picking.** A hit from a `Raycaster` on `drawing` has an `instanceId`, which is the index in the list.
+- **Picking.** `itemAt(hit)` is the index in the list of what a `Raycaster` hit.
 - **Shadows.** Set `castShadow` on each of `drawing.children`, which are the instanced meshes. It survives updates.
 - **Which way is up.** Coordinates are drawn as they are, and in Three.js y points up. If your heights are along z, put the drawing in a group and set `group.rotation.x = -Math.PI/2`. Exchanging two coordinates instead shows a mirror image.
 - **Edges.** The default material of a box darkens its edges. They fade when a face is only a few pixels wide. In your own node material, `gridInk(uv())` from `kit/three` is 1 on the edges and 0 inside.

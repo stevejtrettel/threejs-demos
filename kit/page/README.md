@@ -1,12 +1,12 @@
-# The demo page
+# The page
 
-It holds a demo together: a picture in space, flat figures, controls, dragging, motion and undo. It is part of the demos, not of `kit/`. [Why it is built this way](../../../docs/library/library-work/reports/page.md).
+It holds a graphic together: pictures in space, flat figures, controls, dragging, motion and undo. [Why it is built this way](../../docs/library/library-work/reports/page.md).
 
 You write what depends on what. The page keeps it in agreement, and **the whole page changes or none of it does**. If any part fails, everything stays at the last settings that worked and the page says which part failed and why.
 
 ```ts
 import { axes, graph, line, points } from 'kit/figure'
-import { page } from '../_shared/page/index.ts'
+import { page } from 'kit/page'
 
 const p = page({ title: 'A tangent line', about: 'Drag the point, or let it run.' })
 const f = p.formula('f(x) =', 'sin(a x)', ['x', 'a'])
@@ -33,10 +33,10 @@ chart.grab(x, {
 ```sh
 npm run dev                       # lists the demos. One is a folder in demos/ with a main.ts
 npm run test:page                 # a few seconds
-npx tsc -p demos/_shared/page     # types
+npm run check:kit                 # types and layout of the code
 ```
 
-**You never write** the wiring for resizing, redrawing when the view turns, undo, starting again, or the layout on a phone. Everything named below comes from `../_shared/page/index.ts`. A `model.ts` that Node also runs imports `extend` and `lift` from `../_shared/page/core/trail.ts` instead, because the index needs a browser.
+**You never write** the wiring for resizing, redrawing when the view turns, undo, starting again, or the layout on a phone. Everything named below comes from `kit/page`, which needs a browser. Keep the mathematics in a `model.ts` of its own, without it, so that a test can run in Node.
 
 `page({ title, about?, notes? })` makes the page. `notes` is HTML behind a button called “The mathematics”. Use `<h2>`, `<p>` and `<div class="formula">`.
 
@@ -83,8 +83,8 @@ Return `true` from `press` only if the whole picture may be taken. On a phone a 
 | Call                                                                        | What it does                                                                                                                                                                     |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `p.readout(label, inputs, (...values) => words)`                            | A number or words beside the controls. `null` shows a dash                                                                                                                       |
-| `p.chart({ x, y, caption?, share?, height?, … })`                           | A flat chart. The other options are those of a [kit figure](../../../kit/figure/README.md#the-window), such as `equal`, `log`, `zoom` and `look`                                 |
-| `chart.draw(label, inputs, (...values) => marks)`                           | Once for each chart. A list of [marks from `kit/figure`](../../../kit/figure/README.md), the first at the back                                                                   |
+| `p.chart({ x, y, caption?, share?, height?, … })`                           | A flat chart. The other options are those of a [kit figure](../figure/README.md#the-window), such as `equal`, `log`, `zoom` and `look`                                 |
+| `chart.draw(label, inputs, (...values) => marks)`                           | Once for each chart. A list of [marks from `kit/figure`](../figure/README.md), the first at the back                                                                   |
 | `chart.window(label, inputs, (...values) => ({ x?, y? }))`                  | Lets the visible part depend on values                                                                                                                                           |
 | `await p.space({ up?, radius?, center?, from?, floor?, caption?, share? })` | A picture in space. `radius` and `center` are the ball that should fill it, `from` is the direction of the camera, `floor` a height that catches shadows. `up` is `'z'` or `'y'` |
 | `space.draw(label, inputs, (...values) => marks)`                           | As often as you like. Marks from the next table, Three.js objects, nested lists, or `null`                                                                                       |
@@ -95,23 +95,35 @@ Charts stand in a column beside a space, or in a row without one. `share` is the
 
 ### Marks in space
 
-A point is `[x, y, z]`, with the type `Point3`. `color` is a CSS color or a material. Make a material once, outside the drawing. To color a sheet or tube by its coordinates, set the `colorNode` of a `paint(…)`, as in [the kit's guide](../../../kit/three/README.md#color-and-picking). See-through materials cast no shadow. A surface with exact [`partials`](../../../kit/three/README.md#choose-how-to-write-the-surface) gets exact normals.
+A mark says what to draw: the data, then the options.
 
-| Mark                                                         | What it draws                                                                                                                                                                                          |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `balls(centers, radius, color)`                              | Many small balls                                                                                                                                                                                       |
-| `ball(center, radius, color, { turn? })`                     | One smooth ball. `turn` is a unit quaternion `[w, x, y, z]`, as in [`SU2`](../../../kit/math/lie/README.md)                                                                                            |
-| `rods(pairs, radius, color)`                                 | A rod between the two points of each pair `[a, b]`                                                                                                                                                     |
-| `arrows(pairs, radius, color)`                               | An arrow from a to b                                                                                                                                                                                   |
-| `cord(points, radius, color)`                                | Rods from each point to the next                                                                                                                                                                       |
-| `boxes(pairs, color)`                                        | A box for each pair of opposite corners                                                                                                                                                                |
-| `tube(curve, radius, color, { segments?, sides?, closed? })` | A smooth tube around `curve([a, b], t => [x, y, z])` from `kit/math`, bent in place when it changes.                                                                                                   |
-| `mesh(corners, faces, color)`                                | Triangles: flat lists of coordinates and of corner numbers                                                                                                                                             |
-| `sheet(surface, color, { samples?, holes? })`                | A surface, `surface([u0, u1], [v0, v1], (u, v) => [x, y, z])` from `kit/math`. It is moved in place when it changes. `samples` is `[97, 97]`. A point without a value is an error unless `holes: true` |
-| `moved(mark, [x, y, z])`                                     | The same mark, shifted                                                                                                                                                                                 |
-| `paint(color, { opacity?, roughness?, bothSides? })`         | A material                                                                                                                                                                                             |
+```ts
+space.draw('knot', [knot, spot], (knot, spot) => [
+  tube(knot, { radius: 0.05, color: 'teal', closed: true }),
+  ball(knot.evaluate(spot), { radius: 0.1, color: '#d9481c' }),
+])
+```
 
-In every list, `null` is an item left out. In a `cord` it lifts the pen.
+| Mark                     | What it draws                                                                                                           | Its own options                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `tube(curve)`            | A smooth tube around any curve in space                                                                                 | `radius`, `segments`, `sides`, `closed`                               |
+| `sheet(surface)`         | A surface: `surface([u0, u1], [v0, v1], (u, v) => [x, y, z])`                                                           | `samples: [129, 129]`, `grid: [8, 4]` for lines on it                 |
+| `rods(paths)`            | Straight rods through the points of each path. A pair of points is one rod, and `null` in a path lifts the pen          | `radius`, `joint` for the balls at the points                         |
+| `arrows(list)`           | An arrow for each `[point, vector]`                                                                                     | `radius`, `length` to make them equal, `anchor: 'middle'`             |
+| `balls(points)`          | Many small balls                                                                                                        | `radius`                                                              |
+| `ball(point)`            | One large, smooth ball                                                                                                  | `radius`, `turn`, a unit quaternion as in [`SU2`](../math/lie/README.md) |
+| `boxes(pairs)`           | A box for each pair of opposite corners                                                                                 |                                                                       |
+| `disks(list)`            | A solid disk for each `[center of a face, center of the other, radius]`                                                 |                                                                       |
+| `mesh(triangles)`        | A triangle mesh from [`kit/mesh-fields`](../mesh/README.md)                                                             | `vertex`, `corner`, `triangle`: [values for a material](../three/mesh-drawing.md) |
+| `moved(mark, [x, y, z])` | The same mark, shifted                                                                                                  |                                                                       |
+
+- **`color`** is any CSS color. In a list it may be a function of the index: `color: k => palette[k]`.
+- **`material`** is a Three.js material. Make it once, outside the drawing. `paint(color, { opacity, roughness, bothSides })` makes one in the style of the library, and less than full `opacity` is glass, which casts no shadow. To color a surface or tube by its coordinates, set the `colorNode` of a `paint()`, as in [the kit's guide](../three/README.md#color-and-picking).
+- **In every list, `null` is an item left out.** A coordinate that is NaN is a mistake, and names the item that has it.
+- **Where a curve or surface has no value there is a gap**, and the caption says so. A formula has no value where it divides by zero, and a function of your own where it returns NaN.
+- A surface from a [formula](../three/README.md#choose-how-to-write-the-surface) has exact normals.
+
+Each mark takes the same arguments as the drawing of the same name in [`kit/three`](../three/README.md), which is the Three.js object itself. The page keeps the object and updates it when the values change. `mark(make, ['color'])` turns a drawing of your own, with `update` and `dispose`, into a mark.
 
 ### The pointer
 
@@ -125,7 +137,7 @@ In every list, `null` is an item left out. In a `cord` it lifts the pen.
 |                                                                                | `pointer.beside(point)`, in the plane through that point that faces the camera                                  |
 |                                                                                | `pointer.ray`, a Three.js ray                                                                                   |
 
-A `hit` is `{ name, point, index, chart }`. `name` is the label of the drawing, `index` the number of the ball, rod, arrow or box in its list, and `chart` the coordinates `[u, v]` on a sheet. The last two are `null` when they make no sense.
+A `hit` is `{ name, point, index, chart }`. `name` is the label of the drawing, `index` the number of the ball, arrow, box or path of rods in its list, and `chart` the coordinates `[u, v]` on a sheet. The last two are `null` when they make no sense.
 
 Something dragged along a surface hides the surface under it, so take it with `hit` and move it with `on`:
 
@@ -151,15 +163,19 @@ In the console, `demo.find('a').value` reads a control, state or step by its lab
 
 ## A path that is kept
 
-A trail belongs in the state, so that undo rewinds it. `extend` and `lift` do this:
+A trail belongs in the state, so that undo rewinds it. `extend` and `jump` from `kit/paths` do this:
 
 | Call                                            | What it does                                                                                                                                                                                          |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `extend(trail, point, { gap, along?, limit? })` | The list of points with one more, and enough points on the way that none are farther apart than `gap`. `along(t)` is the way there for t from 0 to 1, a straight line by default. Keeps the last 4000 |
-| `lift(trail, point)`                            | Jumps to a point without drawing the way. Many jumps in a row leave only the last                                                                                                                     |
+| `jump(trail, point)`                            | Jumps to a point without drawing the way. Many jumps in a row leave only the last                                                                                                                     |
 
-Begin with `[point]`. The type is `Trail<Point3>`, a list of points and `null`. Points may have any number of coordinates, so a path on a surface can be kept in chart coordinates. Draw it with `cord(trail, radius, color)`, or with `curve(trail)` in a chart.
+Begin with `[point]`. The type is `Trail<Triple>`, a list of points and `null`. Points may have any number of coordinates, so a path on a surface can be kept in chart coordinates. Draw it with `rods([trail])`, or with `curve(trail)` in a chart.
 
 ## Demos to read
 
-[Projective plane](../../projective-plane/main.ts) has a space, a chart and two things to drag. [A surface of revolution](../../surface-of-revolution/main.ts) was written from this page alone, and moves a number up and down. [Curvature and torsion](../../curvature-torsion/main.ts) has two charts and pulls on their graphs. [Choreographies](../../choreographies/main.ts) uses a panel and a material that changes in time. [Rolling home](../../rolling-home/main.ts) has a path that matters. [Two roads to eᶻ](../../complex-exponential/main.ts) has only charts.
+[Projective plane](../../demos/projective-plane/main.ts) has a space, a chart and two things to drag. [A surface of revolution](../../demos/surface-of-revolution/main.ts) was written from this page alone, and moves a number up and down. [Curvature and torsion](../../demos/curvature-torsion/main.ts) has two charts and pulls on their graphs. [Choreographies](../../demos/choreographies/main.ts) uses a panel and a material that changes in time. [Rolling home](../../demos/rolling-home/main.ts) has a path that matters. [Two roads to eᶻ](../../demos/complex-exponential/main.ts) has only charts.
+
+## Changing how it looks
+
+The appearance is kept apart from everything above, in four places: [page.css](look/page.css) for the page, [studio.ts](look/studio.ts) for light and shadow in space, [paint.ts](../three/paint.ts) for materials and standard colors, and [look.ts](../figure/look.ts) for charts. No demo needs to change with them.

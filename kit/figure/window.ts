@@ -106,3 +106,19 @@ function viewOf(window: Window, topLeft: Pair, bottomRight: Pair): View {
   const [x1, y0] = window.fromPixel(bottomRight)
   return { x: [x0, x1], y: [y0, y1] }
 }
+
+// Figures do not load the mathematics, so know its error by the tag that it carries.
+const noValue = Symbol.for('kit/math/EvaluationError/v1')
+
+/** The value of a function, or NaN where it says that it has none, as functions
+ * from kit/math do with an EvaluationError. Any other error is a mistake. */
+export function valueOrNaN(f: () => number): number {
+  try {
+    return f()
+  } catch (error) {
+    if (error instanceof RangeError && (error.name === 'EvaluationError' || noValue in error)) {
+      return NaN
+    }
+    throw error
+  }
+}

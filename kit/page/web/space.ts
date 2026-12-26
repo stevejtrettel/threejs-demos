@@ -2,7 +2,7 @@ import * as T from 'three-study/webgpu'
 import type { Model } from '../core/model.ts'
 import type { Changeable, Known, Values } from '../core/values.ts'
 import { grabbing, type Grab } from './grab.ts'
-import { isMark, type Mark } from './marks.ts'
+import { isMark, realize, type Mark, type Shown } from './marks.ts'
 import { makePointer, type SpacePointer } from './pointer.ts'
 import { makeStage, type StageOptions } from './stage.ts'
 
@@ -23,7 +23,12 @@ export async function makeSpace(
   model: Model,
   canvas: HTMLCanvasElement,
   options: SpaceOptions,
-  tools: { invalidate(): void; report(error: unknown): void },
+  tools: {
+    invalidate(): void
+    report(error: unknown): void
+    /** Say something beside the picture, or take it back. */
+    note(label: string, words: string | undefined): void
+  },
 ) {
   const stage = await makeStage(canvas, options, tools.invalidate)
   const drawn = new T.Group()
@@ -102,7 +107,13 @@ export async function makeSpace(
       const group = new T.Group()
       group.name = label
       drawn.add(group)
-      model.drawing(label, inputs, rule as (...inputs: Values<I>) => Drawing3, [], layer(group))
+      model.drawing(
+        label,
+        inputs,
+        rule as (...inputs: Values<I>) => Drawing3,
+        [],
+        layer(group, note => tools.note(label, note)),
+      )
     },
     /** Let the reader drag a value. */
     grab<S, Grip>(value: Changeable<S>, grab: Grab<SpacePointer, S, Grip>) {
@@ -113,54 +124,49 @@ export async function makeSpace(
 
 interface Slot {
   readonly object: T.Object3D
-  /** The mark that made the object, or undefined for an object from the author. */
-  readonly maker?: Mark
-  readonly room: number
+  /** The mark it shows, or undefined for an object from the author. */
+  readonly shown?: Shown
 }
 
-/** Make a group show one drawing after another, refilling objects where it can. */
-function layer(group: T.Group) {
+/** Make a group show one drawing after another, updating what is there where it can. */
+function layer(group: T.Group, tell: (note: string | undefined) => void) {
   let slots: Slot[] = []
 
-  function reusable(slot: Slot | undefined, mark: Mark) {
-    return (
-      slot?.maker?.kind === mark.kind &&
-      slot.maker.material === mark.material &&
-      slot.room >= mark.size
-    )
-  }
   return (drawing: Drawing3) => {
     const items = flatten(drawing)
-    const made: Slot[] = []
+    const made: Shown[] = []
     let next: Slot[]
     try {
       next = items.map((item, i) => {
-        if (!isMark(item)) return { object: item, room: 0 }
-        const old = slots[i]
-        if (old && reusable(old, item)) {
-          item.fill(old.object)
-          return old
-        }
-        const room = 2 ** Math.ceil(Math.log2(Math.max(4, item.size)))
-        const slot: Slot = { object: item.make(room), maker: item, room }
-        made.push(slot)
-        item.fill(slot.object)
-        return slot
+        if (!isMark(item)) return { object: item }
+        const old = slots[i]?.shown
+        const shown = realize(item, old)
+        if (shown !== old) made.push(shown)
+        return { object: shown.holder, shown }
       })
     } catch (error) {
-      for (const { object, maker } of made) maker!.release(object)
+      for (const { drawing } of made) drawing.dispose()
       throw error
     }
     const gone = slots.filter(slot => !next.some(({ object }) => object === slot.object))
     slots = next
     group.clear()
     if (next.length) group.add(...next.map(({ object }) => object))
-    // A mark can make its object again. An object from the author must last until the page has settled.
-    for (const { object, maker } of gone) maker?.release(object)
+    tell(gaps(next))
+    // A drawing of a mark can be made again. An object from the author must last until the page has settled.
+    for (const { shown } of gone) shown?.drawing.dispose()
     return () => {
-      for (const { object, maker } of gone) if (!maker) (object as { dispose?(): void }).dispose?.()
+      for (const { object, shown } of gone) {
+        if (!shown) (object as { dispose?(): void }).dispose?.()
+      }
     }
   }
+}
+
+/** Say that part of a picture is missing because a function has no value there. */
+function gaps(slots: readonly Slot[]) {
+  const missing = slots.reduce((sum, { shown }) => sum + (shown?.drawing.issues?.size ?? 0), 0)
+  return missing ? `no value at ${missing} of its points` : undefined
 }
 
 function flatten(drawing: Drawing3): (Mark | T.Object3D)[] {

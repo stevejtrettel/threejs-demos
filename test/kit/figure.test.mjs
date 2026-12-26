@@ -471,7 +471,7 @@ test('a loop inside another is a hole, whichever way it turns', () => {
 
 test('a field is a PNG with the right color in the right place', () => {
   const { svg } = render(
-    field((x, y) => (x < 0 ? null : y > 0 ? [255, 0, 0] : [0, 0, 255, 128]), { every: 1 }),
+    field((x, y) => (x < 0 ? null : y > 0 ? [1, 0, 0] : [0, 0, 1, 128 / 255]), { every: 1 }),
     { x: [-1, 1], y: [-1, 1], width: 354, height: 236 },
   )
   const { width, height, data } = PNG.sync.read(

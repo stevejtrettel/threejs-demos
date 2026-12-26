@@ -2,8 +2,8 @@
 // claude/overnight-critic-b16fd2. Each was something the prototype got wrong without a word.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { makeModel } from '../../demos/_shared/page/core/model.ts'
-import { balls, boxes, mesh, rods } from '../../demos/_shared/page/web/marks.ts'
+import { makeModel } from '../../kit/page/core/model.ts'
+import { arrows, ball, balls, boxes, realize, rods, type Mark } from '../../kit/page/web/marks.ts'
 
 const page = () => makeModel(() => {})
 
@@ -89,24 +89,20 @@ test('5. NaN does not pass through a step', () => {
 test('6. Marks refuse NaN and name the first bad item', () => {
   const o = [0, 0, 0] as const
   const bad = [NaN, 0, 0] as const
+  const draw = (mark: Mark) => () => realize(mark, undefined)
   assert.throws(
-    () =>
-      rods(
-        [
-          [o, o],
-          [o, bad],
-        ],
-        0.1,
-        'red',
-      ),
-    /rod 1 .*\(NaN, 0, 0\)/,
+    draw(
+      rods([
+        [o, o],
+        [o, bad],
+      ]),
+    ),
+    /Point 1 of rod 1 .*NaN,0,0/,
   )
-  assert.throws(() => boxes([[o, bad]], 'red'), /box 0 .*\(NaN, 0, 0\)/)
-  assert.throws(() => balls([o, null, bad], 0.1, 'red'), /ball 2 .*\(NaN, 0, 0\)/)
-  assert.throws(
-    () => mesh([NaN, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2], 'red'),
-    /corner 0 .*\(NaN, 0, 0\)/,
-  )
+  assert.throws(draw(boxes([[o, bad]])), /Box 0 .*NaN,0,0/)
+  assert.throws(draw(balls([o, null, bad])), /Ball 2 .*NaN,0,0/)
+  assert.throws(draw(arrows([[o, bad]])), /Arrow 0 .*NaN,0,0/)
+  assert.throws(draw(ball(bad)), /Ball .*NaN,0,0/)
 })
 
 test('7. A control refuses NaN', () => {

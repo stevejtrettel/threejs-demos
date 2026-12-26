@@ -1,8 +1,8 @@
 import * as T from 'three-study/webgpu'
 import { floor, fract, mix, step, uniform, uv } from 'three-study/tsl'
-import { curve } from 'kit/math'
+import { curve, type Triple } from 'kit/math'
 import { samplePath, svgPath } from 'kit/paths'
-import { balls, page, paint, tube, type Point3 } from '../_shared/page/index.ts'
+import { balls, page, paint, tube } from 'kit/page'
 import { angularMomentum, dance, readOrbits, type Dance } from './model.ts'
 import table from './orbits.txt?raw'
 import './style.css'
@@ -35,7 +35,7 @@ const motion = p.step('motion', [chosen], index => dance(orbits[index]!))
 /** Every orbit is drawn at the same size. */
 const onStage = p.step('place', [motion], motion => {
   const scale = 2.5 / reach(motion)
-  return (t: number): Point3 => {
+  return (t: number): Triple => {
     const [x, y] = motion.place(t)
     return [scale * x, 0, -scale * y]
   }
@@ -75,10 +75,13 @@ p.show('trail', [time, motion, trailLength], (time, { period }, length) => {
 })
 
 space.draw('curve', [motion, onStage], ({ period }, onStage) =>
-  tube(curve([0, period], onStage), 0.03, material, { segments: 3000, sides: 10 }),
+  tube(curve([0, period], onStage), { radius: 0.03, material, segments: 3000, sides: 10 }),
 )
 space.draw('masses', [time, motion, onStage], (time, { delay }, onStage) =>
-  colors.map((color, k) => balls([onStage(time + k * delay)], 0.1, color)),
+  balls(
+    colors.map((_, k) => onStage(time + k * delay)),
+    { radius: 0.1, color: k => colors[k]! },
+  ),
 )
 
 // The atlas

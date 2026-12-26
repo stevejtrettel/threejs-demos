@@ -151,10 +151,7 @@ test('normals are shared across triangles', () => {
 test('field colors and edges go into any node material, and a field sheet owns its own', () => {
   const colors = {
     range: [-1, 1],
-    palette: [
-      [0, 0, 0],
-      [255, 255, 255],
-    ],
+    palette: ['#000000', '#ffffff'],
   }
   assert.ok(fieldColor('u', colors).isNode && edgeInk(2).isNode)
   assert.throws(() => fieldColor('u', { ...colors, range: [1, 1] }), /Invalid field colors/)

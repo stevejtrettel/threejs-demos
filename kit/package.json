@@ -27,6 +27,7 @@
     "./three/mesh-drawing": "./three/mesh-drawing.ts",
     "./three/field": "./three/field.ts",
     "./figure": "./figure/index.ts",
+    "./page": "./page/index.ts",
     "./three": "./three/index.ts"
   }
 }

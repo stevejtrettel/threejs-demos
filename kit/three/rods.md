@@ -37,4 +37,5 @@ However many paths there are, this takes two draw calls, one for the cylinders a
 
 - **`showFirst(n)`** keeps the first n rods of every path. A path with fewer is shown whole. To grow paths at a steady pace, pass a number that increases with time. After an `update` the same n still applies.
 - **`update(paths)`** may change the number of paths and their lengths. It rewrites every rod, which is cheap for thousands of them.
+- `null` instead of a point lifts the pen, and `null` instead of a path leaves it out. `itemAt(hit)` is the number of the path that a `Raycaster` hit.
 - For shadows, set `castShadow` on `drawing.children`. It survives updates.

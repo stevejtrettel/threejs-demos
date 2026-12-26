@@ -9,6 +9,8 @@ import { drawTriangles, palette } from '../sphere-heat/draw.ts'
 import { heatCut } from './cut.ts'
 import sample from './sphere.ktmf?url'
 
+const stops = palette.map(([r, g, b]) => [r / 255, g / 255, b / 255] as const)
+
 // The host owns the renderer. A mounted replay owns its scene, controls,
 // requests and drawings, and has exclusive use of the canvas until disposal.
 export function mountReplay(parent: HTMLElement, renderer: T.WebGPURenderer) {
@@ -120,7 +122,7 @@ export function mountReplay(parent: HTMLElement, renderer: T.WebGPURenderer) {
           (_, i) => input.normals[region.piece.source(mesh.point(i, [1, 0, 0])).face]!,
         )
       : input.normals
-    const globe = fieldSheet(u, { range: [-scale, scale], palette })
+    const globe = fieldSheet(u, { range: [-scale, scale], palette: stops })
     // Both views show the exterior, including when the cut exposes the back.
     if (region) (globe.material as T.Material).side = T.FrontSide
     const lines = new T.LineSegments(

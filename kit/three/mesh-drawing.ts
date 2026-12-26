@@ -1,6 +1,7 @@
 import * as T from 'three-study/webgpu'
 import type { MeshField, TriangleMesh } from 'kit/mesh-fields'
 import { drawing } from './mesh.ts'
+import { defaults, paint, recolor } from './paint.ts'
 
 export { edgeInk } from './edge-ink.ts'
 
@@ -16,7 +17,8 @@ export interface MeshValues {
 
 export interface MeshDrawingOptions extends MeshValues {
   /** Yours to share and to dispose. Read a value in it with `attribute(name)`. */
-  material: T.Material
+  material?: T.Material
+  color?: T.ColorRepresentation
 }
 
 /** Draw a triangle mesh with smooth normals and named values.
@@ -25,13 +27,26 @@ export interface MeshDrawingOptions extends MeshValues {
  * triangles and `edgeInk` can find the edges. This takes about twice the
  * memory of shared vertices. Positions are measured from the middle of the
  * mesh before rounding to 32 bits, and the drawing is placed there. */
-export function meshDrawing(mesh: TriangleMesh, { material, ...values }: MeshDrawingOptions) {
+export function meshDrawing(
+  mesh: TriangleMesh,
+  { material, color, ...values }: MeshDrawingOptions = {},
+) {
+  if (material && color !== undefined) throw new TypeError('Set color on the custom material')
   const { object, update, readHit } = drawMesh(mesh, values, {
-    material,
-    ownsMaterial: false,
+    material: material ?? paint(color ?? defaults.surface, { bothSides: true }),
+    ownsMaterial: !material,
     normals: true,
   })
-  return Object.assign(object, { update, readHit })
+  return Object.assign(object, {
+    readHit,
+    /** Draw another mesh, or new values on the same one. On the same mesh, values
+     * you do not name stay as they are. If this throws, the drawing stays as it was. */
+    update(next: TriangleMesh, changes: Omit<MeshDrawingOptions, 'material'> = {}) {
+      const { color, ...values } = changes
+      update(next, values)
+      recolor(object, color)
+    },
+  })
 }
 
 interface Surface {

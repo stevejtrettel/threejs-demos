@@ -53,10 +53,7 @@ test('cut both fields once and recover the original finite element readings on e
 test('a Float32 ray hit near the rim agrees with the original Float64 surface location', () => {
   const draw = fieldSheet(replay.temperature, {
     range: [-0.5, 0.5],
-    palette: [
-      [0, 0, 0],
-      [255, 255, 255],
-    ],
+    palette: ['#000000', '#ffffff'],
   })
   try {
     draw.updateMatrixWorld()

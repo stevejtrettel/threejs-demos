@@ -4,7 +4,7 @@ import { chart } from 'kit/math'
 import { formula, space, surfaceFromFormula } from 'kit/math/functions'
 import type { Matrix2 } from 'kit/math/lie'
 import { axes, curve, line, points, region, type Drawing, type Pair } from 'kit/figure'
-import { page, paint, sheet } from '../_shared/page/index.ts'
+import { page, paint, sheet } from 'kit/page'
 import { determinant, examples, inverse, isInvertible, kind, loopLengths, power } from './model.ts'
 import { patterns, patternTexture, type Pattern } from './patterns.ts'
 
@@ -124,7 +124,7 @@ const after = seenThrough(map)
 const blend = uniform(1)
 const material = paint('white', { bothSides: true })
 material.colorNode = mix(before.color, after.color, blend)
-stage.draw('torus', [], () => sheet(torus, material, { samples: [193, 97] }))
+stage.draw('torus', [], () => sheet(torus, { material, samples: [193, 97] }))
 p.show('pattern', [pattern], name => {
   map.value = textures.get(name)!
 })

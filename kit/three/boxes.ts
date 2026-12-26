@@ -1,7 +1,8 @@
 import * as T from 'three-study/webgpu'
 import { mix, uv, vec3 } from 'three-study/tsl'
 import type { Triple } from 'kit/math'
-import { copies, thickness, turnTo, type ItemColor } from './copies.ts'
+import { copies, thickness, turnTo, type ListOptions } from './copies.ts'
+import { defaults, paint } from './paint.ts'
 import { gridInk } from './sheet.ts'
 
 /** Two opposite corners, in either order. The sides are parallel to the axes. */
@@ -10,22 +11,15 @@ export type Box = readonly [corner: Triple, opposite: Triple]
 /** The centers of the two faces, and the radius. */
 export type Disk = readonly [face: Triple, opposite: Triple, radius: number]
 
-export interface SolidOptions {
-  /** One color, or a color for each index in the list. */
-  color?: ItemColor
-  /** Multiplies the color. Yours to dispose of if you supply it. */
-  material?: T.Material
-}
-
 /** Draw a list of boxes: the bars of a sum, slabs or cells of a grid. */
-export function boxes(list: readonly Box[], options: SolidOptions = {}) {
+export function boxes(list: readonly (Box | null)[], options: ListOptions = {}) {
   return copies(list, {
+    standard: defaults.surface,
+    finish: outlined,
+    ...options,
     noun: 'Box',
     shapes: [new T.BoxGeometry(1, 1, 1)],
     place: placeBox,
-    color: options.color ?? 0x35a5a9,
-    material: options.material ?? outlined(),
-    ownsMaterial: !options.material,
   })
 }
 
@@ -38,22 +32,20 @@ function placeBox([p, q]: Box, [matrix]: readonly T.Matrix4[]) {
 /** Darken the edges, which tell neighbors of the same height apart. The lines
  * fade when the faces are only a few pixels wide. */
 function outlined() {
-  const material = new T.MeshPhysicalNodeMaterial({ roughness: 0.4, clearcoat: 0.2 })
+  const material = paint()
   material.colorNode = mix(vec3(1), vec3(0.2), gridInk(uv()))
   return material
 }
 
 /** Draw a list of solid disks, such as the slices of a solid of revolution.
  * They may face in any direction. */
-export function disks(list: readonly Disk[], options: SolidOptions = {}) {
+export function disks(list: readonly (Disk | null)[], options: ListOptions = {}) {
   return copies(list, {
+    standard: defaults.surface,
+    ...options,
     noun: 'Disk',
     shapes: [new T.CylinderGeometry(1, 1, 1, 64)],
     place: placeDisk,
-    color: options.color ?? 0x35a5a9,
-    material:
-      options.material ?? new T.MeshPhysicalNodeMaterial({ roughness: 0.4, clearcoat: 0.2 }),
-    ownsMaterial: !options.material,
   })
 }
 

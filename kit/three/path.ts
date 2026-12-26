@@ -27,7 +27,10 @@ export function pathTubes(
         path,
         { ...options, segments: b - a, closed: path.closed },
         (source, i) => source.parameters[a + i]!,
-        (source, i, _t, out) => out.set(...source.points[a + i]!),
+        (source, i, _t, out) => {
+          out.set(...source.points[a + i]!)
+          return undefined
+        },
       )
       starts.set(mesh, a)
       group.add(mesh)

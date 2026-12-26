@@ -1,9 +1,9 @@
 import * as T from 'three-study/webgpu'
 import { cos, mix, step, uniform, uv, vec2 } from 'three-study/tsl'
-import type { Pair } from 'kit/math'
+import type { Pair, Triple } from 'kit/math'
 import { curve, label, points, region } from 'kit/figure'
 import { gridInk } from 'kit/three'
-import { ball, moved, page, paint, sheet, tube, type Point3 } from '../_shared/page/index.ts'
+import { ball, moved, page, paint, sheet, tube } from 'kit/page'
 import { disk, enter, place, rim, strip } from './model.ts'
 
 const p = page({
@@ -93,12 +93,15 @@ const space = await p.space({
 })
 
 // The disk and the strip each carry a copy of the edge when they part.
-const shift = p.step('shift', [apart], (apart): Point3 => [1.15 * apart, 0, 0])
-const back = ([x]: Point3): Point3 => [-x, 0, 0]
-const edge = p.step('edge', [cut], cut => tube(rim(cut), 0.022, '#101820', { closed: true }))
+const shift = p.step('shift', [apart], (apart): Triple => [1.15 * apart, 0, 0])
+const back = ([x]: Triple): Triple => [-x, 0, 0]
+const edge = p.step('edge', [cut], cut =>
+  tube(rim(cut), { radius: 0.022, color: '#101820', closed: true }),
+)
 space.draw('disk', [cut, solid, shift, edge], (cut, solid, shift, edge) => [
   moved(
-    sheet(disk(cut), solid === 'Möbius strip' ? inside.glass : inside.material, {
+    sheet(disk(cut), {
+      material: solid === 'Möbius strip' ? inside.glass : inside.material,
       samples: [65, 193],
     }),
     back(shift),
@@ -107,13 +110,19 @@ space.draw('disk', [cut, solid, shift, edge], (cut, solid, shift, edge) => [
 ])
 space.draw('strip', [cut, solid, shift, edge], (cut, solid, shift, edge) => [
   moved(
-    sheet(strip(cut), solid === 'Disk' ? outside.glass : outside.material, { samples: [65, 193] }),
+    sheet(strip(cut), {
+      material: solid === 'Disk' ? outside.glass : outside.material,
+      samples: [65, 193],
+    }),
     shift,
   ),
   moved(edge, shift),
 ])
 space.draw('point', [point, cut, shift], (point, cut, shift) => {
-  return moved(ball(place(point), 0.07, 'white'), Math.hypot(...point) <= cut ? back(shift) : shift)
+  return moved(
+    ball(place(point), { radius: 0.07, color: 'white' }),
+    Math.hypot(...point) <= cut ? back(shift) : shift,
+  )
 })
 
 const circle = (r: number): Pair[] =>

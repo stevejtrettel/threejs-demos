@@ -1,6 +1,24 @@
-# Sheets that move
+# Drawing in space
 
-`sheet` draws a surface. `update` gives the drawing a new shape. This page covers moving sheets. For still sheets, tubes and saved samples, see [the kit's main guide](../README.md#draw-a-sheet-and-a-tube).
+Each function makes a Three.js object from mathematical data. Add it to any scene from `three-study/webgpu`. **On a [page](../page/README.md) you rarely need these:** its marks have the same names and arguments, and it updates and frees the objects for you.
+
+| Drawing                              | Data                                                                                |
+| ------------------------------------ | ----------------------------------------------------------------------------------- |
+| `tube(curve)`                        | Any curve in space                                                                  |
+| [`sheet(surface)`](#sheets-that-move) | A surface                                                                           |
+| [`rods(paths)`](rods.md)             | Lists of points to join by straight rods                                            |
+| [`arrows(list)`](arrows.md)          | `[point, vector]` pairs                                                             |
+| `balls(points)`, `ball(point)`       | Many small balls, or one large one that may turn                                    |
+| [`boxes(pairs)`, `disks(list)`](boxes.md) | Opposite corners, or two faces and a radius                                    |
+| [`meshDrawing(mesh)`](mesh-drawing.md) | A triangle mesh, with values on it                                                |
+
+**All of them work alike.** The second argument holds the options. `color` is one color, or in a list also a function of the index. `material` is your own, and yours to dispose of. `drawing.update(data)` shows other data in the same object, and `update(data, { color })` recolors it. `drawing.dispose()` frees it. In a list, `null` leaves an item out, and `itemAt(hit)` is the number of the item that a `Raycaster` hit. Where a curve or surface has no value there is a gap, listed in `drawing.issues`.
+
+`paint(color, { opacity, roughness, bothSides })` is the material that all of them use when you give none.
+
+## Sheets that move
+
+`sheet` draws a surface. `update` gives the drawing a new shape. For still sheets and tubes see [the kit's main guide](../README.md#draw-a-sheet-and-a-tube).
 
 A torus whose tube breathes:
 
@@ -34,7 +52,7 @@ renderer.setAnimationLoop(milliseconds => {
 
 Write the surface as a function of its parameters, and pass `update` a new surface whenever a parameter changes. `scene`, `camera` and `renderer` are an ordinary lit scene from `three-study/webgpu`. `samples` counts points along u and v, ends included. `grid` counts the cells of the coordinate lines drawn on the default material.
 
-## What update keeps and what it changes
+### What update keeps and what it changes
 
 - **Kept:** the mesh, its material, the number of samples, and the position, normal and texture coordinate buffers.
 - **Changed:** positions, normals, holes, bounds, `mesh.issues` and `mesh.plan`. Ordinary Three.js picking and shadows follow.
@@ -43,7 +61,7 @@ Write the surface as a function of its parameters, and pass `update` a new surfa
 - **A mistake is safe.** If the new surface throws an ordinary error, the drawing stays as it was.
 - Call `mesh.dispose()` when finished. Updating after that throws.
 
-## Choose how to write the surface
+### Choose how to write the surface
 
 | Surface                                                                            | Normals                     | Speed of `update`          |
 | ---------------------------------------------------------------------------------- | --------------------------- | -------------------------- |
@@ -91,7 +109,7 @@ mesh.update(graph(0.5))
 
 The normal points along ∂u × ∂v. Where the tangents vanish, as at the pole of a sphere, it is continued from the points next to it. A crease such as z = |x| gets the normal halfway between its two sides.
 
-## Color and picking
+### Color and picking
 
 Color belongs to the material. In a node material, `uv()` runs from 0 to 1 across the chart, so a pattern drawn with it travels with the surface. Change numbers through `uniform` values, with no need to touch the sheet.
 
@@ -124,10 +142,10 @@ const point = [u.a + hit.uv.x * (u.b - u.a), v.a + hit.uv.y * (v.b - v.a)]
 
 Read the point before the next `update`. A hit describes the drawing it was cast on. Its triangle number means something else once the holes change, and its `uv` once the chart does. To follow a point as the surface moves, keep the chart point and evaluate the new surface there.
 
-## Shadows
+### Shadows
 
 Set `mesh.castShadow = true` as usual. Three.js draws a shadow once per browser frame for each camera. If you update and render twice within one frame, for example when saving several stills, pass `camera.clone()` to the later renders. Otherwise they show the first shadow.
 
-## Examples
+### Examples
 
 [A Möbius strip with a round edge](../../demos/sudanese-mobius/model.ts) · [Unrolling the earth](../../demos/world-maps/model.ts) · [The sound of a flat torus](../../demos/flat-torus-modes/model.ts)

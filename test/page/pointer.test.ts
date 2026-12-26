@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three-study/webgpu'
 import { distance, surface } from 'kit/math'
-import { balls, sheet, type Mark } from '../../demos/_shared/page/web/marks.ts'
-import { makePointer } from '../../demos/_shared/page/web/pointer.ts'
+import { balls, realize, sheet, type Mark } from '../../kit/page/web/marks.ts'
+import { makePointer } from '../../kit/page/web/pointer.ts'
 
 const camera = new T.PerspectiveCamera(40, 1, 0.1, 100)
 camera.position.set(2, -5, 3)
@@ -19,9 +19,7 @@ function show(label: string, mark: Mark) {
   function add(label: string, mark: Mark) {
     const group = new T.Group()
     group.name = label
-    const object = mark.make(mark.size)
-    mark.fill(object)
-    drawn.add(group.add(object))
+    drawn.add(group.add(realize(mark, undefined).holder))
     drawn.updateMatrixWorld()
   }
   add(label, mark)
@@ -42,7 +40,7 @@ function show(label: string, mark: Mark) {
 
 test('A hit on a sheet reports its chart point', () => {
   const X = surface([1, 3], [-2, 0], (u, v) => [u - 2, v + 1, 0.3 * Math.sin(2 * u) * v])
-  const { aimedAt, pointerAt } = show('graph', sheet(X, 'teal', { samples: [161, 161] }))
+  const { aimedAt, pointerAt } = show('graph', sheet(X, { color: 'teal', samples: [161, 161] }))
   let hits = 0
   // Not on an edge between triangles, where rounding can let a line of sight slip through.
   for (let u = 1.103; u < 3; u += 0.2) {
@@ -60,7 +58,10 @@ test('A hit on a sheet reports its chart point', () => {
 })
 
 test('A hit on one of many balls reports its number in the list', () => {
-  const { aimedAt } = show('beads', balls([[0, 0, 0], null, [1, 0, 0]], 0.1, 'red'))
+  const { aimedAt } = show(
+    'beads',
+    balls([[0, 0, 0], null, [1, 0, 0]], { radius: 0.1, color: 'red' }),
+  )
   assert.equal(aimedAt([0, 0, 0]).hit!.index, 0)
   assert.equal(aimedAt([1, 0, 0]).hit!.index, 2)
   assert.equal(
@@ -81,8 +82,8 @@ test('A hit on one of many balls reports its number in the list', () => {
 
 test('A surface can be found behind what is dragged on it', () => {
   const flat = surface([-1, 1], [-1, 1], (u, v) => [u, v, 0])
-  const { aimedAt, add } = show('floor', sheet(flat, 'teal', { samples: [21, 21] }))
-  add('bead', balls([[0.33, 0.21, 0]], 0.1, 'red'))
+  const { aimedAt, add } = show('floor', sheet(flat, { color: 'teal', samples: [21, 21] }))
+  add('bead', balls([[0.33, 0.21, 0]], { radius: 0.1, color: 'red' }))
   const pointer = aimedAt([0.33, 0.21, 0])
   assert.equal(pointer.hit!.name, 'bead')
   const { chart } = pointer.on('floor')!
@@ -92,7 +93,7 @@ test('A surface can be found behind what is dragged on it', () => {
 })
 
 test('The pointer finds planes and spheres', () => {
-  const { aimedAt } = show('nothing', balls([], 1, 'red'))
+  const { aimedAt } = show('nothing', balls([]))
   const close = (a: readonly number[], b: readonly number[]) =>
     assert.ok(Math.hypot(...a.map((x, i) => x - b[i]!)) < 1e-9, `${a} and ${b}`)
   close(aimedAt([0.3, 0.4, 0]).onPlane([0, 0, 2])!, [0.3, 0.4, 0])

@@ -124,7 +124,7 @@ export type Environment = {
   rotation: number
   blur: number
   strength?: number
-  image?: File
+  image?: File | undefined
 }
 
 export function environment(
@@ -209,15 +209,15 @@ export function environment(
     scene.environmentIntensity =
       (state.strength ?? 1) * (hdr && panorama ? 1.25 : dark ? 0.63 : 0.82)
     background.visible = scene.background === null
-    uniforms.dark.value = Number(dark)
-    uniforms.room.value = backdrop === 'room'
+    uniforms.dark!.value = Number(dark)
+    uniforms.room!.value = backdrop === 'room'
     invalidate()
   }
   signal.addEventListener('abort', () => {
     studio.dispose()
     panorama?.dispose()
   })
-  return { apply, center: uniforms.center.value as T.Vector2 }
+  return { apply, center: uniforms.center!.value as T.Vector2 }
 }
 
 // A small, authored lit sphere. The two lobes are fixed in *view* space.

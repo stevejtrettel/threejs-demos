@@ -86,7 +86,7 @@ space.grab(level, {
 })
 
 const chart = p.chart({ x: [-2.3, 2.3], y: [-0.5, 2.5], caption: 'The profile r(z)' })
-const corners = (radii: readonly number[]) => knots.map((z, i): Pair => [z, radii[i]])
+const corners = (radii: readonly number[]) => knots.map((z, i): Pair => [z, radii[i]!])
 chart.draw('graph', [radii, profile, level], (radii, { r }, { z }) => [
   axes({ x: 'z', y: 'r' }),
   vertical(z, { role: 'muted' }),
@@ -97,7 +97,7 @@ chart.draw('graph', [radii, profile, level], (radii, { r }, { z }) => [
 chart.grab(radii, {
   press: (pointer, radii) => {
     const index = pointer.near(corners(radii))
-    return index === null ? null : { index, offset: radii[index] - pointer.at[1] }
+    return index === null ? null : { index, offset: radii[index]! - pointer.at[1] }
   },
   move: (pointer, radii, { index, offset }) =>
     radii.map((r, i) => (i === index ? pointer.at[1] + offset : r)),

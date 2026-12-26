@@ -66,7 +66,7 @@ export function view() {
     }
     for (const o of root.querySelectorAll('output')) {
       const id = o.htmlFor[0]
-      o.value = input(id).value + ({ lens: ' mm', ev: ' EV', eta: '°', focus: '' }[id] ?? '')
+      o.value = input(id!).value + ({ lens: ' mm', ev: ' EV', eta: '°', focus: '' }[id!] ?? '')
     }
     input('focus').disabled = !s.blur
   }

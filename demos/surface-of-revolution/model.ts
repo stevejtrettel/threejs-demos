@@ -19,22 +19,22 @@ export interface Profile {
 export function spline(radii: readonly number[]): Profile {
   const bends = naturalBends(radii)
   const piece = (z: number) => {
-    const i = Math.min(Math.max(Math.floor(z - knots[0]), 0), knots.length - 2)
-    const t = z - knots[i]
+    const i = Math.min(Math.max(Math.floor(z - knots[0]!), 0), knots.length - 2)
+    const t = z - knots[i]!
     return { t, s: 1 - t, a: radii[i], b: radii[i + 1], A: bends[i], B: bends[i + 1] }
   }
   return {
     r(z) {
       const { t, s, a, b, A, B } = piece(z)
-      return s * a + t * b + ((s ** 3 - s) * A + (t ** 3 - t) * B) / 6
+      return s * a! + t * b! + ((s ** 3 - s) * A! + (t ** 3 - t) * B!) / 6
     },
     slope(z) {
       const { t, s, a, b, A, B } = piece(z)
-      return b - a + ((1 - 3 * s * s) * A + (3 * t * t - 1) * B) / 6
+      return b! - a! + ((1 - 3 * s * s) * A! + (3 * t * t - 1) * B!) / 6
     },
     bend(z) {
       const { t, s, A, B } = piece(z)
-      return s * A + t * B
+      return s * A! + t * B!
     },
   }
 }
@@ -45,13 +45,13 @@ function naturalBends(radii: readonly number[]): number[] {
   const ratio = [0]
   const partial = [0]
   for (let i = 1; i < last; i++) {
-    const pivot = 4 - ratio[i - 1]
-    const difference = radii[i - 1] - 2 * radii[i] + radii[i + 1]
+    const pivot = 4 - ratio[i - 1]!
+    const difference = radii[i - 1]! - 2 * radii[i]! + radii[i + 1]!
     ratio.push(1 / pivot)
-    partial.push((6 * difference - partial[i - 1]) / pivot)
+    partial.push((6 * difference - partial[i - 1]!) / pivot)
   }
   const bends = radii.map(() => 0)
-  for (let i = last - 1; i > 0; i--) bends[i] = partial[i] - ratio[i] * bends[i + 1]
+  for (let i = last - 1; i > 0; i--) bends[i] = partial[i]! - ratio[i]! * bends[i + 1]!
   return bends
 }
 
@@ -78,7 +78,7 @@ export function volume({ r }: Profile): number {
   let sum = 0
   for (const z of knots.slice(0, -1)) {
     for (const [x, weight] of gauss) {
-      sum += (weight / 2) * (r(z + (1 - x) / 2) ** 2 + r(z + (1 + x) / 2) ** 2)
+      sum += (weight! / 2) * (r(z + (1 - x!) / 2) ** 2 + r(z + (1 + x!) / 2) ** 2)
     }
   }
   return Math.PI * sum

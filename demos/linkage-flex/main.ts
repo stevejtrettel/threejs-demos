@@ -1,5 +1,5 @@
 import * as T from 'three-study/webgpu'
-import { OrbitControls } from 'three-study/examples/jsm/controls/OrbitControls.js'
+import { OrbitControls } from 'three-study/addons/controls/OrbitControls.js'
 import { cases, study, type Case } from './model.ts'
 import './style.css'
 
@@ -25,7 +25,10 @@ const canvas = get<HTMLCanvasElement>('canvas')
 const renderer = new T.WebGPURenderer({ canvas, alpha: true, antialias: true })
 const scene = new T.Scene(),
   camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 100)
-const controls = new OrbitControls(camera, canvas)
+// The controls are typed against an older release of three.
+type Camera = ConstructorParameters<typeof OrbitControls>[0]
+type Events = { addEventListener(type: 'change', listener: () => void): void }
+const controls = new OrbitControls(camera as unknown as Camera, canvas) as OrbitControls & Events
 controls.enablePan = false
 controls.minZoom = 0.45
 controls.maxZoom = 6
@@ -36,7 +39,7 @@ for (const [x, y, z, power] of [
   [0, -4, 3, 0.65],
 ]) {
   const light = new T.DirectionalLight(0xfffcf6, power)
-  light.position.set(x, y, z)
+  light.position.set(x!, y!, z)
   scene.add(light)
 }
 const sphere = new T.SphereGeometry(1, 32, 20),
@@ -156,7 +159,7 @@ function select(key: Case) {
       const material =
         i >= graph.bars.length
           ? gold
-          : (key === 'cells' ? Math.floor(Math.max(...edges[i]) / 3) % 2 : i % 2)
+          : (key === 'cells' ? Math.floor(Math.max(...edges[i]!) / 3) % 2 : i % 2)
             ? teal
             : blue
       const rod = new T.Mesh(cylinder, predicted ? ghost : material)
@@ -166,12 +169,12 @@ function select(key: Case) {
     return (p: number[][]) => {
       group.visible = !predicted || toggle.checked
       const xyz = p.map(vec)
-      joints.forEach((j, i) => j.position.copy(xyz[i]))
+      joints.forEach((j, i) => j.position.copy(xyz[i]!))
       rods.forEach((rod, i) => {
-        const [a, b] = edges[i],
-          d = xyz[b].clone().sub(xyz[a]),
+        const [a, b] = edges[i]!,
+          d = xyz[b]!.clone().sub(xyz[a]!),
           length = d.length()
-        rod.position.lerpVectors(xyz[a], xyz[b], 0.5)
+        rod.position.lerpVectors(xyz[a]!, xyz[b]!, 0.5)
         rod.quaternion.setFromUnitVectors(up, d.normalize())
         const radius = r * (predicted ? 0.4 : i >= graph.bars.length ? 1.22 : 1)
         rod.scale.set(radius, length, radius)

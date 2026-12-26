@@ -38,11 +38,11 @@ const tag = (j: number) => 'ABCDE'[j]
 const button = (id: string) => get<HTMLButtonElement>('#' + id)
 const svg = (id: string) => document.querySelector<SVGSVGElement>('#' + id)!
 const display = (z: Float64Array) => {
-  const a = Math.abs(z[0]) < 0.00005 ? 0 : z[0],
-    b = Math.abs(z[1]) < 0.00005 ? 0 : z[1]
-  return a.toFixed(4) + (b < 0 ? ' − ' : ' + ') + Math.abs(b).toFixed(4) + 'i'
+  const a = Math.abs(z[0]!) < 0.00005 ? 0 : z[0],
+    b = Math.abs(z[1]!) < 0.00005 ? 0 : z[1]
+  return a!.toFixed(4) + (b! < 0 ? ' − ' : ' + ') + Math.abs(b!).toFixed(4) + 'i'
 }
-const point = (z: Float64Array, scale: number) => [scale * z[0], -scale * z[1]]
+const point = (z: Float64Array, scale: number) => [scale * z[0]!, -scale * z[1]!]
 const axes = '<path class="axes" d="M-98 0H98 M0 -98V98"/>'
 const dot = (p: number[], color: string, r: number) =>
   `<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${color}" stroke="white" stroke-width="1.6"/>`
@@ -52,7 +52,7 @@ const cycles = (p: readonly number[]) => {
   for (let i = 0; i < p.length; i++) {
     if (visited.has(i) || p[i] === i) continue
     const labels = []
-    for (let j = i; !visited.has(j); j = p[j]) {
+    for (let j = i; !visited.has(j); j = p[j]!) {
       visited.add(j)
       labels.push(tag(j))
     }
@@ -79,13 +79,13 @@ async function run() {
         .map((g, i) => {
           const [x, y] = point(g.critical, scale())
           return `<path data-loop="${i}" class="loop" d="M${g.vertices.map(p => point(p, scale())).join(' L')}"/>
-      <path class="cross" d="M${x - 4} ${y - 4}l8 8m-8 0l8 -8"/>`
+      <path class="cross" d="M${x! - 4} ${y! - 4}l8 8m-8 0l8 -8"/>`
         })
         .join('') +
       '<g id="moving"></g>'
     const lines = P.roots.map(() => [] as string[])
     for (let j = 0; j <= path.length * 64; j++)
-      path.at(j / 64).points.forEach((q, i) => lines[i].push(point(q, 42).join(',')))
+      path.at(j / 64).points.forEach((q, i) => lines[i]!.push(point(q, 42).join(',')))
     z.innerHTML =
       axes +
       lines
@@ -105,11 +105,11 @@ async function run() {
     }
     svg('parameter').querySelector('#moving')!.innerHTML = dot(point(w, scale()), '#142f43', 5.7)
     svg('roots').querySelector('#dots')!.innerHTML = points
-      .map((z, i) => dot(point(z, 42), colors[i], 5.7))
+      .map((z, i) => dot(point(z, 42), colors[i]!, 5.7))
       .join('')
     view.seek(t)
-    get('#value').textContent = display(points[0])
-    const local = P.branch(points[0], w)
+    get('#value').textContent = display(points[0]!)
+    const local = P.branch(points[0]!, w)
     get('#derivative').textContent = display(linearize(local.lift, w).push([1, 0]))
     const done = t === path.length
     get('#status').textContent = !word.length
@@ -169,7 +169,7 @@ async function run() {
     names.forEach((name, i) => {
       const b = document.createElement('button')
       b.textContent = '↺ ' + name
-      b.title = 'Append loop around ' + name + ' · swap ' + cycles(P.generators[i].permutation)
+      b.title = 'Append loop around ' + name + ' · swap ' + cycles(P.generators[i]!.permutation)
       b.onclick = () => edit([...word, i])
       controls.append(b)
     })

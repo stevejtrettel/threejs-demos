@@ -27,7 +27,7 @@ export type Look = {
   walls: boolean
   floor: boolean
   reflect: boolean
-  image?: File
+  image?: File | undefined
 }
 
 export function createStudio(
@@ -175,9 +175,9 @@ export function createStudio(
       const rgb = new T.Color()
       for (let i = 0; i < points.count; ++i) {
         const t = T.MathUtils.clamp((points.getY(i) + 1.5 + points.getX(i) * 0.45) / 3.5, 0, 1)
-        if (t < 0.5) rgb.lerpColors(a, b, 2 * t)
-        else rgb.lerpColors(b, c, 2 * t - 1)
-        rgb.multiplyScalar(visibility[i])
+        if (t < 0.5) rgb.lerpColors(a!, b!, 2 * t)
+        else rgb.lerpColors(b!, c!, 2 * t - 1)
+        rgb.multiplyScalar(visibility[i]!)
         colors.setXYZ(i, rgb.r, rgb.g, rgb.b)
       }
       colors.needsUpdate = true

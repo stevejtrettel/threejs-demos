@@ -12,14 +12,14 @@ const tau = PI * 2
 function patch(nu: number, nv: number) {
   const geo = new T.PlaneGeometry(1, 1, nu, nv)
   const { uv, position, normal: normals } = geo.attributes
-  const c = new Float32Array(position.count * 3),
+  const c = new Float32Array(position!.count * 3),
     d = c.slice()
-  for (let i = 0; i < uv.count; i++) {
-    const u = tau * (uv.getX(i) - 0.5),
-      v = 2 * extent * (uv.getY(i) - 0.5)
+  for (let i = 0; i < uv!.count; i++) {
+    const u = tau * (uv!.getX(i) - 0.5),
+      v = 2 * extent * (uv!.getY(i) - 0.5)
     c.set(point(u, v, 0), i * 3)
     d.set(point(u, v, limit), i * 3)
-    normals.setXYZ(i, ...normal(u, v))
+    normals!.setXYZ(i, ...normal(u, v))
   }
   const vertices = c.slice()
   const pos = new T.BufferAttribute(vertices, 3).setUsage(T.DynamicDrawUsage)
@@ -63,7 +63,7 @@ function trim(fixed: 'u' | 'v', value: number, radius: number, material: T.Mater
   })
   const circle = Array.from({ length: sides + 1 }, (_, j) => {
     const phi = (-tau * j) / sides
-    return [cos(phi), sin(phi)]
+    return [cos(phi), sin(phi)] as const
   })
   const center = new T.Vector3(),
     B = new T.Vector3(),
@@ -77,18 +77,18 @@ function trim(fixed: 'u' | 'v', value: number, radius: number, material: T.Mater
         x = -sin(turn),
         y = cos(turn)
       for (let i = 0; i <= segments; i++) {
-        const { c, d, du, dv, n } = frames[i]
+        const { c, d, du, dv, n } = frames[i]!
         center.copy(c).multiplyScalar(a).addScaledVector(d, b)
         B.copy(du).multiplyScalar(x).addScaledVector(dv, y)
         for (let j = 0; j <= sides; j++) {
           const k = i + j * (segments + 1)
-          offset.copy(n).multiplyScalar(circle[j][0]).addScaledVector(B, circle[j][1])
-          normals.setXYZ(k, offset.x, offset.y, offset.z)
+          offset.copy(n).multiplyScalar(circle[j]![0]).addScaledVector(B, circle[j]![1])
+          normals!.setXYZ(k, offset.x, offset.y, offset.z)
           offset.multiplyScalar(radius).add(center)
-          position.setXYZ(k, offset.x, offset.y, offset.z)
+          position!.setXYZ(k, offset.x, offset.y, offset.z)
         }
       }
-      position.needsUpdate = normals.needsUpdate = true
+      position!.needsUpdate = normals!.needsUpdate = true
     },
   }
 }
@@ -221,17 +221,17 @@ export function makeSurface() {
     skin.sky.update(angle)
     waist.update(angle)
     borders.forEach(b => b.update(angle))
-    ends[0].position.set(...point(-PI, 0, angle))
-    ends[1].position.set(...point(PI, 0, angle))
-    const length = ends[0].position.distanceTo(ends[1].position)
-    chord.geometry.attributes.position.setXYZ(0, ...ends[0].position.toArray())
-    chord.geometry.attributes.position.setXYZ(1, ...ends[1].position.toArray())
-    chord.geometry.attributes.position.needsUpdate = true
-    chord.geometry.attributes.lineDistance.setX(1, length)
-    chord.geometry.attributes.lineDistance.needsUpdate = true
+    ends[0]!.position.set(...point(-PI, 0, angle))
+    ends[1]!.position.set(...point(PI, 0, angle))
+    const length = ends[0]!.position.distanceTo(ends[1]!.position)
+    chord!.geometry.attributes.position!.setXYZ(0, ...ends[0]!.position.toArray())
+    chord!.geometry.attributes.position!.setXYZ(1, ...ends[1]!.position.toArray())
+    chord!.geometry.attributes.position!.needsUpdate = true
+    chord!.geometry.attributes.lineDistance!.setX(1, length)
+    chord!.geometry.attributes.lineDistance!.needsUpdate = true
   }
   function appearance(palette: Palette, finish: Finish, grid: boolean) {
-    ;[...palette.stops, palette.ink].forEach((hex, i) => skin.colors[i].set(hex))
+    ;[...palette.stops, palette.ink].forEach((hex, i) => skin.colors[i]!.set(hex))
     lacquer.color.set(palette.curve)
     lacquer.emissive.set(palette.curve)
     edge.color.set(palette.edge)

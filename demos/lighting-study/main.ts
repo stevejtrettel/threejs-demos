@@ -73,7 +73,7 @@ function apply() {
     button.setAttribute('aria-pressed', String(name === label))
   }
   for (const readout of root.querySelectorAll('output')) {
-    readout.value = field(readout.htmlFor[0]).value + '°'
+    readout.value = field(readout.htmlFor[0]!).value + '°'
   }
   const lighting = field('lighting').value as Lighting
   get('#spin').hidden = lighting === 'none'

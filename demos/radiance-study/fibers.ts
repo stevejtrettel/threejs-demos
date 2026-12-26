@@ -11,7 +11,8 @@ export function fibers() {
     clearcoatRoughness: 0.18,
     ior: 1.52,
   })
-  const stops = [0, 1, 2].map(() => uniform(new T.Color()))
+  const color = () => uniform(new T.Color())
+  const stops = [color(), color(), color()] as const
   const band = attribute('band', 'vec2')
   const gradient = mix(
     mix(stops[0], stops[1], band.x.mul(2).saturate()),
@@ -81,7 +82,7 @@ export function fibers() {
     mesh,
     shape,
     paint(p: Palette) {
-      stops.forEach((s, i) => s.value.set(p.stops[i]))
+      stops.forEach((s, i) => s.value.set(p.stops[i]!))
     },
   }
 }

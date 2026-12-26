@@ -22,7 +22,7 @@ export async function braid(stage: HTMLElement) {
     [2, 3, -3, 2],
   ]) {
     const sun = new T.DirectionalLight(0xffffff, brightness)
-    sun.position.set(x, y, z)
+    sun.position.set(x!, y!, z)
     scene.add(sun)
   }
   const paints = colors.map(
@@ -38,18 +38,18 @@ export async function braid(stage: HTMLElement) {
     w = 0,
     h = 0
   const pos = (u: number, z: Float64Array) =>
-    new T.Vector3((u - 0.5) * (w - 80), z[0] * h * 0.21, z[1] * h * 0.21)
+    new T.Vector3((u - 0.5) * (w - 80), z[0]! * h * 0.21, z[1]! * h * 0.21)
   function draw() {
     if (!route || !w || !h) return
     group.rotation.x = angle
     const u = route.length ? t / route.length : 0
     const { points } = route.at(t)
-    points.forEach((z, i) => beads[i].position.copy(pos(u, z)))
+    points.forEach((z, i) => beads[i]!.position.copy(pos(u, z)))
     cursor.style.left = 40 + u * (w - 80) + 'px'
     const roots = route.at(0).points
     labels.querySelectorAll<HTMLElement>('b').forEach((b, j) => {
-      const z = roots[j % roots.length]
-      b.style.top = h * (0.5 - 0.21 * (Math.cos(angle) * z[0] - Math.sin(angle) * z[1])) + 'px'
+      const z = roots[j % roots.length]!
+      b.style.top = h * (0.5 - 0.21 * (Math.cos(angle) * z[0]! - Math.sin(angle) * z[1]!)) + 'px'
     })
     renderer.render(scene, camera)
   }
@@ -69,7 +69,7 @@ export async function braid(stage: HTMLElement) {
     const paths = route.permutation.map(() => [] as T.Vector3[])
     for (let j = 0; j <= count; j++) {
       const u = j / count
-      route.at(u * route.length).points.forEach((z, i) => paths[i].push(pos(u, z)))
+      route.at(u * route.length).points.forEach((z, i) => paths[i]!.push(pos(u, z)))
     }
     const radius = Math.min(6, h * 0.015, (w - 80) / (Math.max(1, route.length) * 26))
     paths.forEach((p, i) => {
@@ -78,12 +78,12 @@ export async function braid(stage: HTMLElement) {
       group.add(new T.Mesh(tube, paints[i]))
       for (const point of [p[0], p.at(-1)!]) {
         const cap = new T.Mesh(unit, paints[i])
-        cap.position.copy(point)
+        cap.position.copy(point!)
         cap.scale.setScalar(radius * 1.28)
         group.add(cap)
       }
-      beads[i].scale.setScalar(Math.max(radius * 2.25, 7))
-      group.add(beads[i])
+      beads[i]!.scale.setScalar(Math.max(radius * 2.25, 7))
+      group.add(beads[i]!)
     })
     const n = paths.length
     labels.innerHTML = Array.from({ length: n * 2 }, (_, j) => {

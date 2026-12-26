@@ -15,7 +15,7 @@
 | A vector carried around a latitude          | 195, 80             | Projection between tangent planes, converging at first order                     |
 | A curve drawn by turning circles            | 109, 152            | Coefficients of the square, and Parseval                                         |
 
-**What it shows.** All ten work, and nobody found an error in the mathematics. The calculation was longer than the page in six of the ten. The newcomer before the cleanup read about 15,000 words before a first picture. These read roughly 9,000 to 12,000 where they counted words, so the way in is found at once but the reading is still long.
+**What it shows.** All ten work, and nobody found an error in the mathematics. The calculation was longer than the page in seven of the ten. The newcomer before the cleanup read about 15,000 words before a first picture. These read roughly 9,000 to 12,000 where they counted words, so the way in is found at once but the reading is still long.
 
 ## Fixed
 

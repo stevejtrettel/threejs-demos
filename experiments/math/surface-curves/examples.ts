@@ -19,7 +19,7 @@ export function unbound() {
   const trace = lift(X, c)
   const k = g.geodesicCurvature(c, 0)
   const { length, turn } = g.transport(c)
-  const ray = g.launch(c.point(tau), turn, 0.5)
+  const ray = g.geodesic(c.point(tau), turn, 0.5)
 
   const Y = patch(bounds, cylinder)
   const second = induced(Y).transport(c)
@@ -33,7 +33,7 @@ export function owned() {
   const trace = S.lift(c)
   const k = S.geodesicCurvature(c, 0)
   const { length, turn } = S.transport(c)
-  const ray = S.launch(c.point(tau), turn, 0.5)
+  const ray = S.geodesic(c.point(tau), turn, 0.5)
 
   const T = surface(bounds, cylinder)
   const second = T.transport(T.curve(I, latitude))
@@ -49,7 +49,7 @@ export function shared() {
   const trace = lift(X, c)
   const k = g.geodesicCurvature(c, 0)
   const { length, turn } = g.transport(c)
-  const ray = g.launch(c.point(tau), turn, 0.5)
+  const ray = g.geodesic(c.point(tau), turn, 0.5)
 
   const Y = immersion(D, cylinder)
   const second = metric(Y).transport(c)

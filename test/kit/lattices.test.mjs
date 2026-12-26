@@ -268,6 +268,20 @@ test('the equation of the curve where all its terms are small', () => {
   }
 })
 
+test('Abel’s map at x = 0', () => {
+  for (const [g2, g3] of [[0, 4], [0, 1000], [complex(20, 3), complex(-70, 200)]]) {
+    const E = weierstrass(periodLattice(g2, g3))
+    for (const X of [0, 1e-9]) {
+      const y = sqrt(E.g2.mul(-X).sub(E.g3).add(4 * X ** 3))
+      for (const Y of [y, y.neg()]) {
+        const z = E.parameter([X, Y, 1])
+        close(E.wp(z), X, 1e-14, '℘(z) = x', E.g3.abs() ** (1 / 3))
+        close(E.wpPrime(z), Y, 1e-14, '℘′(z) = y')
+      }
+    }
+  }
+})
+
 test('periods of a curve give the curve back', () => {
   const next = random(41)
   const any = () => complex(200 * next() - 100, 200 * next() - 100)

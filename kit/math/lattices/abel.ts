@@ -16,10 +16,11 @@ export function parameter(curve: Curve, coordinates: Coordinates): Complex {
   checkOnCurve(curve, [X, Y, W])
   const L = curve.lattice
   const size = L.reduced.periods[0].abs()
-  // Close to infinity x = z⁻² + O(z²) and y = −2z⁻³ + O(z).
+  // Close to infinity x = z⁻² + O(z²) and y = −2z⁻³ + O(z), so z ≈ −2X/Y and W/Y ≈ −z³/2.
+  // X/Y is also small beside x = 0, where W/Y is not.
   if (Y.abs() > 0) {
     const near = X.div(Y).mul(-2)
-    if (near.abs() < 1e-5 * size && W.abs() <= Y.abs() * size ** -3) return near
+    if (near.abs() < 1e-5 * size && W.abs() <= Y.abs() * near.abs() ** 3) return near
   }
   const x = X.div(W)
   const y = Y.div(W)

@@ -58,7 +58,6 @@ export function makeChart(model: Model, host: Element, options: ChartOptions, re
       })
     },
     resetView: () => flat.setView(home),
-    dispose: () => flat.dispose(),
   }
 }
 

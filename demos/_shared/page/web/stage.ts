@@ -79,7 +79,7 @@ export async function makeStage(canvas: HTMLCanvasElement, options: StageOptions
   orbit.target.set(center.x, center.y, center.z)
   orbit.update()
   // The typings for these addons leave out the base class.
-  const events = orbit as unknown as T.EventDispatcher<{ change: object }> & { dispose(): void }
+  const events = orbit as unknown as T.EventDispatcher<{ change: object }>
   events.addEventListener('change', invalidate)
   orbit.saveState()
 
@@ -99,11 +99,5 @@ export async function makeStage(canvas: HTMLCanvasElement, options: StageOptions
     renderer, scene, camera, orbit,
     render: () => { renderer.render(scene, camera) },
     resetView: () => orbit.reset(),
-    dispose() {
-      observer.disconnect()
-      events.dispose()
-      light.dispose()
-      renderer.dispose()
-    },
   }
 }

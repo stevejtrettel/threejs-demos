@@ -48,17 +48,16 @@ export function page({ title, about = '', notes }: PageOptions) {
   pictures.append(flat)
   const problem = part('.problem')
 
-  const views: { render?(): void, resetView(): void, dispose(): void }[] = []
+  const views: { render?(): void, resetView(): void }[] = []
   let frame = 0
   let last = 0
-  let disposed = false
   const model = makeModel(invalidate)
   const controls = makeControls(model, part('.controls'), report)
 
   // Frames. One is asked for when something has changed, and at every refresh while something runs.
 
   function invalidate() {
-    if (!frame && !disposed) frame = requestAnimationFrame(show)
+    if (!frame) frame = requestAnimationFrame(show)
   }
   function show(now: number) {
     frame = 0
@@ -188,13 +187,6 @@ export function page({ title, about = '', notes }: PageOptions) {
     redo: model.redo,
     /** A value by its label, for the console: demo.find('radius').set(0.3). */
     find: model.find as (label: string) => Changeable<any>,
-    dispose() {
-      disposed = true
-      cancelAnimationFrame(frame)
-      document.removeEventListener('keydown', undoWithKeys)
-      for (const view of views) view.dispose()
-      root.remove()
-    },
   }
   Object.assign(window, { demo: made })
   return made

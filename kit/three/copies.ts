@@ -4,8 +4,8 @@ import * as T from 'three-study/webgpu'
 export type ItemColor = T.ColorRepresentation | ((k: number) => T.ColorRepresentation)
 
 /** Put the copy of each shape that belongs to one item where it goes, by
- * setting its matrix. */
-export type Place<Item> = (item: Item, matrices: readonly T.Matrix4[]) => void
+ * setting its matrix. The index k is for error messages. */
+export type Place<Item> = (item: Item, matrices: readonly T.Matrix4[], k: number) => void
 
 interface Copies<Item> {
   /** What one item is called in an error message. */
@@ -41,7 +41,7 @@ export function copies<Item>(items: readonly Item[], options: Copies<Item>) {
   const tint = new T.Color()
 
   function write(item: Item, k: number) {
-    place(item, matrices)
+    place(item, matrices, k)
     matrices.forEach((matrix, i) => {
       const target = next.matrices[i]!
       matrix.toArray(target, 16*k)

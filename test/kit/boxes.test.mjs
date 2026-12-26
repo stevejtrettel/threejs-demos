@@ -112,8 +112,9 @@ test('a piece that cannot be drawn throws, and the drawing stays as it was', () 
   assert.equal(drawing.children[0].count, 2)
 
   assert.throws(() => boxes(broken), /Box 2/)
-  assert.throws(() => disks([[[0, 0, 0], [0, 0, 0], 1]]), /two different faces/)
-  assert.throws(() => disks([[[0, 0, 0], [1, 0, 0], -1]]), /not negative/)
+  const disk = [[0, 0, 0], [1, 0, 0], 1]
+  assert.throws(() => disks([disk, [[0, 0, 0], [0, 0, 0], 1]]), /Disk 1 needs two different faces/)
+  assert.throws(() => disks([disk, [[0, 0, 0], [1, 0, 0], -1]]), /Disk 1 needs a radius that is not negative/)
   assert.throws(() => disks([[[0, 0, 0], [1, 0, 0], NaN]]), /Disk 0/)
 })
 

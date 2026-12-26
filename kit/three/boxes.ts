@@ -61,11 +61,11 @@ const middle = new T.Vector3()
 const turn = new T.Quaternion()
 const size = new T.Vector3()
 
-function placeDisk([p, q, radius]: Disk, [matrix]: readonly T.Matrix4[]) {
+function placeDisk([p, q, radius]: Disk, [matrix]: readonly T.Matrix4[], k: number) {
   axis.set(q[0] - p[0], q[1] - p[1], q[2] - p[2])
   const length = axis.length()
-  if (length === 0) throw new RangeError(`A disk needs two different faces, received (${p}) twice`)
-  if (radius < 0) throw new RangeError(`A disk needs a radius that is not negative, received ${radius}`)
+  if (length === 0) throw new RangeError(`Disk ${k} needs two different faces, received (${p}) twice`)
+  if (radius < 0) throw new RangeError(`Disk ${k} needs a radius that is not negative, received ${radius}`)
   middle.set(...p).addScaledVector(axis, 0.5)
   turnTo(axis.divideScalar(length), turn)
   matrix!.compose(middle, turn, size.set(thickness(radius), length, thickness(radius)))

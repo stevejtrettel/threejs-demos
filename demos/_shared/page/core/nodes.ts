@@ -62,6 +62,7 @@ export function step(label: string, inputs: readonly Node[], rule: Rule, drawing
       const { shown } = node
       if (shown && unchanged(now, shown.inputs)) return shown
       const value = refuseNaN(rule(...now))
+      if (value instanceof Promise) throw new TypeError('its answer comes later, and a step must answer at once')
       // An equal answer keeps the old object, so that later steps can rest.
       return { value: shown && same(value, shown.value) ? shown.value : value, inputs: now, sources }
     },

@@ -285,6 +285,12 @@ test('A button that throws leaves motion as it was', () => {
   assert.deepEqual([x.value, run.running, p.canUndo], [5, false, false])
 })
 
+test('A step that answers later is refused', () => {
+  const p = page()
+  const slow = p.step('slow', [], async () => 3)
+  assert.throws(() => slow.value, /slow: its answer comes later/)
+})
+
 test('carry is told the old and the new inputs', () => {
   const p = page()
   const a = p.control('a', 1)

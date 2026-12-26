@@ -56,7 +56,7 @@ Every value has `.value`, what the page shows now. A control or a state also has
 | `p.choice(label, options, first?)` | One of a few words or numbers, as buttons. The first by default |
 | `p.choice(label, options, { of, read, write })` | Buttons that change a state: `read(state)` returns the option that describes it, or `null`, and `write(state, option)` the next state. Returns nothing |
 | `p.formula(label, text, names)` | A typed function of the named variables: `f(1, 2)`. Knows `+ - * / ^`, `2x`, `x y`, `pi`, `e` and `sin cos tan atan sinh cosh tanh exp log ln sqrt abs` |
-| `p.step(label, inputs, (...values) => answer)` | A value worked out from others |
+| `p.step(label, inputs, (...values) => answer)` | A value worked out from others, at once. A promise is refused |
 | `p.state(label, inputs, (...values) => start, { carry? })` | A value with a past. It is dragged, changed by buttons, or moves |
 
 **When an input of a state changes, the state starts again**, unless you give `carry(old, now, before)`. It returns what survives. `now` and `before` are the lists of input values, so you can see which one changed: `carry: (old, [radius], [radiusBefore]) => …`. If it throws, the page keeps the old state and says why. List only what the start depends on. What only the motion needs goes in the list of the motion.

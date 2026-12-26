@@ -97,9 +97,11 @@ const c = chartPath([0, tau], D, t => ({
 }))
 const g = inducedMetric(X)
 const { length, turn } = g.transport(c) // π√15/2 and −π/2
-const ray = g.geodesic(c.at(tau).point, turn, 0.5)
-const trace = lift(X, ray.curve) // pass to tube(trace) in kit/three
+const ray = g.launch(c.at(tau).point, turn, 0.5)
+const trace = lift(X, ray) // pass to tube(trace) in kit/three
 ```
+
+`g.launch(point, angle, length)` starts at an angle, with unit speed, and also returns the focal points it meets as `foci`. `g.geodesic(point, velocity, to)` starts with a velocity instead, and may run backward. `g.at(point)` is the inner product there, with `inner`, `lower` and `raise`. Metrics in [any dimension](math/motion/README.md#metrics-and-geodesics) have the same `geodesic` and `at`.
 
 Use `g.arcLength(c)` for length alone and `g.transportAlong(c)` for parallel turn in the original parameter. Both permit stationary intervals. Use `g.transport(c)` for a regular guide when you also need an inverse arc-length map. All three accept `{ tolerance, maxStep }` as a second argument. The angle is measured from the first unit frame vector along increasing u. A nonzero initial angle is added to `turn`. The [typed example](../test/kit/types/latitude.ts) gets velocity from a formula instead.
 
@@ -129,7 +131,7 @@ The formula must be smooth and positive definite on the region used. The library
 
 The rectangle is a single coordinate window. It does not identify edges or switch charts. Internal integration stages must stay in the chart. Use a smaller `bounds` rectangle in the geodesic options for clipping. The full numerical solution is available as `ray.trajectory`. Both a trajectory and a drawable curve implement `Path<P>`, with a parameter interval and an `evaluate(t)` method.
 
-**Keep captured inputs stable.** Compute a ray once and pass its curve to each view. Drawing a recorded position uses only the trajectory. Calling `ray.curve.at(s)` also reconstructs the velocity from the original frame. If the frame reads a mutable slider, an old position can acquire a new velocity. Capture the parameter value at construction and create a new metric for an edit.
+**Keep captured inputs stable.** Compute a ray once and pass it to each view. Drawing a recorded position uses only the trajectory. Calling `ray.at(s)` also reconstructs the velocity from the original frame. If the frame reads a mutable slider, an old position can acquire a new velocity. Capture the parameter value at construction and create a new metric for an edit.
 
 ```ts
 import { metric } from 'kit/math'
@@ -137,10 +139,10 @@ import { metric } from 'kit/math'
 function stretched(A: number) {
   return metric(D, () => ({ A, B: 0, C: 1, omegaU: 0, omegaV: 0, K: 0 }), uv)
 }
-const before = stretched(1).geodesic([0, 0], 0, 1)
-const after = stretched(2).geodesic([0, 0], 0, 1)
-before.curve.at(0.5).velocity // [1, 0]
-after.curve.at(0.5).velocity // [0.5, 0]
+const before = stretched(1).launch([0, 0], 0, 1)
+const after = stretched(2).launch([0, 0], 0, 1)
+before.at(0.5).velocity // [1, 0]
+after.at(0.5).velocity // [0.5, 0]
 ```
 
 ## Launch geodesics from a guide
@@ -439,7 +441,7 @@ The experimental KTMF v1 file stores one triangle mesh and named piecewise linea
 ## Draw a Hopf fiber
 
 ```ts
-import { hopfCircle } from 'kit/math'
+import { hopfCircle } from 'kit/math/lie'
 import { tube } from 'kit/three'
 
 const fiber = hopfCircle([1, 0, 0])

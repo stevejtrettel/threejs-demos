@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { hopfTorus } from 'kit/math'
+import { hopf, hopfTorus } from 'kit/math/lie'
 import { model, project } from '../../demos/pinkall/model.ts'
 import { FlatHopfTorus } from '../../src/math/hopf/FlatHopfTorus.ts'
 
@@ -22,11 +22,11 @@ test('signed spherical area, nonuniform speed and passage through both poles', (
       near(torus.length, tau * Math.cos(latitude))
       near(torus.phase, sign * Math.PI * (1 - Math.sin(latitude)))
       for (const s of [0, 0.12, 0.5, 0.84, 1]) {
-        const [a, b, c, d] = torus.fiber(s).lift(0.37)
+        const q = hopf(torus.fiber(s).lift(0.37 * 2 * tau))
         const [x, y, z] = base.loop(s).point
-        near(2 * (a * c + b * d), z)
-        near(2 * (b * c - a * d), sign * y)
-        near(a * a + b * b - c * c - d * d, -x)
+        near(q[0], z)
+        near(q[1], sign * y)
+        near(q[2], -x)
       }
     }
 })
@@ -34,13 +34,13 @@ test('signed spherical area, nonuniform speed and passage through both poles', (
 test('wavy lift closes and converges with the independent discrete transport', () => {
   const t = model(0.48, 4, 0.17)
   for (const u of [0, 0.31, 0.79]) {
-    const start = t.fiber(0).lift(u)
+    const start = t.fiber(0).lift(2 * tau * u)
     t.fiber(1)
-      .lift(u)
+      .lift(2 * tau * u)
       .forEach((x, i) => near(x, start[i]))
     t.fiber(0.38)
-      .lift(u + 1)
-      .forEach((x, i) => near(x, t.fiber(0.38).lift(u)[i]))
+      .lift(2 * tau * (u + 1))
+      .forEach((x, i) => near(x, t.fiber(0.38).lift(2 * tau * u)[i]))
   }
   let previous = Infinity
   for (const samples of [256, 1024, 4096]) {
@@ -61,7 +61,7 @@ test('the marked Gram matrix is preserved up to scale by a tilted window', () =>
   for (const v of [0.03, 0.45, 0.97])
     for (const window of [null, 0.16]) {
       function f(u, v) {
-        const q = t.fiber(v).lift(u)
+        const q = t.fiber(v).lift(2 * tau * u)
         return window === null ? q : project(q, window)
       }
       const u = 0.32

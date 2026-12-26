@@ -11,7 +11,7 @@ let solves=0
 const natural=geometry(0,1)                       // independent of the bend
 const metricOf=(a:number,s:number)=>s===1?natural:geometry(a,s)
 function launch(g:typeof natural,dv:number){ solves++
-  return requireComplete(solve(geodesicProblem(g.connection,{initial:tangent(start,[3,dv]),time:[0,1]}),method)).curve }
+  return requireComplete(solve(geodesicProblem(g.connection,{initial:tangent(start,[3,dv]),time:[0,1]}),method)) }
 
 type In={angle:number,dv:number,stretch:number}
 const edits:Partial<In>[]=[

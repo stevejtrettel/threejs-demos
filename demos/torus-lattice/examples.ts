@@ -49,7 +49,8 @@ export function example(id: number, n: number): { mesh: TriangleMesh; reference:
   const { x, faces } = torus(n)
   for (let j = 0; j < n; j++) {
     const row = hopf.fiber(j / n)
-    for (let i = 0; i < 2 * n; i++) x.set(project(row.lift(i / (2 * n)), 0), 3 * (j * 2 * n + i))
+    for (let i = 0; i < 2 * n; i++)
+      x.set(project(row.lift((2 * Math.PI * i) / n), 0), 3 * (j * 2 * n + i))
   }
   return { mesh: triangleMesh({ x, faces }), reference: reducePeriod(hopf.modulus).tau }
 }

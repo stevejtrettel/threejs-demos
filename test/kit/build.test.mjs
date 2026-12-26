@@ -61,7 +61,7 @@ for (const demo of [
             : demo === 'figure-eight'
               ? '/kit/math/integrate/trajectory.ts'
               : demo === 'hopf-links'
-                ? '/kit/math/hopf.ts'
+                ? '/kit/math/lie/hopf-circle.ts'
                 : '/kit/three/sheet.ts'
     if (
       demo === 'associate-geodesic' ||

@@ -29,13 +29,13 @@ export const dh: Covector<2> = L.pull(dz)
 export const rate = pair(dh, v)
 export const gradient: Tangent<2> = metricAt(g, p).raise(dh)
 
-const ray = g.geodesic([0, 0], Math.PI / 4, 0.5)
-const velocity = velocityAt(ray.curve, 0.2)
+const ray = g.launch([0, 0], Math.PI / 4, 0.5)
+const velocity = velocityAt(ray, 0.2)
 export const ambientVelocity = linearizeAt(X, velocity.at).push(velocity)
-export const onSaddle = lift(saddle, ray.curve)
+export const onSaddle = lift(saddle, ray)
 export const inChart = lift(
   surface(D, (u, v) => [u, v, 0]),
-  ray.curve,
+  ray,
 )
 
 if (false) {

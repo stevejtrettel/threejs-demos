@@ -96,8 +96,8 @@ dh.components // [2, 1]
 gradient.components // approximately [1/3, 1/6]
 pair(M.lower(gradient), v) // approximately 5
 
-const ray = g.geodesic([0, 0], Math.PI / 4, 0.5)
-const w = velocityAt(ray.curve, 0.2)
+const ray = g.launch([0, 0], Math.PI / 4, 0.5)
+const w = velocityAt(ray, 0.2)
 const ambient = linearizeAt(X, w.at).push(w)
 ```
 

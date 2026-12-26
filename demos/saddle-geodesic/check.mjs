@@ -6,7 +6,7 @@ for (const geometry of ['induced', 'flat'])
   for (const b of [1, 2]) {
     const m = study(b, geometry)
     const g = geometry === 'flat' ? flat : curved
-    const ray = g.geodesic([0, 0], Math.atan2(b, 1), m.speed, { tolerance: 1e-12, maxStep: 0.08 })
+    const ray = g.launch([0, 0], Math.atan2(b, 1), m.speed, { tolerance: 1e-12, maxStep: 0.08 })
     let positionError = 0,
       speedError = 0,
       clockError = 0
@@ -16,7 +16,7 @@ for (const geometry of ['induced', 'flat'])
         point: [u, v],
         velocity: [a, c],
       } = m.curve.at(t)
-      const [x, y] = ray.curve.at(t * m.speed).point
+      const [x, y] = ray.at(t * m.speed).point
       const speed = Math.hypot(a, c, geometry === 'flat' ? 0 : v * a + u * c)
       positionError = Math.max(positionError, Math.hypot(x - u, y - v))
       speedError = Math.max(speedError, Math.abs(speed - m.speed))

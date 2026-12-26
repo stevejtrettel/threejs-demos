@@ -71,7 +71,7 @@ const scale = 204 / Math.PI
 function chart(answer: Answer) {
   let d = ''
   for (let i = 0; i <= 128; i++) {
-    const [u, v] = answer.shot.curve.at(i / 128).point
+    const [u, v] = answer.shot.at(i / 128).point
     d += (i ? 'L' : 'M') + scale * u + ' ' + -scale * v
     if (!i) el('launch').setAttribute('cx', String(scale * u))
   }

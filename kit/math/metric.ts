@@ -18,7 +18,10 @@ import {
   type GuidePoint,
   type RayOptions,
 } from './geodesics.ts'
+import { innerProduct } from './inner-product.ts'
+import { matrix } from './linear/matrix.ts'
 import { chartCurve } from './maps.ts'
+import { complete } from './results.ts'
 import {
   components,
   surfaceGeometry,
@@ -59,7 +62,7 @@ export function chartPath(range: Range, chart: Chart, rule: (t: number) => Guide
  * The integration chart must cover internal Runge–Kutta stages as well as the
  * solution. Use a smaller options.bounds rectangle for edge events.
  * Keep field and its captured inputs stable for the lifetime of any retained
- * ray. Its curve.at(s) reconstructs coordinate velocity from this frame. */
+ * ray. Its at(s) reconstructs coordinate velocity from this frame. */
 export function metric(chart: Chart, field: FrameField, coordinateSpace = chart.coordinateSpace) {
   checkCoordinates(chart, { coordinateSpace })
   function bounded(u: number, v: number) {
@@ -87,25 +90,72 @@ export function metric(chart: Chart, field: FrameField, coordinateSpace = chart.
     transportAlong(c: ChartPath, accuracy?: GeometryAccuracy) {
       return transportAlong(bounded, c.domain, guide(c), accuracy)
     },
-    geodesic(point: Pair, angle: number, distance: number, options?: RayOptions) {
-      const ray = geodesic(bounded, point, angle, distance, options)
-      // Drawing a recorded ray should not evaluate the metric at every sample.
-      const positions = chartCurve(ray.trajectory.domain, chart, s => {
-        const y = ray.trajectory.evaluate(s)
-        return [y[0]!, y[1]!]
-      })
-      function at(s: number): GuidePoint {
-        const y = ray.trajectory.evaluate(s)
-        const u = y[0]!,
-          v = y[1]!,
-          theta = y[2]!
-        return {
-          point: [u, v],
-          velocity: components(frame(u, v), Math.cos(theta), Math.sin(theta)),
-        }
-      }
-      return { ...ray, curve: { ...positions, chart, coordinateSpace, at } }
+    /** The inner product at a point (u, v). */
+    at([u, v]: Pair) {
+      const { A, B, C } = frame(u, v)
+      const F = A * B
+      return innerProduct(
+        matrix([
+          [A * A, F],
+          [F, B * B + C * C],
+        ]),
+        [u, v],
+      )
     },
+    launch,
+    /** The geodesic with this velocity at the start, for 0 ≤ t ≤ to, or backward
+     * if `to` is negative. Its speed is constant. */
+    geodesic(point: Pair, velocity: Pair, to: number, options?: RayOptions) {
+      const { A, B, C } = frame(...point)
+      const [x, y] = [A * velocity[0] + B * velocity[1], C * velocity[1]]
+      const speed = Math.hypot(x, y) * Math.sign(to)
+      if (!(speed !== 0 && Number.isFinite(speed * to))) {
+        throw new RangeError('Expected a finite nonzero velocity and parameter')
+      }
+      const ray = launch(
+        point,
+        Math.atan2(Math.sign(to) * y, Math.sign(to) * x),
+        speed * to,
+        options,
+      )
+      const end = ray.length / speed
+      // Dividing and multiplying again can round past the end.
+      const distance = (t: number) => Math.min(speed * t, ray.length)
+      const path = chartPath(end > 0 ? [0, end] : [end, 0], chart, t => {
+        const { point, velocity } = ray.at(distance(t))
+        return { point, velocity: [speed * velocity[0], speed * velocity[1]] }
+      })
+      return {
+        ...complete,
+        ...path,
+        coordinateSpace,
+        evaluate: (t: number) => ray.evaluate(distance(t)),
+        t: end,
+        edge: ray.edge,
+        foci: ray.foci.map(s => s / speed),
+      }
+    },
+  }
+
+  /** The geodesic leaving a point at an angle from ∂u, as a curve in arc length. */
+  function launch(point: Pair, angle: number, distance: number, options?: RayOptions) {
+    const { trajectory, ...ray } = geodesic(bounded, point, angle, distance, options)
+    // Drawing a recorded ray should not evaluate the metric at every sample.
+    const positions = chartCurve(trajectory.domain, chart, s => {
+      const y = trajectory.evaluate(s)
+      return [y[0]!, y[1]!]
+    })
+    function at(s: number): GuidePoint {
+      const y = trajectory.evaluate(s)
+      const u = y[0]!,
+        v = y[1]!,
+        theta = y[2]!
+      return {
+        point: [u, v],
+        velocity: components(frame(u, v), Math.cos(theta), Math.sin(theta)),
+      }
+    }
+    return { ...complete, ...positions, ...ray, trajectory, chart, coordinateSpace, at }
   }
 }
 

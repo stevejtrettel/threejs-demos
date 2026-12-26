@@ -1,4 +1,4 @@
-import { hopfTorus, type SphereLoop } from '../../kit/math/hopf-torus.ts'
+import { hopfTorus, hopfWindow, type SphereLoop, type SU2 } from 'kit/math/lie'
 
 export function model(wave: number, lobes: number, latitude: number) {
   const loop: SphereLoop = t => {
@@ -19,10 +19,9 @@ export function model(wave: number, lobes: number, latitude: number) {
   return { ...torus, loop }
 }
 
-// Rotate the projection window in C², then use the Hopf chart of hopf-links.
-export function project([a, b, c, d]: readonly number[], angle: number) {
+/** Turn S³ by an angle, mixing 1 with j and k with i, and look through the Hopf window. */
+export function project([w, x, y, z]: SU2, angle: number) {
   const s = Math.sin(angle),
     r = Math.cos(angle)
-  const scale = 1 / (1 + r * b! + s * d!)
-  return [(r * c! - s * a!) * scale, -(r * a! + s * c!) * scale, (r * d! - s * b!) * scale] as const
+  return hopfWindow([r * w + s * y, r * x - s * z, r * y - s * w, r * z + s * x])
 }

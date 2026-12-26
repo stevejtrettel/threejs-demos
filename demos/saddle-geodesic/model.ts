@@ -63,7 +63,8 @@ export function study(b: Slope, geometry: Geometry) {
     time: [0, 1],
   })
   const run = solve(problem, method)
-  const { curve, trajectory } = requireComplete(run)
+  const curve = requireComplete(run)
+  const { trajectory } = curve
   const speed = Math.hypot(1, b)
   const line = chartPath([0, 1], D, r => ({ point: [r, b * r], velocity: [1, b] }))
   const views = (path: typeof line) => ({ chart: lift(plane, path), surface: lift(saddle, path) })

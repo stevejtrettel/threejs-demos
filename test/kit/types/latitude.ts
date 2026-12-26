@@ -17,8 +17,8 @@ export const c = chartPathFromFormula(
 )
 export const g = inducedMetric(sphere)
 export const guide = g.transport(c)
-export const ray = g.geodesic(c.at(tau).point, guide.turn, 0.5)
-export const trace = lift(sphere, ray.curve)
+export const ray = g.launch(c.at(tau).point, guide.turn, 0.5)
+export const trace = lift(sphere, ray)
 
 function middle<P>(p: Path<P>) {
   return p.evaluate((p.domain.a + p.domain.b) / 2)

@@ -146,7 +146,7 @@ export async function scene(canvas: HTMLCanvasElement) {
     for (let j = 0; j <= M; j++) {
       const row = rows[(M - j) % M]!
       for (let i = 0; i <= N; i++)
-        position.setXYZ(j * (N + 1) + i, ...project(row.lift((i % N) / N), angle))
+        position.setXYZ(j * (N + 1) + i, ...project(row.lift((4 * Math.PI * (i % N)) / N), angle))
     }
     position.needsUpdate = true
     geometry.computeVertexNormals()

@@ -2,6 +2,7 @@ import { EvaluationError } from '../domain.ts'
 import { Dop853 } from '../integrate/dop853.ts'
 import type { OdeEvent } from '../integrate/events.ts'
 import { record } from '../integrate/integrate.ts'
+import type { Point } from '../points.ts'
 import type { StepStatus } from '../integrate/types.ts'
 import type { MechanicalSystem } from './mechanical.ts'
 import type { MetricField } from './metric.ts'
@@ -40,8 +41,8 @@ class RecordableDop853 extends Dop853 {
   }
 }
 
-/** The geodesic with a given starting point and velocity, for affine parameter
- * 0 ≤ s ≤ to. A negative end follows it backward. g(v, v) is constant along the
+/** The geodesic with a given starting point and velocity, as a curve in the
+ * affine parameter 0 ≤ s ≤ to. A negative end follows it backward. g(v, v) is constant along the
  * curve, so a unit vector gives arc length and a null vector gives a light ray.
  *
  * It can end early, at a terminal event or where the coordinates break down.
@@ -64,13 +65,17 @@ export function geodesic(
   const run = record(solver, start, { from: 0, to, events, maxSteps })
   const { trajectory } = run
   if (!trajectory) throw new Error('Geodesic could not start: ' + run.reason)
+  const evaluate = (s: number): Point => Array.from(trajectory.evaluate(s).subarray(0, n))
   return {
     ...run,
     trajectory,
+    domain: trajectory.domain,
+    coordinateSpace: g.space as object,
+    evaluate,
     at(s: number) {
-      const state = trajectory.evaluate(s)
-      const q = state.slice(0, n)
-      return { point: q, velocity: g.at(q).raise(state.subarray(n)) }
+      const point = evaluate(s)
+      const momentum = trajectory.evaluate(s).subarray(n)
+      return { point, velocity: Array.from(g.at(point).raise(momentum)) as Point }
     },
   }
 }

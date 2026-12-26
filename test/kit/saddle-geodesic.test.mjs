@@ -51,14 +51,14 @@ test('handwritten connection, formula immersion and unit-speed frame agree under
     for (const geometry of ['induced', 'flat']) {
       const run = study(b, geometry)
       const g = geometry === 'flat' ? flat : curved
-      const ray = g.geodesic([0, 0], Math.atan2(b, 1), run.speed, {
+      const ray = g.launch([0, 0], Math.atan2(b, 1), run.speed, {
         tolerance: 1e-12,
         maxStep: 0.08,
       })
       for (let i = 0; i <= 24; i++) {
         const t = i / 24
         const a = run.curve.at(t),
-          q = ray.curve.at(run.speed * t)
+          q = ray.at(run.speed * t)
         const [u, v] = a.point,
           [du, dv] = a.velocity
         near(Math.hypot(du, dv, geometry === 'flat' ? 0 : v * du + u * dv), run.speed)
@@ -100,7 +100,7 @@ test('an affine solve owns launch data and both views replay without evaluating 
   const problem = geodesicProblem(source, { point: [0, 0], velocity, time: [0, 1] })
   velocity.fill(0)
   assert.equal(calls, 0)
-  const { curve } = requireComplete(solve(problem, method))
+  const curve = requireComplete(solve(problem, method))
   const before = calls
   assert.ok(before > 0)
   const endpoint = curve.at(1)
@@ -113,7 +113,7 @@ test('an affine solve owns launch data and both views replay without evaluating 
   assert.equal(calls, before)
   near(endpoint.point[1], 1.81342781124)
   const back = geodesicProblem(source, { ...endpoint, time: [1, 0] })
-  const arrived = requireComplete(solve(back, method)).curve.at(0)
+  const arrived = requireComplete(solve(back, method)).at(0)
   near(arrived.point[0], 0)
   near(arrived.point[1], 0)
   near(arrived.velocity[1], 2)
@@ -133,8 +133,8 @@ test('an inner exit, insufficient chart coverage and a step budget have distinct
   assert.equal(exit.kind, 'partial')
   assert.equal(exit.report.edge, 'uMax')
   near(exit.coverage[1], 0.35)
-  near(exit.prefix.curve.evaluate(exit.coverage[1])[0], 0.35)
-  assert.throws(() => exit.prefix.curve.at(0.4), EvaluationError)
+  near(exit.prefix.evaluate(exit.coverage[1])[0], 0.35)
+  assert.throws(() => exit.prefix.at(0.4), EvaluationError)
   assert.throws(
     () => requireComplete(exit),
     e => e.cause === exit,
@@ -182,5 +182,5 @@ test('stopping for an interval preserves length and transport but breaks the inv
       method,
     ),
   )
-  near(curved.arcLength(rest.curve), 0)
+  near(curved.arcLength(rest), 0)
 })

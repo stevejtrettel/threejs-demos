@@ -95,7 +95,7 @@ test('mistakes in a metric are reported', () => {
     /not symmetric/,
   )
   assert.throws(() => pullback(sphere, hyperbolic), /target of the map/)
-  assert.throws(() => pullback(sphere).at([1, 2]), /3 finite components/)
+  assert.throws(() => pullback(sphere).at([1, 2]), /3 finite coordinates/)
   assert.throws(() => pullback(sphere).geodesic([0, 0, 0], [1, 0, 0], 1), /inverse metric/)
   assert.throws(() => pullback(sphere).gradient(scalar(half, x => x)), /scalar formula/)
 })
@@ -169,10 +169,10 @@ test('a torus agrees with the surface geometry of the kit', () => {
     return [r.mul(u.cos()), r.mul(u.sin()), v.sin()]
   })
   const surface = inducedMetric(surfaceFromFormula(chart([-20, 20], [-20, 20]), X))
-  const reference = surface.geodesic([0, 0.4], 1.1, 10, { tolerance: 1e-12 })
-  const { velocity } = reference.curve.at(0)
+  const reference = surface.launch([0, 0.4], 1.1, 10, { tolerance: 1e-12 })
+  const { velocity } = reference.at(0)
   const ray = pullback(X).geodesic([0, 0.4], velocity, 10, { tolerance: 1e-12 })
-  for (const s of [2.5, 5, 10]) close(ray.at(s).point, reference.curve.at(s).point, 2e-10)
+  for (const s of [2.5, 5, 10]) close(ray.at(s).point, reference.at(s).point, 2e-10)
 })
 
 test('light bends around a black hole by the known amount', () => {

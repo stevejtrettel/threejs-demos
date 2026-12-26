@@ -1,6 +1,6 @@
 import { EvaluationError } from '../domain.ts'
-import { lu } from '../linear/lu.ts'
-import type { Matrix } from '../linear/matrix.ts'
+import { lu } from './lu.ts'
+import type { Matrix } from './matrix.ts'
 
 /** Factor the metric G at the point q, to solve G v = a. Pivots allow any
  * signature. A singular matrix or an overflow is an EvaluationError, which a

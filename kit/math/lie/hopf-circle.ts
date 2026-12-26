@@ -1,10 +1,10 @@
-import { EvaluationError, type Triple } from './domain.ts'
-import { curve } from './maps.ts'
+import { EvaluationError, type Triple } from '../domain.ts'
+import { curve } from '../maps.ts'
 
 /**
- * The oriented Euclidean circle over a unit base point, in the identity
- * window of src/math/hopf/HopfChart.ts. No clipping or display scale.
- * The north fiber projects to a line, outside the domain of this function.
+ * The circle that `hopfWindow` makes of the fiber over a unit vector. The north
+ * fiber becomes a line, so it is outside the domain of this function.
+ * The parameter is the angle around the drawn circle, not along the fiber.
  *
  * Set (z1,z2) = (b exp(iq), a exp(i(q-θ))) with q increasing. The window
  * is (Re z2, -Re z1, Im z2)/(1+Im z1). Taking θ as base longitude,

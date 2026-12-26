@@ -1,4 +1,5 @@
-export { metricOn, pullback, diagonal, type MetricField, type InnerProduct } from './metric.ts'
+export { metricOn, pullback, diagonal, type MetricField } from './metric.ts'
+export type { InnerProduct } from '../inner-product.ts'
 export { type Geodesic, type GeodesicOptions } from './geodesic.ts'
 export { hamiltonianSystem, type HamiltonianSystem } from './system.ts'
 export { mechanicalSystem, type MechanicalSystem } from './mechanical.ts'

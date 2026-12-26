@@ -76,12 +76,12 @@ export function study(inputs: Inputs = initial, integrator = method) {
     const shot =
       previous && sameMetric && previous.inputs.dv === dv ? previous.shot : launch(inputs)
     const X = previous && sameHeight && sameBend ? previous.X : immersion(angle, stretch)
-    const lifted = lift(X, shot.curve)
+    const lifted = lift(X, shot)
     function probe(t: number) {
       const {
         point: [u, v],
         velocity,
-      } = shot.curve.at(t)
+      } = shot.at(t)
       return { u, v, velocity, position: X.evaluate(u, v), normal: unitNormal(u, v, stretch) }
     }
     return Object.freeze({ inputs: Object.freeze(inputs), shot, X, lifted, probe })

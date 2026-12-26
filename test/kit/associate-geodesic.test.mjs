@@ -124,7 +124,7 @@ test('launch extremes stay inside the cut and conserve affine speed and cyclic m
           const {
             point: [u, v],
             velocity: [a, b],
-          } = shot.curve.at(i / 50)
+          } = shot.at(i / 50)
           assert.ok(D.contains(u, v) && Math.abs(u) < 2.74 && Math.abs(v) < 1.1)
           const [E, F, G] = shot.metric.first(v)
           near(E * a + F * b, 3 * E0 + F0 * dv, 1e-10)

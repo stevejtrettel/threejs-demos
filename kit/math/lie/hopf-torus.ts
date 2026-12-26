@@ -1,12 +1,20 @@
-import type { Triple } from './domain.ts'
-import { Dop853 } from './integrate/dop853.ts'
-import { record } from './integrate/integrate.ts'
+import type { Triple } from '../domain.ts'
+import { Dop853 } from '../integrate/dop853.ts'
+import { record } from '../integrate/integrate.ts'
+import { requireComplete } from '../results.ts'
+import type { SU2 } from './su2.ts'
 
-type Spinor = readonly [number, number, number, number]
+// The calculation uses z₁ = a + ib and z₂ = c + id. In the notation of `hopf` these
+// are z₁ = w + iz and z₂ = y + ix, so the unit quaternion is [a, d, c, b].
+type Spinor = readonly [a: number, b: number, c: number, d: number]
 export type SphereLoop = (t: number) => { point: Triple; velocity: Triple }
 const tau = 2 * Math.PI
 
-/** Horizontal lift of a regular closed unit-sphere curve on [0,1].
+/** The flat torus in S³ over a regular closed curve of unit vectors on [0,1]:
+ * `fiber(v).lift(s)` is a unit quaternion on the fiber over the point at the
+ * fraction v of the curve's length.
+ *
+ * It follows the horizontal lift of the curve.
  * P = (I + [[z,x+iy],[x-iy,-z]])/2 projects onto the Hopf line.
  * Differentiating Pq=q with Pq'=0 gives q'=P'q, including at poles.
  * phaseNear chooses a marking among phases differing by full turns. */
@@ -47,9 +55,7 @@ export function hopfTorus(loop: SphereLoop, phaseNear = 0) {
     },
     { atol: 1e-12, rtol: 1e-12, hmax: 1 / 64 },
   )
-  const result = record(solver, [...initial, 0], { from: 0, to: 1 })
-  if (result.kind !== 'complete' || !result.trajectory)
-    throw new Error('Hopf lift: ' + result.reason)
+  const result = requireComplete(record(solver, [...initial, 0], { from: 0, to: 1 }))
   const path = result.trajectory,
     q = result.y,
     length = q[4]!
@@ -82,11 +88,12 @@ export function hopfTorus(loop: SphereLoop, phaseNear = 0) {
     const norm = Math.hypot(A, B, C, D)
     return {
       t,
-      lift(u: number): Spinor {
-        const r = tau * u - phase * v,
+      /** The point at 0 ≤ s ≤ 4π along the fiber, as in `hopfFiber`. */
+      lift(s: number): SU2 {
+        const r = s / 2 - phase * v,
           co = Math.cos(r) / norm,
           si = Math.sin(r) / norm
-        return [A * co - B * si, B * co + A * si, C * co - D * si, D * co + C * si]
+        return [A * co - B * si, D * co + C * si, C * co - D * si, B * co + A * si]
       },
     }
   }

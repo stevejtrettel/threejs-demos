@@ -1,4 +1,5 @@
-import { distance, hopfCircle, type Triple } from 'kit/math'
+import { distance, type Triple } from 'kit/math'
+import { hopfCircle } from 'kit/math/lie'
 
 export const tau = 2 * Math.PI
 // The clearance calculation in test/kit/hopf.test.mjs uses these same limits.

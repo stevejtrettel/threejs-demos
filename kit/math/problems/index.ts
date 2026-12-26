@@ -117,7 +117,7 @@ function solution(problem: GeodesicProblem, trajectory: Trajectory) {
     const y = trajectory.evaluate(t)
     return { point: [y[0]!, y[1]!], velocity: [y[2]!, y[3]!] }
   })
-  return { trajectory, curve: { ...curve, coordinateSpace: problem.coordinateSpace } }
+  return { ...curve, trajectory, coordinateSpace: problem.coordinateSpace }
 }
 
 type Stop = StopReason | 'event' | EvaluationError

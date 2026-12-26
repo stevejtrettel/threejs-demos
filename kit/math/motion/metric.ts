@@ -1,22 +1,11 @@
 import { compile } from '../functions/execute.ts'
 import { differential, scalar, type Expr, type Formula, type Space } from '../functions/formula.ts'
-import type { Matrix } from '../linear/matrix.ts'
+import { innerProduct, type InnerProduct } from '../inner-product.ts'
 import { components, matrixReader, pullbackComponents, type Rows } from './components.ts'
-import { checkInvertible, factorMetric } from './inverse.ts'
 import { mechanicalSystem, type MechanicalSystem } from './mechanical.ts'
 import { geodesic, type Geodesic, type GeodesicOptions } from './geodesic.ts'
 
 type Vector = ArrayLike<number>
-
-/** The metric at one point. Vectors and covectors are lists of components. */
-export interface InnerProduct {
-  readonly matrix: Matrix
-  inner(u: Vector, v: Vector): number
-  /** The covector g(v, ·). */
-  lower(v: Vector): Float64Array
-  /** The vector v with g(v, ·) = a. */
-  raise(a: Vector): Float64Array
-}
 
 /** A metric of any signature on one coordinate patch of any dimension. */
 export interface MetricField {
@@ -26,6 +15,8 @@ export interface MetricField {
   at(point: Vector): InnerProduct
   /** The vector field ∇f, defined by g(∇f, ·) = df. */
   gradient(f: Formula): (point: Vector) => Float64Array
+  /** The geodesic with this velocity at the start, for 0 ≤ s ≤ to. It is a curve
+   * in the coordinates of the patch, so `lift` puts it on a surface. */
   geodesic(point: Vector, velocity: Vector, to: number, options?: GeodesicOptions): Geodesic
 }
 
@@ -58,32 +49,14 @@ export function metricField(components: Formula): MetricField {
   const n = space.size
   const read = matrixReader(components)
 
-  function vector(x: Vector) {
+  const vector = (x: Vector) => {
     const copy = Float64Array.from(x)
     if (copy.length !== n || !copy.every(Number.isFinite)) {
-      throw new RangeError(`Expected ${n} finite components on ${space.name}`)
+      throw new RangeError(`Expected ${n} finite coordinates on ${space.name}`)
     }
     return copy
   }
-
-  function at(point: Vector): InnerProduct {
-    const matrix = read(vector(point))
-    function lower(v: Vector) {
-      return matrix.mulInto(new Float64Array(n), vector(v))
-    }
-    return {
-      matrix,
-      lower,
-      raise(a) {
-        checkInvertible(matrix, point)
-        return factorMetric(matrix, point).solveInto(new Float64Array(n), vector(a))
-      },
-      inner(u, v) {
-        const a = lower(v)
-        return vector(u).reduce((sum, x, i) => sum + x * a[i]!, 0)
-      },
-    }
-  }
+  const at = (point: Vector) => innerProduct(read(vector(point)), point)
 
   // Prepared on first use, then shared by every geodesic of this metric.
   let flow: MechanicalSystem | undefined

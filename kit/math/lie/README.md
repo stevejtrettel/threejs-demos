@@ -82,15 +82,17 @@ The rotations about i are `SL2R.exp([[0, -1], [1, 0]], t)`. This turns the plane
 `hopf(q)` is the point of S² where the rotation q takes the north pole. `hopfLift(p)` is one point of the fiber over p. It is continuous except at the south pole, where some jump is unavoidable. Multiply on the right to go around the fiber.
 
 ```ts
-import { SU2, hopf, hopfLift, stereographic } from 'kit/math/lie'
+import { curve } from 'kit/math'
+import { hopf, hopfFiber, stereographic } from 'kit/math/lie'
 
-const q = hopfLift([1, 0, 0])
-const fiber = (t: number) => SU2.mul(q, SU2.exp([0, 0, 1], t)) // 0 ≤ t < 4π
-hopf(fiber(2)) // [1, 0, 0]
-stereographic(fiber(2)) // a point of R³ to draw
+const fiber = hopfFiber([1, 0, 0]) // a curve in S³, for 0 ≤ t ≤ 4π
+hopf(fiber.evaluate(2)) // [1, 0, 0]
+const circle = curve(fiber.domain, t => stereographic(fiber.evaluate(t))) // in space, to draw
 ```
 
-`stereographic([w, x, y, z])` is (x, y, z)/(1 + w). It throws at -1, which lies on the fiber over the north pole.
+- `stereographic([w, x, y, z])` is (x, y, z)/(1 + w). It throws at -1, which lies on the fiber over the north pole.
+- `hopfWindow` is the same projection from another point, used by [hopf-links](../../../demos/hopf-links/model.ts) and [pinkall](../../../demos/pinkall/model.ts). It draws the fiber over the north pole as the vertical axis. `hopfCircle(p)` gives the circles it draws directly, with `center`, `axis` and `radius`.
+- `hopfTorus(loop)` is the flat torus of all the fibers over a closed curve on the sphere. `torus.fiber(v).lift(t)` is the point at t along the fiber over the fraction v of the curve, and `torus.modulus` its conformal type.
 
 ## A rigid body
 

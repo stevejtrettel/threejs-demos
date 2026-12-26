@@ -14,7 +14,7 @@ import { view3d } from './view.ts'
 const natural = geometry(0, 1)      // the metric does not depend on the bend
 const metric = (angle: number, stretch: number) => stretch === 1 ? natural : geometry(angle, stretch)
 const launch = (g: typeof natural, dv: number) => requireComplete(solve(
-  geodesicProblem(g.connection, { initial: tangent(start, [3, dv]), time: [0, 1] }), method)).curve
+  geodesicProblem(g.connection, { initial: tangent(start, [3, dv]), time: [0, 1] }), method))
 
 const p = page({ title: 'Bending a <i>geodesic</i>', about: 'Bend a catenoid into a helicoid. At natural height the metric is fixed and the same geodesic travels with the sheet.' })
 const angle = p.slider('Bend', { min: 0, max: Math.PI/2, value: Math.PI/6, format: a => Math.round(a*180/Math.PI) + '°' })

@@ -10,7 +10,7 @@ Press **G** to add a subtle [parameter grid](../../kit/README.md#draw-a-grid-on-
 
 ## What can another illustration use?
 
-- [`hopfCircle`](../../kit/math/hopf.ts) returns a regular `kit/math` space curve with the geometry of its circle and the differential scale of the projection. [Draw one fiber](../../kit/README.md#draw-a-hopf-fiber) with a few lines of code.
+- [`hopfCircle`](../../kit/math/lie/hopf-circle.ts) returns a regular `kit/math` space curve with the geometry of its circle and the differential scale of the projection. [Draw one fiber](../../kit/README.md#draw-a-hopf-fiber) with a few lines of code.
 - [`tube`](../../kit/three/tube.ts) sweeps a constant or varying radius around any regular sampled curve. The same buffers serve successive curves. A closed tube distributes residual frame twist over the loop.
 - The light and dark [palettes](../../demos/_shared/studies/palettes.ts) already serve several studies.
 - [`cartoon`](../../kit/three/cartoon.ts) is a TSL material for any smooth mesh with normals. It uses a camera-relative light, three bands of color and a fine silhouette.

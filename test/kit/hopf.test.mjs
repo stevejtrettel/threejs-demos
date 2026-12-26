@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { curve, dot, EvaluationError, hopfCircle, norm, sub } from 'kit/math'
+import { curve, dot, EvaluationError, norm, sub } from 'kit/math'
+import { hopfCircle } from 'kit/math/lie'
 import { tube } from 'kit/three'
 import { basePoint, family, limits, presets, tau } from '../../demos/hopf-links/model.ts'
 import { project, unproject } from '../../demos/hopf-links/globe.ts'

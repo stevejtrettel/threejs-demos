@@ -18,7 +18,6 @@ export { curve, chartCurve, surface, patch, lift } from './maps.ts'
 export type { Path, Curve, Patch, Surface } from './maps.ts'
 export { grid, sample, sampleInto } from './sampling.ts'
 export type { GridPlan, Samples } from './sampling.ts'
-export { hopfCircle } from './hopf.ts'
 export { refine } from './refine.ts'
 export type { RefinementOptions } from './refine.ts'
 export { mpLightCone } from './light-cone.ts'
@@ -62,7 +61,6 @@ export {
   type GeometryAccuracy,
   type RayOptions,
 } from './geodesics.ts'
-export { hopfTorus, type SphereLoop } from './hopf-torus.ts'
 export {
   coordinateView,
   coordinateMap,
@@ -70,6 +68,7 @@ export {
   type CoordinateShape,
 } from './coordinate-view.ts'
 export { chartPath, metric, inducedMetric, type ChartPath, type Metric } from './metric.ts'
+export type { InnerProduct } from './inner-product.ts'
 export { vector, Vector, type VectorInput } from './linear/vector.ts'
 export { matrix, Matrix } from './linear/matrix.ts'
 export { lu, type LU } from './linear/lu.ts'

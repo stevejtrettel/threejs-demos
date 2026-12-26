@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Dop853, EvaluationError, hopfCircle, matrix, integrate } from 'kit/math'
+import { Dop853, EvaluationError, matrix, integrate } from 'kit/math'
 import { complex, finite, I, infinity } from 'kit/math/complex'
 import {
   classify,
@@ -19,6 +19,9 @@ import {
   SO3,
   stereographic,
   SU2,
+  hopfCircle,
+  hopfFiber,
+  hopfWindow,
 } from 'kit/math/lie'
 
 // A repeatable random number in [-1, 1).
@@ -328,9 +331,8 @@ test('Hopf fibers project to the circles found by hopfCircle', () => {
     for (let j = 0; j < 8; j++) {
       const q = SU2.mul(lift, SU2.exp([0, 0, 1], (j * Math.PI) / 2))
       near(hopf(q), base, 1e-14)
-      // hopfCircle writes z₁ = w + iz, z₂ = y + ix and projects from z₁ = -i.
-      const [w, x, y, z] = q
-      const p = [y / (1 + z), -w / (1 + z), x / (1 + z)]
+      const p = hopfWindow(q)
+      near(hopfFiber(base).evaluate((j * Math.PI) / 2), q, 1e-14)
       const offset = p.map((value, i) => value - center[i])
       near(norm(offset), circle.radius, 1e-12 * circle.radius ** 2)
       near(

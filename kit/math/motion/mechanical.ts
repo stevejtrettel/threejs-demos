@@ -11,7 +11,7 @@ import {
 } from '../functions/formula.ts'
 import type { NumericalMap } from '../functions/maps.ts'
 import { bilinear, matrixReader } from './components.ts'
-import { checkInvertible, factorMetric } from './inverse.ts'
+import { checkInvertible, factorMetric } from '../linear/inverse.ts'
 import type { MetricField } from './metric.ts'
 import { inputsOf, odeSystem, type HamiltonianSystem } from './system.ts'
 

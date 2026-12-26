@@ -1,6 +1,6 @@
 // Run with node --import ./scripts/reg-alias.mjs scripts/validate-hopf-kit.ts
 import assert from 'node:assert/strict'
-import { hopfCircle } from 'kit/math'
+import { hopfCircle } from 'kit/math/lie'
 import { basePoint, HopfChart } from '../src/math/hopf/HopfChart.ts'
 
 const chart = new HopfChart({ cutoffRadius: Infinity })

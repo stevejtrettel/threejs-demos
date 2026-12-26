@@ -1,0 +1,11 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true
+  },
+  "include": [
+    "**/*.ts", "../studies/hdr.d.ts",
+    "../../tangent-line/*.ts", "../../rolling-home/*.ts", "../../volume-by-slices/*.ts", "../../torus-point/*.ts"
+  ]
+}

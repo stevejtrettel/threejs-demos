@@ -3,27 +3,19 @@ import { dot, mix, texture, uniform, uv, vec2 } from 'three-study/tsl'
 import { chart } from 'kit/math'
 import { formula, space, surfaceFromFormula } from 'kit/math/functions'
 import type { Matrix2 } from 'kit/math/lie'
-import { axes, curve, figure, line, points, region, type Drawing, type Pair } from 'kit/figure'
-import { sheet } from 'kit/three'
-import { lab, slider, tabs } from '../_shared/studies/lab.ts'
-import { movingStage } from '../_shared/studies/moving-stage.ts'
+import { axes, curve, line, points, region, type Drawing, type Pair } from 'kit/figure'
+import { page, paint, sheet } from '../_shared/page/index.ts'
 import { determinant, examples, inverse, isInvertible, kind, loopLengths, power } from './model.ts'
 import { patterns, patternTexture, type Pattern } from './patterns.ts'
-import './style.css'
 
 const STEPS = 8
 const names = Object.keys(examples) as (keyof typeof examples)[]
 const patternNames = Object.keys(patterns) as Pattern[]
 
-const page = lab({
-  title: 'Matrices on a <em>torus</em>',
-  description: 'A matrix of whole numbers moves the plane and keeps the grid, so it moves the torus. Repeat it. Some come back, some shear steadily, and some mix everything.',
-  sidebar: tabs('example', 'Matrix', names) + tabs('pattern', 'Pattern', patternNames) +
-    `<div class="pair"><section><div id="area"></div><div id="lattice" class="graph"></div></section>
-    <section><div>Length after n steps</div><div id="growth" class="graph"></div></section></div>`,
-  controls: slider('n', 'Times applied', 0, STEPS, 1),
-  hint: '',
-  math: `<h2>The symmetries of a torus</h2>
+const p = page({
+  title: 'Matrices on a torus',
+  about: 'A matrix of whole numbers moves the plane and keeps the grid, so it moves the torus. Repeat it. Some come back, some shear steadily, and some mix everything.',
+  notes: `<h2>The symmetries of a torus</h2>
   <p>The torus is the plane with (x, y), (x + 1, y) and (x, y + 1) counted as one point. A matrix A with whole number entries respects this. Its columns are the images of the two loops, red and blue.</p>
   <p>The map can be undone exactly when the determinant is 1 or −1, so that A⁻¹ also has whole number entries. The parallelogram then has area 1.</p>
   <p>The torus shows the pattern <b>carried by Aⁿ</b>. The color at a point p is the color the pattern had at A⁻ⁿp.</p>
@@ -33,11 +25,50 @@ const page = lab({
   <p><b>It stretches</b> along one direction and shrinks along another by the same factor. Lengths grow by that factor at each step, so on this logarithmic scale they lie along a line. This is Arnold’s cat map when A has rows 2 1 and 1 1.</p>
   <p>After many steps the stripes are finer than a pixel, and the picture shows their average color.</p>`,
 })
-const stage = await movingStage(page.canvas, { eye: [0, 7.4, 7.2], floor: -1.6 })
 
-const xy = space('x and y', 2)
-const xyz = space('space', 3)
-const torus = surfaceFromFormula(chart([0, 1], [0, 1]), formula(xy, xyz, (x, y) => {
+/** What the reader has drawn, and the last such matrix that has an inverse. */
+interface Choice {
+  readonly drawn: Matrix2
+  readonly A: Matrix2
+}
+const choose = (drawn: Matrix2, { A }: Choice): Choice => ({ drawn, A: isInvertible(drawn) ? drawn : A })
+const choice = p.state('matrix', [], (): Choice => ({ drawn: examples.Twist, A: examples.Twist }))
+p.choice('Matrix', names, {
+  of: choice,
+  read: ({ drawn }) => names.find(name => String(examples[name]) === String(drawn)) ?? null,
+  write: (choice, name) => choose(examples[name], choice),
+})
+const pattern = p.choice('Pattern', patternNames)
+
+// While playing, apply the matrix again every so often and fade to the result.
+const PAUSE = 1.8
+const FADE = 0.6
+const steps = p.state('steps', [], () => ({ n: 1, since: FADE }))
+p.slider('Times applied', {
+  of: steps, read: ({ n }) => n, write: (_steps, n) => ({ n, since: FADE }),
+  min: 0, max: STEPS, step: 1,
+})
+p.motion('Repeat', steps, [], ({ n, since }, dt) =>
+  since + dt > PAUSE ? { n: (n + 1) % (STEPS + 1), since: 0 } : { n, since: since + dt })
+const n = p.step('n', [steps], ({ n }) => n)
+const A = p.step('A', [choice], ({ A }) => A)
+
+const matrixName = p.step('name', [A, n], (A, n) => `A = ${show(A)}${n === 1 ? '' : `, A${'⁰¹²³⁴⁵⁶⁷⁸'[n]} = ${show(power(A, n))}`}`)
+p.readout('', [matrixName], name => name)
+p.readout('', [choice], describe)
+
+const lattice = p.chart({
+  x: [-3.4, 3.4], y: [-3.4, 3.4], equal: true, zoom: false,
+  caption: 'Drag the corners. The columns of A are the images of the two loops',
+})
+const growth = p.chart({
+  x: [-0.4, STEPS + 0.4], y: [0.7, 5000], log: 'y', zoom: false, caption: 'Length of the two loops after n steps',
+})
+const stage = await p.space({ up: 'y', radius: 2.6, from: [0, 7.4, 7.2], floor: -1.6, caption: 'The pattern carried by Aⁿ' })
+
+// The torus
+
+const torus = surfaceFromFormula(chart([0, 1], [0, 1]), formula(space('x and y', 2), space('space', 3), (x, y) => {
   // The loop y = 0 runs along the top, and x = 0 faces the viewer, with y going up.
   const around = x.mul(2*Math.PI)
   const tube = y.mul(2*Math.PI)
@@ -57,74 +88,72 @@ function seenThrough(map: T.TextureNode<'vec4'>) {
     },
   }
 }
-const textures = patternNames.map(patternTexture)
-const map: T.TextureNode<'vec4'> = texture(textures[0]!)
+const textures = new Map(patternNames.map(name => [name, patternTexture(name)]))
+const map: T.TextureNode<'vec4'> = texture(textures.get(patternNames[0]!)!)
 const before = seenThrough(map)
 const after = seenThrough(map)
 const blend = uniform(1)
-const material = new T.MeshPhysicalNodeMaterial({ roughness: 0.4, clearcoat: 0.6 })
+const material = paint('white', { bothSides: true })
 material.colorNode = mix(before.color, after.color, blend)
-material.side = T.DoubleSide
-const mesh = sheet(torus, { samples: [193, 97], material })
-mesh.castShadow = mesh.receiveShadow = true
-stage.scene.add(mesh)
+stage.draw('torus', [], () => sheet(torus, material, { samples: [193, 97] }))
+p.show('pattern', [pattern], name => { map.value = textures.get(name)! })
+p.show('powers', [A, n], (A, n) => {
+  before.set(inverse(power(A, n === 0 ? STEPS : n - 1)))
+  after.set(inverse(power(A, n)))
+})
+p.show('fade', [steps], ({ since }) => { blend.value = Math.min(1, since/FADE) })
 
-const look = {
-  background: { color: 'transparent' }, axis: { color: 'var(--muted)' }, number: { color: 'var(--muted)', font: 11 },
-  label: { color: 'var(--text)' }, point: { color: 'var(--muted)', size: 3 }, curve: { color: 'var(--text)' },
-}
-const lattice = figure(page.el('lattice'), {
-  x: [-3.4, 3.4], y: [-3.4, 3.4], equal: true, zoom: false, title: 'The images of the two loops', look,
-})
-const growth = figure(page.el('growth'), {
-  x: [-0.4, STEPS + 0.4], y: [0.7, 5000], log: 'y', zoom: false, title: 'Length of the images of the two loops', look,
-})
-const nodes: Pair[] = []
-for (let x = -3; x <= 3; x++) for (let y = -3; y <= 3; y++) nodes.push([x, y])
+// The figures
+
 const lightA = '#f0764f'
 const lightB = '#3aa3c2'
+const nodes: Pair[] = []
+for (let x = -3; x <= 3; x++) for (let y = -3; y <= 3; y++) nodes.push([x, y])
 
-/** What the reader has drawn, and the last such matrix that has an inverse. */
-let drawn: Matrix2 = examples.Twist
-let A: Matrix2 = drawn
-
-function drawFigures(n: number) {
+lattice.draw('lattice', [choice], ({ drawn, A }) => {
   const [[a, b], [c, d]] = drawn
   const valid = isInvertible(drawn)
   const found = kind(A)
   const directions: Drawing = valid && found.type === 'stretch' ? [
-    line([0, 0], found.along, { color: 'var(--accent)', width: 1.2, dash: [5, 4] }),
-    line([0, 0], found.across, { color: 'var(--muted)', width: 1.2, dash: [2, 4] }),
+    line([0, 0], found.along, { role: 'point', width: 1.2, dash: [5, 4] }),
+    line([0, 0], found.across, { role: 'muted', width: 1.2, dash: [2, 4] }),
   ] : []
-  lattice.draw([
-    points(nodes),
+  return [
+    points(nodes, { role: 'muted' }),
     directions,
-    region([[0, 0], [a, c], [a + b, c + d], [b, d]], { color: valid ? 'var(--accent)' : 'var(--muted)', fill: 0.3 }),
+    region([[0, 0], [a, c], [a + b, c + d], [b, d]], { role: valid ? 'second' : 'muted', fill: 0.3 }),
     curve([[0, 0], [a, c]], { color: lightA, width: 3 }),
     curve([[0, 0], [b, d]], { color: lightB, width: 3 }),
     points([[a, c]], { color: lightA, size: 13 }),
     points([[b, d]], { color: lightB, size: 13 }),
-  ])
-
-  page.el('area').textContent = `Drag the corners · area ${Math.abs(determinant(drawn))}`
-
+  ]
+})
+lattice.grab(choice, {
+  press: (pointer, { drawn: [[a, b], [c, d]] }) => pointer.near([[a, c], [b, d]]),
+  move(pointer, choice, column) {
+    const [x, y] = pointer.at.map(t => Math.max(-3, Math.min(3, Math.round(t)))) as [number, number]
+    const [[a, b], [c, d]] = choice.drawn
+    const next: Matrix2 = column === 0 ? [[x, b], [y, d]] : [[a, x], [c, y]]
+    return String(next) === String(choice.drawn) ? choice : choose(next, choice)
+  },
+})
+growth.draw('growth', [A, n], (A, n) => {
   const lengths = Array.from({ length: STEPS + 1 }, (_, k) => loopLengths(power(A, k)))
-  const red = lengths.map(([length], k): Pair => [k, length])
-  const blue = lengths.map(([, length], k): Pair => [k, length])
-  growth.draw([
-    axes({ place: 'edge', xTicks: [0, 2, 4, 6, 8].map(k => [k, String(k)] as const) }),
-    curve(red, { color: lightA, width: 1.5 }), points(red, { color: lightA, size: 5 }),
-    curve(blue, { color: lightB, width: 1.5 }), points(blue, { color: lightB, size: 5 }),
-    points([red[n]!], { color: lightA, size: 11 }), points([blue[n]!], { color: lightB, size: 11 }),
-  ])
-}
-
-function describe() {
-  if (!isInvertible(drawn)) {
-    const area = Math.abs(determinant(drawn))
-    return area === 0 ? 'This flattens the torus onto a loop. It has no inverse, so the picture has not changed.'
-      : `This covers the torus ${area} times. It has no inverse, so the picture has not changed.`
+  const track = (loop: 0 | 1, color: string) => {
+    const dots = lengths.map((pair, k): Pair => [k, pair[loop]])
+    return [curve(dots, { color, width: 1.5 }), points(dots, { color, size: 5 }), points([dots[n]!], { color, size: 11 })]
   }
+  return [
+    axes({ place: 'edge', xTicks: [0, 2, 4, 6, 8].map(k => [k, String(k)] as const) }),
+    track(0, lightA),
+    track(1, lightB),
+  ]
+})
+
+function describe({ drawn, A }: Choice) {
+  const area = Math.abs(determinant(drawn))
+  if (area === 0) return 'This flattens the torus onto a loop. It has no inverse, so the picture has not changed.'
+  if (area !== 1) return `This covers the torus ${area} times. It has no inverse, so the picture has not changed.`
   const found = kind(A)
   if (found.type === 'finite') return found.order === 1 ? 'Nothing moves' : `Back to the start after ${found.order} steps`
   if (found.type === 'shear') return 'Shears: lengths grow steadily'
@@ -134,71 +163,4 @@ function describe() {
 function show(M: Matrix2) {
   const number = (x: number) => String(x).replace('-', '−')
   return `(${M[0].map(number).join(' ')} ; ${M[1].map(number).join(' ')})`
-}
-
-lattice.grab<{ column: 0 | 1 }>({
-  press: pointer => {
-    const [[a, b], [c, d]] = drawn
-    const column = pointer.near([[a, c], [b, d]])
-    return column === null ? null : { column: column as 0 | 1 }
-  },
-  move: (pointer, { column }) => {
-    const [x, y] = pointer.at.map(t => Math.max(-3, Math.min(3, Math.round(t)))) as [number, number]
-    const [[a, b], [c, d]] = drawn
-    const next: Matrix2 = column === 0 ? [[x, b], [y, d]] : [[a, x], [c, y]]
-    if (String(next) === String(drawn)) return
-    choose(next)
-    page.select('example', names.findIndex(name => String(examples[name]) === String(next)))
-  },
-})
-
-function choose(next: Matrix2) {
-  drawn = next
-  if (isInvertible(next)) A = next
-  page.invalidate()
-}
-function setSteps(n: number) {
-  page.input('n').value = String(n)
-  page.output('n')
-}
-
-let chosen = 0
-page.bind('example', index => {
-  chosen = index
-  choose(examples[names[index]!])
-})
-page.bind('pattern', index => { map.value = textures[index]! })
-page.input('n').addEventListener('input', () => page.toggle(false))
-page.el('reset').onclick = () => {
-  choose(examples[names[Math.max(chosen, 0)]!])
-  page.select('example', chosen)
-  setSteps(0)
-  sinceStep = 0
-  stage.resetView()
-}
-stage.onOrbit(page.invalidate)
-addEventListener('resize', page.invalidate)
-
-// While playing, apply the matrix again every so often and fade to the result.
-const PAUSE = 1.8
-const FADE = 0.6
-let sinceStep = 0
-page.start(seconds => {
-  sinceStep += seconds
-  if (sinceStep > PAUSE) {
-    sinceStep = 0
-    setSteps((page.value('n') + 1) % (STEPS + 1))
-  }
-  const n = page.value('n')
-  before.set(inverse(power(A, n === 0 ? STEPS : n - 1)))
-  after.set(inverse(power(A, n)))
-  blend.value = seconds ? Math.min(1, sinceStep/FADE) : 1
-  drawFigures(n)
-  page.el('hint').textContent = `A = ${show(A)}${n === 1 ? '' : `, A${superscript(n)} = ${show(power(A, n))}`}`
-  page.el('stats').textContent = describe()
-  stage.render()
-})
-
-function superscript(n: number) {
-  return '⁰¹²³⁴⁵⁶⁷⁸'[n]
 }

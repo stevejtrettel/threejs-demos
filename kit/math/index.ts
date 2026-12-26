@@ -16,6 +16,8 @@ export {
 } from './points.ts'
 export { curve, chartCurve, surface, patch, lift } from './maps.ts'
 export type { Path, Curve, Patch, Surface } from './maps.ts'
+export { atUnitSpeed, circle, revolve, through } from './curves.ts'
+export { root } from './root.ts'
 export { grid, sample, sampleInto } from './sampling.ts'
 export type { GridPlan, Samples } from './sampling.ts'
 export { refine } from './refine.ts'

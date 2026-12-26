@@ -1,7 +1,8 @@
 .demo-page {
   --ink: #2a3238; --paper: #f7f5f0; --accent: #c2410c; --line: #2a323826;
-  height: 100dvh; padding: 24px 36px 18px;
-  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 8px;
+  height: 100dvh; padding: 24px 36px 18px; overflow-y: auto;
+  /* In a low window, such as a phone on its side, the page scrolls and the pictures keep a height. */
+  display: grid; grid-template-rows: auto auto minmax(280px, 1fr) auto; gap: 8px;
   color: var(--ink); background: var(--paper); font: 15px/1.5 system-ui;
 }
 .demo-page, .demo-page * { box-sizing: border-box; }
@@ -59,7 +60,7 @@
 /* On a phone everything stands in one column that scrolls. The picture in space stays in view, so
  * that what a slider does can be seen, and leaves an edge to scroll by. */
 @media (max-width: 800px) {
-  .demo-page { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 24px; overflow-y: auto; }
+  .demo-page { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 24px; }
   .demo-page > * { flex: none; }
   .demo-page header { grid-template-columns: 1fr; justify-items: start; gap: 6px; }
   .demo-page header p { grid-row: auto; margin: 0; }

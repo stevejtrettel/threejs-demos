@@ -9,6 +9,7 @@
     "./math/continuation": "./math/continuation/index.ts",
     "./math/discrete": "./math/discrete/index.ts",
     "./math/functions": "./math/functions/index.ts",
+    "./math/spaces": "./math/spaces/index.ts",
     "./math/lie": "./math/lie/index.ts",
     "./math/lattices": "./math/lattices/index.ts",
     "./math/mechanisms": "./math/mechanisms/index.ts",

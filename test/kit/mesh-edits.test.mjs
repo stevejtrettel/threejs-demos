@@ -132,6 +132,14 @@ test('a long run of edits agrees with the half-edge study', () => {
   }
 })
 
+/** Every boundary loop, starting from its smallest vertex. */
+function rims(C) {
+  return C.loops().map(loop => {
+    const k = loop.indexOf(Math.min(...loop))
+    return [...loop.slice(k), ...loop.slice(0, k)]
+  }).sort((a, b) => a[0] - b[0])
+}
+
 test('contractions agree with the half-edge study, number by number', () => {
   for (const shape of [0, 1, 2, 3]) {
     const mesh = triangleMesh(example(shape))
@@ -175,6 +183,7 @@ test('contractions agree with the half-edge study, number by number', () => {
     const { mesh: after, fields } = work.finish()
     assert.deepEqual(after.geometry().faces, reference.indices())
     assert.equal(connectivity(after).loops().length, reference.boundary.length)
+    assert.deepEqual(rims(C), rims(connectivity(after)))
     const now = after.geometry().x
     assert.ok(fields.height.coefficients().every((z, v) => z === now[3 * v + 2]))
   }

@@ -191,7 +191,7 @@ if (now.contractible(1)) {
 }
 ```
 
-`contractible(h)` says whether an edge can shrink without pinching the surface. Like `flippable`, it checks connectivity only, so a contraction can still fold the surface. Compare the normals of the triangles around the tail before and after if that matters. A flipped edge keeps its number. Split edges add new numbers at the end.
+`contractible(h)` says whether an edge can shrink without pinching the surface or pulling its boundary inside. The direction matters: from the boundary inward it is `false`, and the twin may still be fine. Like `flippable`, it checks connectivity only, so a contraction can still fold the surface. Compare the normals of the triangles around the tail before and after if that matters. A flipped edge keeps its number. Split edges add new numbers at the end.
 
 Halfedge numbers belong to one connectivity. Those of `C` are also right in `work` until its first edit. After `finish`, call `connectivity(after)` and start again.
 

@@ -1,0 +1,27 @@
+.lab .graph {
+  width: min(31vw, 460px);
+  height: 24vh;
+  touch-action: none;
+}
+/* The page strokes every svg, for its icons. */
+.graph svg {
+  stroke: none;
+  outline: none;
+}
+.graph > div {
+  min-height: 0 !important;
+}
+@media (max-width: 930px), (max-aspect-ratio: 112/100) {
+  .lab .settings {
+    top: calc(100dvh - 342px);
+  }
+  .lab .settings section > .graph {
+    display: block;
+    width: 90vw;
+    height: 120px;
+  }
+  .lab .stage {
+    top: calc(50% - 110px);
+    width: min(90vw, 100dvh - 460px);
+  }
+}

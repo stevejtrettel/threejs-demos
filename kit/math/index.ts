@@ -32,3 +32,4 @@ export { newton, correctLevelSet, type NewtonOptions, type LevelSetOptions } fro
 export { nonlinearLeastSquares, type FitOptions } from './linear/fit.ts'
 export { qr, type QR, type RankOptions } from './linear/qr.ts'
 export { svd, type SVD, type SVDOptions } from './linear/svd.ts'
+export { partition, samplePoint, riemannSum, type SampleRule } from './riemann-sum.ts'

@@ -1,0 +1,16 @@
+/* On a phone, put one figure below the other and let the page scroll. */
+@media (max-width: 700px) {
+  body {
+    overflow: auto !important;
+  }
+  .figure-page {
+    height: auto;
+  }
+  .figure-page .figures {
+    flex-direction: column;
+  }
+  .figure-page .figures > div {
+    flex: none !important;
+    height: 330px;
+  }
+}

@@ -51,6 +51,7 @@ Label text can contain `x_1`, `x_{12}`, `e^{-t}` and Greek letters. A label look
 | `area(f, { base?, … })` | The area between f and `base`, which is 0, another height or another function |
 | `vertical(c, style?)`, `horizontal(c, style?)` | The lines x = c and y = c |
 | `line(point, direction, style?)` | The whole line. The tangent to a graph is `line([x, f(x)], [1, slope])` |
+| `arrows(list, { length?, anchor?, … })` | An arrow for each `[point, vector]`, as long as the vector or `length` pixels long. [Guide](../three/arrows.md) |
 | `contours(f, values, { every? })` | The curves f(x, y) = c for each c in the list |
 | `axes({ x?, y?, place?, grid?, xTicks?, yTicks? })` | Axes with names and round numbers. `place: 'edge'` keeps them at the sides. `grid` is `'x'`, `'y'` or `'xy'` |
 

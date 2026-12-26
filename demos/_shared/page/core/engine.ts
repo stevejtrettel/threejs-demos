@@ -112,13 +112,14 @@ export function makeEngine(wake: () => void) {
     try { run() } finally { open = outer }
   }
   /** Close an edit. Controls keep what was asked for, even if it fails. A state has nothing on the
-   * page to show that with, so it goes back to what the page shows. */
-  function close(edit: Edit) {
+   * page to show that with, so it goes `back`: after a drag to the last place that worked, and
+   * after a button to where it was before, because a button does all of its work or none. */
+  function close(edit: Edit, back = (state: Source) => edit.touched.get(state)) {
     settle()
     const states = [...edit.touched.keys()].filter(source => source.kind === 'state')
     if (failure && states.length) {
       const why = failure
-      for (const state of states) state.wanted = state.shown
+      for (const state of states) state.wanted = back(state)
       changed()
       settle()
       if (!failure) refusal = why
@@ -180,7 +181,7 @@ export function makeEngine(wake: () => void) {
       },
       release() {
         if (!held.delete(source)) return
-        close(edit)
+        close(edit, state => state.shown)
       },
     }
   }

@@ -66,7 +66,7 @@ Every value has `.value`, what the page shows now. A control or a state also has
 | Call | What it does |
 | --- | --- |
 | `p.motion(label, state, inputs, (state, dt, ...values) => next, { running? })` | Moves a state or a slider by itself, with a button “Run: label” that starts and stops it. `dt` is in seconds, at most 0.05. Running from the beginning unless `running: false`. Returns `{ running, start(), stop(), advance(dt) }`. `advance` moves it once, running or not. In a button, starting or advancing it belongs to the button's undo |
-| `p.button(label, () => …)` | Whatever it changes is one edit. |
+| `p.button(label, () => …)` | Whatever it changes is one edit. If the page cannot follow, no state changes |
 | `chart.grab(value, { press, move })`, `space.grab(value, { press, move })` | Lets the reader drag a value |
 | `p.undo()`, `p.redo()`, `p.reset()` | There are always buttons for these, and ⌘Z. “Start again” puts every value and view back, and can be undone |
 

@@ -259,6 +259,19 @@ test('While a value is held, nothing else makes an undo of it', () => {
   assert.deepEqual([x.value, p.canUndo], [0, false])
 })
 
+test('A button does all of its work or none, even if it reads a value on the way', () => {
+  const p = page()
+  const x = p.state('x', [], () => 0)
+  const y = p.state('y', [], () => 0)
+  p.step('check', [y], y => { if (y > 2) throw new RangeError('too big') })
+  p.edit('Both', () => {
+    x.set(1)
+    y.set(x.value + 5)
+  })
+  assert.deepEqual([x.value, y.value, p.canUndo], [0, 0, false])
+  assert.match(p.problem!.message, /too big/)
+})
+
 test('A button that throws leaves motion as it was', () => {
   const p = page()
   const x = p.state('x', [], () => 5)

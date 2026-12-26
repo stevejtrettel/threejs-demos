@@ -18,6 +18,8 @@ export type Chart = ReturnType<typeof makeChart>
 export function makeChart(model: Model, host: Element, options: ChartOptions, report: (error: unknown) => void) {
   const flat: Figure = figure(host, options)
   let drawn = false
+  /** What starting again goes back to. */
+  let home: Partial<View> = { x: options.x, y: options.y }
   return {
     /** The kit's figure, for anything not offered here. */
     figure: flat,
@@ -34,7 +36,10 @@ export function makeChart(model: Model, host: Element, options: ChartOptions, re
     },
     /** Let the visible part of the plane depend on values. */
     window<const I extends readonly Known<any>[]>(label: string, inputs: I, rule: (...inputs: Values<I>) => Partial<View>) {
-      model.drawing(label, inputs, rule, { x: options.x, y: options.y }, view => flat.setView(view))
+      model.drawing(label, inputs, rule, home, view => {
+        flat.setView(view)
+        home = { ...home, ...view }
+      })
     },
     /** Let the reader drag a value. */
     grab<S, Grip>(value: Changeable<S>, grab: Grab<Pointer, S, Grip>) {
@@ -43,7 +48,7 @@ export function makeChart(model: Model, host: Element, options: ChartOptions, re
       // The kit's figure says nothing at the release, but its events pass through here.
       flat.element.addEventListener('lostpointercapture', release)
     },
-    resetView: () => flat.setView({ x: options.x, y: options.y }),
+    resetView: () => flat.setView(home),
     dispose: () => flat.dispose(),
   }
 }

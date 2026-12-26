@@ -36,6 +36,7 @@ export type Controls = ReturnType<typeof makeControls>
  * page cannot show it. `report` is told about errors in the author's functions. */
 export function makeControls(model: Model, bar: HTMLElement, report: (error: unknown) => void) {
   const refreshers: (() => void)[] = []
+  const restarters: (() => void)[] = []
 
   /** Keep numbers from pushing the page about: their place may grow and never shrinks. Sentences may. */
   function steady(element: HTMLElement) {
@@ -200,6 +201,7 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
       const reason = document.createElement('small')
       const row = labeled(label, input, reason)
       let typed: Formula | undefined
+      restarters.push(() => { typed = undefined })
       following(input, value, () => {
         reason.textContent = ''
         try {
@@ -212,7 +214,7 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
       })
       refreshers.push(() => {
         const asked = model.asked(value)!
-        if (asked !== typed) {         // undo, or a button, has changed it
+        if (asked !== typed) {         // undo, a button or a new start has changed it
           input.value = asked.text
           reason.textContent = ''
           typed = asked
@@ -253,5 +255,7 @@ export function makeControls(model: Model, bar: HTMLElement, report: (error: unk
       model.drawing(`readout “${label}”`, inputs, checked, '', words => { output.textContent = words === null ? '–' : String(words) })
     },
     refresh: () => refreshers.forEach(refresh => refresh()),
+    /** Forget words that could not be read. Everything else starts again with the model. */
+    restart: () => restarters.forEach(restart => restart()),
   }
 }

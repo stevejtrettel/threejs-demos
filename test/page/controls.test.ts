@@ -71,3 +71,17 @@ test('Typing something and taking it back leaves undo working', () => {
   assert.equal(n.value, 0)
 })
 
+test('Starting again clears words that could not be read', () => {
+  const { model, controls, input } = setup()
+  controls.formula('f', 'sin(x)', ['x'])
+  controls.refresh()
+  input().value = 'sin('
+  input().send('input', 'change')
+  controls.refresh()
+  assert.equal(input().value, 'sin(')
+  model.reset()
+  controls.restart()
+  controls.refresh()
+  assert.equal(input().value, 'sin(x)')
+})
+

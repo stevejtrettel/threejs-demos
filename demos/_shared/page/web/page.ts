@@ -104,6 +104,7 @@ export function page({ title, about = '', notes }: PageOptions) {
   again!.addEventListener('click', reset)
   function reset() {
     model.reset()
+    controls.restart()
     for (const view of views) view.resetView()
   }
   function undoWithKeys(event: KeyboardEvent) {

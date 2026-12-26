@@ -355,6 +355,8 @@ test('poles, singular curves and impossible periods are errors', () => {
   assert.throws(() => lattice(0, I), /cannot be 0/)
   assert.throws(() => theta(complex(1, -1)), RangeError)
   assert.throws(() => lattice(1, I).pointsWithin(-1), RangeError)
+  // Few rows, but one of them is very long.
+  assert.throws(() => lattice(1, complex(0, 1e10)).pointsWithin(4e6), RangeError)
 })
 
 function unit(p) {

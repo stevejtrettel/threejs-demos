@@ -97,7 +97,7 @@ function shortest(basis: ReducedBasis, z: Scalar) {
 function pointsWithin({ periods: [w1, w2], tau }: ReducedBasis, radius: number) {
   // Measure in units of |ω₁|. The row nω₂ + ℤω₁ has height n Im τ.
   const r = radius / w1.abs()
-  if (!(r >= 0 && r * r / tau.im < 1e6)) throw new RangeError('Expected a radius with fewer than about 3 million points')
+  if (!(r >= 0 && r + r * r / tau.im < 1e6)) throw new RangeError('Expected a radius with fewer than about 3 million points')
   const points: Complex[] = []
   const rows = Math.floor(r / tau.im)
   for (let n = -rows; n <= rows; n++) {

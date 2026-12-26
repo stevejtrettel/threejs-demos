@@ -2,7 +2,6 @@
 // DLMF §23.8 and §27.14. Here q = e^{2πiτ}. The DLMF uses e^{iπτ}.
 import { EvaluationError } from '../domain.ts'
 import { complex, exp, I, type Complex } from '../complex/index.ts'
-import { checkPeriods } from './lattice.ts'
 import { reduceBasis } from './reduce.ts'
 
 /** Enough for n⁵qⁿ to fall below rounding. */
@@ -46,8 +45,9 @@ export function modularForms(tau: Complex) {
  * same for every basis of a lattice. It grows like e^{2π Im τ} for reduced τ
  * and overflows when that passes 10³⁰⁸, at Im τ ≈ 113. */
 export function kleinJ(tau: Complex) {
-  if (!(tau.im > 0)) throw new EvaluationError('outside', 'kleinJ', tau.re, tau.im)
-  const { E4, Delta } = modularForms(reduceBasis(checkPeriods(complex(1), tau)).tau)
+  // Closer to the real axis than this the reduction has no digits left, as in `lattice`.
+  if (!(tau.im > 1e-12 * tau.abs())) throw new EvaluationError('outside', 'kleinJ', tau.re, tau.im)
+  const { E4, Delta } = modularForms(reduceBasis([complex(1), tau]).tau)
   if (Delta.abs() < 1e-307) throw new EvaluationError('nonfinite', 'kleinJ', tau.re, tau.im)
   return E4.pow(3).div(Delta)
 }

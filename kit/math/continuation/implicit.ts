@@ -1,269 +1,110 @@
-// Local maps on F(q)=0. No bar-specific knowledge in this file.
-import { EvaluationError } from '../domain.ts'
-import {
-  formula,
-  makeJet,
-  pushJet,
-  series as along,
-  compile,
-  compileLinearization,
-  space,
-  stack,
-  taylor,
-  type Formula,
-  type Local,
-  type NumericalMap,
-} from '../functions/index.ts'
-import { seededTaylor } from '../functions/taylor.ts'
-import { check, dot, factor, max, type Vector } from './rows.ts'
+import { formula, space, taylor, type Formula } from '../functions/index.ts'
+import { localChart, type Conditions } from './chart.ts'
+import { equations } from './jacobian.ts'
+import { check, dot, factor, max, type Factorization, type Vector } from './rows.ts'
 
-export function evaluator(f: Formula) {
-  const n = f.source.size,
-    m = f.target.size
-  const run = compile(f),
-    at = compileLinearization(f)
-  const seed = new Float64Array(m)
-  function value(x: Vector) {
-    const out = new Float64Array(m)
-    run(check(x, n), out)
-    return out
-  }
-  function jacobian(x: Vector) {
-    const L = at(check(x, n))
-    const rows = Array.from({ length: m }, (_, i) => {
-      const row = new Float64Array(n)
-      seed[i] = 1
-      try {
-        L.pull(seed, row)
-      } finally {
-        seed[i] = 0
-      }
-      return row
-    })
-    return { value: L.value, rows }
-  }
-  return { value, jacobian }
-}
-
-function tangentCoordinates(F: Formula, x: Vector, basis: Vector[]) {
-  return formula(F.source, space('local tangent coordinates', basis.length), (...q) =>
-    basis.map(v => q.map((qi, i) => qi.sub(x[i]!).mul(v[i]!)).reduce((a, b) => a.add(b))),
-  )
-}
-
-type Options = {
-  // Author-supplied local coordinates, e.g. six leg lengths.
+export interface ChartOptions extends Conditions {
+  /** The coordinates to use, such as the lengths of six legs. By default,
+   * orthogonal projection to the tangent space. */
   drivers?: Formula
-  // Permit an exploratory chart only with explicit acknowledgement.
+  /** Allow equations that depend on each other at the center. The chart then
+   * assumes that the rank stays the same nearby, which a derivative at one point
+   * cannot show. Asking for it says that you know this. */
   probeDependencies?: boolean
-  /** Caller-supplied restrictions on driver coordinates and recovered points. */
-  domain?: (u: Vector) => boolean
-  accepts?: (point: Vector, u: Vector) => boolean
 }
 
-export function levelSet(F: Formula, rtol = 1e-10, tol = 1e-11) {
-  if (!(tol > 0 && Number.isFinite(tol))) throw new RangeError('Expected a positive tolerance')
-  const n = F.source.size,
-    m = F.target.size
-  const f = evaluator(F)
-  const path2 = taylor(F, 2, 'path')
+/** The solutions of F(x) = 0: the directions of motion at a point, and
+ * coordinates near it. */
+export function levelSet(F: Formula, rankTolerance = 1e-10, tolerance = 1e-11) {
+  if (!(tolerance > 0 && Number.isFinite(tolerance)))
+    throw new RangeError('Expected a positive tolerance')
+  const n = F.source.size
+  const m = F.target.size
+  const { value: residual, jacobian } = equations(F)
+  const alongPath = taylor(F, 2, 'path')
+
+  /** The kernel of the derivative at a point, and which equations are independent. */
   function inspect(point: Vector) {
     const x = check(point, n).slice()
-    const { rows, value } = f.jacobian(x)
-    if (max(value) > tol) throw new RangeError('Point is off the constraint set')
-    const A = factor(rows, rtol)
-    const basis = A.kernel()
-    function second(v: Vector) {
-      check(v, n)
-      const data = new Float64Array(3 * n)
-      for (let i = 0; i < n; i++) {
-        data[3 * i] = x[i]!
-        data[3 * i + 1] = v[i]!
-      }
-      const j = path2.at(data)
-      if (max(j.partial(1)) > tol * 10 * (1 + max(v)))
-        throw new RangeError('Expected a linearized motion')
-      const rhs = j.partial(2).map(a => -a)
-      const acceleration = A.solve(rhs)
-      const gap = rhs.map((b, i) => dot(rows[i]!, acceleration) - b)
-      // e_i - solve^T(row_i) is a left null vector. Nonzero work on
-      // the quadratic term obstructs every possible acceleration.
-      let i = 0
-      for (let k = 1; k < m; k++) if (Math.abs(gap[k]!) > Math.abs(gap[i]!)) i = k
-      const stress = A.transpose(rows[i]!).map(z => -z)
-      stress[i] = stress[i]! + 1
-      return { acceleration, gap: max(gap), stress, work: dot(stress, rhs) }
+    const { rows, value } = jacobian(x)
+    if (max(value) > tolerance) throw new RangeError('Point is off the constraint set')
+    const A = factor(rows, rankTolerance)
+    return {
+      rank: A.rank,
+      active: A.active,
+      basis: A.kernel(),
+      /** The acceleration of a motion with velocity v, or why there is none. */
+      second: (v: Vector) => secondOrder(rows, A, curvature(x, v)),
     }
-    return { rank: A.rank, active: A.active, basis, second }
   }
-  function chart(point: Vector, options: Options = {}) {
+
+  /** D²F(v, v) at x, for a velocity with DF(v) = 0. */
+  function curvature(x: Vector, v: Vector) {
+    check(v, n)
+    const line = new Float64Array(3 * n)
+    for (let i = 0; i < n; i++) {
+      line[3 * i] = x[i]!
+      line[3 * i + 1] = v[i]!
+    }
+    const image = alongPath.at(line)
+    if (max(image.partial(1)) > tolerance * 10 * (1 + max(v)))
+      throw new RangeError('Expected a linearized motion')
+    return image.partial(2)
+  }
+
+  /** Coordinates on the level set near a point. */
+  function chart(point: Vector, options: ChartOptions = {}) {
     const center = check(point, n).slice()
     const { rank, active, basis, second } = inspect(center)
-    const d = n - rank
-    if (!d) throw new RangeError('No infinitesimal freedom')
-    if (rank < m && !options.probeDependencies)
-      throw new RangeError('Dependent equations require a separate branch study')
+    if (rank === n) throw new RangeError('No infinitesimal freedom')
     if (rank < m) {
-      // A smooth chart would admit a second derivative for every direction.
-      // Check a basis and pair sums to include all quadratic cross terms.
-      for (let i = 0; i < d; i++)
-        for (let j = 0; j <= i; j++) {
-          const v = i === j ? basis[i]! : basis[i]!.map((z, k) => z + basis[j]![k]!)
-          if (second(v).gap > 50 * tol)
-            throw new RangeError('Second-order obstruction to a smooth chart')
-        }
+      if (!options.probeDependencies)
+        throw new RangeError('Dependent equations require a separate branch study')
+      for (const v of quadraticTests(basis))
+        if (second(v).gap > 50 * tolerance)
+          throw new RangeError('Second-order obstruction to a smooth chart')
     }
-    const G = options.drivers ?? tangentCoordinates(F, center, basis)
-    if (G.source !== F.source || G.target.size !== d) throw new TypeError('Wrong driver spaces')
-    const g = evaluator(G),
-      origin = g.value(center)
-    function local(x: Vector) {
-      const a = f.jacobian(x),
-        b = g.jacobian(x)
-      const B = factor([...active.map(i => a.rows[i]!), ...b.rows], rtol)
-      if (B.rank !== n) {
-        if (factor(a.rows, rtol).rank !== rank) throw new RangeError('Constraint rank changed')
-        throw new RangeError('Singular local coordinates, try different drivers or recenter')
-      }
-      function solve(rhs: Vector) {
-        check(rhs, m + d)
-        const selected = new Float64Array(n)
-        active.forEach((i, j) => (selected[j] = rhs[i]!))
-        selected.set(rhs.subarray(m), rank)
-        const z = B.solve(selected)
-        const limit = 50 * tol * (1 + max(rhs))
-        for (let i = 0; i < m; i++)
-          if (Math.abs(dot(a.rows[i]!, z) - rhs[i]!) > limit)
-            throw new RangeError('Incompatible differentiated constraints')
-        for (let i = 0; i < d; i++)
-          if (Math.abs(dot(b.rows[i]!, z) - rhs[m + i]!) > limit)
-            throw new RangeError('Inaccurate driver derivative')
-        return z
-      }
-      return {
-        rows: a.rows,
-        a: a.value,
-        b: b.value,
-        solve,
-        transpose: B.transpose,
-        correction: B.solve,
-      }
-    }
-    const start = local(center)
-    const { domain, accepts } = options
-    function recover(u: Vector) {
-      check(u, d)
-      if (domain && !domain(u.slice()))
-        throw new EvaluationError('outside', 'local parameter domain', ...u)
-      let x: Vector = center.slice(),
-        L = start
-      for (let step = 0; step <= 16; step++) {
-        const error = L.b.map((z, i) => u[i]! - z)
-        const residual = Math.max(max(L.a), max(error))
-        const b = new Float64Array(n)
-        active.forEach((i, j) => (b[j] = -L.a[i]!))
-        b.set(error, rank)
-        const dx = L.correction(b)
-        // A small residual can hide a large displacement near a fold.
-        // Test the full Newton correction, never a damped step.
-        const correction = max(dx)
-        if (residual <= tol && correction <= tol) {
-          // Newton iterates generally leave the variety and can have higher rank.
-          if (rank < m && factor(L.rows, rtol).rank !== rank)
-            throw new RangeError('Constraint rank changed')
-          if (accepts && !accepts(x.slice(), u.slice()))
-            throw new EvaluationError('outside', 'requested branch', ...u)
-          return { x, L, step, correction, residual }
-        }
-        if (step === 16) break
-        let accepted = false
-        for (let h = 1; h >= 1 / 128; h /= 2) {
-          const y = x.map((v, j) => v + h * dx[j]!)
-          const next = Math.max(max(f.value(y)), max(g.value(y).map((z, i) => u[i]! - z)))
-          if (next < residual) {
-            x = y
-            L = local(y)
-            accepted = true
-            break
-          }
-        }
-        if (!accepted) break
-      }
-      throw new RangeError('Unresolved chart solve')
-    }
-    // A degree-j unknown only enters through the same bordered Jacobian.
-    // Evaluate the known terms once per total degree, solve each monomial,
-    // then expose the completed degree to the next pass.
-    let system: Formula | undefined
-    function correct(u: Vector) {
-      const { x, L, step, correction, residual } = recover(u)
-      const differential: Local = {
-        value: x,
-        push(seed, out) {
-          if (out.length !== n) throw new RangeError('Wrong output size')
-          const rhs = new Float64Array(m + d)
-          rhs.set(check(seed, d), m)
-          out.set(L.solve(rhs))
-        },
-        pull(seed, out) {
-          if (out.length !== d) throw new RangeError('Wrong output size')
-          out.set(L.transpose(seed).subarray(rank))
-        },
-      }
-      return {
-        differential,
-        iterations: step,
-        residual,
-        correction,
-        tolerance: tol,
-        rankTolerance: rtol,
-      }
-    }
-    const lift: NumericalMap = {
-      pushJet(input) {
-        const { x, L } = recover(input.value)
-        const plan = seededTaylor((system ??= stack(F, G)), input)
-        const data = new Float64Array(plan.inputSize),
-          residual = new Float64Array(plan.outputSize)
-        const rhs = new Float64Array(m + d)
-        x.forEach((v, i) => (data[i * plan.size] = v))
-        let j = 1
-        for (let k = 1; k <= input.order; k++) {
-          plan.run(data, residual)
-          for (; j < plan.size && plan.degree[j] === k; j++) {
-            const incoming = input.coefficient(...plan.alpha[j]!)
-            for (let i = 0; i < m + d; i++)
-              rhs[i] = (i < m ? 0 : incoming[i - m]!) - residual[i * plan.size + j]!
-            const q = L.solve(rhs)
-            for (let i = 0; i < n; i++) data[i * plan.size + j] = q[i]!
-          }
-        }
-        return makeJet(input.source, F.source, input.point, input.order, (...alpha) => {
-          const index = plan.slot(...alpha)
-          return x.map((_, i) => data[i * plan.size + index]!)
-        })
-      },
-      source: G.target,
-      target: F.source,
-      run(u, out) {
-        if (out.length !== n) throw new RangeError('Wrong output size')
-        out.set(recover(u).x)
-      },
-      linearize(u) {
-        return correct(u).differential
-      },
-    }
-    function series(direction: Vector, k: number) {
-      const result = along(lift, origin, direction, k)
-      return {
-        coefficients: Array.from({ length: k + 1 }, (_, i) => result.coefficient(i)),
-        observe(h: Formula) {
-          if (h.source !== F.source) throw new TypeError('Wrong observation space')
-          return pushJet(h, result)
-        },
-      }
-    }
-    return { origin: origin.slice(), lift, correct, series, drivers: G, dependent: m - rank }
+    const drivers = options.drivers ?? tangentCoordinates(F, center, basis)
+    if (drivers.source !== F.source || drivers.target.size !== basis.length)
+      throw new TypeError('Wrong driver spaces')
+    const local = localChart(F, drivers, center, active, { tolerance, rankTolerance }, options)
+    return { ...local, drivers, dependent: m - rank }
   }
-  return { inspect, chart, residual: f.value }
+
+  return { inspect, chart, residual }
+}
+
+/**
+ * Differentiating F(x(t)) = 0 twice gives DF(x″) = −D²F(x′, x′). The acceleration
+ * here solves the independent equations, and `gap` is the largest error in the
+ * dependent ones.
+ *
+ * The `stress` λ belongs to the equation with that error. It subtracts from its
+ * row the same combination of independent rows, so that λᵀDF = 0. Then if its
+ * `work` −λᵀD²F(x′, x′) is not zero, no acceleration solves them all.
+ */
+function secondOrder(rows: readonly Vector[], A: Factorization, curvature: Vector) {
+  const rhs = curvature.map(y => -y)
+  const acceleration = A.solve(rhs)
+  const errors = rhs.map((b, i) => dot(rows[i]!, acceleration) - b)
+  let worst = 0
+  errors.forEach((error, i) => {
+    if (Math.abs(error) > Math.abs(errors[worst]!)) worst = i
+  })
+  const stress = A.transpose(rows[worst]!).map(y => -y)
+  stress[worst]! += 1
+  return { acceleration, gap: max(errors), stress, work: dot(stress, rhs) }
+}
+
+/** In a smooth chart every velocity has an acceleration. The condition is
+ * quadratic in the velocity, so the basis and the sums of pairs decide it. */
+function quadraticTests(basis: readonly Vector[]) {
+  return basis.flatMap((v, i) => [...basis.slice(0, i).map(w => v.map((x, k) => x + w[k]!)), v])
+}
+
+/** The coordinates ⟨q − x, v⟩, one for each v in the basis. */
+function tangentCoordinates(F: Formula, x: Vector, basis: readonly Vector[]) {
+  return formula(F.source, space('local tangent coordinates', basis.length), (...q) =>
+    basis.map(v => q.map((t, i) => t.sub(x[i]!).mul(v[i]!)).reduce((a, b) => a.add(b))),
+  )
 }

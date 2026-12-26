@@ -1,138 +1,101 @@
-// Lift a prescribed polygon through a locally invertible map. One time
-// unit per edge. A continuation attempt may return only a prefix.
-import { real, type Formula, type NumericalMap } from '../functions/index.ts'
-import { evaluator } from './implicit.ts'
-import { check, dot, factor, max, type Vector } from './rows.ts'
+import { real, type Formula, type Local, type NumericalMap } from '../functions/index.ts'
+import { equations } from './jacobian.ts'
+import { check, dot, factor, mix, sub, type Vector } from './rows.ts'
+import { correct, track, type LiftSample } from './track.ts'
 
-export interface LiftSample {
-  t: number
-  input: Vector
-  point: Vector
-  error: number
+export interface TrackingOptions {
+  /** Steps on each edge, before any is halved. */
+  steps?: number
+  /** How many times a step may be halved. */
+  refinements?: number
 }
 
-const sub = (a: Vector, b: Vector) => a.map((v, i) => v - b[i]!)
-const mix = (a: Vector, b: Vector, t: number) => a.map((v, i) => v + t * (b[i]! - v))
-
+/**
+ * Lift a polygon through a map f between spaces of the same dimension, starting
+ * at a seed over the first vertex. It takes one unit of time for each edge.
+ *
+ * If the lift cannot go on it stops. Then `complete` is false, and what came
+ * before is good up to the time `end.t`. That alone does not show that the next
+ * point is singular.
+ */
 export function liftPath(
   map: Formula,
   seed: Vector,
   vertices: readonly Vector[],
-  { steps = 32, refinements = 12 }: { steps?: number; refinements?: number } = {},
+  { steps = 32, refinements = 12 }: TrackingOptions = {},
 ) {
   const n = map.source.size
   if (map.target.size !== n || vertices.length < 2)
     throw new TypeError('Expected a square map and a path')
-  if (
-    !Number.isSafeInteger(steps) ||
-    steps < 1 ||
-    !Number.isInteger(refinements) ||
-    refinements < 0 ||
-    refinements > 30
-  )
-    throw new RangeError('Invalid step budget')
-  const path = vertices.map(v => check(v, n).slice())
-  const f = evaluator(map)
-  const tol = 1e-12
-  function correct(t: number, input: Vector, guess: Vector) {
-    let point: Vector = guess.slice()
-    for (let i = 0; i < 9; i++) {
-      const { value, rows } = f.jacobian(point)
-      if (!value.every(Number.isFinite) || rows.some(r => !r.every(Number.isFinite))) return
-      const residual = sub(input, value),
-        error = max(residual)
-      const A = factor(rows)
-      if (A.rank < n) return
-      const dx = A.solve(residual)
-      if (error <= tol && max(dx) <= tol)
-        return { sample: { t, input, point, error }, solve: A.solve }
-      point = point.map((x, k) => x + dx[k]!)
-    }
-  }
-  const start = correct(0, path[0]!, check(seed, n))
-  if (!start || max(sub(start.sample.point, seed)) > 1e-9)
-    throw new RangeError('Expected a regular seed over the first vertex')
-  const samples: LiftSample[] = [start.sample]
-  let current = start
-  function advance(t: number, input: Vector, depth: number): boolean {
-    const prev = current.sample
-    const delta = sub(input, prev.input),
-      v = current.solve(delta)
-    const predicted = prev.point.map((x, i) => x + v[i]!)
-    const next = correct(t, input, predicted)
-    // Secant and both endpoint velocities should agree locally. These
-    // checks are numerical heuristics. Certification is a separate pass.
-    if (next) {
-      const scale = Math.max(1e-12, max(v))
-      if (
-        max(sub(next.sample.point, predicted)) <= 0.2 * scale &&
-        max(sub(next.solve(delta), v)) <= 0.4 * scale
-      ) {
-        samples.push(next.sample)
-        current = next
-        return true
-      }
-    }
-    const mid = (prev.t + t) / 2
-    return (
-      depth > 0 &&
-      mid > prev.t &&
-      mid < t &&
-      advance(mid, mix(prev.input, input, 0.5), depth - 1) &&
-      advance(t, input, depth - 1)
-    )
-  }
-  outer: for (let i = 1; i < path.length; i++) {
-    for (let j = 1; j <= steps; j++) {
-      const target = j === steps ? path[i]! : mix(path[i - 1]!, path[i]!, j / steps)
-      if (!advance(i - 1 + j / steps, target, refinements)) break outer
-    }
-  }
+  const validSteps = Number.isSafeInteger(steps) && steps >= 1
+  const validRefinements = Number.isInteger(refinements) && refinements >= 0 && refinements <= 30
+  if (!validSteps || !validRefinements) throw new RangeError('Invalid step budget')
+
+  const polygon = vertices.map(v => check(v, n).slice())
+  const f = equations(map)
+  const samples = track(f, check(seed, n), polygon, steps, refinements)
   const end = samples.at(-1)!
-  const complete = end.t === path.length - 1
+
+  /** The lift at any time. Between samples, correct a point of the chord. */
   function at(t: number): LiftSample {
     if (!(t >= 0 && t <= end.t)) throw new RangeError('Outside lifted path')
-    let a = 0,
-      b = samples.length - 1
-    while (b - a > 1) {
-      const k = (a + b) >> 1
-      if (samples[k]!.t < t) a = k
-      else b = k
-    }
-    const p = samples[a]!,
-      q = samples[b]!
+    const [p, q] = surrounding(samples, t)
     if (t === p.t) return p
     if (t === q.t) return q
-    const u = (t - p.t) / (q.t - p.t)
-    const hit = correct(t, mix(p.input, q.input, u), mix(p.point, q.point, u))
-    if (!hit) throw new RangeError('Unresolved interior point')
-    return hit.sample
+    const s = (t - p.t) / (q.t - p.t)
+    const found = correct(f, t, mix(p.input, q.input, s), mix(p.point, q.point, s))
+    if (!found) throw new RangeError('Unresolved interior point')
+    return found.sample
   }
+
+  /** The velocity x′ of the lift, from Df(x′) = (velocity along the edge). The
+   * edges meet at an angle, so at a vertex there is none. */
+  function velocity(t: number, point: Vector) {
+    const edge = Math.floor(t)
+    if (t === edge || t === end.t) throw new RangeError('Choose an interior point of an edge')
+    const derivative = factor(f.jacobian(point).rows)
+    if (derivative.rank < n) throw new RangeError('Singular lift')
+    return derivative.solve(sub(polygon[edge + 1]!, polygon[edge]!))
+  }
+
+  /** Time ↦ point, as a map that can be composed and differentiated. */
   const lifted: NumericalMap = {
     source: real,
     target: map.source,
-    run(x, out) {
-      out.set(at(check(x, 1)[0]!).point)
+    run(time, out) {
+      out.set(at(check(time, 1)[0]!).point)
     },
-    linearize(x) {
-      const t = check(x, 1)[0]!,
-        i = Math.floor(t)
+    linearize(time) {
+      const t = check(time, 1)[0]!
       const { point } = at(t)
-      if (t === i || t === end.t) throw new RangeError('Choose an interior point of an edge')
-      const A = factor(f.jacobian(point).rows)
-      if (A.rank < n) throw new RangeError('Singular lift')
-      const velocity = A.solve(sub(path[i + 1]!, path[i]!))
-      return {
-        value: point.slice(),
-        push(v, out) {
-          const c = check(v, 1)[0]!
-          for (let k = 0; k < n; k++) out[k] = c * velocity[k]!
-        },
-        pull(w, out) {
-          out[0] = dot(velocity, check(w, n))
-        },
-      }
+      return curveDifferential(point, velocity(t, point))
     },
   }
-  return { samples, end, complete, at, lifted }
+
+  return { samples, end, complete: end.t === polygon.length - 1, at, lifted }
+}
+
+function curveDifferential(point: Vector, velocity: Vector): Local {
+  return {
+    value: point.slice(),
+    push(seed, out) {
+      const rate = check(seed, 1)[0]!
+      velocity.forEach((v, i) => (out[i] = rate * v))
+    },
+    pull(seed, out) {
+      out[0] = dot(velocity, check(seed, velocity.length))
+    },
+  }
+}
+
+/** Two consecutive samples with t between their times. */
+function surrounding(samples: readonly LiftSample[], t: number) {
+  let lo = 0
+  let hi = samples.length - 1
+  while (hi - lo > 1) {
+    const middle = (lo + hi) >> 1
+    if (samples[middle]!.t < t) lo = middle
+    else hi = middle
+  }
+  return [samples[lo]!, samples[hi]!] as const
 }

@@ -266,6 +266,7 @@ test('the equation of the curve where all its terms are small', () => {
     assert.throws(() => E.parameter([k, k, k]), /point of the curve/)
     close(E.parameter(E.point(z).map(v => v.mul(k))), z, 1e-14, `coordinates of size ${k}`)
   }
+  assert.throws(() => E.parameter([E.wp(z).mul(1 + 1e-6), E.wpPrime(z), 1]), /point of the curve/)
 })
 
 test('Abel’s map at x = 0', () => {

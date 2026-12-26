@@ -62,7 +62,7 @@ The basis you gave is used for `roots` and `quasiPeriods`. Nothing else depends 
 
 **Poles.** ℘, ℘′ and ζ throw an `EvaluationError` at a lattice point, as every function of a `Complex` does, and a kit surface turns that into a hole. On the curve nothing is wrong there, so `point` has a value everywhere. Use it to draw the whole torus. Its coordinates are determined up to a common factor. Away from Λ they are [℘(z), ℘′(z), 1], and beside Λ they are divided by ℘′(z). For the affine point, divide by the last one.
 
-**The inverse.** `parameter` is Abel's map ∫ dx/y from the point at infinity. It is defined up to Λ, and the answer is `L.shortest` of any other. Its argument must satisfy the equation to about 8 digits, and otherwise it throws a `RangeError`. To solve ℘(z) = x, choose a root y. The other solution is −z:
+**The inverse.** `parameter` is Abel's map ∫ dx/y from the point at infinity. It is defined up to Λ, and the answer is `L.shortest` of any other. Its argument must satisfy the equation to about 8 digits, compared with the size of the cubic near its roots, and otherwise it throws a `RangeError`. To solve ℘(z) = x, choose a root y. The other solution is −z:
 
 ```ts
 import { sqrt } from 'kit/math/complex'
@@ -75,7 +75,7 @@ const solution = E.parameter([x, y, 1])
 
 ## From a curve to its lattice
 
-`periodLattice(g2, g3)` is the lattice of y² = 4x³ − g₂x − g₃, with a reduced basis and Re ω₁ ≥ 0. It throws an `EvaluationError` when g₂³ = 27g₃² to 14 digits, where the curve has a double point. **For y² = x³ + ax + b use `periodLattice(-4 * a, -4 * b)`**. Then x = ℘(z) and y = ℘′(z)/2, so the parameter of (x, y) is `parameter([x, 2 * y, 1])`. Back from a lattice, a = −g₂/4 and b = −g₃/4.
+`periodLattice(g2, g3)` is the lattice of y² = 4x³ − g₂x − g₃, with a reduced basis and Re ω₁ ≥ 0. It throws an `EvaluationError` when g₂³ = 27g₃² to 14 digits, where the curve has a double point. Before that the periods lose digits: when g₂³ and 27g₃² agree to k digits, about 16 − k are left in the longer period. The curve of the lattice is still the given one to 14 digits. **For y² = x³ + ax + b use `periodLattice(-4 * a, -4 * b)`**. Then x = ℘(z) and y = ℘′(z)/2, so the parameter of (x, y) is `parameter([x, 2 * y, 1])`. Back from a lattice, a = −g₂/4 and b = −g₃/4.
 
 For a curve with a given j other than 0 and 1728, take g₂ = g₃ = 27j/(j − 1728).
 
@@ -122,8 +122,9 @@ Beside a zero of a function, read these as fractions of its usual size. Where it
 
 - **Nearly parallel periods.** Errors grow like 1/sin of the angle between ω₁ and ω₂. With ω₁ = 1 and τ = 0.7 + 0.02i they reach 5 × 10⁻¹³. Below 10⁻¹² radians `lattice` throws.
 - **Far from 0.** The digits of z that say where it lies in its cell are fewer when |z| is large.
-- **Up the cusp.** For large Im τ two branch points come together and x and y barely depend on z in the middle of the cylinder. `parameter` then returns a z whose point agrees with the given one to 14 digits, but z itself is off by up to 10⁻¹¹ at Im τ = 6, 10⁻⁵ at 10, and is meaningless beyond 12. The information is not in x and y.
+- **Up the cusp.** For large Im τ two branch points come together and x and y barely depend on z in the middle of the cylinder. `parameter` then returns a z whose point agrees with the given one to 14 digits, but z itself is off by up to 10⁻¹¹ at Im τ = 6, 10⁻⁵ at 10, and is meaningless beyond 12. The information is not in x and y. When x is a double root to the last digit, `parameter` throws an `EvaluationError`.
 - **Overflow.** `kleinJ` throws when |j| passes 10³⁰⁷, at a reduced Im τ of about 113. The discriminant comes out as 0 near there. The other functions work for Im τ = 1000. σ and θ grow like the exponential of a square, and throw when they overflow.
+- **Units.** g₃ and Δ are of degree −6 and −12 in the periods. `weierstrass` throws when they overflow, for periods below about 10⁻²⁵. For periods above 10²⁶ Δ loses its digits and then becomes 0. Scale the lattice first.
 
 ## Sources
 

@@ -22,7 +22,7 @@ export interface Weierstrass {
   readonly g2: Complex
   /** 140 Σ ω⁻⁶. */
   readonly g3: Complex
-  /** g₂³ − 27g₃², never zero for a lattice. */
+  /** g₂³ − 27g₃², never zero for a lattice except by underflow. */
   readonly discriminant: Complex
   /** ℘ at ω₁/2, ω₂/2 and (ω₁ + ω₂)/2, the roots of 4x³ − g₂x − g₃. */
   readonly roots: readonly [Complex, Complex, Complex]

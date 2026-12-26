@@ -199,12 +199,11 @@ export async function scene(canvas: HTMLCanvasElement) {
       } else strands[i]!.wire.update(r.path)
       const { focus } = strands[i]!
       if (r.foci.length) {
-        const p = r.path.evaluate(r.foci[0]!)
-        focus.position.set(p.x, p.y, p.z)
+        focus.position.set(...r.path.evaluate(r.foci[0]!))
       }
     })
-    const start = rays[middle]!.path.evaluate(0)
-    grip.position.set(start.x, start.y, start.z + 0.035)
+    const [x, y, z] = rays[middle]!.path.evaluate(0)
+    grip.position.set(x, y, z + 0.035)
     halo.position.copy(grip.position)
   }
   function reveal(distance: number, foci: boolean) {
@@ -212,8 +211,7 @@ export async function scene(canvas: HTMLCanvasElement) {
       const r = family[i]!,
         s = Math.min(distance, r.length)
       wire.geometry.setDrawRange(0, Math.round((s / r.length) * segments) * sides * 6)
-      const p = r.path.evaluate(s)
-      end.position.set(p.x, p.y, p.z)
+      end.position.set(...r.path.evaluate(s))
       focus.visible = foci && !!r.foci.length && r.foci[0]! <= s
     })
   }

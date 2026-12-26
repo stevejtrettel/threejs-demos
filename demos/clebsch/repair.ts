@@ -25,7 +25,7 @@ export function repair(pair: Pair, raw: Raw, h: number): Raw {
     ),
   )
   const { connectivity: C } = work
-  const p = (i: number): V => work.position(i)
+  const p = (i: number): V => [...work.position(i)]
   const move = (i: number, q: V) => work.move(i, q as [number, number, number])
   const order = raw.points.map((_, i) => i)
   const quality = (a: V, b: V, c: V) => score(pair, a, b, c)

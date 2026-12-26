@@ -1,6 +1,5 @@
 import { checkCoordinates, EvaluationError, type Chart, type Triple } from '../domain.ts'
-import { patchInto, type Surface } from '../maps.ts'
-import { R3 } from '../values.ts'
+import { patch, type Surface } from '../maps.ts'
 import type { SurfaceJet } from '../surface-geometry.ts'
 import type { Formula } from './formula.ts'
 import { prepare } from './execute.ts'
@@ -20,11 +19,11 @@ export function surfaceFromFormula(domain: Chart, f: Formula): FormulaSurface {
   const run = prepare(f)
   const point = new Float64Array(2),
     value = new Float64Array(3)
-  const patch = patchInto(domain, R3, (out, u, v) => {
+  const X = patch<Triple>(domain, 3, (u, v) => {
     point[0] = u
     point[1] = v
     run(point, value)
-    out.buffer.set(value, out.offset)
+    return value
   })
 
   function preparePartials() {
@@ -55,7 +54,7 @@ export function surfaceFromFormula(domain: Chart, f: Formula): FormulaSurface {
   }
   let partials: ReturnType<typeof preparePartials> | undefined
   return {
-    ...patch,
+    ...X,
     coordinateSpace: f.source,
     formula: f,
     partials(u, v) {

@@ -1,7 +1,7 @@
 import './style.css'
 import license from '../../kit/math/integrate/dop853-license.txt?raw'
 import { plane, saddle, study, type Clock, type Geometry, type Slope } from './model.ts'
-import type { Surface, Vec3 } from 'kit/math'
+import type { Surface, Triple } from 'kit/math'
 import { samplePath, svgPath, type PathSamples } from 'kit/paths'
 
 document.title = 'Geodesics on a saddle · Steve Trettel'
@@ -74,7 +74,7 @@ function diagram(
   const low = -0.12,
     high = 1.16,
     top = model.b + 0.16
-  const project = ({ x, y, z }: Vec3): XY =>
+  const project = ([x, y, z]: Triple): XY =>
     chart ? [x, y] : [x - 0.56 * y, 0.32 * x + 0.48 * y + 0.52 * z]
   const raw = (u: number, v: number) => project(patch.evaluate(u, v))
   const corners = [raw(low, low), raw(high, low), raw(high, top), raw(low, top)]

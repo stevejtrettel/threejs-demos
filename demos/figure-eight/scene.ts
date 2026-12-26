@@ -197,7 +197,7 @@ export async function scene(
       const q = samples[j]!,
         u = (j / samples.length + drag.i / 3) % 1
       const delta = Math.abs(u - drag.at)
-      const cost = (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + 0.04 * Math.min(delta, 1 - delta) ** 2
+      const cost = (p.x - q[0]) ** 2 + (p.y - q[1]) ** 2 + 0.04 * Math.min(delta, 1 - delta) ** 2
       if (cost < min) {
         min = cost
         next = u

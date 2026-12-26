@@ -1,5 +1,5 @@
 import type * as T from 'three-study/webgpu'
-import { Vec3, type Curve } from 'kit/math'
+import { coordinates, type Path, type Triple } from 'kit/math'
 import { sweep } from './sweep.ts'
 
 export interface TubeOptions {
@@ -11,15 +11,19 @@ export interface TubeOptions {
   color?: T.ColorRepresentation
 }
 
-export function tube(curve: Curve<Vec3>, options: TubeOptions = {}) {
-  const point = new Vec3(0, 0, 0)
+/** Any curve in space: from `curve` or `lift`, or anything else with a domain
+ * and evaluate(t). */
+export type SpaceCurve = Path<Triple | Float64Array | { x: number; y: number; z: number }>
+
+export function tube(curve: SpaceCurve, options: TubeOptions = {}) {
   return sweep(
     curve,
     options,
     ({ domain: { a, b } }, i, n) => (i === n ? b : a + (b - a) * (i / n)),
     (source, _i, t, out) => {
-      source.evaluateInto(point, t)
-      out.set(point.x, point.y, point.z)
+      const p = coordinates(source.evaluate(t))
+      if (p.length !== 3) throw new TypeError('A tube needs a curve in space')
+      out.set(...(p as [number, number, number]))
     },
   )
 }

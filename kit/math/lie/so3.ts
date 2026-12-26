@@ -1,6 +1,6 @@
 import type { Triple } from '../domain.ts'
 import { SU2 } from './su2.ts'
-import { dot } from './triple.ts'
+import { dot } from '../points.ts'
 
 /** The rows of a rotation matrix. */
 export type SO3 = readonly [Triple, Triple, Triple]

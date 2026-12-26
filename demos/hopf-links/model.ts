@@ -1,4 +1,4 @@
-import { hopfCircle, Vec3 } from 'kit/math'
+import { distance, hopfCircle, type Triple } from 'kit/math'
 
 export const tau = 2 * Math.PI
 // The clearance calculation in test/kit/hopf.test.mjs uses these same limits.
@@ -16,9 +16,9 @@ export const presets = {
 }
 export type Pattern = keyof typeof presets
 
-export function basePoint(longitude: number, latitude: number) {
+export function basePoint(longitude: number, latitude: number): Triple {
   const r = Math.abs(latitude) === Math.PI / 2 ? 0 : Math.cos(latitude)
-  return new Vec3(r * Math.cos(longitude), r * Math.sin(longitude), Math.sin(latitude))
+  return [r * Math.cos(longitude), r * Math.sin(longitude), Math.sin(latitude)]
 }
 
 // A turn about the polar axis lifts to an ordinary y rotation of all the
@@ -38,8 +38,8 @@ export function family(count: number, latitude: number, ripple: number) {
     let separation = Math.PI
     for (const q of points) {
       if (p === q) continue
-      const d = p.base.sub(q.base)
-      separation = Math.min(separation, 2 * Math.asin(Math.min(1, Math.hypot(d.x, d.y, d.z) / 2)))
+      const chord = distance(p.base, q.base)
+      separation = Math.min(separation, 2 * Math.asin(Math.min(1, chord / 2)))
     }
     const width = Math.min(limits.width, limits.fraction * separation)
     return { ...p, width, radiusAt: (u: number) => width * p.circle.magnification(u) }

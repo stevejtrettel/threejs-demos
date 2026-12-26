@@ -1,5 +1,6 @@
 import type { Triple } from '../domain.ts'
-import { add, polar, scale } from '../lie/triple.ts'
+import { add, scale } from '../points.ts'
+import { polar } from '../lie/triple.ts'
 
 /** The half-line point + t direction, t ≥ 0. The direction has length 1, so t
  * is distance. */

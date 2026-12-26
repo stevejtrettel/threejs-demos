@@ -12,7 +12,8 @@ import {
   withMidpoint,
   type Patch,
 } from './transfer.ts'
-import { point, type Triple } from './triangle.ts'
+import type { Triple } from 'kit/math'
+import { point } from './triangle.ts'
 
 type Fields<Name extends string> = Readonly<Record<Name, MeshField>>
 

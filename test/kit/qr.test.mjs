@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { matrix, Matrix, qr, Vec2, vector, Vector } from 'kit/math'
+import { matrix, Matrix, qr, vector, Vector } from 'kit/math'
 
 function near(actual, expected, tol = 2e-12) {
   assert.ok(Math.abs(actual - expected) <= tol, `${actual} vs ${expected}`)
@@ -124,7 +124,7 @@ test('relative and absolute rank decisions, actual residual under truncation', (
   assert.equal(F.rank, 1)
   near(F.threshold, 1e-8)
   near(F.rankDiagnostics().discardedUpper, 1e-9)
-  const fit = F.leastSquares(new Vec2(2, 3))
+  const fit = F.leastSquares([2, 3])
   near(fit.x.sub([0, 2]).norm(), 0)
   near(fit.residualNorm, 3)
   const zero = A.qr({ atol: 2 })

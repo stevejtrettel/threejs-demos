@@ -69,7 +69,7 @@ export function drawing(first: Answer, resolution: Resolution) {
   marker.renderOrder = 2
   const up = new T.Vector3(0, 1, 0)
   function mark({ position, normal }: ReturnType<Answer['probe']>) {
-    marker.position.set(position.x, position.y, position.z)
+    marker.position.set(...position)
     marker.quaternion.setFromUnitVectors(up, new T.Vector3(...normal))
   }
 

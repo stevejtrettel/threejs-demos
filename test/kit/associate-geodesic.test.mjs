@@ -6,7 +6,7 @@ import { drawing } from '../../demos/associate-geodesic/drawing.ts'
 
 const near = (x, y, tol = 1e-10) => assert.ok(Math.abs(x - y) < tol, x + ' vs ' + y)
 const position = mesh => mesh.geometry.getAttribute('position')
-const vec = ({ x, y, z }) => new Vector3(x, y, z)
+const vec = p => new Vector3(...p)
 
 test('bend, relaunch and combined edits publish one complete shared answer', () => {
   const launches = []
@@ -30,8 +30,8 @@ test('bend, relaunch and combined edits publish one complete shared answer', () 
   assert.equal(launches[2][3], 0.31)
   assert.equal(run.update({ ...both.inputs }), both)
   const { u, v, position: p } = both.probe(0.88)
-  near(p.z, v)
-  near(p.x, Math.cosh(v) * Math.cos(u))
+  near(p[2], v)
+  near(p[0], Math.cosh(v) * Math.cos(u))
   assert.deepEqual(vec(p), vec(both.lifted.evaluate(0.88)))
   assert.deepEqual(first.probe(0.89), saved)
   assert.deepEqual(vec(first.lifted.evaluate(0.89)), lifted)
@@ -63,11 +63,11 @@ test('the full cut stays open, the waist is exact, and stretching defeats bend r
       const { u, v, position: p } = answer.probe(t)
       near(u, -1.5 + 3 * t)
       near(v, 0)
-      near(p.z, Math.sin(angle) * u)
-      near(Math.hypot(p.x, p.y), Math.cos(angle))
+      near(p[2], Math.sin(angle) * u)
+      near(Math.hypot(p[0], p[1]), Math.cos(angle))
     }
     near(
-      answer.X.evaluate(Math.PI, 0).z - answer.X.evaluate(-Math.PI, 0).z,
+      answer.X.evaluate(Math.PI, 0)[2] - answer.X.evaluate(-Math.PI, 0)[2],
       2 * Math.PI * Math.sin(angle),
     )
   }

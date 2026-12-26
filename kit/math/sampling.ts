@@ -1,7 +1,6 @@
 import { EvaluationError } from './domain.ts'
 import type { Chart, Interval, Pair, Problem } from './domain.ts'
 import type { Patch } from './maps.ts'
-import type { View } from './values.ts'
 
 function axis({ a, b }: Interval, count: number): Float64Array {
   if (!Number.isSafeInteger(count) || count < 2)
@@ -64,19 +63,19 @@ export interface Samples<B extends Storage = Float64Array> {
   readonly issues: ReadonlyMap<number, Problem>
 }
 
-export function sample<V extends View>(X: Patch<V>, plan: GridPlan): Samples {
+export function sample(X: Patch, plan: GridPlan): Samples {
   const count = plan.samples[0] * plan.samples[1]
-  return sampleInto(X, plan, new Float64Array(count * X.codomain.dimension), new Uint8Array(count))
+  return sampleInto(X, plan, new Float64Array(count * X.dimension), new Uint8Array(count))
 }
 
-export function sampleInto<V extends View, B extends Storage>(
-  X: Patch<V>,
+export function sampleInto<B extends Storage>(
+  X: Patch,
   plan: GridPlan,
   values: B,
   valid: Uint8Array,
 ): Samples<B> {
   const count = plan.samples[0] * plan.samples[1]
-  const dimension = X.codomain.dimension
+  const dimension = X.dimension
   if (plan.domain !== X.domain) throw new RangeError('Grid and patch use different charts')
   if (
     !(values instanceof Float32Array || values instanceof Float64Array) ||
@@ -96,13 +95,12 @@ export function sampleInto<V extends View, B extends Storage>(
   }
 
   const issues = new Map<number, Problem>()
-  const point = X.codomain.create()
   plan.forEach((u, v, k) => {
     const base = dimension * k
     try {
-      X.evaluateInto(point, u, v)
+      const p = X.evaluate(u, v)
       for (let i = 0; i < dimension; i++) {
-        values[base + i] = point.buffer[point.offset + i]!
+        values[base + i] = p[i]!
         if (!Number.isFinite(values[base + i])) {
           throw new EvaluationError('nonfinite', 'sampleInto', u, v)
         }

@@ -1,6 +1,5 @@
 import type { Triple } from './domain.ts'
 import type { OdeSystem } from './integrate/types.ts'
-import { Vec3 } from './values.ts'
 
 // Planar Newtonian problem, G = 1. State is [q1,q2,q3,v1,v2,v3] in XY pairs.
 // The coordinate conventions follow choreographies@c93885a, model/nbody.ts
@@ -33,7 +32,7 @@ export function planarThreeBody(masses: Triple) {
   // counterclockwise orientation of the labeled triangle.
   const u = Math.sqrt((a * b) / (a + b)),
     v = Math.sqrt((c * (a + b)) / (a + b + c))
-  function shape(q: Float64Array, out = new Vec3(0, 0, 0)) {
+  function shape(q: Float64Array): Triple {
     const x = u * (q[0]! - q[2]!),
       y = u * (q[1]! - q[3]!)
     const X = v * (q[4]! - q[0]! + (b / (a + b)) * (q[0]! - q[2]!))
@@ -42,10 +41,7 @@ export function planarThreeBody(masses: Triple) {
       r = X * X + Y * Y
     if (!(p + r > 0 && Number.isFinite(p + r)))
       throw new RangeError('Shape undefined at this configuration')
-    out.x = (p - r) / (p + r)
-    out.y = (2 * (x * X + y * Y)) / (p + r)
-    out.z = (2 * (y * X - x * Y)) / (p + r)
-    return out
+    return [(p - r) / (p + r), (2 * (x * X + y * Y)) / (p + r), (2 * (y * X - x * Y)) / (p + r)]
   }
 
   function area(q: Float64Array) {

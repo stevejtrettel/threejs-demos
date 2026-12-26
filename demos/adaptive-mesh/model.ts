@@ -1,19 +1,15 @@
+import { add, cross, dot, norm, scale, sub, type Triple } from 'kit/math'
 import { connectivity, meshEdits, type Connectivity } from 'kit/mesh'
 import { triangleMesh } from 'kit/mesh-fields'
 import { sphere, torus } from '../ddg/mesh.ts'
 
-type P = [number, number, number]
-const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-const dot = (a: P, b: P) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-const norm = (p: P) => Math.hypot(...p)
-const cross = (a: P, b: P): P => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
+const midpoint = (a: Triple, b: Triple): Triple => [
+  (a[0] + b[0]) / 2,
+  (a[1] + b[1]) / 2,
+  (a[2] + b[2]) / 2,
 ]
-const midpoint = (a: P, b: P): P => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
-const sample = ([x, y, z]: P) => 0.5 + 0.44 * Math.cos(4 * x + 2 * y) * Math.sin(5 * z + y)
-function project(p: P, ring: boolean): P {
+const sample = ([x, y, z]: Triple) => 0.5 + 0.44 * Math.cos(4 * x + 2 * y) * Math.sin(5 * z + y)
+function project(p: Triple, ring: boolean): Triple {
   const [x, y, z] = p
   const scale = ring ? 0.9 / Math.hypot(x, y) : 0
   const u = x * (1 - scale),
@@ -21,7 +17,7 @@ function project(p: P, ring: boolean): P {
   const t = (ring ? 0.38 : 1) / Math.hypot(u, v, z)
   return [x * scale + t * u, y * scale + t * v, t * z]
 }
-export function focus(angle: number, ring: boolean): P {
+export function focus(angle: number, ring: boolean): Triple {
   const a = ring ? 1.1 : 0.84
   return [
     a * Math.cos(angle),
@@ -42,7 +38,7 @@ export class Adaptive {
   // One number per vertex, moved along with the vertices.
   signal: number[]
   goal: number[]
-  center: P = [0, 0, 0]
+  center: Triple = [0, 0, 0]
   contrast = 0
   counts = { split: 0, contract: 0, flip: 0, moved: 0 }
   constructor(ring: boolean) {
@@ -52,24 +48,24 @@ export class Adaptive {
     this.signal = Array.from({ length: this.C.vertices }, (_, i) => sample(this.point(i)))
     this.goal = this.signal.map(() => 0)
   }
-  point(i: number): P {
+  point(i: number): Triple {
     return this.work.position(i)
   }
   private length(h: number) {
     return norm(sub(this.point(this.C.tail(h)), this.point(this.C.head(h))))
   }
-  private size(p: P) {
+  private size(p: Triple) {
     const diff = sub(p, this.center)
     return (this.ring ? 0.2 : 0.235) * (1 - this.contrast * Math.exp(-dot(diff, diff) / 0.34))
   }
   private ratio(a: number, b: number, d: number) {
     return (2 * d) / (this.goal[a]! + this.goal[b]!)
   }
-  private normal(a: P, b: P, c: P) {
+  private normal(a: Triple, b: Triple, c: Triple) {
     return cross(sub(b, a), sub(c, a))
   }
   // Signed alignment is checked separately from normalized triangle quality.
-  private quality(a: P, b: P, c: P, n: P) {
+  private quality(a: Triple, b: Triple, c: Triple, n: Triple) {
     const w = this.normal(a, b, c),
       length = norm(w)
     if (dot(w, n) <= 0.25 * length * norm(n)) return 0
@@ -145,14 +141,13 @@ export class Adaptive {
     const { C } = this,
       p = this.point(i)
     const adjacent = C.fan(i).map(h => this.point(C.head(h)))
-    const center: P = [0, 0, 0]
-    for (const v of adjacent)
-      for (let k = 0; k < 3; k++) center[k] = center[k]! + v[k]! / adjacent.length
+    const total = adjacent.reduce((sum, v) => add(sum, v))
+    const center = scale(1 / adjacent.length, total)
     const q = project(midpoint(p, center), this.ring)
     const delta = sub(q, p)
     if (norm(delta) < 0.025 * this.goal[i]!) return
     const radial = this.ring ? 0.9 / Math.hypot(p[0], p[1]) : 0
-    const n: P = [p[0] * (1 - radial), p[1] * (1 - radial), p[2]]
+    const n: Triple = [p[0] * (1 - radial), p[1] * (1 - radial), p[2]]
     let before = 1,
       after = 1,
       value: number | undefined

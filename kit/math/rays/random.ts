@@ -1,5 +1,5 @@
 import type { Triple } from '../domain.ts'
-import { add, cross, scale } from '../lie/triple.ts'
+import { add, cross, scale } from '../points.ts'
 import { unit } from './ray.ts'
 
 /** Independent numbers, uniform in [0, 1). */

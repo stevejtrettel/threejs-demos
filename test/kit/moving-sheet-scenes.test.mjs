@@ -2,18 +2,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Vector3 } from 'three-study/webgpu'
-import { grid, sample } from 'kit/math'
+import { dot, grid, sample } from 'kit/math'
 import { strip } from '../../demos/sudanese-mobius/model.ts'
 import { map, projections } from '../../demos/world-maps/model.ts'
 import { frequency, radii, wave } from '../../demos/flat-torus-modes/model.ts'
 
 const near = (a, b, tolerance = 1e-9) =>
   assert.ok(Math.abs(a - b) <= tolerance * Math.max(1, Math.abs(b)), `${a} vs ${b}`)
-function point(X, u, v) {
-  const { x, y, z } = X.evaluate(u, v)
-  return new Vector3(x, y, z)
-}
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const point = (X, u, v) => new Vector3(...X.evaluate(u, v))
 function firstForm(X, u, v) {
   const J = X.partials(u, v)
   return [dot(J.u, J.u), dot(J.u, J.v), dot(J.v, J.v)]

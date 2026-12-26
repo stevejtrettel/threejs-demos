@@ -1,16 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  R2,
-  R3,
-  Vec2,
-  Vec3,
+  add,
+  coordinates,
+  cross,
+  distance,
+  dot,
+  interval,
+  norm,
+  normalize,
+  scale,
+  sub,
   chart,
   chartCurve,
   curve,
-  interval,
   lift,
-  patchInto,
+  patch,
   surface,
   EvaluationError,
 } from 'kit/math'
@@ -40,27 +45,54 @@ test('closed finite intervals and explicitly shared charts', () => {
   assert.equal(D.u, I)
 })
 
-test('views respect offsets in subarrays and arithmetic produces independent values', () => {
-  const a = new Float64Array(9).fill(-1)
-  const v = Vec3.view(a.subarray(2), 1)
-  X.evaluateInto(v, 2, -1)
-  assert.deepEqual([...a], [-1, -1, -1, 2, -1, -2, -1, -1, -1])
-  const copy = R3.copy(v)
-  v.y = 12
-  assert.equal(a[4], 12)
-  assert.deepEqual([...copy.buffer], [2, -1, -2])
-  const w = R2.view(a, 3)
-  const q = w.add(new Vec2(-1, 1)).scale(2).sub(w)
-  assert.deepEqual([q.x, q.y], [0, 14])
-  assert.deepEqual([w.x, w.y], [2, 12])
-  for (const i of [-1, 0.5, NaN, 7]) assert.throws(() => Vec3.view(a, i), RangeError)
+test('points are lists in any dimension', () => {
+  const p = [1, 2, 2]
+  assert.deepEqual(add(p, [1, 0, -1]), [2, 2, 1])
+  assert.deepEqual(sub(p, p), [0, 0, 0])
+  assert.deepEqual(scale(3, [1, 2]), [3, 6])
+  assert.deepEqual(p, [1, 2, 2])
+  assert.equal(norm(p), 3)
+  assert.equal(distance([1, 0, 0, 0], [0, 1, 1, 1]), 2)
+  assert.deepEqual(normalize([0, 3, 4]), [0, 0.6, 0.8])
+  const n = cross(p, [0, 1, 0])
+  assert.deepEqual([dot(n, p), dot(n, [0, 1, 0])], [0, 0])
+  assert.deepEqual(cross([1, 0, 0], [0, 1, 0]), [0, 0, 1])
+  assert.throws(() => add(p, [1, 2]), /3 coordinates with 2/)
+  assert.throws(() => normalize([0, 0, 0]), RangeError)
+})
+
+test('a list, a typed array and an object with coordinates give one point', () => {
+  for (const p of [[1, 2, 3], Float64Array.of(1, 2, 3), { x: 1, y: 2, z: 3 }]) {
+    assert.deepEqual(coordinates(p), [1, 2, 3])
+    assert.deepEqual(surface(X.domain, () => p).evaluate(0, 0), [1, 2, 3])
+    assert.deepEqual(curve([0, 1], () => p).evaluate(0), [1, 2, 3])
+  }
+  for (const q of [[1, 0.5], Float64Array.of(1, 0.5), { x: 1, y: 0.5 }]) {
+    assert.deepEqual(
+      lift(X, { domain: interval(0, 1), evaluate: () => q }).evaluate(0),
+      [1, 0.5, 0.5],
+    )
+  }
+})
+
+test('a curve and a surface may lie in the three-sphere', () => {
+  const clifford = patch(X.domain, 4, (u, v) => [
+    Math.cos(u) * Math.SQRT1_2,
+    Math.sin(u) * Math.SQRT1_2,
+    Math.cos(v) * Math.SQRT1_2,
+    Math.sin(v) * Math.SQRT1_2,
+  ])
+  const c = lift(
+    clifford,
+    curve([-1, 1], t => [t, t]),
+  )
+  assert.equal(c.evaluate(0.3).length, 4)
+  assert.ok(Math.abs(norm(c.evaluate(0.3)) - 1) < 1e-15)
 })
 
 test('the lifted parabola agrees with its formula off the grid', () => {
-  assert.deepEqual([...point.buffer], [0.5, 0.5, 0.25])
-  const q = R3.create()
-  path.evaluateInto(q, -0.25)
-  assert.deepEqual([...q.buffer], [-0.25, -0.25, 0.0625])
+  assert.deepEqual(point, [0.5, 0.5, 0.25])
+  assert.deepEqual(path.evaluate(-0.25), [-0.25, -0.25, 0.0625])
   assert.throws(() => path.evaluate(1.1), EvaluationError)
   assert.throws(() => X.evaluate(0, 2), EvaluationError)
 })
@@ -69,8 +101,8 @@ test('same chart, two lifts and one coordinate path', () => {
   const D = X.domain
   const floor = surface(D, (u, v) => [u, v, 0])
   const c = chartCurve(D.u, D, u => [u, 0.5])
-  assert.equal(lift(X, c).evaluate(2).z, 1)
-  assert.equal(lift(floor, c).evaluate(2).z, 0)
+  assert.equal(lift(X, c).evaluate(2)[2], 1)
+  assert.equal(lift(floor, c).evaluate(2)[2], 0)
   const other = surface(D.u, D.v, (u, v) => [u, v, 0])
   assert.throws(() => lift(other, c), /different charts/)
   assert.throws(() => chartCurve(D.u, D, t => [t, 3]).evaluate(0), /outside/)
@@ -86,10 +118,10 @@ test('same chart, two lifts and one coordinate path', () => {
 
 test('rules are lazy and returned points survive callback reuse', () => {
   let calls = 0
-  const v = R3.create()
+  const v = [0, 0, 0]
   const Y = surface(X.domain, (u, _) => {
     calls++
-    v.x = u
+    v[0] = u
     return v
   })
   const c = curve([-1, 1], t => {
@@ -100,21 +132,17 @@ test('rules are lazy and returned points survive callback reuse', () => {
   assert.equal(calls, 0)
   const p = l.evaluate(-1)
   assert.equal(calls, 2)
-  assert.equal(l.evaluate(1).x, 1)
-  assert.equal(p.x, -1)
-  assert.notEqual(p.buffer, v.buffer)
+  assert.equal(l.evaluate(1)[0], 1)
+  assert.equal(p[0], -1)
+  assert.notEqual(p, v)
 })
 
-test('runtime shape checks cover untyped callbacks and output buffers', () => {
+test('runtime shape checks cover untyped callbacks', () => {
   const c = curve([-1, 1], t => (t < 0 ? [t, t] : [t, t, t]))
   c.evaluate(-1)
   assert.throws(() => c.evaluate(0), TypeError)
   assert.throws(() => surface(X.domain, () => [1, 2]).evaluate(0, 0), TypeError)
-  assert.throws(() => X.evaluateInto(R2.create(), 0, 0), RangeError)
-  const writer = patchInto(X.domain, R3, out => {
-    out.y = 0
-  })
-  assert.throws(() => writer.evaluateInto(new Vec3(1, 2, 3), 0, 0), /nonfinite/)
+  assert.throws(() => surface(X.domain, () => [1, NaN, 2]).evaluate(0, 0), /nonfinite/)
 })
 
 test('unimplemented chart and derivative options cannot silently change the problem', () => {
@@ -122,10 +150,8 @@ test('unimplemented chart and derivative options cannot silently change the prob
   assert.throws(() => surface(X.domain, () => [0, 0, 0], { normal: () => [0, 1, 0] }), TypeError)
 })
 
-test('a free space curve writes a caller-owned view and cannot be lifted as a chart path', () => {
+test('a free space curve cannot be lifted as a chart path', () => {
   const c = curve([0, 1], t => [1, t, t * t])
-  const a = new Float64Array(5).fill(-1)
-  c.evaluateInto(Vec3.view(a, 1), 0.5)
-  assert.deepEqual([...a], [-1, 1, 0.5, 0.25, -1])
+  assert.deepEqual(c.evaluate(0.5), [1, 0.5, 0.25])
   assert.throws(() => lift(X, c).evaluate(0.5), /two coordinates/)
 })

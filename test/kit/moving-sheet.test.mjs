@@ -3,7 +3,7 @@ import test from 'node:test'
 import { MeshPhysicalNodeMaterial, Raycaster, Vector3 } from 'three-study/webgpu'
 import { chart, EvaluationError, grid, sampleInto, surface } from 'kit/math'
 import { formula, space, surfaceFromFormula } from 'kit/math/functions'
-import { sheet, sheetFromSnapshot } from 'kit/three'
+import { sheet } from 'kit/three'
 import { sampleFormula } from '../../kit/three/formula-grid.ts'
 
 const tau = 2 * Math.PI
@@ -359,24 +359,11 @@ test('picking follows the surface, even with a cached box, and misses its holes'
   mesh.dispose()
 })
 
-test('updates leave a borrowed material alone, and a snapshot stays a fixed observation', () => {
+test('updates leave a borrowed material alone', () => {
   const material = new MeshPhysicalNodeMaterial()
   const mesh = sheet(ripple(0), { samples: [9, 9], material })
   mesh.update(ripple(1))
   assert.equal(mesh.material, material)
   mesh.dispose()
-  const still = sheetFromSnapshot({
-    source: 'square',
-    revision: 0,
-    reconstruction: 'none',
-    u: [0, 1],
-    v: [0, 1],
-    samples: [2, 2],
-    values: new Float64Array(12),
-    valid: new Uint8Array(4).fill(1),
-    issues: new Map(),
-  })
-  assert.equal(still.update, undefined)
-  still.dispose()
   material.dispose()
 })

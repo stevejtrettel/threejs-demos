@@ -42,8 +42,8 @@ test('the diagonal agrees at equal length, but its chart parameter runs ahead', 
   assert.ok(run.compare(1, 'time').chartGap > 0.23)
   near(curved.arcLength(run.line), lineLength(1, 1))
   near(analytic.arcLength(run.curve), Math.SQRT2)
-  near(run.geodesic.chart.evaluate(1).z, 0)
-  near(run.geodesic.surface.evaluate(1).z, run.curve.at(1).point[0] ** 2)
+  near(run.geodesic.chart.evaluate(1)[2], 0)
+  near(run.geodesic.surface.evaluate(1)[2], run.curve.at(1).point[0] ** 2)
 })
 
 test('handwritten connection, formula immersion and unit-speed frame agree under both metrics', () => {
@@ -83,7 +83,7 @@ test('the (1,2) launch has cubic separation and a flat metric changes the path o
   }
   assert.ok(bent.compare(1, 'distance').chartGap > 0.3)
   near(straight.compare(1, 'distance').chartGap, 0)
-  near(straight.geodesic.surface.evaluate(1).z, 2)
+  near(straight.geodesic.surface.evaluate(1)[2], 2)
   near(curved.arcLength(straight.curve), lineLength(1, 2))
 })
 
@@ -108,7 +108,7 @@ test('an affine solve owns launch data and both views replay without evaluating 
     inSpace = lift(saddle, curve)
   for (let i = 0; i <= 100; i++) {
     const p = inChart.evaluate(i / 100)
-    near(inSpace.evaluate(i / 100).z, p.x * p.y)
+    near(inSpace.evaluate(i / 100)[2], p[0] * p[1])
   }
   assert.equal(calls, before)
   near(endpoint.point[1], 1.81342781124)
@@ -133,7 +133,7 @@ test('an inner exit, insufficient chart coverage and a step budget have distinct
   assert.equal(exit.kind, 'partial')
   assert.equal(exit.report.edge, 'uMax')
   near(exit.coverage[1], 0.35)
-  near(exit.prefix.curve.evaluate(exit.coverage[1]).x, 0.35)
+  near(exit.prefix.curve.evaluate(exit.coverage[1])[0], 0.35)
   assert.throws(() => exit.prefix.curve.at(0.4), EvaluationError)
   assert.throws(
     () => requireComplete(exit),

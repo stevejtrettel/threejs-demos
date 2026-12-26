@@ -34,7 +34,7 @@ const residual = A.mul(x).sub(b).norm()
 
 For one solve use `A.solve(b)`. For a loop, factor once and call `F.solveInto(out, rhs)` with an n-element Float64Array, or `A.mulInto(out, x)` for products. Both support overlapping input and output buffers. Arithmetic methods return owned values. A factorization owns a snapshot, so changing A does not alter F.
 
-- `matrix(rows)` and `Vector.from(x)` copy. Inputs include ordinary arrays, Float64Array, Vec2, Vec3 and Vector.
+- `matrix(rows)` and `Vector.from(x)` copy. Inputs include ordinary arrays, Float64Array and Vector.
 - `Matrix.view(buffer, rows, cols, offset)` and `Vector.view(buffer, offset, dimension)` borrow contiguous storage. Matrix entries run along rows. Offsets count doubles. `A.row(i)` is a writable vector view. Use `.data` for the exact typed array window.
 - `A.mul(B)` is a matrix product, `A.mul(x)` acts on a column vector, and `A.transpose()` creates a copy.
 

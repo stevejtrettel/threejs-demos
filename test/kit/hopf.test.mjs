@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { EvaluationError, hopfCircle, Vec3, curve } from 'kit/math'
+import { curve, dot, EvaluationError, hopfCircle, norm, sub } from 'kit/math'
 import { tube } from 'kit/three'
 import { basePoint, family, limits, presets, tau } from '../../demos/hopf-links/model.ts'
 import { project, unproject } from '../../demos/hopf-links/globe.ts'
@@ -9,23 +9,21 @@ import { palettes } from '../../demos/_shared/studies/palettes.ts'
 
 const { PI, sin, cos, hypot } = Math
 const near = (x, y, eps = 1e-11) => assert.ok(Math.abs(x - y) < eps, [x, y])
-const dot = (p, q) => p.x * q.x + p.y * q.y + p.z * q.z
-const norm = p => hypot(p.x, p.y, p.z)
 
 // Invert the identity HopfChart stereographic window, then apply h in C².
 // This test is independent of the affine plane and parameter used to draw.
 function recover(p) {
   const d = 2 / (1 + dot(p, p))
-  const re1 = -p.y * d,
+  const re1 = -p[1] * d,
     im1 = d - 1,
-    re2 = p.x * d,
-    im2 = p.z * d
+    re2 = p[0] * d,
+    im2 = p[2] * d
   near(re1 ** 2 + im1 ** 2 + re2 ** 2 + im2 ** 2, 1)
-  return new Vec3(
+  return [
     2 * (re1 * re2 + im1 * im2),
     2 * (im1 * re2 - re1 * im2),
     re1 ** 2 + im1 ** 2 - re2 ** 2 - im2 ** 2,
-  )
+  ]
 }
 
 test('inverse projection recovers the requested base point, scale and circle plane', () => {
@@ -37,9 +35,9 @@ test('inverse projection recovers the requested base point, scale and circle pla
       for (let i = 0; i <= 48; i++) {
         const t = (tau * i) / 48,
           p = c.evaluate(t)
-        near(norm(recover(p).sub(base)), 0)
-        near(dot(c.axis, p.sub(c.center)), 0)
-        near(norm(p.sub(c.center)), c.radius)
+        near(norm(sub(recover(p), base)), 0)
+        near(dot(c.axis, sub(p, c.center)), 0)
+        near(norm(sub(p, c.center)), c.radius)
         near((1 + dot(p, p)) / 2, c.magnification(t))
       }
       assert.deepEqual(c.evaluate(0), c.evaluate(tau))
@@ -47,14 +45,14 @@ test('inverse projection recovers the requested base point, scale and circle pla
 })
 
 test('the north pole is exceptional, the south is the unit circle and near-pole evaluation is stable', () => {
-  assert.throws(() => hopfCircle(new Vec3(0, 0, 1)), EvaluationError)
+  assert.throws(() => hopfCircle([0, 0, 1]), EvaluationError)
   assert.throws(() => hopfCircle(basePoint(0.31, PI / 2)), EvaluationError)
-  for (const z of [NaN, 0, 2]) assert.throws(() => hopfCircle(new Vec3(0, 0, z)), RangeError)
-  const south = hopfCircle(new Vec3(0, 0, -1))
+  for (const z of [NaN, 0, 2]) assert.throws(() => hopfCircle([0, 0, z]), RangeError)
+  const south = hopfCircle([0, 0, -1])
   near(south.radius, 1)
   near(norm(south.center), 0)
-  const close = hopfCircle(new Vec3(1e-10, 0, 1))
-  near(close.evaluate(0).z, 2.5e-11, 1e-23)
+  const close = hopfCircle([1e-10, 0, 1])
+  near(close.evaluate(0)[2], 2.5e-11, 1e-23)
   near(close.magnification(0), 0.5)
   assert.throws(() => close.magnification(-1), EvaluationError)
   near(close.radius / 2e10, 1)
@@ -65,7 +63,7 @@ test('both hemispheres of the picker recover the point over the selected strand'
     const lon = f.lon + 1.77
     const { x, y, depth } = project(lon, f.lat)
     const p = unproject(x, y, depth >= 0)
-    near(norm(basePoint(p.lon, p.lat).sub(basePoint(lon, f.lat))), 0)
+    near(norm(sub(basePoint(p.lon, p.lat), basePoint(lon, f.lat))), 0)
   }
 })
 
@@ -76,9 +74,9 @@ test('moving the sphere in longitude is precisely a rotation around chart y', ()
     for (const t of [0, 1.2, PI, 4.8]) {
       const p = f.circle.evaluate(t),
         q = turned.evaluate(t)
-      near(q.x, cos(d) * p.x + sin(d) * p.z)
-      near(q.y, p.y)
-      near(q.z, -sin(d) * p.x + cos(d) * p.z)
+      near(q[0], cos(d) * p[0] + sin(d) * p[2])
+      near(q[1], p[1])
+      near(q[2], -sin(d) * p[0] + cos(d) * p[2])
     }
   }
 })
@@ -91,7 +89,7 @@ test('each pair in the sculpture has one transverse disk crossing', () => {
       for (let j = 0; j < i; ++j) {
         const a = fibers[i].circle,
           b = fibers[j].circle
-        const distance = p => dot(p.sub(b.center), b.axis)
+        const distance = p => dot(sub(p, b.center), b.axis)
         const h = distance(a.center)
         const x = distance(a.evaluate(0)) - h,
           y = distance(a.evaluate(PI / 2)) - h
@@ -99,7 +97,7 @@ test('each pair in the sculpture has one transverse disk crossing', () => {
         const phi = Math.atan2(y, x),
           delta = Math.acos(-h / hypot(x, y))
         const radii = [phi - delta, phi + delta].map(t =>
-          norm(a.evaluate((t + tau) % tau).sub(b.center)),
+          norm(sub(a.evaluate((t + tau) % tau), b.center)),
         )
         // Signed plane distance decreases at phi+delta. This window gives −1.
         assert.ok(radii[0] > b.radius && radii[1] < b.radius)

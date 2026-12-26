@@ -1,5 +1,5 @@
 import type { Triple } from '../domain.ts'
-import { dot, scale } from '../lie/triple.ts'
+import { dot, scale } from '../points.ts'
 import { scatter } from './optics.ts'
 import type { Random } from './random.ts'
 import { pointAt, ray as makeRay, type Ray } from './ray.ts'

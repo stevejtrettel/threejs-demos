@@ -108,10 +108,8 @@ export async function createScene(canvas: HTMLCanvasElement) {
     const c = section(angle)
     strand.update(c)
     direction.value.set(-Math.sin(angle), Math.cos(angle))
-    const left = c.evaluate(-radius),
-      right = c.evaluate(radius)
-    a.position.set(left.x, left.y, left.z)
-    b.position.set(right.x, right.y, right.z)
+    a.position.set(...c.evaluate(-radius))
+    b.position.set(...c.evaluate(radius))
   }
 
   function setReflections(value: number) {

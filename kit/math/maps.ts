@@ -1,170 +1,140 @@
 import { asInterval, chart, checkCoordinates, EvaluationError } from './domain.ts'
 import type { Chart, ChartCoordinates, Interval, Pair, Range, Triple } from './domain.ts'
-import { R2, R3, Vec2, Vec3 } from './values.ts'
-import type { Space, View } from './values.ts'
+import { coordinates, type Coordinates, type Point, type PointLike } from './points.ts'
 
-/** Common to recorded solutions and parameterized maps in any representation. */
+/** Anything with a value at each parameter: a curve, a recorded solution. */
 export interface Path<P> {
   readonly domain: Interval
   evaluate(t: number): P
 }
 
-export interface Curve<V extends View> extends Path<V>, ChartCoordinates {
+/** A path of points, in any dimension. One made by chartCurve stays in a chart. */
+export interface Curve<P extends Point = Point> extends Path<P>, ChartCoordinates {
   readonly chart?: Chart
-  readonly codomain?: Space<V>
-  evaluateInto(out: V, t: number): void
 }
 
-export interface Patch<V extends View> extends ChartCoordinates {
+/** A map from a rectangle, with values in any dimension. */
+export interface Patch<P extends Point = Point> extends ChartCoordinates {
   readonly domain: Chart
-  readonly codomain: Space<V>
-  evaluate(u: number, v: number): V
-  evaluateInto(out: V, u: number, v: number): void
+  readonly dimension: number
+  evaluate(u: number, v: number): P
 }
 
-export type Surface = Patch<Vec3>
-type Coordinates = Pair | Triple
-type FromTuple<T extends Coordinates> = T extends Pair ? Vec2 : Vec3
+export type Surface = Patch<Triple>
 
-// A free curve's arity is erased by TypeScript. Discover it on the first
-// evaluation, so constructing a curve never calls a user's function.
-function coordinates(domain: Interval, rule: (t: number) => Pair, bound: Chart): Curve<Vec2>
-function coordinates(domain: Interval, rule: (t: number) => Coordinates): Curve<Vec2 | Vec3>
-function coordinates(
-  domain: Interval,
-  rule: (t: number) => Coordinates,
-  bound?: Chart,
-): Curve<Vec2 | Vec3> {
-  let size = bound ? 2 : undefined
-
-  function read(t: number): Coordinates {
-    if (!domain.contains(t)) throw new EvaluationError('outside', 'curve', t)
-    const p = rule(t)
-    if (
-      !Array.isArray(p) ||
-      (p.length !== 2 && p.length !== 3) ||
-      (size !== undefined && p.length !== size)
-    ) {
-      throw new TypeError('Curve must return tuples of one fixed length, 2 or 3')
-    }
-    size = p.length
-    if (
-      !Number.isFinite(p[0]) ||
-      !Number.isFinite(p[1]) ||
-      (p.length === 3 && !Number.isFinite(p[2]))
-    ) {
-      throw new EvaluationError('nonfinite', 'curve', t)
-    }
-    if (bound && !bound.contains(p[0], p[1])) {
-      throw new EvaluationError('outside', 'chartCurve', p[0], p[1])
-    }
-    return p
-  }
-
-  return {
-    domain,
-    ...(bound ? { chart: bound, codomain: R2, coordinateSpace: bound.coordinateSpace } : {}),
-    evaluate(t) {
-      const p = read(t)
-      return p.length === 2 ? new Vec2(p[0], p[1]) : new Vec3(p[0], p[1], p[2])
-    },
-    evaluateInto(out, t) {
-      const p = read(t)
-      if (out.dimension !== p.length) throw new RangeError('Wrong curve output dimension')
-      out.buffer.set(p, out.offset)
-    },
-  }
+function finite(p: Point): boolean {
+  for (let i = 0; i < p.length; i++) if (!Number.isFinite(p[i])) return false
+  return true
 }
 
-export function curve<const T extends Coordinates>(
+/** The curve t ↦ rule(t), in as many dimensions as the rule gives coordinates.
+ *
+ *     curve([0, 2 * Math.PI], t => [Math.cos(t), Math.sin(t), t / 5])
+ */
+export function curve<const P extends Point>(
   range: Range,
-  rule: (t: number) => T,
-): Curve<FromTuple<T>>
-export function curve(range: Range, rule: (t: number) => Coordinates): Curve<Vec2 | Vec3> {
-  return coordinates(asInterval(range), rule)
-}
-
-export function chartCurve(range: Range, domain: Chart, rule: (t: number) => Pair): Curve<Vec2> {
-  return coordinates(asInterval(range), rule, domain)
-}
-
-export function patchInto<V extends View>(
-  domain: Chart,
-  codomain: Space<V>,
-  write: (out: NoInfer<V>, u: number, v: number) => void,
-): Patch<V> {
-  function evaluateInto(out: V, u: number, v: number): void {
-    if (out.dimension !== codomain.dimension) throw new RangeError('Wrong patch output dimension')
-    if (!domain.contains(u, v)) throw new EvaluationError('outside', 'patch', u, v)
-    const end = out.offset + out.dimension
-    // A partially written sample must never inherit the previous point's z.
-    out.buffer.fill(NaN, out.offset, end)
-    write(out, u, v)
-    for (let k = out.offset; k < end; k++) {
-      if (!Number.isFinite(out.buffer[k])) throw new EvaluationError('nonfinite', 'patch', u, v)
-    }
-  }
-
+  rule: (t: number) => P,
+): Curve<Coordinates<P>>
+export function curve(range: Range, rule: (t: number) => PointLike): Curve
+export function curve(range: Range, rule: (t: number) => PointLike): Curve {
+  const domain = asInterval(range)
+  // Known after the first evaluation. Making a curve never calls the rule.
+  let dimension: number | undefined
   return {
     domain,
-    codomain,
-    coordinateSpace: domain.coordinateSpace,
-    evaluateInto,
-    evaluate(u, v) {
-      const out = codomain.create()
-      evaluateInto(out, u, v)
-      return out
+    evaluate(t) {
+      if (!domain.contains(t)) throw new EvaluationError('outside', 'curve', t)
+      // A copy, because the rule may reuse its own list.
+      const p = coordinates(rule(t))
+      dimension ??= p.length
+      if (!p.length || p.length !== dimension) {
+        throw new TypeError(`Curve gave ${p.length} coordinates after ${dimension}`)
+      }
+      if (!finite(p)) throw new EvaluationError('nonfinite', 'curve', t)
+      return p
     },
   }
 }
 
-type SurfaceRule = (u: number, v: number) => Triple | Vec3
+/** A curve in the coordinates of a chart, which must stay inside it. */
+export function chartCurve(
+  range: Range,
+  chart: Chart,
+  rule: (t: number) => PointLike,
+): Curve<Pair> {
+  const { domain, evaluate } = curve(range, rule)
+  return {
+    domain,
+    chart,
+    coordinateSpace: chart.coordinateSpace,
+    evaluate(t) {
+      const p = evaluate(t)
+      const [u, v] = pair(p)
+      if (!chart.contains(u, v)) throw new EvaluationError('outside', 'chartCurve', u, v)
+      return [u, v]
+    },
+  }
+}
 
+function pair(p: PointLike): Pair {
+  const uv = coordinates(p)
+  if (uv.length !== 2) throw new TypeError('A chart path needs two coordinates')
+  return uv as unknown as Pair
+}
+
+/** The map (u, v) ↦ rule(u, v) into any dimension. `surface` is the case of space. */
+export function patch<const P extends Point>(
+  domain: Chart,
+  dimension: number,
+  rule: (u: number, v: number) => PointLike,
+): Patch<P> {
+  return {
+    domain,
+    dimension,
+    coordinateSpace: domain.coordinateSpace,
+    evaluate(u, v) {
+      if (!domain.contains(u, v)) throw new EvaluationError('outside', 'patch', u, v)
+      const p = coordinates(rule(u, v))
+      if (p.length !== dimension) {
+        throw new TypeError(`Expected ${dimension} coordinates, received ${p.length}`)
+      }
+      if (!finite(p)) throw new EvaluationError('nonfinite', 'patch', u, v)
+      return p as unknown as P
+    },
+  }
+}
+
+type SurfaceRule = (
+  u: number,
+  v: number,
+) => Triple | Float64Array | { x: number; y: number; z: number }
+
+/** A surface in space, over a chart or over the rectangle of two intervals.
+ *
+ *     surface([-2, 2], [-1, 1], (u, v) => [u, v, u * v])
+ */
 export function surface(domain: Chart, rule: SurfaceRule): Surface
 export function surface(u: Range, v: Range, rule: SurfaceRule): Surface
 export function surface(...args: [Chart, SurfaceRule] | [Range, Range, SurfaceRule]): Surface {
-  if (args.length === 3 && !('u' in args[0])) {
-    return surface(chart(args[0], args[1]), args[2])
-  }
+  if (args.length === 3 && !('u' in args[0])) return surface(chart(args[0], args[1]), args[2])
   if (args.length !== 2 || !('u' in args[0]) || typeof args[1] !== 'function') {
     throw new TypeError('Expected surface(chart, equation) or surface(U, V, equation)')
   }
-  const [domain, rule] = args
-  return patchInto(domain, R3, (out, u, v) => {
-    const p = rule(u, v)
-    if (p instanceof Vec3) {
-      out.x = p.x
-      out.y = p.y
-      out.z = p.z
-    } else {
-      if (!Array.isArray(p) || p.length !== 3) throw new TypeError('Expected three coordinates')
-      out.buffer.set(p, out.offset)
-    }
-  })
+  return patch(args[0], 3, args[1])
 }
 
-export function lift<V extends View>(
-  X: Patch<V>,
-  path: Path<Vec2> & ChartCoordinates & { readonly chart?: Chart },
-): Curve<V> {
-  if (path.chart && path.chart !== X.domain)
+/** The curve X ∘ path on a surface, from a curve in its chart. */
+export function lift<P extends Point>(
+  X: Patch<P>,
+  path: Path<Pair | Float64Array | { x: number; y: number }> &
+    ChartCoordinates & { readonly chart?: Chart },
+): Curve<P> {
+  if (path.chart && path.chart !== X.domain) {
     throw new RangeError('Cannot lift across different charts')
-  checkCoordinates(X, path)
-
-  function evaluateInto(out: V, t: number): void {
-    const q = path.evaluate(t)
-    if (q.dimension !== 2) throw new TypeError('A chart path needs two coordinates')
-    X.evaluateInto(out, q.x, q.y)
   }
-
+  checkCoordinates(X, path)
   return {
     domain: path.domain,
-    codomain: X.codomain,
-    evaluateInto,
-    evaluate(t) {
-      const out = X.codomain.create()
-      evaluateInto(out, t)
-      return out
-    },
+    evaluate: t => X.evaluate(...pair(path.evaluate(t))),
   }
 }

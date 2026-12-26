@@ -1,4 +1,5 @@
 import type { Pair, Triple } from './domain.ts'
+import { cross, dot } from './points.ts'
 
 /** First and second derivatives of an oriented immersion X(u,v) in R³. */
 export interface SurfaceJet {
@@ -22,12 +23,6 @@ export interface SurfaceFrame {
 }
 export type FrameField = (u: number, v: number) => SurfaceFrame
 
-function dot(x: Triple, y: Triple) {
-  return x[0] * y[0] + x[1] * y[1] + x[2] * y[2]
-}
-function cross(x: Triple, y: Triple): Triple {
-  return [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]
-}
 function unit(x: Triple, n: number): Triple {
   return [x[0] / n, x[1] / n, x[2] / n]
 }

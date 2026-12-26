@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three-study/webgpu'
-import { surface } from 'kit/math'
+import { distance, surface } from 'kit/math'
 import { balls, sheet, type Mark } from '../../demos/_shared/page/web/marks.ts'
 import { makePointer } from '../../demos/_shared/page/web/pointer.ts'
 
@@ -51,7 +51,7 @@ test('A hit on a sheet reports its chart point', () => {
       assert.equal(hit!.name, 'graph')
       const p = X.evaluate(...hit!.chart!)
       // The triangles are within h²/8 times the second derivative of the surface.
-      assert.ok(Math.hypot(p.x - hit!.point[0], p.y - hit!.point[1], p.z - hit!.point[2]) < 1e-4)
+      assert.ok(distance(p, hit!.point) < 1e-4)
       if (Math.hypot(hit!.chart![0] - u, hit!.chart![1] - v) < 1e-3) hits++
     }
   }

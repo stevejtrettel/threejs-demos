@@ -1,6 +1,6 @@
 import type { Triple } from '../domain.ts'
 import { SO3 } from './so3.ts'
-import { add, scale } from './triple.ts'
+import { add, scale } from '../points.ts'
 
 /** R takes the body's principal axes to space. L is the angular momentum in body
  * axes, so R L is the angular momentum in space. */

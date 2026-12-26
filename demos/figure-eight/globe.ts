@@ -1,5 +1,4 @@
-import type { Vec3 } from 'kit/math'
-type Point = Pick<Vec3, 'x' | 'y' | 'z'>
+import type { Triple } from 'kit/math'
 import type { Colors } from './scene.ts'
 import { period, tau, type Orbit } from './model.ts'
 
@@ -25,13 +24,13 @@ export function globe(
     invalidate()
   }
   reset()
-  function project(v: Point) {
+  function project([x, y, z]: Triple) {
     const c = Math.cos(azimuth),
       s = Math.sin(azimuth)
     const p = Math.sin(pitch),
       q = Math.cos(pitch)
-    const depth = c * v.x + s * v.y
-    return { x: 122 * (c * v.y - s * v.x), y: 122 * (p * depth - q * v.z), d: depth * q + v.z * p }
+    const depth = c * x + s * y
+    return { x: 122 * (c * y - s * x), y: 122 * (p * depth - q * z), d: depth * q + z * p }
   }
   function disc(x: number, y: number, r: number, paint: string | CanvasGradient) {
     ctx.fillStyle = paint
@@ -39,26 +38,26 @@ export function globe(
     ctx.arc(x, y, r, 0, tau)
     ctx.fill()
   }
-  const grid: Point[][] = []
+  const grid: Triple[][] = []
   for (let j = 0; j < 12; j++) {
     const lon = (j * tau) / 12
     grid.push(
-      Array.from({ length: 81 }, (_, i) => {
+      Array.from({ length: 81 }, (_, i): Triple => {
         const t = (i / 80 - 0.5) * Math.PI
-        return { x: Math.cos(t) * Math.cos(lon), y: Math.cos(t) * Math.sin(lon), z: Math.sin(t) }
+        return [Math.cos(t) * Math.cos(lon), Math.cos(t) * Math.sin(lon), Math.sin(t)]
       }),
     )
   }
   for (let j = -2; j <= 2; j++) {
     const a = (j * Math.PI) / 6
     grid.push(
-      Array.from({ length: 161 }, (_, i) => {
+      Array.from({ length: 161 }, (_, i): Triple => {
         const t = (i * tau) / 160
-        return { x: Math.cos(a) * Math.cos(t), y: Math.cos(a) * Math.sin(t), z: Math.sin(a) }
+        return [Math.cos(a) * Math.cos(t), Math.cos(a) * Math.sin(t), Math.sin(a)]
       }),
     )
   }
-  function draw(shape: Vec3, colors: Colors, accent: string, dark: boolean) {
+  function draw(shape: Triple, colors: Colors, accent: string, dark: boolean) {
     ctx.clearRect(-140, -140, 280, 280)
     const line = dark ? '#d7faff' : '#123645'
     const glow = ctx.createRadialGradient(-44, -62, 2, -31, -35, 163)
@@ -71,7 +70,7 @@ export function globe(
     ctx.lineWidth = 1.1
     ctx.stroke()
     ctx.lineCap = 'round'
-    function stroke(points: Point[], front: boolean, width: number, paint: string, alpha: number) {
+    function stroke(points: Triple[], front: boolean, width: number, paint: string, alpha: number) {
       ctx.globalAlpha = alpha
       ctx.strokeStyle = paint
       ctx.lineWidth = width
@@ -109,7 +108,7 @@ export function globe(
     disc(current.x, current.y, 9.5, '#102434')
     disc(current.x, current.y, 7.5, '#fffcf3')
     const alignment = markers.find(
-      ({ point }) => Math.hypot(point.x - shape.x, point.y - shape.y, shape.z) < 1e-7,
+      ({ point }) => Math.hypot(point[0] - shape[0], point[1] - shape[1], shape[2]) < 1e-7,
     )
     disc(current.x, current.y, 4.5, alignment ? colors[alignment.middle]! : accent)
     if (current.d < 0) disc(current.x, current.y, 2.8, '#142936')

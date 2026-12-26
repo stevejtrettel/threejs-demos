@@ -34,7 +34,7 @@ export function triangulate(
     for (let i = 0; i < nu; i++) {
       const k = i + nu * j
       try {
-        X.evaluateInto(X.codomain.view(data, 3 * k), ...coordinate(i, j))
+        data.set(X.evaluate(...coordinate(i, j)), 3 * k)
       } catch (error) {
         if (!(error instanceof EvaluationError)) throw error
         issues.set(k, error.problem)

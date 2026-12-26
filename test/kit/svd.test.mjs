@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { matrix, Matrix, svd, Vector, Vec2 } from 'kit/math'
+import { matrix, Matrix, svd, Vector } from 'kit/math'
 
 function near(a, b, tol = 2e-12) {
   assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`)
@@ -143,7 +143,7 @@ test('truncation reuses factors and changes only inverse operations and kernels'
   assert.equal(F.values, G.values)
   assert.equal(G.rank, 1)
   assert.equal(G.threshold, 2e-6)
-  const b = new Vec2(4, 3)
+  const b = [4, 3]
   near(F.solve(b).sub([3e8, 2, 0]).norm(), 0)
   near(G.solve(b).sub([0, 2, 0]).norm(), 0)
   near(G.leastSquares(b).residualNorm, 3)

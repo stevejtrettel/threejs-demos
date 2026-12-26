@@ -2,7 +2,8 @@ import { kernels, type Apply } from 'kit/math/discrete'
 import { triangleMesh, type TriangleMesh } from 'kit/mesh-fields'
 import { anglesAndAreas } from './curvature.ts'
 import { assembly, meshMetric, type MeshMetric } from './metric.ts'
-import { inner, measure } from './triangle.ts'
+import { dot } from 'kit/math'
+import { measure } from './triangle.ts'
 
 /** Move a surface without boundary by its mean curvature vector for a time dt.
  *
@@ -33,7 +34,7 @@ export function meanCurvatureStep(g: MeshMetric, dt: number, { extrapolate = tru
   for (let f = 0; f < g.mesh.triangles; f++) {
     const { sides } = measure(x, faces, f)
     const { sides: turned } = measure(combined, faces, f)
-    if (sides.some((side, k) => inner(side, turned[k]!) < 0))
+    if (sides.some((side, k) => dot(side, turned[k]!) < 0))
       return { kind: 'failed' as const, reason: 'time step too large', report }
   }
   return { kind: 'complete' as const, solution: triangleMesh({ x: combined, faces }), report }

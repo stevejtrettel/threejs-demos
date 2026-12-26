@@ -23,8 +23,7 @@ test('sample the saddle chart once and keep the original times on both lifts', (
   assert.equal(calls, 18)
   assert.deepEqual(path.parameters, lifted.parameters)
   assert.equal(planar.split('L').length, 18)
-  const { x, y, z } = ray.geodesic.surface.evaluate(0.33)
-  assert.deepEqual(interpolate(lifted, 0.33), [x, y, z])
+  assert.deepEqual(interpolate(lifted, 0.33), ray.geodesic.surface.evaluate(0.33))
   assert.equal(calls, 18)
 })
 

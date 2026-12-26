@@ -1,6 +1,7 @@
 import type { Triple } from '../domain.ts'
 import { SO3 } from './so3.ts'
-import { add, cross, dot, polar, scale, sinc } from './triple.ts'
+import { add, cross, dot, scale } from '../points.ts'
+import { polar, sinc } from './triple.ts'
 
 /** The rigid motion p ↦ rotation · p + translation. */
 export interface SE3 {

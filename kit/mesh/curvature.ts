@@ -1,4 +1,5 @@
-import { inner, measure } from './triangle.ts'
+import { dot } from 'kit/math'
+import { measure } from './triangle.ts'
 import { assembly, type MeshMetric } from './metric.ts'
 
 /** Curvatures at the vertices of a surface without boundary, by Meyer,
@@ -42,7 +43,7 @@ export function anglesAndAreas(x: Float64Array, faces: Uint32Array, vertices: nu
       if (obtuse >= 0) {
         near[corners[k]!]! += twiceArea / (k === obtuse ? 4 : 8)
       } else {
-        const wedge = (inner(sides[k]!, sides[k]!) * dots[k]!) / (8 * twiceArea)
+        const wedge = (dot(sides[k]!, sides[k]!) * dots[k]!) / (8 * twiceArea)
         near[corners[(k + 1) % 3]!]! += wedge
         near[corners[(k + 2) % 3]!]! += wedge
       }

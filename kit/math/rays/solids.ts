@@ -1,5 +1,5 @@
 import type { Triple } from '../domain.ts'
-import { add, dot, scale } from '../lie/triple.ts'
+import { add, dot, scale } from '../points.ts'
 import { checkUnit, unit, type Ray } from './ray.ts'
 
 export interface Meeting {

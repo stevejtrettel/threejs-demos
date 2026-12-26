@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Dop853, EvaluationError, hopfCircle, matrix, solve, Vec3 } from 'kit/math'
+import { Dop853, EvaluationError, hopfCircle, matrix, solve } from 'kit/math'
 import { complex, finite, I, infinity } from 'kit/math/complex'
 import {
   classify,
@@ -322,9 +322,9 @@ test('Hopf fibers project to the circles found by hopfCircle', () => {
     const base = unit(randomVector())
     const lift = hopfLift(base)
     near(hopf(lift), base, 1e-14)
-    const circle = hopfCircle(new Vec3(...base))
-    const center = [circle.center.x, circle.center.y, circle.center.z]
-    const axis = unit([circle.axis.x, circle.axis.y, circle.axis.z])
+    const circle = hopfCircle(base)
+    const { center } = circle
+    const axis = unit(circle.axis)
     for (let j = 0; j < 8; j++) {
       const q = SU2.mul(lift, SU2.exp([0, 0, 1], (j * Math.PI) / 2))
       near(hopf(q), base, 1e-14)

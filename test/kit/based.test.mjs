@@ -121,7 +121,7 @@ test('a chart path and a retained ray supply velocities to the immersion', () =>
   const w = velocityAt(ray.curve, 0.2)
   near(pair(metricAt(g, w.at).lower(w), w), 1)
   const plane = surface(D, (u, v) => [u, v, 0])
-  near(lift(plane, ray.curve).evaluate(0.2).x, w.at.coordinates[0])
+  near(lift(plane, ray.curve).evaluate(0.2)[0], w.at.coordinates[0])
   const unbound = chartPath([0, 1], chart(D.u, D.v), diagonal.at)
   assert.throws(() => velocityAt(unbound, 0.5), /coordinate space/)
   assert.throws(() => metricAt(metric(unbound.chart, g.frame), v.at), /coordinate space/)

@@ -41,8 +41,8 @@ test('A accepts the same numbers in another convention', () => {
   const c = coordinates(I, latitude)
   const X = patch(bounds, sphere)
   const Y = patch(bounds, reversed)
-  close(lift(X, c).evaluate(0).z, 1/4)
-  close(lift(Y, c).evaluate(0).z, -1/4)
+  close(lift(X, c).evaluate(0)[2], 1/4)
+  close(lift(Y, c).evaluate(0)[2], -1/4)
   close(induced(X).transport(c).length, induced(Y).transport(c).length)
 })
 
@@ -61,5 +61,5 @@ test('C catches a different declared chart, but cannot infer a convention from a
   const Y = immersion(chart(...bounds), reversed)
   assert.throws(() => metric(Y).transport(c), /Wrong coordinate domain/)
   assert.throws(() => lift(Y, c), /different charts/)
-  close(lift(immersion(D, reversed), c).evaluate(0).z, -1/4)
+  close(lift(immersion(D, reversed), c).evaluate(0)[2], -1/4)
 })

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { matrix, Matrix, vector, Vector, Vec2, Vec3, newton } from 'kit/math'
+import { matrix, Matrix, vector, Vector, newton } from 'kit/math'
 import { root } from './types/dense.ts'
 
 function near(a, b, tol = 1e-12) {
@@ -10,16 +10,16 @@ function near(a, b, tol = 1e-12) {
 test('contiguous views and owned values interoperate with geometry', () => {
   const storage = Float64Array.of(90, 1, 2, 3, 4, 5, 6, 99)
   const A = Matrix.view(storage, 2, 3, 1)
-  const x = Vec3.view(storage, 1)
+  const x = storage.subarray(1, 4)
   const v = Vector.from(x)
   A.row(0).set(1, 7)
-  assert.equal(x.y, 7)
+  assert.equal(x[1], 7)
   assert.equal(v.get(1), 2)
   assert.deepEqual([...v.add(x)], [2, 9, 6])
   assert.deepEqual([...v.sub(x)], [0, -5, 0])
   assert.equal(v.dot(x), 24)
   const M = matrix([x, v])
-  assert.deepEqual([...M.mul([1, 1, 1]).add(new Vec2(2, 3))], [13, 9])
+  assert.deepEqual([...M.mul([1, 1, 1]).add([2, 3])], [13, 9])
   assert.deepEqual([...M.mul(M.transpose()).data], [59, 24, 24, 14])
   assert.deepEqual([...M.scale(2).sub(M).data], [...M.data])
   assert.deepEqual([...M.add(M).data], [...M.scale(2).data])

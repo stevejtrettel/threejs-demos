@@ -43,8 +43,6 @@ Write the surface as a function of its parameters, and pass `update` a new surfa
 - **A mistake is safe.** If the new surface throws an ordinary error, the drawing stays as it was.
 - Call `mesh.dispose()` when finished. Updating after that throws.
 
-`sheetFromSnapshot` has no `update`. A snapshot is a fixed observation, so draw a new one.
-
 ## Choose how to write the surface
 
 | Surface                                                                            | Normals                     | Speed of `update`          |

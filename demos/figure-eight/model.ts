@@ -33,10 +33,7 @@ export function orbit() {
       return [y[2 * i]!, y[2 * i + 1]!, 0]
     })
   }
-  const shapes = curve(motion.domain, t => {
-    const s = problem.shape(motion.evaluate(t))
-    return [s.x, s.y, s.z]
-  })
+  const shapes = curve(motion.domain, t => problem.shape(motion.evaluate(t)))
   return { motion, body, shapes, crossings, closure }
 }
 
@@ -45,10 +42,8 @@ export type Orbit = ReturnType<typeof orbit>
 // A fresh state buffer per viewer. All moving objects share a single query.
 export function player(path: Trajectory) {
   const state = new Float64Array(path.dimension)
-  const shape = problem.shape(path.evaluate(0))
   return (t: number) => {
     path.evaluateInto(state, t)
-    problem.shape(state, shape)
-    return { state, shape }
+    return { state, shape: problem.shape(state) }
   }
 }

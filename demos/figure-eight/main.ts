@@ -140,7 +140,7 @@ function render(now: number) {
     const text =
       active >= 0
         ? 'Body ' + (model.crossings[active]!.middle + 1) + ' in the middle'
-        : shape.z > 0
+        : shape[2] > 0
           ? 'Counterclockwise'
           : 'Clockwise'
     if (get('orientation').textContent !== text) get('orientation').textContent = text

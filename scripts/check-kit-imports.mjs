@@ -7,7 +7,7 @@ import ts from 'typescript'
 const roots = ['math', 'mesh', 'mesh-fields', 'paths', 'interactive', 'geometry', 'figure']
 // Keep the dependency closure of chart sampling small. Otherwise an import
 // from sampling.ts could bring a solver into geometry through a second hop.
-const sampling = new Set(['math/domain.ts', 'math/maps.ts', 'math/sampling.ts', 'math/values.ts'])
+const sampling = new Set(['math/domain.ts', 'math/maps.ts', 'math/sampling.ts', 'math/points.ts'])
 // What a folder may import from the rest of the kit by its public name.
 const readers = {
   geometry: new Set(['kit/paths', 'kit/mesh-fields']),

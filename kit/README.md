@@ -309,45 +309,6 @@ Both drawings are Three.js meshes. Remove them from the scene and call `patch.di
 - `tube` samples uniformly in the curve parameter. `segments` counts steps along the path and `sides` counts edges around the circular cross section. Ends are open. Use `closed: true` for a loop with coincident endpoints. Parallel transport keeps the frame defined through straight sections. Duplicate adjacent samples and undefined tangents raise an error before the buffers change.
 - Updates are explicit. The [proposed parameter graph](../docs/library/parameters.md) and shared studio remain future work.
 
-## Save a sampled surface and interpret a pick
-
-Keep the sampling plan with the model. Assign the saved observation a source name and a revision that changes when its data or interpretation changes. The [observation tests](../test/kit/observations.test.mjs) exercise transfer, holes, two independent views and a translated mesh.
-
-```ts
-import { grid, sample, snapshotSurface, openSurfaceSnapshot, surface } from 'kit/math'
-
-const X = surface([0, 1], [0, 1], (u, v) => [u, v, Number(u === 0.5 && v === 0.5)])
-const nodes = sample(X, grid(X.domain, { samples: [5, 5] }))
-const saved = snapshotSurface(nodes, {
-  source: 'nodal hat',
-  revision: 1,
-  reconstruction: 'bilinear',
-})
-const field = openSurfaceSnapshot(saved)
-const p = field.bilinear?.(1, 1, 0.4, 0.4) // cell indices, then fractions within it
-```
-
-The height of `p` is 0.16. This is a reconstruction from the four supporting nodes. The sampling callback above only sets the nodal data. The default reconstruction is `'none'`. Invalid nodes exclude every incident cell from drawing and reconstruction.
-
-The packet contains ranges, counts, values, validity, diagnostics and provenance. It works with structured cloning and worker transfers. Each reader takes its own copy. Transferring the packet's buffers detaches them from the sender. No chart callback, renderer or solver is required to read a packet.
-
-```ts
-import { sheetFromSnapshot } from 'kit/three'
-import { Raycaster, Vector3 } from 'three-study/webgpu'
-
-const drawing = sheetFromSnapshot(saved)
-const ray = new Raycaster(new Vector3(0.35, 0.35, 4), new Vector3(0, 0, -1))
-const hit = ray.intersectObject(drawing)[0]
-if (hit) {
-  const pick = drawing.readHit(hit)
-  pick.worldPoint[2] // 0 on the displayed triangle
-  pick.reconstructed?.[2] // 0.16 in the source field
-}
-drawing.dispose()
-```
-
-Each reading identifies its source, revision, face, vertices, barycentric weights, grid cell and chart coordinates. The triangle hit is in world space. The optional reconstruction is in source space. Use the original model separately for an analytic evaluation. Treat snapshot geometry as fixed. Create a new drawing for revised data and take hits from that drawing.
-
 ## Cut a surface and trace contours
 
 **Near a vertex.** Use `sections(field, [0])` when you need just the contour. It retains source weights even if distinct positions round together. A strict crossing whose smaller weight underflows raises a `RangeError`. The saved sphere gives one closed zero-temperature loop. Cutting at zero also requires thin triangles whose orientation is lost in Float64, so `cut` raises a `RangeError` naming the source face. At level 0.01 both operations succeed. See the [precision checks](../docs/library/review/after-seven.md#increment-8-contour-fix).
@@ -479,10 +440,10 @@ The experimental KTMF v1 file stores one triangle mesh and named piecewise linea
 ## Draw a Hopf fiber
 
 ```ts
-import { hopfCircle, Vec3 } from 'kit/math'
+import { hopfCircle } from 'kit/math'
 import { tube } from 'kit/three'
 
-const fiber = hopfCircle(new Vec3(1, 0, 0))
+const fiber = hopfCircle([1, 0, 0])
 const strand = tube(fiber, {
   closed: true,
   radius: u => 0.03 * fiber.magnification(u),
@@ -527,29 +488,33 @@ finish.colorNode = finish.colorNode.mul(lines.mul(strength).oneMinus())
 
 The width is in framebuffer pixels. Change `strength.value` and redraw to adjust the ink. The [Hopf illustration](../demos/hopf-links/sculpture.ts) uses the same mask on the physical material's base color so specular highlights pass over the lines.
 
-## Work with buffers
+## Points, and sampling into your own buffers
+
+A point is a list of numbers, in any dimension. A curve is anything with a `domain` and an `evaluate(t)` that gives a point.
 
 ```ts
-import { patchInto, R3, sampleInto, Vec3 } from 'kit/math'
+import { add, curve, patch, sampleInto, scale } from 'kit/math'
 
-const X = patchInto(saddle.domain, R3, (out, u, v) => {
-  out.x = u
-  out.y = v
-  out.z = u * v
-})
+const midpoint = scale(0.5, add([1, 0, 0], [0, 1, 0])) // [0.5, 0.5, 0]
+const greatCircle = curve([0, 2 * Math.PI], t => [Math.cos(t), 0, Math.sin(t), 0]) // in S³
+const flatTorus = patch(saddle.domain, 4, (u, v) => [
+  Math.cos(u),
+  Math.sin(u),
+  Math.cos(v),
+  Math.sin(v),
+])
 
-const storage = new Float64Array(8)
-X.evaluateInto(Vec3.view(storage, 2), 1, 0.5) // writes indices 2 through 4
 const positions = new Float32Array(6 * 3)
 const mask = new Uint8Array(6)
-const result = sampleInto(X, plan, positions, mask)
+const result = sampleInto(saddle, plan, positions, mask)
 ```
 
-- `evaluate` returns an independent point. `Vec2.view` and `Vec3.view` borrow a range of a double array. Arithmetic returns a new point. Assigning a coordinate writes through the view.
-- `patchInto` writers must fill all components and release the borrowed view after each call. The sampler reuses one point per pass. `sampleInto` reuses both output buffers. Earlier results referring to those buffers see the new values.
+- Functions return new lists. They accept a list, a typed array, or an object with `x`, `y` and `z` such as a Three.js vector.
+- `patch(chart, dimension, rule)` is a surface in any dimension. `surface` is the case of space.
+- `sampleInto` reuses both output buffers. Earlier results referring to those buffers see the new values.
 - Counts are samples, including both ends. A grid of `[nu,nv]` has `nu*nv` points. The point at `plan.coordinate(i,j)` has index `i + nu*j`. Positions are packed point by point, with `u` varying fastest. `sample` uses doubles.
 - `valid[k] === 0` means omit that point and incident cells. The stored coordinates are finite zeros. Inspect `issues.get(k)` for the failure. A float32 conversion can overflow even if the mathematical value is finite. Unrelated exceptions propagate.
-- These tuple curves have two or three coordinates. A rectangular chart has no automatic seam identification or chart transitions. For derivatives, define a [formula](math/functions/README.md#define-a-piece-once) or supply a differentiable numerical map.
+- A rectangular chart has no automatic seam identification or chart transitions. For derivatives, define a [formula](math/functions/README.md#define-a-piece-once) or supply a differentiable numerical map.
 
 ## Check a change
 

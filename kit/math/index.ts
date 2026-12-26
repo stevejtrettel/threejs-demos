@@ -1,12 +1,22 @@
 export { interval, chart, EvaluationError } from './domain.ts'
 export type { Pair, Triple, Range, Interval, Chart, Problem } from './domain.ts'
-export { R2, R3, Vec2, Vec3 } from './values.ts'
-export type { View, Space } from './values.ts'
-export { curve, chartCurve, surface, patchInto, lift } from './maps.ts'
+export {
+  add,
+  coordinates,
+  cross,
+  distance,
+  dot,
+  norm,
+  normalize,
+  scale,
+  sub,
+  type Point,
+  type PointLike,
+} from './points.ts'
+export { curve, chartCurve, surface, patch, lift } from './maps.ts'
 export type { Path, Curve, Patch, Surface } from './maps.ts'
 export { grid, sample, sampleInto } from './sampling.ts'
 export type { GridPlan, Samples } from './sampling.ts'
-export { snapshotSurface, openSurfaceSnapshot, type SurfaceSnapshot } from './surface-snapshot.ts'
 export { hopfCircle } from './hopf.ts'
 export { refine } from './refine.ts'
 export type { RefinementOptions } from './refine.ts'

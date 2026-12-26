@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chart, chartCurve, grid, lift, sample, surface } from 'kit/math'
+import { chart, chartCurve, distance, grid, lift, sample, surface } from 'kit/math'
 import { point, extent } from '../../demos/associate-family/model.ts'
 
-const { PI, cos, sin, hypot } = Math
+const { PI, cos, sin } = Math
 const D = chart([-PI, PI], [-extent, extent])
 const waist = chartCurve(D.u, D, u => [u, 0])
 const plan = grid(D, { samples: [17, 9] })
-const distance = (a, b) => hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 
 function chordSum(c, n) {
   let last = c.evaluate(-PI)
@@ -29,7 +28,7 @@ for (const theta of [0, PI / 4, PI / 2]) {
     assert.equal(sheet.issues.size, 0)
     for (const u of [-PI, -0.42, 0, 1.4, PI]) {
       const p = c.evaluate(u)
-      const expected = { x: cos(theta) * cos(u), y: cos(theta) * sin(u), z: u * sin(theta) }
+      const expected = [cos(theta) * cos(u), cos(theta) * sin(u), u * sin(theta)]
       assert.ok(distance(p, expected) < 1e-14)
     }
     const gap = distance(c.evaluate(-PI), c.evaluate(PI))

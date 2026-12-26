@@ -1,5 +1,6 @@
 import * as T from 'three-study/webgpu'
 import { attribute, materialColor, mix, uniform, uv, vec2 } from 'three-study/tsl'
+import { sub } from 'kit/math'
 import { cartoon, gridInk, tube } from 'kit/three'
 import type { Palette } from '../_shared/studies/palettes.ts'
 import { limits, tau, type Fiber } from './model.ts'
@@ -15,13 +16,11 @@ function occlusion(mesh: T.Mesh, strand: Fiber, other: Fiber) {
   const shade = mesh.geometry.getAttribute('visibility')
   const normals = mesh.geometry.getAttribute('normal')
   const { center, axis, radius } = other.circle
-  const { x: nx, y: ny, z: nz } = axis
+  const [nx, ny, nz] = axis
   for (let i = 0; i <= segments; ++i) {
     const u = (tau * i) / segments
     const p = strand.circle.evaluate(u)
-    const x = p.x - center.x,
-      y = p.y - center.y,
-      z = p.z - center.z
+    const [x, y, z] = sub(p, center)
     const h = x * nx + y * ny + z * nz
     const a = x - h * nx,
       b = y - h * ny,
@@ -32,7 +31,7 @@ function occlusion(mesh: T.Mesh, strand: Fiber, other: Fiber) {
       dz = k * c - z
     const dist2 = dx * dx + dy * dy + dz * dz
     // Inverse stereographic scale at a point q is 2/(1+|q|²).
-    const r = (other.width * (1 + (p.x + dx) ** 2 + (p.y + dy) ** 2 + (p.z + dz) ** 2)) / 2
+    const r = (other.width * (1 + (p[0] + dx) ** 2 + (p[1] + dy) ** 2 + (p[2] + dz) ** 2)) / 2
     const distance = Math.max(1e-8, Math.sqrt(dist2))
     const strength =
       Math.min(0.76, (1.8 * r) / Math.max(r, distance - strand.radiusAt(u))) / distance
@@ -112,7 +111,7 @@ export function sculpture() {
       piece.mesh.visible = true
       piece.update(fiber, fibers[(i + n - 1) % n]!, fibers[(i + 1) % n]!)
       const { center, radius } = fiber.circle
-      extent = Math.max(extent, Math.hypot(center.x, center.z) + radius + fiber.radiusAt(PI))
+      extent = Math.max(extent, Math.hypot(center[0], center[2]) + radius + fiber.radiusAt(PI))
     })
     for (let i = n; i < strands.length; ++i) strands[i]!.mesh.visible = false
     group.scale.setScalar(2.65 / extent)

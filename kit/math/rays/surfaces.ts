@@ -1,5 +1,5 @@
 import type { Triple } from '../domain.ts'
-import { dot } from '../lie/triple.ts'
+import { dot } from '../points.ts'
 import { diffuse, facet, fresnel, reflect, refract } from './optics.ts'
 import type { Random } from './random.ts'
 

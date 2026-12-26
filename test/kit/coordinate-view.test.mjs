@@ -15,8 +15,7 @@ test('an angular pair closes exactly in each direction on the torus', () => {
     same(torus.project(u, -Math.PI), torus.project(u, Math.PI))
     const [x, y, z] = torus.project(0.4, u)
     close(Math.hypot(Math.hypot(x, z) - 0.66, y), 0.3)
-    const p = torus.patch.evaluate(0.4, u)
-    same([x, y, z], [p.x, p.y, p.z])
+    same([x, y, z], torus.patch.evaluate(0.4, u))
   }
 })
 test('cylinder wraps only the angle and is linear along its axis', () => {

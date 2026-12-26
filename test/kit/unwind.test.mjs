@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { distance } from 'kit/math'
 import { DoubleSide, MeshBasicNodeMaterial, Raycaster, Vector3 } from 'three-study/webgpu'
 import { movingSheet, drawing } from '../../demos/unwind/drawing.ts'
 import { thread, family, angleAt, phaseAt } from '../../demos/unwind/model.ts'
@@ -26,7 +27,7 @@ test('unwinding preserves the cut, analytic normals and the identity of the GPU 
     for (let k = 0; k < position.count; k += 53) {
       const [u, v] = patch.plan.coordinate(k % nu, Math.floor(k / nu))
       const p = X.evaluate(u, v)
-      assert.ok(at(k).distanceTo(new Vector3(p.x, p.y, p.z)) < 1e-6)
+      assert.ok(at(k).distanceTo(new Vector3(...p)) < 1e-6)
       assert.ok(patch.geometry.boundingSphere.containsPoint(at(k)))
       assert.ok(
         new Vector3().fromBufferAttribute(normals, k).distanceTo(new Vector3(...normal(u, v))) <
@@ -67,11 +68,8 @@ test('the displayed waist has unit speed and the motion is reversible from any s
     const c = thread(theta)
     const h = 1e-5
     for (const u of [-3, -1.2, 0, 1.4, 3]) {
-      const v = c
-        .evaluate(u + h)
-        .sub(c.evaluate(u - h))
-        .scale(1 / (2 * h))
-      assert.ok(Math.abs(Math.hypot(v.x, v.y, v.z) - 1) < 1e-9)
+      const speed = distance(c.evaluate(u + h), c.evaluate(u - h)) / (2 * h)
+      assert.ok(Math.abs(speed - 1) < 1e-9)
     }
   }
 })
@@ -84,7 +82,7 @@ test('an off-grid probe stays at its coordinates as the sheet moves', () => {
   for (const theta of [0, limit / 2, limit]) {
     art.update(theta)
     const point = family(theta).evaluate(u, v)
-    assert.deepEqual(art.pin.position.toArray(), [point.x, point.y, point.z])
+    assert.deepEqual(art.pin.position.toArray(), point)
     const direction = new Vector3(0, 1, 0).applyQuaternion(art.arrow.quaternion)
     assert.ok(direction.distanceTo(new Vector3(...normal(u, v))) < 1e-12)
     const version = art.patch.geometry.attributes.position.version

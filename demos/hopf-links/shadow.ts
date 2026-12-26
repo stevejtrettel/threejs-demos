@@ -49,7 +49,7 @@ export function tableShadow() {
           world: new T.Vector3(),
           radius: 0,
         })
-        s.local.set(p.x, p.y, p.z)
+        s.local.set(...p)
         s.radius = f.radiusAt(u)
       }
     samples.length = index

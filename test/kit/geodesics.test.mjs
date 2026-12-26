@@ -169,10 +169,10 @@ test('actual board families clip to the rectangle and the central stripe focuses
       for (const ray of family) {
         assert.ok(ray.edge)
         const end = ray.path.evaluate(ray.length)
-        near(Math.min(3.7 - Math.abs(end.x), 2.6 - Math.abs(end.y)), 0)
+        near(Math.min(3.7 - Math.abs(end[0]), 2.6 - Math.abs(end[1])), 0)
         for (let i = 0; i < 12; i++) {
           const q = ray.path.evaluate(ray.length * (i / 12))
-          assert.ok(Math.abs(q.x) <= 3.7 + 1e-9 && Math.abs(q.y) <= 2.6 + 1e-9)
+          assert.ok(Math.abs(q[0]) <= 3.7 + 1e-9 && Math.abs(q[1]) <= 2.6 + 1e-9)
         }
         if (kind === 'plane') assert.deepEqual(ray.foci, [])
       }
@@ -189,8 +189,8 @@ test('actual board families clip to the rectangle and the central stripe focuses
     const a = rays[middle - 1].path.evaluate(s),
       c = rays[middle + 1].path.evaluate(s)
     const spacing = (0.002 * b.guide.length) / middle
-    const du = (c.x - a.x) / (2 * spacing),
-      dv = (c.y - a.y) / (2 * spacing)
+    const du = (c[0] - a[0]) / (2 * spacing),
+      dv = (c[1] - a[1]) / (2 * spacing)
     return -(g.A * du + g.B * dv) * Math.sin(theta) + g.C * dv * Math.cos(theta)
   }
   near(transverse(focus), 0, 1e-5)

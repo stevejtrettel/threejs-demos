@@ -56,10 +56,7 @@ export function strip(cut: number) {
 
 /** The edge that the two parts share. */
 export function rim(cut: number) {
-  return curve(turn, angle => {
-    const { x, y, z } = surface.evaluate(cut, angle)
-    return [x, y, z]
-  })
+  return curve(turn, angle => surface.evaluate(cut, angle))
 }
 
 /** Where a point of the plane is in the disk. Going out through the edge

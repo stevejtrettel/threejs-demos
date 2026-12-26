@@ -113,8 +113,7 @@ space.draw('strip', [cut, solid, shift, edge], (cut, solid, shift, edge) => [
   moved(edge, shift),
 ])
 space.draw('point', [point, cut, shift], (point, cut, shift) => {
-  const { x, y, z } = place(point)
-  return moved(ball([x, y, z], 0.07, 'white'), Math.hypot(...point) <= cut ? back(shift) : shift)
+  return moved(ball(place(point), 0.07, 'white'), Math.hypot(...point) <= cut ? back(shift) : shift)
 })
 
 const circle = (r: number): Pair[] =>

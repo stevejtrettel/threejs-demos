@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chart, grid, sample, sampleInto, patchInto, R3, surface } from 'kit/math'
+import { chart, grid, sample, sampleInto, patch, surface } from 'kit/math'
 import { X, data } from './saddle.ts'
 
 test('asymmetric grid has u fastest and exact endpoints', () => {
@@ -31,12 +31,8 @@ test('reused storage, including disjoint views on one backing buffer', () => {
   const buffer = new ArrayBuffer(78)
   const values = new Float32Array(buffer, 0, 18)
   const valid = new Uint8Array(buffer, 72, 6)
-  const fast = patchInto(X.domain, R3, (p, u, v) => {
-    p.x = u
-    p.y = v
-    p.z = u * v
-  })
-  const result = sampleInto(fast, data.plan, values, valid)
+  const same = patch(X.domain, 3, (u, v) => Float64Array.of(u, v, u * v))
+  const result = sampleInto(same, data.plan, values, valid)
   assert.equal(result.values, values)
   assert.equal(result.valid, valid)
   assert.deepEqual([...values], [...data.values])

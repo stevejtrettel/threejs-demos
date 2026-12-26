@@ -1,7 +1,5 @@
-// Contiguous views follow kit/math/values.ts and math-lib@f865b37.
-import type { View } from '../values.ts'
-
-export type VectorInput = ArrayLike<number> | View
+// Contiguous views follow math-lib@f865b37.
+export type VectorInput = ArrayLike<number> | Vector
 
 export function size(n: number) {
   if (!Number.isSafeInteger(n) || n <= 0) throw new RangeError('Expected a positive dimension')
@@ -25,8 +23,7 @@ export function slice(buffer: Float64Array, offset: number, n: number) {
 }
 
 export function entries(v: VectorInput, n?: number) {
-  const a =
-    'length' in v ? v : v instanceof Vector ? v.data : slice(v.buffer, v.offset, v.dimension)
+  const a = 'length' in v ? v : v.data
   if (n !== undefined && a.length !== n) throw new RangeError('Vector dimension mismatch')
   return a
 }
@@ -51,7 +48,7 @@ export function scaledNorm(x: Float64Array, start = 0) {
   return scale * Math.sqrt(sum)
 }
 
-export class Vector implements View {
+export class Vector {
   readonly buffer: Float64Array
   readonly offset: number
   readonly data: Float64Array

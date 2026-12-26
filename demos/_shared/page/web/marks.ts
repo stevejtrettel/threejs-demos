@@ -4,8 +4,8 @@
  * Every mark refuses a coordinate that is NaN or infinite and names the item that has it.
  * In a list, `null` is an item that is deliberately absent. */
 import * as T from 'three-study/webgpu'
-import type { Curve, Surface, Vec3 } from 'kit/math'
-import { sheet as kitSheet, tube as kitTube } from 'kit/three'
+import type { Surface } from 'kit/math'
+import { sheet as kitSheet, tube as kitTube, type SpaceCurve } from 'kit/three'
 
 export type Point3 = readonly [number, number, number]
 
@@ -326,7 +326,7 @@ export interface TubeMarkOptions {
 
 /** A smooth tube around a curve from kit/math, drawn by kit/three and bent in place when it changes. */
 export function tube(
-  curve: Curve<Vec3>,
+  curve: SpaceCurve,
   radius: number,
   color: Paint,
   { segments = 256, sides = 16, closed = false }: TubeMarkOptions = {},

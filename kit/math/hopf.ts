@@ -1,6 +1,5 @@
-import { EvaluationError } from './domain.ts'
+import { EvaluationError, type Triple } from './domain.ts'
 import { curve } from './maps.ts'
-import { Vec3 } from './values.ts'
 
 /**
  * The oriented Euclidean circle over a unit base point, in the identity
@@ -13,8 +12,7 @@ import { Vec3 } from './values.ts'
  * plane the projected orbit is (-sin u, cos u-b)/a, where u is central
  * angle measured from the point nearest the origin, not the phase q.
  */
-export function hopfCircle(base: Vec3) {
-  const { x, y, z } = base
+export function hopfCircle([x, y, z]: Triple) {
   const length = Math.hypot(x, y, z)
   if (!Number.isFinite(length) || Math.abs(length - 1) > 1e-12) {
     throw new RangeError('Expected a unit vector on the Hopf base sphere')
@@ -39,8 +37,8 @@ export function hopfCircle(base: Vec3) {
     return [s * v - c * sin, (b * sin) / a, c * v + s * sin]
   })
   return Object.assign(circle, {
-    center: new Vec3((-s * b) / a, 0, (-c * b) / a),
-    axis: new Vec3(-c * b, -a, s * b),
+    center: [(-s * b) / a, 0, (-c * b) / a] as Triple,
+    axis: [-c * b, -a, s * b] as Triple,
     radius: 1 / a,
     // Stereographic length multiplier (1-b cos u)/a².
     magnification(u: number) {

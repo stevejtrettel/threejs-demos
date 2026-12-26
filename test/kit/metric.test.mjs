@@ -28,10 +28,10 @@ test('a latitude transports the east vector south, producing a drawable unit spe
   near(g.arcLength(c), guide.length)
   near(guide.atDistance(guide.length / 2).t, Math.PI)
   near(state[1], v - 0.25)
-  near(position.z, Math.sin(v - 0.25))
+  near(position[2], Math.sin(v - 0.25))
   near(g.arcLength(ray.curve), 0.5)
   near(ray.curve.at(0.25).velocity[1], -1)
-  near(trace.evaluate(0.5).z, Math.sin(v - 0.5))
+  near(trace.evaluate(0.5)[2], Math.sin(v - 0.5))
   const cylinder = metricFromFormula(
     D,
     formula(uv, forms, () => [1, 0, 1]),
@@ -56,7 +56,7 @@ test('a common chart rectangle does not identify reversed formula coordinates', 
 
   const swap = formula(vu, uv, (v, u) => [u, v])
   const corrected = chartPathFromFormula([0, 1], D, compose(swap, line))
-  near(lift(sphere, corrected).evaluate(0.5).z, Math.sin(0.5))
+  near(lift(sphere, corrected).evaluate(0.5)[2], Math.sin(0.5))
 })
 
 test('nonorthogonal graph metric matches the immersion, including connection and curvature', () => {
@@ -113,7 +113,7 @@ test('plain paths work with a frame field, including stationary points for lengt
   const ray = flat.geodesic([0, 0], 0, 2, { bounds: chart([-0.2, 1], [-0.5, 0.5]) })
   near(ray.length, 1)
   near(ray.curve.domain.b, ray.length)
-  near(ray.curve.evaluate(ray.length).x, 1)
+  near(ray.curve.evaluate(ray.length)[0], 1)
 })
 
 test('wrong charts, domain exits and invalid geometry fail explicitly', () => {
@@ -158,7 +158,7 @@ test('a metric built from a fixed input preserves an earlier ray across edits', 
     [after, 0.5],
     [before, 1],
   ]) {
-    near(ray.curve.evaluate(0.5).x, 0.5 * speed)
+    near(ray.curve.evaluate(0.5)[0], 0.5 * speed)
     near(ray.curve.at(0.5).velocity[0], speed)
   }
 })

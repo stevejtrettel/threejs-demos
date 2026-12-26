@@ -1,6 +1,6 @@
 import type { Triple } from '../domain.ts'
 import { prepare, valueAndGradient, type Formula } from '../functions/index.ts'
-import { dot } from '../lie/triple.ts'
+import { dot } from '../points.ts'
 import { checkUnit, pointAt, unit, type Ray } from './ray.ts'
 import type { Meeting, Shape } from './solids.ts'
 

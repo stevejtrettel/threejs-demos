@@ -1,7 +1,8 @@
 import type { Vector } from 'kit/math/discrete'
 import { grow, type Corners, type Split } from './change.ts'
 import { fan, head, opposite, outside, twin, type Halfedges } from './halfedges.ts'
-import { area, type Triple } from './triangle.ts'
+import type { Triple } from 'kit/math'
+import { area } from './triangle.ts'
 
 /** Triangles taken out of a surface, by number, and those put in their place,
  * by their vertices. Vertices may also have moved to other positions. */
@@ -27,7 +28,7 @@ export function contractionPatch(H: Halfedges, h: number): Patch {
   const gone = [H.face[h]!, H.face[twin(h)]!]
   const out = [...new Set([...facesAt(H, a), ...facesAt(H, b)])]
   const kept = out.filter(f => !gone.includes(f))
-  return { out, in: kept.map(f => corners(H, f).map(v => (v === a ? b : v)) as Triple) }
+  return { out, in: kept.map(f => corners(H, f).map(v => (v === a ? b : v)) as unknown as Triple) }
 }
 
 /** What moving a vertex to a position does. */

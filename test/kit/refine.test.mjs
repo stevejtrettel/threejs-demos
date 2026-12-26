@@ -8,7 +8,7 @@ test('a spiral receives more samples on its outer turns and keeps every evaluati
     t * Math.sin(12 * Math.PI * t),
   ])
   const calls = []
-  const score = (p, q, a, b) => Math.max(Math.hypot(p.x - q.x, p.y - q.y) / 0.05, (b - a) * 48)
+  const score = (p, q, a, b) => Math.max(Math.hypot(p[0] - q[0], p[1] - q[1]) / 0.05, (b - a) * 48)
   const { samples, converged } = refine(
     interval(0, 1),
     t => {

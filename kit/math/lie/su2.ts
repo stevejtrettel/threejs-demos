@@ -2,7 +2,8 @@ import type { Triple } from '../domain.ts'
 import { complex } from '../complex/complex.ts'
 import type { SL2C } from './sl2c.ts'
 import type { SO3 } from './so3.ts'
-import { add, cross, polar, scale } from './triple.ts'
+import { add, cross, scale } from '../points.ts'
+import { polar } from './triple.ts'
 
 /** A unit quaternion w + xi + yj + zk, also a point of the 3-sphere. */
 export type SU2 = readonly [w: number, x: number, y: number, z: number]

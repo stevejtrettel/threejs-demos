@@ -29,9 +29,21 @@ Here nothing is compared. Suppose a wall of a tile has the first tile on its far
 | Law of cosines, inverses, reflections, at seven curvatures | 10⁻¹⁰ |
 | Distances against `kit/math/lie`, and geodesics against the solver of `kit/math/motion` | 10⁻¹⁰ and 10⁻⁸ |
 
+## Honeycombs
+
+`reflectionTetrahedron` finds four mirrors from their angles, and the demo is [Honeycombs](../../../../demos/honeycombs/main.ts).
+
+- **The mirrors.** `hyperbolic-polytopes` diagonalized the matrix G of the products of the walls. Asking for the inscribed sphere, as for polygons, gives a formula instead. With radius r, k sn²(r) is the determinant of G over the sum of its cofactors. The origin is then in the middle, where the coordinates have the most digits.
+- **Each edge once.** `orbit(p)` lists the images of a point that may lie on walls. The parent of an image is its reflection in the first wall that it is behind, so nothing is compared here either. 27,000 edges take about 0.14 s.
+- **The drawing.** The gallery folds each pixel. Here one tube is copied by every motion on the graphics card, which works in all three pictures, casts shadows and flies at 60 frames a second. The gallery shows the pattern to any depth, and this stops at a distance of 4.6.
+- **The flight** goes through opposite faces of cell after cell. Behind a face of a tetrahedron is a vertex at infinity, and a flight toward one never returns, so {3, 3, 6} is crossed through opposite edges. A test found this.
+
+Checked: the vertices, edges, faces and cells of four regular solids in four dimensions (up to 600, 1200, 720 and 120), edge lengths against Coxeter's formula, the growth of three hyperbolic groups, and that every point of a tube keeps its distance from its edge.
+
 ## Left out
 
-- Honeycombs from their angles in dimension 3. `reflectionGroup` takes any mirrors, but the walls have to be found. `hyperbolic-polytopes` has solvers for this.
+- Polyhedra with more than four walls, which `hyperbolic-polytopes` finds by a nonlinear solve. `reflectionGroup` takes their mirrors once they are known.
+- Honeycombs cut down from regular ones, such as the truncated ones of `art-honeycombs`.
 - Subgroups, cosets and convex hulls, which `coxeter-viz` has.
 - Lorentzian spaces and products, which `homogeneous-spaces` has.
 - The old demos `triangle-tiling` and `poincare-disk` are untouched. The new demo does what they do.

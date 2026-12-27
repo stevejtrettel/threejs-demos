@@ -21,7 +21,7 @@ chart.draw('tiling', [], () => [
 ])
 ```
 
-[Three mirrors](../../../demos/reflection-tilings/main.ts) is a whole demo of this.
+[Three mirrors](../../../demos/reflection-tilings/main.ts) is a whole demo of this, and [Honeycombs](../../../demos/honeycombs/main.ts) one in space.
 
 ## A space
 
@@ -93,7 +93,26 @@ Up in `halfSpace` is up at the center of `poincare`, in the plane and in space. 
 
 To repeat a pattern, draw it once in the first tile and move it by every `motion`. To color a picture point by point, `fold` each point and look up the color in the first tile.
 
-**In space**, or for mirrors of your own, use `reflectionGroup(X, mirrors, center)`. Mirrors that meet must do so at an angle π/m, measured on the side of the center. It checks this, because otherwise the images overlap.
+`orbit(p, { within })` lists the mirror images of one point of the first tile, each once, as `{ point, motion }`. A corner or a point on a wall has fewer images than there are tiles, so this is the way to draw every vertex or edge once.
+
+### Honeycombs
+
+`reflectionTetrahedron([5, 3, 4])` is the same in three dimensions. The walls 0, 1, 2, 3 meet at angles π/5, π/3 and π/4 in turn, and the others at right angles. It is a piece of the honeycomb {5, 3, 4}, dodecahedra with four around each edge, and its corners are the parts of that honeycomb:
+
+| Corner | Is                      | `orbit(corners[i], …)` gives                              |
+| ------ | ----------------------- | --------------------------------------------------------- |
+| 0      | A vertex                | Every vertex                                              |
+| 1      | The middle of an edge   | Every edge: its motion moves the edge through corners 0 and 1 |
+| 2      | The middle of a face    | Every face                                                |
+| 3      | The middle of a cell    | Every cell                                                |
+
+A corner at infinity is `null`, as for [5, 3, 6]. The angles decide the space: [5, 3, 3] on the sphere gives the 120-cell, and [4, 3, 4] gives cubes in flat space. Three more numbers set the angles of the walls 02, 13 and 03, for tetrahedra that belong to no regular honeycomb. One with a corner beyond infinity, such as [3, 3, 7], is refused.
+
+[Honeycombs](../../../demos/honeycombs/main.ts) draws eight of them. Its [drawing](../../../demos/honeycombs/drawing.ts) keeps the four coordinates of each point on the graphics card, so one motion moves tens of thousands of edges.
+
+### Mirrors of your own
+
+Use `reflectionGroup(X, mirrors, center)`. Mirrors that meet must do so at an angle π/m, measured on the side of the center. It checks this, because otherwise the images overlap.
 
 ## How accurate it is
 

@@ -10,8 +10,14 @@ export interface GroupElement<D extends Dimension> {
   readonly motion: Motion<D>
 }
 
+/** A mirror image of a point, and a motion that takes the point there. */
+export interface OrbitPoint<D extends Dimension> {
+  readonly point: SpacePoint<D>
+  readonly motion: Motion<D>
+}
+
 export interface ElementOptions {
-  /** Keep the motions that move the center at most this far. A sphere needs no bound. */
+  /** How far from the center to go. A sphere needs no bound. */
   within?: number
   /** Throw rather than list more than this many. The default is 20000. */
   limit?: number
@@ -27,6 +33,10 @@ export interface ReflectionGroup<D extends Dimension = Dimension> {
   readonly center: SpacePoint<D>
   /** Every element whose image of the center is near enough, shortest words first. */
   elements(options?: ElementOptions): GroupElement<D>[]
+  /** Every mirror image of a point p of the chamber that lies near enough to the
+   * center, each once, with a motion that takes p there. A corner or a point on a
+   * wall has fewer images than there are tiles. */
+  orbit(p: SpacePoint<D>, options?: ElementOptions): OrbitPoint<D>[]
   /** Which image of the chamber holds p, and the point of the chamber that lands on p. */
   fold(p: SpacePoint<D>): GroupElement<D> & { readonly point: SpacePoint<D> }
 }
@@ -46,6 +56,12 @@ export function reflectionGroup<D extends Dimension>(
   })
   const reflections = walls.map(wall => space.reflection(wall))
 
+  function checkBound(within: number | undefined) {
+    if (within === undefined && space.curvature <= 0) {
+      throw new RangeError('This group is infinite. Give the distance to go with `within`')
+    }
+  }
+
   // Let y = g⁻¹(center). Wall i of the tile g has the center of the chamber on its
   // far side when y is on the positive side of mirror i. The neighbor g·Rᵢ across
   // such a wall is nearer to the chamber than g, because its center is the mirror
@@ -55,9 +71,7 @@ export function reflectionGroup<D extends Dimension>(
   // within a distance is reached through one farther away. No two motions are ever
   // compared, and the test is safe from rounding since y is never near a mirror.
   function elements({ within, limit = 20000 }: ElementOptions = {}): GroupElement<D>[] {
-    if (within === undefined && space.curvature <= 0) {
-      throw new RangeError('This group is infinite. Give the distance to go with `within`')
-    }
+    checkBound(within)
     const start = { word: [] as number[], motion: space.identity, y: center }
     const found = [start]
     // The list grows while it is read, one length of words after another.
@@ -79,6 +93,27 @@ export function reflectionGroup<D extends Dimension>(
     return found.map(({ word, motion }) => ({ word, motion }))
   }
 
+  // An image outside the chamber is behind some wall. Its parent is its mirror image
+  // in the first such wall, which is nearer to the center. The images that lie on a
+  // wall do so up to rounding, and the others keep a distance from it.
+  function orbit(p: SpacePoint<D>, { within, limit = 20000 }: ElementOptions = {}) {
+    checkBound(within)
+    const behind = (point: SpacePoint<D>) => walls.findIndex(wall => side(wall, point) > 1e-6)
+    if (behind(p) >= 0) throw new RangeError('Expected a point of the chamber')
+    const found: OrbitPoint<D>[] = [{ point: p, motion: space.identity }]
+    for (const { point, motion } of found) {
+      walls.forEach((wall, i) => {
+        if (side(wall, point) > -1e-6) return
+        const next = space.reflect(wall, point)
+        if (behind(next) !== i) return
+        if (within !== undefined && space.distance(center, next) > within) return
+        if (found.length === limit) throw new RangeError(`More than ${limit} images`)
+        found.push({ point: next, motion: space.mul(reflections[i]!, motion) })
+      })
+    }
+    return found
+  }
+
   // Each reflection brings the point nearer to the center, as above.
   function fold(p: SpacePoint<D>) {
     const word: number[] = []
@@ -94,7 +129,7 @@ export function reflectionGroup<D extends Dimension>(
     }
   }
 
-  return { space, mirrors: walls, center, elements, fold }
+  return { space, mirrors: walls, center, elements, orbit, fold }
 }
 
 /** Negative, zero or positive as p lies on one side of the mirror, on it, or on the other. */

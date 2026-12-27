@@ -7,6 +7,7 @@ import {
   poincare,
   reflectionGroup,
   reflectionPolygon,
+  reflectionTetrahedron,
   spherical,
 } from 'kit/math/spaces'
 
@@ -183,57 +184,173 @@ test('a word is the product of its reflections', () => {
 
 // ── In three dimensions ──
 
-/** The simplex whose walls i and j meet at angle π / m[i][j], from the products of its walls. */
-function simplex(space, m) {
-  const G = m.map(row => row.map(m => -Math.cos(Math.PI / m)))
-  // G = V S Vᵀ, where S is 1 except for the sign of the curvature in the last place.
-  const V = G.map(() => Array(4).fill(0))
-  for (let j = 0; j < 4; j++) {
-    const s = j === 3 ? space.curvature : 1
-    const pivot = G[j][j] - dot(V[j].slice(0, j), V[j].slice(0, j))
-    V[j][j] = Math.sqrt(s * pivot)
-    for (let i = j + 1; i < 4; i++)
-      V[i][j] = (G[i][j] - dot(V[i].slice(0, j), V[j].slice(0, j))) / (s * V[j][j])
-  }
-  const mirrors = V.map(([a, b, c, d]) => [d, a, b, c])
-  // The point on the negative side of all walls, at equal distances: V p = -1.
-  const p = []
-  for (let i = 0; i < 4; i++) p.push((-1 - dot(V[i].slice(0, i), p)) / V[i][i])
-  const [x, y, z, first] = p
-  // On a hyperboloid turn the simplex over if it lies on the lower sheet.
-  const up = space.curvature < 0 && first < 0 ? -1 : 1
-  const center = space.normalize([up * first, x, y, z])
-  return reflectionGroup(
-    space,
-    mirrors.map(([a, ...n]) => [up * a, ...n]),
-    center,
-  )
-}
-const chain = (a, b, c) => [
-  [1, a, 2, 2],
-  [a, 1, b, 2],
-  [2, b, 1, c],
-  [2, 2, c, 1],
-]
-
 test('the symmetry groups of the regular solids in four dimensions', () => {
-  assert.equal(simplex(spherical(3), chain(3, 3, 3)).elements().length, 120)
-  assert.equal(simplex(spherical(3), chain(4, 3, 3)).elements().length, 384)
-  assert.equal(simplex(spherical(3), chain(3, 4, 3)).elements().length, 1152)
-  assert.equal(simplex(spherical(3), chain(5, 3, 3)).elements().length, 14400)
+  assert.equal(reflectionTetrahedron([3, 3, 3]).elements().length, 120)
+  assert.equal(reflectionTetrahedron([4, 3, 3]).elements().length, 384)
+  assert.equal(reflectionTetrahedron([3, 4, 3]).elements().length, 1152)
+  assert.equal(reflectionTetrahedron([5, 3, 3]).elements().length, 14400)
+  assert.equal(reflectionTetrahedron([2, 2, 2]).elements().length, 16)
+  // One node joined to three others: the group D₄.
+  assert.equal(reflectionTetrahedron([3, 3, 2, 2, 3]).elements().length, 192)
 })
 
-test('the hyperbolic honeycomb of dodecahedra, five around an edge', () => {
-  const group = simplex(hyperbolic(3), chain(5, 3, 5))
-  const inradius = -group.space.distanceTo(group.mirrors[0], group.center)
-  const pairs = [5, 2, 2, 3, 2, 5].map(m => ({ rank: 2, degrees: [2, m] }))
-  const threes = [
-    [2, 6, 10],
-    [2, 2, 5],
-    [2, 2, 5],
-    [2, 6, 10],
-  ].map(degrees => ({ rank: 3, degrees }))
-  assert.deepEqual(lengths(group, 14, inradius), growth([...walls(4), ...pairs, ...threes], 14))
+test('the vertices, edges, faces and cells of a regular solid in four dimensions', () => {
+  for (const [orders, counts] of [
+    [
+      [3, 3, 3],
+      [5, 10, 10, 5],
+    ],
+    [
+      [4, 3, 3],
+      [16, 32, 24, 8],
+    ],
+    [
+      [3, 4, 3],
+      [24, 96, 96, 24],
+    ],
+    [
+      [5, 3, 3],
+      [600, 1200, 720, 120],
+    ],
+  ]) {
+    const { corners, orbit } = reflectionTetrahedron(orders)
+    assert.deepEqual(
+      corners.map(corner => orbit(corner).length),
+      counts,
+      orders.join(),
+    )
+  }
+})
+
+const pairOrders = ([a, b, c, d = 2, e = 2, f = 2]) => [a, b, c, d, e, f]
+
+test('a tetrahedron has the angles it was asked for, an inscribed sphere and its corners', () => {
+  const compact = [
+    [5, 3, 4],
+    [4, 3, 5],
+    [5, 3, 5],
+    [3, 5, 3],
+    [3, 3, 2, 2, 5],
+    [4, 3, 3, 2, 2, 3],
+    [5, 3, 5, 2, 2, 3],
+  ]
+  for (const orders of [...compact, [3, 3, 5], [4, 3, 4], [5, 3, 6], [3, 4, 4]]) {
+    const { space, mirrors, corners, center } = reflectionTetrahedron(orders)
+    const k = space.curvature
+    if (compact.includes(orders)) assert.equal(k, -1)
+    const wanted = pairOrders(orders)
+    ;[
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [0, 2],
+      [1, 3],
+      [0, 3],
+    ].forEach(([i, j], pair) => {
+      const [a, b] = [mirrors[i], mirrors[j]]
+      near(dot(a, b) + (k - 1) * a[0] * b[0], -Math.cos(Math.PI / wanted[pair]))
+    })
+    for (const mirror of mirrors)
+      near(space.distanceTo(mirror, center), space.distanceTo(mirrors[0], center))
+    corners.forEach((corner, i) => {
+      if (!corner) return
+      mirrors.forEach((mirror, j) => {
+        const d = space.distanceTo(mirror, corner)
+        if (i === j) assert.ok(d < -0.1)
+        else near(d, 0, 1e-9)
+      })
+    })
+  }
+  assert.equal(reflectionTetrahedron([4, 3, 4]).space.curvature, 0)
+  // Hexagonal tilings at a corner put it at infinity.
+  assert.deepEqual(
+    reflectionTetrahedron([5, 3, 6]).corners.map(c => c === null),
+    [true, false, false, false],
+  )
+  assert.deepEqual(
+    reflectionTetrahedron([6, 3, 3]).corners.map(c => c === null),
+    [false, false, false, true],
+  )
+})
+
+test('the edges of regular solids and honeycombs have their known lengths', () => {
+  // Coxeter, Regular Polytopes: half an edge φ has cosine, or hyperbolic cosine,
+  // cos(π/p) sin(π/r) / √(sin²(π/r) - cos²(π/q)). For the 5-cell cos 2φ = -1/4.
+  const { sin, cos, cosh, sqrt, PI } = Math
+  const half = (p, q, r) => (cos(PI / p) * sin(PI / r)) / sqrt(sin(PI / r) ** 2 - cos(PI / q) ** 2)
+  near(2 * half(3, 3, 3) ** 2 - 1, -1 / 4)
+  for (const orders of [
+    [3, 3, 3],
+    [5, 3, 3],
+    [5, 3, 4],
+    [4, 3, 5],
+    [5, 3, 5],
+    [3, 5, 3],
+  ]) {
+    const { space, corners } = reflectionTetrahedron(orders)
+    const cosine = space.curvature > 0 ? cos : cosh
+    near(cosine(space.distance(corners[0], corners[1])), half(...orders))
+  }
+})
+
+test('hyperbolic honeycombs grow as Steinberg’s formula says', () => {
+  for (const [orders, triples] of [
+    [
+      [5, 3, 5],
+      [
+        [2, 6, 10],
+        [2, 2, 5],
+        [2, 2, 5],
+        [2, 6, 10],
+      ],
+    ],
+    [
+      [5, 3, 4],
+      [
+        [2, 6, 10],
+        [2, 2, 5],
+        [2, 2, 4],
+        [2, 4, 6],
+      ],
+    ],
+    [
+      [5, 3, 6],
+      [
+        [2, 6, 10],
+        [2, 2, 5],
+        [2, 2, 6],
+      ],
+    ], // the fourth corner is infinite
+  ]) {
+    const group = reflectionTetrahedron(orders)
+    const inradius = -group.space.distanceTo(group.mirrors[0], group.center)
+    const pairs = pairOrders(orders).map(m => ({ rank: 2, degrees: [2, m] }))
+    const threes = triples.map(degrees => ({ rank: 3, degrees }))
+    assert.deepEqual(
+      lengths(group, 11, inradius),
+      growth([...walls(4), ...pairs, ...threes], 11),
+      orders.join(),
+    )
+  }
+})
+
+test('an orbit has each image once, wherever the point is', () => {
+  const group = reflectionTetrahedron([5, 3, 4])
+  const { space, corners, center, orbit, elements } = group
+  const all = elements({ within: 2.6 })
+  for (const p of [...corners, center]) {
+    const images = orbit(p, { within: 1.6 })
+    for (const { point, motion } of images) near(distance(space.act(motion, p), point), 0, 1e-9)
+    // The same images, found by moving p by every motion and dropping repeats.
+    const slow = new Map()
+    for (const { motion } of all) {
+      const point = space.act(motion, p)
+      if (space.distance(center, point) <= 1.6)
+        slow.set(point.map(x => Math.round(x * 1e5) + 0).join(), point)
+    }
+    assert.equal(images.length, slow.size)
+  }
+  assert.throws(() => orbit(space.point([3, 0, 0]), { within: 1 }), /point of the chamber/)
 })
 
 test('cubes fill flat space', () => {
@@ -267,6 +384,9 @@ test('what cannot tile is refused', () => {
   assert.throws(() => reflectionGroup(E, [at(0), at(50)], E.point([1, 1])), /not 180° divided/)
   assert.throws(() => reflectionGroup(E, [at(0)]), /lies on mirror 0/)
   assert.throws(() => reflectionPolygon([2, 3, 7]).elements(), /infinite/)
+  assert.throws(() => reflectionTetrahedron([3, 3, 7]), /beyond infinity/)
+  assert.throws(() => reflectionTetrahedron([3, 6, 2]), /does not bound/)
+  assert.throws(() => reflectionTetrahedron([3, 3]), /three to six/)
   assert.throws(
     () => reflectionPolygon([2, 3, 7]).elements({ within: 5, limit: 50 }),
     /More than 50/,

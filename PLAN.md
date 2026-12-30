@@ -1,6 +1,6 @@
 # The plan
 
-Agreed with Steve on 30 December 2026. This replaces every earlier plan in `docs/`, which stay as history. The list below is a draft until Steve has chosen.
+Agreed with Steve on 30 December 2026. This replaces every earlier plan in `docs/`, which stay as history. Steve chose the list below the same day.
 
 **The goal.** A beautiful engine that can make all of Steve's math graphics, easily, for him and for agents.
 
@@ -11,13 +11,13 @@ Agreed with Steve on 30 December 2026. This replaces every earlier plan in `docs
 ## Steps
 
 1. **Safe and small.** Back up, clear the merged working folders, keep this one plan.
-2. **Choose the 25.** Everything else becomes an archive.
+2. **Choose the 25.** Done. Everything else becomes an archive.
 3. **One look.** The gallery pieces already share one, in `demos/_gallery/house.ts`: warm paper or dark, soft ink, steel blue, EB Garamond and IBM Plex Sans. It has been copied into ten other projects. `kit/page` takes it over, light and dark. How surfaces and light should look is still to be chosen.
 4. **Build the 25 on `kit/page`.** When two need the same thing, it goes into the library. When the library has two ways to do something, one goes.
 5. **Cut what is left.** About 12 places to import from instead of 28. What none of the 25 needs leaves the core.
 6. **Finish.** Stills and films for publication, then a last test with a newcomer.
 
-## The 25, a draft
+## The 25
 
 Most come from the gallery pieces that Steve titled and captioned in December 2026. Each is here because it asks something different of the library.
 
@@ -60,4 +60,4 @@ Most come from the gallery pieces that Steve titled and captioned in December 20
 
 **In reserve:** caustics on a pool floor · the critical strip of ζ · pluck anything (normal modes) · outer billiards · the magnetic pendulum · the Fermat quartic · woven surfaces.
 
-**What the draft leaves out.** Path tracing, which belongs to its own projects. Finite fields and thin groups in high dimension, which are close to research code. And the ten graphics by newcomers, in `ten-graphics`, which were a test. The cubic there is a start on 15.
+**What the list leaves out.** Path tracing, which belongs to its own projects. Finite fields and thin groups in high dimension, which are close to research code. And the ten graphics by newcomers, in `ten-graphics`, which were a test. The cubic there is a start on 15.

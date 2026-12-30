@@ -92,7 +92,7 @@ export function paintSurface() {
 
   const studio = paint('white', { roughness: 0.5, bothSides: true })
   studio.clearcoat = 0 // its glints are only specks on a surface of many hills
-  studio.colorNode = mix(color(colors.flat), hue, amount.mul(mix(float(0.42), float(1), within)))
+  studio.colorNode = mix(color(colors.flat), hue, amount.mul(mix(float(0.7), float(1), within)))
 
   const plaster = paint('white', { roughness: 0.95, bothSides: true })
   plaster.clearcoat = 0

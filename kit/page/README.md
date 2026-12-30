@@ -91,6 +91,8 @@ Return `true` from `press` only if the whole picture may be taken. On a phone a 
 | `p.panel({ caption?, share? })`                                             | An empty element beside the charts, for something of your own                                                                                                                    |
 | `p.show(label, inputs, (...values) => { … })`                               | Puts values on something of your own: an element, a shader uniform, a Three.js object. If the page has to go back, it is called again with the earlier values                    |
 
+**The style** is the paper and ink of Steve's gallery, and `?look=dark` in the address gives the dark version. `palette` from `kit/page` has its colors to draw with: `ink`, `quiet`, `accent`, `paper` and `line`. Use them for lines and arrows, and both versions work. A space with nothing beside it fills the window.
+
 Charts stand in a column beside a space, or in a row without one. `share` is the width relative to the others: 1 for a chart and 2 for a space. In a column it is the height. `height` is the most pixels a chart may take, 560 if you say nothing, and on a phone every chart is about 300 high. `caption` is plain text. With `equal: true` a chart may show more than you asked for. Make an expensive mark for a chart in a step of its own, and it is redrawn only when that step changes. A page may hold several spaces. The light is set for the first view of each, so `from` may point anywhere. A chart also has `figure`, and a space has `scene`, `camera`, `renderer` and `orbit`.
 
 ### Marks in space

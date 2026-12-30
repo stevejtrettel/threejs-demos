@@ -12,7 +12,7 @@ Agreed with Steve on 30 December 2026. This replaces every earlier plan in `docs
 
 1. **Safe and small.** Back up, clear the merged working folders, keep this one plan.
 2. **Choose the 25.** Done. Everything else becomes an archive.
-3. **One look.** The gallery pieces already share one, in `demos/_gallery/house.ts`: warm paper or dark, soft ink, steel blue, EB Garamond and IBM Plex Sans. It has been copied into ten other projects. `kit/page` takes it over, light and dark. How surfaces and light should look is still to be chosen.
+3. **One look.** The gallery pieces already share one, in `demos/_gallery/house.ts`: warm paper or dark, soft ink, steel blue, EB Garamond and IBM Plex Sans. It has been copied into ten other projects. `kit/page` has it now, light and dark. How surfaces and light should look is still to be chosen.
 4. **Build the 25 on `kit/page`.** When two need the same thing, it goes into the library. When the library has two ways to do something, one goes.
 5. **Cut what is left.** About 12 places to import from instead of 28. What none of the 25 needs leaves the core.
 6. **Finish.** Stills and films for publication, then a last test with a newcomer.
@@ -26,7 +26,7 @@ Most come from the gallery pieces that Steve titled and captioned in December 20
 | | Graphic | From | It makes the library do | State |
 | ---: | --- | --- | --- | --- |
 | | **Surfaces and curvature** | | | |
-| 1 | Holonomy: an arrow carried around a loop | `holonomy-loop` | Draw freely on a surface, and transport | Ready |
+| 1 | Holonomy: an arrow carried around a loop | `holonomy-loop` | Draw freely on a surface, and transport | Page: `holonomy` |
 | 2 | Curvature as a slider | `homogeneous-spaces/curvature-flow` | One geometry from hyperbolic to spherical | Ready |
 | 3 | A catenoid bends into a helicoid | `associate-family` | A surface that moves with exact normals | Ready |
 | 4 | Spindle Earth | `spindle-earth` | Carry a picture on a surface | A picture on a surface |

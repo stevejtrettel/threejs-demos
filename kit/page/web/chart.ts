@@ -8,6 +8,7 @@ import {
   type Pointer,
   type View,
 } from 'kit/figure'
+import { inks } from '../look/look.ts'
 import type { Model } from '../core/model.ts'
 import type { Changeable, Known, Values } from '../core/values.ts'
 import { grabbing, type Grab } from './grab.ts'
@@ -30,7 +31,7 @@ export function makeChart(
   options: ChartOptions,
   report: (error: unknown) => void,
 ) {
-  const flat: Figure = figure(host, options)
+  const flat: Figure = figure(host, { ...options, look: { ...inks, ...options.look } })
   let drawn = false
   /** What starting again goes back to. */
   let home: Partial<View> = { x: options.x, y: options.y }

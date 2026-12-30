@@ -3,6 +3,7 @@
  * of a page. Change them here and every demo follows. */
 import * as T from 'three-study/webgpu'
 import { HDRLoader } from 'three-study/addons/loaders/HDRLoader.js'
+import { look } from './look.ts'
 import studio from '../../../assets/hdri/studio.hdr?url'
 
 export interface Place {
@@ -25,14 +26,14 @@ export async function makeStudio(
   const [, light] = await Promise.all([renderer.init(), new HDRLoader().loadAsync(studio)])
   renderer.setClearColor(0, 0)
   renderer.toneMapping = T.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 0.82
+  renderer.toneMappingExposure = look === 'dark' ? 0.9 : 0.82
   renderer.shadowMap.enabled = true
 
   const scene = new T.Scene()
   light.mapping = T.EquirectangularReflectionMapping
   // These addons are typed against the older three.
   scene.environment = light as unknown as T.Texture
-  scene.environmentIntensity = 0.42
+  scene.environmentIntensity = look === 'dark' ? 0.32 : 0.42
   const axis = up === 'z' ? new T.Vector3(0, 0, 1) : new T.Vector3(0, 1, 0)
   const surroundings = new T.Quaternion()
   if (up === 'z') surroundings.setFromEuler(new T.Euler(Math.PI / 2, 0, 0.4))
@@ -74,7 +75,9 @@ export async function makeStudio(
   if (floor !== undefined) {
     const ground = new T.Mesh(
       new T.PlaneGeometry(12 * radius, 12 * radius),
-      new T.ShadowNodeMaterial({ opacity: 0.2, color: 0x1a2a33 }),
+      new T.ShadowNodeMaterial(
+        look === 'dark' ? { opacity: 0.55, color: 0x000000 } : { opacity: 0.13, color: 0x2a2420 },
+      ),
     )
     ground.position.copy(center)
     if (up === 'z') ground.position.z = floor

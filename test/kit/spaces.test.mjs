@@ -125,6 +125,55 @@ test('reflections fix their mirror and exchange its sides', () => {
   }
 })
 
+test('a geodesic is on the mirror when it crosses, and not before', () => {
+  let met = 0
+  for (const X of spaces) {
+    for (let i = 0; i < 40; i++) {
+      const [p, q] = [point(X), point(X)]
+      const mirror = X.mirror(q, X.direction(q, point(X)))
+      const v = scale(0.7, X.direction(p, point(X))) // not at unit speed
+      const t = X.crossing(mirror, p, v)
+      const side = t => X.distanceTo(mirror, X.exp(p, v, t))
+      if (t === Infinity) {
+        // It never comes from the negative side to the positive one.
+        assert.ok(X.curvature <= 0)
+        const signs = Array.from({ length: 80 }, (_, j) => side(j / 10) > 1e-9)
+        assert.ok(signs.every((positive, j) => j === 0 || !positive || signs[j - 1]))
+      } else if (t === 0) assert.ok(side(0) >= 0 && side(0.01) > side(0))
+      else {
+        met++
+        near(side(t), 0, 1e-7)
+        assert.ok(side(t * 0.999) < 0 && side(t * 1.001 + 1e-6) > 0)
+        // On a sphere the path may first have to leave the positive side.
+        if (side(0) < 0) for (const f of [0.2, 0.5, 0.8]) assert.ok(side(f * t) < 0)
+      }
+    }
+  }
+  assert.ok(met > 150, String(met))
+})
+
+test('after a bounce the same mirror is not met again at once', () => {
+  let bounced = 0
+  for (const X of spaces) {
+    const p = point(X)
+    const out = X.direction(p, point(X))
+    const mirror = X.mirror(X.exp(p, out, 0.4), X.direction(X.exp(p, out, 0.4), point(X)))
+    const v = X.distanceTo(mirror, p) < 0 ? out : scale(-1, out)
+    const t = X.crossing(mirror, p, v)
+    if (t === 0 || t === Infinity) continue
+    bounced++
+    const hit = X.exp(p, v, t)
+    const arriving = X.act(X.translation(p, hit), v)
+    const back = X.reflect(mirror, arriving)
+    const again = X.crossing(mirror, hit, back)
+    // A great circle comes back after half a turn. The others never do.
+    if (X.curvature > 0) near(again, Math.PI / Math.sqrt(X.curvature), 1e-6)
+    else assert.equal(again, Infinity)
+    near(X.crossing(mirror, hit, arriving), 0, 1e-7)
+  }
+  assert.ok(bounced > 6, String(bounced))
+})
+
 test('rotations, circles and lines in the plane', () => {
   for (const X of spaces.filter(X => X.dimension === 2)) {
     const [p, q] = [point(X), point(X)]
@@ -167,6 +216,7 @@ test('models invert, and show tangent vectors and sizes as they are drawn', () =
       const h = 1e-5
       const moved = scale(1 / (2 * h), sub(M.to(X.exp(p, v, h)), M.to(X.exp(p, v, -h))))
       close(M.vector(p, v), moved, 1e-8)
+      close(M.tangent(p, M.vector(p, v)), v, 1e-9)
       if (M.scale) near(norm(moved), M.scale(p) * Math.sqrt(X.inner(v, v)), 1e-8)
     }
   }

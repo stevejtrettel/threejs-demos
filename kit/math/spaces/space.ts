@@ -56,6 +56,11 @@ export interface SpaceForm<D extends Dimension = Dimension> extends Motions<D> {
   bisector(p: SpacePoint<D>, q: SpacePoint<D>): Mirror<D>
   /** The distance to a mirror, negative on its negative side. */
   distanceTo(mirror: Mirror<D>, p: SpacePoint<D>): number
+  /** The time at which the geodesic from p with velocity v next passes to the positive
+   * side of a mirror. It is Infinity if that never happens, and 0 if the geodesic is
+   * already past the mirror and moving on. One that has just bounced off is moving back,
+   * so it does not meet the same mirror again at once. */
+  crossing(mirror: Mirror<D>, p: SpacePoint<D>, v: SpacePoint<D>): number
   /** The mirror image of a point or of a tangent vector. */
   reflect(mirror: Mirror<D>, p: SpacePoint<D>): SpacePoint<D>
 
@@ -188,6 +193,24 @@ function form<D extends Dimension>(dimension: D, k: number): SpaceForm<D> {
     return c[0] * p[0] + flat(c, p)
   }
 
+  function crossing(c: Mirror<D>, p: P, v: P): number {
+    const speed = length(v)
+    if (speed === 0) return Infinity
+    // On the way the product with the mirror is a cs(s) + b sn(s), at distance s.
+    const a = pairing(c, p)
+    const b = pairing(c, v) / speed
+    const r = Math.sqrt(Math.abs(k))
+    if (k > 0) {
+      const angle = Math.atan2(-r * a, b)
+      if (angle >= 0) return angle / r / speed
+      return b > 0 ? 0 : (angle + 2 * Math.PI) / r / speed
+    }
+    if (b <= 0) return Infinity
+    const ratio = Math.max(0, -a / b)
+    if (k === 0) return ratio / speed
+    return r * ratio < 1 ? Math.atanh(r * ratio) / r / speed : Infinity
+  }
+
   function reflect(c: Mirror<D>, p: P): P {
     const [first, ...rest] = c as Point
     return minus(p, times(2 * pairing(c, p), point(k * first!, rest)))
@@ -223,6 +246,7 @@ function form<D extends Dimension>(dimension: D, k: number): SpaceForm<D> {
     mirror,
     bisector,
     distanceTo: (c, p) => arcsn(k, pairing(c, p)),
+    crossing,
     reflect,
     normalize,
     ...group,

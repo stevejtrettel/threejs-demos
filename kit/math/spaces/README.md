@@ -52,6 +52,7 @@ A mirror is a line in the plane or a plane in space. It has a positive and a neg
 | `X.line(p, q)`                            | The mirror along the line through p and q, in dimension 2                     |
 | `X.reflect(mirror, p)`                    | The mirror image of a point or a tangent vector                               |
 | `X.distanceTo(mirror, p)`                 | The distance, negative on the negative side                                   |
+| `X.crossing(mirror, p, v)` | The time at which the geodesic from p with velocity v next passes to the positive side, or `Infinity` |
 | `X.reflection(mirror)`                    | The same reflection as a motion                                               |
 | `X.translation(p, q)`                     | The motion that slides p to q                                                 |
 | `X.rotation(p, angle)`                    | A turn about p, counterclockwise, in dimension 2                              |
@@ -64,6 +65,8 @@ To drag a whole pattern, let the state be a motion: `X.tidy(X.mul(X.translation(
 ## Pictures
 
 A picture has `to(p)`, `from(place)`, and `vector(p, v)` for how a tangent vector is drawn. `from` throws off the edge of the picture. **For dragging use `nearest(place)`,** which stays just inside.
+
+`tangent(p, arrow)` goes back from an arrow in the picture to the tangent vector at p. So a reader can drag an arrow, and `scale(disk.scale(p), disk.tangent(p, [Math.cos(a), Math.sin(a)]))` is the unit vector that is drawn at the angle a.
 
 | Picture          | Curvature < 0                              | 0             | > 0                                        |
 | ---------------- | ------------------------------------------ | ------------- | ------------------------------------------ |
@@ -94,6 +97,8 @@ Up in `halfSpace` is up at the center of `poincare`, in the plane and in space. 
 To repeat a pattern, draw it once in the first tile and move it by every `motion`. To color a picture point by point, `fold` each point and look up the color in the first tile.
 
 `orbit(p, { within })` lists the mirror images of one point of the first tile, each once, as `{ point, motion }`. A corner or a point on a wall has fewer images than there are tiles, so this is the way to draw every vertex or edge once.
+
+**For billiards**, the ball stays in the first tile and leaves it through the wall with the least `crossing`. Turn its direction with `X.reflect`. A wall just left is not met again at once, because the ball is moving away from it.
 
 ### Honeycombs
 

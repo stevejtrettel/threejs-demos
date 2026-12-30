@@ -1,5 +1,5 @@
 // Billiards in the regular right-angled pentagon of the hyperbolic plane.
-import { add, dot, scale, type Triple } from 'kit/math'
+import { scale, type Triple } from 'kit/math'
 import { reflectionPolygon, type ConformalModel, type Motion } from 'kit/math/spaces'
 
 /** The table, with a corner at the top. */
@@ -23,23 +23,11 @@ export interface Leg {
 
 export const along = ({ at, toward }: Ray, s: number) => space.exp(at, toward, s)
 
-/**
- * The first wall that a ray from inside the table meets.
- *
- * Only walls that the ray approaches count. So a wall just left is never met again, and a
- * path into a corner meets its two walls one after the other, at the same place.
- */
+/** The first wall that a ray from inside the table meets. */
 export function exit({ at, toward }: Ray) {
-  let first = { wall: 0, distance: Infinity }
-  walls.forEach((mirror, wall) => {
-    // The product with the mirror is 0 where cosh(s) at + sinh(s) toward meets it.
-    const approach = dot(mirror, toward)
-    if (approach <= 0) return
-    const ratio = Math.max(0, -dot(mirror, at) / approach)
-    const distance = ratio < 1 ? Math.atanh(ratio) : Infinity
-    if (distance < first.distance) first = { wall, distance }
-  })
-  return first
+  const distances = walls.map(wall => space.crossing(wall, at, toward))
+  const distance = Math.min(...distances)
+  return { wall: distances.indexOf(distance), distance }
 }
 
 /** The path that stays in the table and bounces off its walls. */
@@ -77,15 +65,13 @@ export function keepInside(p: Triple): Triple {
 }
 
 /** The ray from a point that sets off at an angle in a picture. */
-export function rayAt({ vector }: ConformalModel<2>, at: Triple, angle: number): Ray {
-  const [e1, e2] = space.frame(at) as [Triple, Triple]
-  // The picture turns the frame, but keeps its angles.
-  const turned = angle - angleOf(vector(at, e1))
-  return { at, toward: add(scale(Math.cos(turned), e1), scale(Math.sin(turned), e2)) }
+export function rayAt(picture: ConformalModel<2>, at: Triple, angle: number): Ray {
+  const drawn = picture.tangent(at, [Math.cos(angle), Math.sin(angle)])
+  return { at, toward: scale(picture.scale(at), drawn) }
 }
 
 /** The angle in a picture at which a ray sets off. */
-export const angleIn = ({ vector }: ConformalModel<2>, { at, toward }: Ray) =>
-  angleOf(vector(at, toward))
-
-const angleOf = ([x, y]: readonly [number, number]) => Math.atan2(y, x)
+export function angleIn(picture: ConformalModel<2>, { at, toward }: Ray) {
+  const [x, y] = picture.vector(at, toward)
+  return Math.atan2(y, x)
+}

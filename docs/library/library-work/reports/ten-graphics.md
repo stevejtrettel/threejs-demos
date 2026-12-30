@@ -30,7 +30,7 @@
 
 ## Asked for by more than one
 
-Written by hand each time, so these belong in the library. None is in yet.
+Written by hand each time, so these belong in the library. The first five were added on 26 December 2026: `through`, `atUnitSpeed`, `circle`, `revolve` and `root`. The arrowhead is still missing.
 
 1. **A curve through points**, smooth, open or closed (three).
 2. **A curve at constant speed**, and points spaced evenly along it (three).
@@ -41,7 +41,7 @@ Written by hand each time, so these belong in the library. None is in yet.
 
 ## Asked for once, and large
 
-- **Reflections and tilings of the hyperbolic plane.** One agent wrote hyperboloid geometry from nothing. This is the gap that the proposal put first.
+- **Reflections and tilings of the hyperbolic plane.** One agent wrote hyperboloid geometry from nothing. This is the gap that the proposal put first. Now in [`kit/math/spaces`](../../../../kit/math/spaces/README.md), with [a report](spaces.md).
 - **Rotations of S³**, x ↦ p x q̄.
 - **Geodesics on a surface F = 0**, which cross no poles.
 - **A shooting solver for a second-order eigenvalue problem**, q'' = λ q with weights.

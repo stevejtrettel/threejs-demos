@@ -55,7 +55,7 @@ To step an orientation with angular velocity ω, write `SO3.mul(SO3.exp(omega, d
 
 `riemannSphere.fixedPoints(g)` lists the fixed points in no particular order: two, one if g is parabolic, or none for ±1. `halfPlane.fixedPoints(g)` keeps those in the closed half-plane. That is one interior point if g is elliptic, and otherwise real numbers or `infinity`, on the boundary.
 
-A hyperbolic geodesic is an orbit of a one-parameter subgroup:
+For mirrors, circles, geodesics between two points and tilings, use [`kit/math/spaces`](../spaces/README.md). Here a hyperbolic geodesic is an orbit of a one-parameter subgroup:
 
 ```ts
 import { I } from 'kit/math/complex'

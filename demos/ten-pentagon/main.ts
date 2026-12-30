@@ -1,24 +1,23 @@
-import { curve as path, type Triple } from 'kit/math'
+import { circle, curve as path, type Triple } from 'kit/math'
 import { arrows, curve, horizontal, points, region } from 'kit/figure'
+import { halfSpace, poincare, type ConformalModel, type Motion } from 'kit/math/spaces'
 import { page } from 'kit/page'
 import {
   along,
-  angleInDisk,
+  angleIn,
   bounce,
-  direction,
-  disk,
-  halfPlane,
   keepInside,
-  outline,
-  rayInDisk,
+  rayAt,
+  space,
   table,
-  tiling,
   unfold,
   type Leg,
-  type Model,
   type Ray,
-  type Tile,
 } from './model'
+
+type Model = ConformalModel<2>
+const disk = poincare(space)
+const halfPlane = halfSpace(space)
 
 const p = page({
   title: 'Billiards in a right-angled pentagon',
@@ -44,12 +43,7 @@ const views = {
     model: disk,
     table: { x: [-0.42, 0.42], y: [-0.36, 0.44] },
     plane: { x: [-1.02, 1.02], y: [-1.02, 1.02] },
-    edge: [
-      curve(
-        path([0, 2 * Math.PI], t => [Math.cos(t), Math.sin(t)]),
-        { role: 'axis' },
-      ),
-    ],
+    edge: [curve(circle([0, 0], 1), { role: 'axis' })],
   },
   'Half-plane': {
     model: halfPlane,
@@ -61,26 +55,24 @@ const views = {
 
 const picture = p.choice('Model', ['Disk', 'Half-plane'] as const)
 const length = p.slider('Length of the path', { min: 0.5, max: 12, value: 6 })
-const start = p.state('start', [], () => rayInDisk(disk.from([-0.18, 0.16]), 0.1))
+const start = p.state('start', [], () => rayAt(disk, disk.from([-0.18, 0.16]), 0.1))
 p.motion('Lengthen the path', length, [], (s, dt) => (s < 12 ? s + dt : 0.5), { running: false })
 
 const legs = p.step('path', [start, length], bounce)
 const visited = p.step('tiles', [legs], unfold)
 p.readout('Bounces', [legs], legs => String(legs.length - 1))
 
-const tiles = tiling(6)
-const shapes = (tiles: Tile[], { to }: Model) => tiles.map(tile => outline(tile).map(to))
+const tiles = table.elements({ within: 6 })
+const outline = table.outline()
+const shapes = (motions: readonly Motion<2>[], { to }: Model) =>
+  motions.map(motion => outline.map(p => to(space.act(motion, p))))
 const checkerboard = p.step('tiling', [picture], picture => {
   const { model } = views[picture]
-  const half = (flipped: boolean, color: string) =>
-    region(
-      shapes(
-        tiles.filter(tile => tile.flipped === flipped),
-        model,
-      ),
-      { color, fill: 1 },
-    )
-  return [half(false, 'white'), half(true, '#d5dade')]
+  const half = (odd: number, color: string) => {
+    const motions = tiles.filter(({ word }) => word.length % 2 === odd).map(tile => tile.motion)
+    return region(shapes(motions, model), { color, fill: 1 })
+  }
+  return [half(0, 'white'), half(1, '#d5dade')]
 })
 
 /** From red through violet to blue. A leg has the same color in both charts and at every length. */
@@ -125,7 +117,7 @@ tableChart.draw('table', [picture, start, legs], (picture, start, legs) => {
   const { model } = views[picture]
   const last = legs[legs.length - 1]!
   return [
-    region(shapes([table], model), { color: '#e0b050', fill: 0.2, outline: true }),
+    region(shapes([space.identity], model), { color: '#e0b050', fill: 0.2, outline: true }),
     legs.map((leg, k) =>
       curve(
         path([0, leg.length], s => model.to(along(leg.ray, s))),
@@ -178,10 +170,10 @@ for (const chart of [tableChart, planeChart]) {
       return pointer.near([to(start.at), to(handle(start))], 18)
     },
     move: (pointer, start, grip) => {
-      const target = views[picture.value].model.from(pointer.at)
+      const target = views[picture.value].model.nearest(pointer.at)
       return grip === 0
-        ? rayInDisk(keepInside(target), angleInDisk(start))
-        : { at: start.at, toward: direction(start.at, target) }
+        ? rayAt(disk, keepInside(target), angleIn(disk, start))
+        : { at: start.at, toward: space.direction(start.at, target) }
     },
   })
 }

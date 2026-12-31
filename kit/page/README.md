@@ -141,7 +141,7 @@ space.draw('knot', [knot, spot], (knot, spot) => [
   | `body` | A solid object that moves |
 
 - **`veil: true`** makes any of them something to see through.
-- **To color by numbers**, set the `colorNode` of `material(role)`. There `materialColor` from `three-study/tsl` is the color of the role, and `palette.plus` and `palette.minus` are for numbers above and below zero. [Holonomy](../../demos/holonomy/surface.ts) does this.
+- **To color a surface by numbers**, make its material with `material(role, { value, marked, grid })`, outside the drawing. Each is a node from `three-study/tsl`, and each may be left out. `value`, from −1 to 1, uses the two colors for below and above zero. `marked`, from 0 to 1, fills in what is inside something that matters. `grid` draws a line wherever one of two coordinates is a whole number, so `uv().mul(vec2(12, 6))` makes 12 by 6 cells. [A bending catenoid](../../demos/bending-catenoid/main.ts) uses two of them. For anything else set the `colorNode`, where `materialColor` is the color of the role.
 - **Use a color or material of your own** only for a thing that is that color, such as a globe or metal. Then give no role.
 - **`color`** is any CSS color. In a list it may be a function of the index: `color: k => palette[k]`.
 - **`material`** is a Three.js material. Make it once, outside the drawing. `paint(color, { opacity, roughness, bothSides })` makes one in the style of the library, and less than full `opacity` is glass, which casts no shadow. To color a surface or tube by its coordinates, set the `colorNode` of a `paint()`, as in [the kit's guide](../three/README.md#color-and-picking).

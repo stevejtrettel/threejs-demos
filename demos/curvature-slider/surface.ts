@@ -1,23 +1,10 @@
 // The surface, colored by the sign of its curvature, with circles and rays from the origin and the
 // inside of the triangle.
 import * as T from 'three-study/webgpu'
-import {
-  color,
-  float,
-  fwidth,
-  materialColor,
-  mix,
-  positionLocal,
-  smoothstep,
-  uniform,
-  uv,
-  vec2,
-  vec3,
-} from 'three-study/tsl'
+import { float, fwidth, positionLocal, smoothstep, uniform, uv, vec2, vec3 } from 'three-study/tsl'
 import { surface, type Triple } from 'kit/math'
 import type { Plane } from 'kit/math/spaces'
-import { material, palette } from 'kit/page'
-import { gridInk } from 'kit/three'
+import { material } from 'kit/page'
 import { MOST, standing, turning, type Corners } from './model'
 
 export const RING = 0.4
@@ -51,12 +38,11 @@ export function paintSurface() {
     .map(side => smoothstep(0, fwidth(side), side))
     .reduce((all, side) => all.mul(side), float(1))
 
-  const signed = strength.greaterThan(0).select(color(palette.plus), color(palette.minus))
-  const ground = mix(materialColor, signed, strength.abs().mul(0.6))
-  const filled = mix(ground, color(palette.accent), inside.mul(0.55))
-  const lines = gridInk(uv().mul(vec2(rings, RAYS)))
-  const painted = material('surface')
-  painted.colorNode = mix(filled, color(palette.ink), lines.mul(0.4))
+  const painted = material('surface', {
+    value: strength.mul(0.6),
+    marked: inside,
+    grid: uv().mul(vec2(rings, RAYS)),
+  })
 
   return {
     material: painted,

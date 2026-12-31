@@ -1,10 +1,7 @@
 // The surface, colored by its curvature: strongly inside the loop and faintly outside.
 import * as T from 'three-study/webgpu'
 import {
-  abs,
-  color,
   float,
-  materialColor,
   max,
   mix,
   positionLocal,
@@ -16,7 +13,7 @@ import {
   vec3,
 } from 'three-study/tsl'
 import { surface, type Pair, type Triple } from 'kit/math'
-import { material, palette } from 'kit/page'
+import { material } from 'kit/page'
 import { curvatureMap, grounds, SIZE, type GroundName } from './model'
 
 /** How each surface is placed in the picture, and how strong its colors are. */
@@ -77,14 +74,11 @@ export function paintSurface() {
   const uv = chart.div(reach.mul(2)).add(0.5).clamp(0, 1)
   const K = texture(curvature, uv).r
   const within = texture(inside, uv).r
-  const amount = tanh(abs(K).mul(strength).mul(2.6))
-  const hue = select(K.greaterThan(0), color(palette.plus), color(palette.minus))
 
-  const painted = material('surface')
-  painted.colorNode = mix(materialColor, hue, amount.mul(mix(float(0.1), float(0.95), within)))
+  const value = tanh(K.mul(strength).mul(2.6)).mul(mix(float(0.1), float(0.95), within))
 
   return {
-    material: painted,
+    material: material('surface', { value }),
     show(name: GroundName) {
       const stage = staging[name]
       size.value = stage.size

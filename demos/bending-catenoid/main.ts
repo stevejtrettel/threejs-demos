@@ -1,7 +1,6 @@
-import { color, float, materialColor, mix, uv, vec2 } from 'three-study/tsl'
+import { float, uv, vec2 } from 'three-study/tsl'
 import { curve, type Pair } from 'kit/math'
-import { arrows, balls, material, page, palette, sheet, tube } from 'kit/page'
-import { gridInk } from 'kit/three'
+import { arrows, balls, material, page, sheet, tube } from 'kit/page'
 import {
   curvature,
   CUT,
@@ -63,16 +62,13 @@ const space = await p.space({
 
 // Twelve squares around and as many along as keep them square.
 const cells = vec2(12, (12 * WIDTH) / CUT)
-const painted = material('surface')
 const v = uv()
   .y.sub(0.5)
   .mul(2 * WIDTH)
-const bent = float(1).div(v.cosh().pow(4))
-painted.colorNode = mix(
-  mix(materialColor, color(palette.minus), bent.mul(0.85)),
-  color(palette.ink),
-  gridInk(uv().sub(0.5).mul(cells)).mul(0.35),
-)
+const painted = material('surface', {
+  value: float(-0.85).div(v.cosh().pow(4)),
+  grid: uv().sub(0.5).mul(cells),
+})
 space.draw('sheet', [X], X => sheet(X, { material: painted, samples: [161, 81] }))
 
 const along = (at: (t: number) => Pair) => (X: ReturnType<typeof family>) =>

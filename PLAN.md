@@ -28,7 +28,7 @@ Most come from the gallery pieces that Steve titled and captioned in December 20
 | | **Surfaces and curvature** | | | |
 | 1 | Holonomy: an arrow carried around a loop | `holonomy-loop` | Draw freely on a surface, and transport | Page: `holonomy` |
 | 2 | Curvature as a slider | `homogeneous-spaces/curvature-flow` | One geometry from hyperbolic to spherical | Ready |
-| 3 | A catenoid bends into a helicoid | `associate-family` | A surface that moves with exact normals | Ready |
+| 3 | A catenoid bends into a helicoid | `associate-family` | A surface that moves with exact normals | Page: `bending-catenoid` |
 | 4 | Spindle Earth | `spindle-earth` | Carry a picture on a surface | A picture on a surface |
 | 5 | Hyperbolic necks tiled by pentagons | `spindle-earth` | Put a tiling on a surface | Ready |
 | 6 | A flat torus folded from paper | `low-vertex-flat-tori` | Fold a mesh without stretching | Folding |

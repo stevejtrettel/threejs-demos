@@ -93,6 +93,7 @@ const circle = curve(fiber.domain, t => stereographic(fiber.evaluate(t))) // in 
 - `stereographic([w, x, y, z])` is (x, y, z)/(1 + w). It throws at -1, which lies on the fiber over the north pole.
 - `hopfWindow` is the same projection from another point, used by [hopf-links](../../../demos/hopf-links/model.ts) and [pinkall](../../../demos/pinkall/model.ts). It draws the fiber over the north pole as the vertical axis. `hopfCircle(p)` gives the circles it draws directly, with `center`, `axis` and `radius`.
 - `hopfTorus(loop)` is the flat torus of all the fibers over a closed curve on the sphere. `torus.fiber(v).lift(t)` is the point at t along the fiber over the fraction v of the curve, and `torus.modulus` its conformal type.
+- `flatTorus([x, y])` is a torus of any shape you ask for, that of the lattice with periods 1 and τ = x + iy. `torus.at(x, y)` rolls the plane onto it without stretching and gives the point of S³ with its two unit tangents. `torus.seen(x, y)` is the same in space, to draw, and `torus.sides` are the periods as vectors of that plane. [Rolling up a flat torus](../../../demos/rolling-torus/model.ts) uses it.
 
 ## A rigid body
 

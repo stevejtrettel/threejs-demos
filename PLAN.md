@@ -43,7 +43,7 @@ Most come from the gallery pieces that Steve titled and captioned in December 20
 | 13 | Kleinian limit sets | `limit-sets/kleinian-recipe` | Calculate every pixel on the graphics card | Pictures by pixel |
 | 14 | A limit set crumpling in the 3-sphere | `limit-sets/ch2-ideal-triangle` | Complex hyperbolic groups, long fractal curves | Those groups |
 | | **Algebra and research** | | | |
-| 15 | Adding points on a torus | `elliptic-curve-viz/group-torus` | Lattices, ℘, two linked pictures | Ready |
+| 15 | Adding points on a torus | `elliptic-curve-viz/group-torus` | Lattices, ℘, two linked pictures | Page: `adding-points` |
 | 16 | Toric pictures of curves | `toric-curve-cloud` | Curves in the projective plane | Projective curves |
 | 17 | The stable norm over the space of tori | `stable-norm-landscape` | A research question from data to figure | Ready |
 | | **Motion** | | | |

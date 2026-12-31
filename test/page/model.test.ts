@@ -342,6 +342,28 @@ test('A button does all of its work or none, even if it reads a value on the way
   assert.match(p.problem!.message, /too big/)
 })
 
+test('A run that ends itself is one undo, with its last step', () => {
+  const p = page()
+  const x = p.state('x', [], () => 0)
+  const run = p.motion(
+    'Run',
+    x,
+    [],
+    (x, dt) => {
+      if (x + dt >= 3) run.stop()
+      return x + dt
+    },
+    { running: false },
+  )
+  run.start()
+  for (let i = 0; i < 5; i++) p.tick(1)
+  assert.deepEqual([x.value, run.running], [3, false])
+  p.undo()
+  assert.deepEqual([x.value, p.canUndo], [0, false])
+  p.redo()
+  assert.equal(x.value, 3)
+})
+
 test('A button pressed during a run leaves the run before it as an undo of its own', () => {
   const p = page()
   const x = p.state('x', [], () => 0)

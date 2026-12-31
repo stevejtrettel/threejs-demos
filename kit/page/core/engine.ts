@@ -40,6 +40,8 @@ export function makeEngine(wake: () => void) {
   let open: Edit | undefined
   /** The rule being worked out. It may not read or change anything it did not list. */
   let working: string | undefined
+  /** Motions whose own rule stopped them. Their last step still belongs to the run. */
+  let ending: MotionNode[] = []
   /** The wanted values do not work. */
   let failure: Problem | undefined
   /** Something was tried and taken back. */
@@ -202,8 +204,13 @@ export function makeEngine(wake: () => void) {
 
   // Moving by itself
 
-  /** Move some states by dt. If the page cannot follow, they stop where it last worked. */
   function advance(moving: readonly MotionNode[], dt: number) {
+    step(moving, dt)
+    for (const { state } of ending) history.stopRun(state)
+    ending = []
+  }
+  /** Move some states by dt. If the page cannot follow, they stop where it last worked. */
+  function step(moving: readonly MotionNode[], dt: number) {
     if (failure || moving.some(motion => pending(motion.state) || motion.inputs.some(pending)))
       settle()
     if (failure) return // time waits until the page works again
@@ -259,7 +266,8 @@ export function makeEngine(wake: () => void) {
   function stop(motion: MotionNode) {
     if (!motion.running) return
     motion.running = false
-    history.stopRun(motion.state)
+    if (working === undefined) history.stopRun(motion.state)
+    else ending.push(motion)
     wake()
   }
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three-study/webgpu'
 import { curve, surface } from 'kit/math'
+import { colorOf } from '../../kit/page/look/roles.ts'
 import {
   ball,
   balls,
@@ -26,7 +27,9 @@ test('A new curve bends the tube that is there, and a new radius needs another t
   const { color } = (drawing as unknown as T.Mesh).material as T.MeshPhysicalNodeMaterial
   assert.equal(color.getHexString(), '0000ff')
   assert.notEqual(realize(tube(line(2), { radius: 0.2, color: 'blue' }), second).drawing, drawing)
-  assert.notEqual(realize(tube(line(2), { radius: 0.1 }), second).drawing, drawing)
+  // Without a color it takes that of its role.
+  assert.equal(realize(tube(line(2), { radius: 0.1 }), second).drawing, drawing)
+  assert.equal('#' + color.getHexString(), colorOf('curve'))
   assert.notEqual(realize(ball([0, 0, 0]), second).drawing, drawing)
 })
 
@@ -86,4 +89,15 @@ test('A drawing of your own becomes a mark, and its material may be glass', () =
     [2, { color: 'blue' }],
   ])
   assert.notEqual(realize(plates(2, { color: 'blue', thick: true }) as Mark, shown), shown)
+})
+
+test('A role gives a thing its color, and a veil is glass that casts no shadow', () => {
+  const at = [[0, 0, 0]] as const
+  const shown = realize(balls(at, { role: 'accent' }), undefined)
+  // Another role only colors the balls that are there.
+  assert.equal(realize(balls(at, { role: 'second' }), shown), shown)
+  const veil = realize(ball([0, 0, 0], { role: 'surface', veil: true }), undefined)
+  const { material, castShadow } = veil.drawing as unknown as T.Mesh
+  assert.deepEqual([(material as T.Material).transparent, castShadow], [true, false])
+  assert.throws(() => balls(at, { role: 'accent', color: 'red' }), /not both/)
 })

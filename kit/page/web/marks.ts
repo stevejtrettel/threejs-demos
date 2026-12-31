@@ -4,7 +4,9 @@
  * change, it updates the one it has, or makes another if that is not possible. */
 import * as T from 'three-study/webgpu'
 import type { Triple } from 'kit/math'
+import { matrix4, SO3 } from 'kit/math/lie'
 import * as drawings from 'kit/three'
+import { inRole, type Role, type RoleOptions } from '../look/roles.ts'
 
 /** A drawing from kit/three, or one of your own with the same two methods. */
 export interface Drawing<Data, Changes> extends T.Object3D {
@@ -22,6 +24,8 @@ export interface Mark {
   readonly options: Options
   /** Options that `update` can change on a drawing that exists. */
   readonly live: readonly string[]
+  /** Where it goes: turned first, then shifted. */
+  readonly turn: SO3
   readonly shift: Triple
 }
 
@@ -40,33 +44,57 @@ export function mark<Data, O extends object, Changes>(
     data,
     options: { ...options },
     live,
+    turn: SO3.identity,
     shift: [0, 0, 0],
   })
 }
 
+/** Let a mark be given a role instead of a color or a material. */
+function withRole<Data, O extends { color?: unknown; material?: T.Material }>(
+  draw: (data: Data, options?: O) => Mark,
+  usual: Role,
+) {
+  return (data: Data, given: O & RoleOptions = {} as O): Mark => {
+    const { role, veil, ...rest } = given
+    const options = rest as unknown as O
+    const own = options.color !== undefined || options.material !== undefined
+    if (own && (role || veil))
+      throw new TypeError('Give a role or a color of your own, but not both')
+    return draw(data, own ? options : { ...options, ...inRole(role ?? usual, veil) })
+  }
+}
+
 /** A smooth tube around a curve, with gaps where it has no value. */
-export const tube = mark(drawings.tube)
+export const tube = withRole(mark(drawings.tube), 'curve')
 /** A surface, with holes where it has no value. */
-export const sheet = mark(drawings.sheet)
+export const sheet = withRole(mark(drawings.sheet), 'surface')
 /** Straight rods through the points of each path, with balls at the points. */
-export const rods = mark(drawings.rods)
+export const rods = withRole(mark(drawings.rods), 'curve')
 /** Arrows, each a point and the vector to draw there. */
-export const arrows = mark(drawings.arrows)
+export const arrows = withRole(mark(drawings.arrows), 'accent')
 /** Many small balls. */
-export const balls = mark(drawings.balls)
+export const balls = withRole(mark(drawings.balls), 'point')
 /** One large, smooth ball, which may turn. */
-export const ball = mark(drawings.ball, ['color', 'radius', 'turn'])
+export const ball = withRole(mark(drawings.ball, ['color', 'radius', 'turn']), 'point')
 /** Boxes, each two opposite corners. */
-export const boxes = mark(drawings.boxes)
+export const boxes = withRole(mark(drawings.boxes), 'surface')
 /** Solid disks, each the centers of its faces and its radius. */
-export const disks = mark(drawings.disks)
+export const disks = withRole(mark(drawings.disks), 'surface')
 /** A triangle mesh from kit/mesh-fields, with values on it for a material to read. */
-export const mesh = mark(drawings.meshDrawing, ['color', 'vertex', 'corner', 'triangle'])
+export const mesh = withRole(
+  mark(drawings.meshDrawing, ['color', 'vertex', 'corner', 'triangle']),
+  'surface',
+)
 
 /** The same mark, shifted. */
 export function moved(mark: Mark, [x, y, z]: Triple): Mark {
   const [a, b, c] = mark.shift
   return { ...mark, shift: [a + x, b + y, c + z] }
+}
+
+/** The same mark, turned about the origin. */
+export function turned(mark: Mark, R: SO3): Mark {
+  return { ...mark, turn: SO3.mul(R, mark.turn), shift: SO3.act(R, mark.shift) }
 }
 
 /** A mark that is drawn. */
@@ -85,19 +113,22 @@ export function realize(mark: Mark, old: Shown | undefined): Shown {
     if (old.mark.data !== mark.data || changes) old.drawing.update(mark.data, changes ?? {})
     // Remember this even if a later mark of the picture fails, and the page goes back.
     old.mark = mark
-    place(old.holder, mark.shift)
+    place(old.holder, mark)
     return old
   }
   const drawing = mark.make(mark.data, mark.options)
   drawing.traverse(castShadow)
   const holder = new T.Group().add(drawing)
-  place(holder, mark.shift)
+  holder.matrixAutoUpdate = false
+  place(holder, mark)
   return { mark, holder, drawing }
 }
 
-function place(holder: T.Group, shift: Triple) {
+function place(holder: T.Group, { turn, shift }: Mark) {
   if (!shift.every(Number.isFinite)) throw new RangeError(`cannot shift by (${shift.join(', ')})`)
-  holder.position.set(...shift)
+  if (!turn.flat().every(Number.isFinite)) throw new RangeError('cannot turn by NaN')
+  holder.matrix.fromArray(matrix4(turn, shift))
+  holder.matrixWorldNeedsUpdate = true
 }
 
 /** Whether `update` can turn a drawing of one mark into the other. */

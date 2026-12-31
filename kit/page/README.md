@@ -117,8 +117,23 @@ space.draw('knot', [knot, spot], (knot, spot) => [
 | `boxes(pairs)`           | A box for each pair of opposite corners                                                                        |                                                                                   |
 | `disks(list)`            | A solid disk for each `[center of a face, center of the other, radius]`                                        |                                                                                   |
 | `mesh(triangles)`        | A triangle mesh from [`kit/mesh-fields`](../mesh/README.md)                                                    | `vertex`, `corner`, `triangle`: [values for a material](../three/mesh-drawing.md) |
+| `turned(mark, R)` | The same mark, turned about the origin by a rotation from [`SO3`](../math/lie/README.md) | |
 | `moved(mark, [x, y, z])` | The same mark, shifted                                                                                         |                                                                                   |
 
+- **`role`** says what the thing is for, and the look decides the rest. The names are those of a [flat figure](../figure/README.md#color), so a thing has one color in a chart and in space.
+
+  | Role | For |
+  | --- | --- |
+  | `surface`, `curve`, `point` | What a sheet, box or mesh, a tube or rods, and balls use when you say nothing |
+  | `accent` | What matters most: what is held, moves or was chosen. Arrows use it when you say nothing |
+  | `second` | What to compare it with |
+  | `outline` | An edge, or a line on something colored |
+  | `muted` | What stays in the background |
+  | `body` | A solid object that moves |
+
+- **`veil: true`** makes any of them something to see through.
+- **To color by numbers**, set the `colorNode` of `material(role)`. There `materialColor` from `three-study/tsl` is the color of the role, and `palette.plus` and `palette.minus` are for numbers above and below zero. [Holonomy](../../demos/holonomy/surface.ts) does this.
+- **Use a color or material of your own** only for a thing that is that color, such as a globe or metal. Then give no role.
 - **`color`** is any CSS color. In a list it may be a function of the index: `color: k => palette[k]`.
 - **`material`** is a Three.js material. Make it once, outside the drawing. `paint(color, { opacity, roughness, bothSides })` makes one in the style of the library, and less than full `opacity` is glass, which casts no shadow. To color a surface or tube by its coordinates, set the `colorNode` of a `paint()`, as in [the kit's guide](../three/README.md#color-and-picking).
 - **In every list, `null` is an item left out.** A coordinate that is NaN is a mistake, and names the item that has it.
@@ -180,4 +195,6 @@ Begin with `[point]`. The type is `Trail<Triple>`, a list of points and `null`. 
 
 ## Changing how it looks
 
-The appearance is kept apart from everything above, in four places: [page.css](look/page.css) for the page, [studio.ts](look/studio.ts) for light and shadow in space, [paint.ts](../three/paint.ts) for materials and standard colors, and [look.ts](../figure/look.ts) for charts. No demo needs to change with them.
+The appearance is kept apart from everything above. The color of each role is in [look.ts](look/look.ts), and what a role is made of in [roles.ts](look/roles.ts). [studio.ts](look/studio.ts) has light and shadow in space, [page.css](look/page.css) the page, and [paint.ts](../three/paint.ts) the usual finish. A demo that gives roles and no colors follows every change.
+
+For now `?style=plaster` in the address shows a second way to light and finish what is in space, to choose from.

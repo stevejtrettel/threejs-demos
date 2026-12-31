@@ -4,12 +4,11 @@ import {
   abs,
   color,
   float,
+  materialColor,
   max,
   mix,
-  normalWorld,
   positionLocal,
   select,
-  smoothstep,
   tanh,
   texture,
   uniform,
@@ -17,13 +16,8 @@ import {
   vec3,
 } from 'three-study/tsl'
 import { surface, type Pair, type Triple } from 'kit/math'
-import { look, paint, palette } from 'kit/page'
-import { gridInk } from 'kit/three'
+import { material, palette } from 'kit/page'
 import { curvatureMap, grounds, SIZE, type GroundName } from './model'
-
-/** Three ways to draw it, to choose from. */
-export const styles = ['Studio', 'Plaster', 'Ink'] as const
-export type Style = (typeof styles)[number]
 
 /** How each surface is placed in the picture, and how strong its colors are. */
 const staging = {
@@ -55,10 +49,6 @@ export function shapeOf(name: GroundName) {
 
 const MAP = 256
 const SHEET = 1024
-const dark = look === 'dark'
-const colors = dark
-  ? { flat: '#77736c', round: '#e0566a', saddle: '#4d93dd', plaster: '#a39d93' }
-  : { flat: '#fbf6ee', round: '#e0304c', saddle: '#1f6fd6', plaster: '#fffaf0' }
 
 export function paintSurface() {
   const size = uniform(1)
@@ -88,33 +78,13 @@ export function paintSurface() {
   const K = texture(curvature, uv).r
   const within = texture(inside, uv).r
   const amount = tanh(abs(K).mul(strength).mul(2.6))
-  const hue = select(K.greaterThan(0), color(colors.round), color(colors.saddle))
+  const hue = select(K.greaterThan(0), color(palette.plus), color(palette.minus))
 
-  const studio = paint('white', { roughness: 0.5, bothSides: true })
-  studio.clearcoat = 0 // its glints are only specks on a surface of many hills
-  studio.colorNode = mix(color(colors.flat), hue, amount.mul(mix(float(0.7), float(1), within)))
-
-  const plaster = paint('white', { roughness: 0.95, bothSides: true })
-  plaster.clearcoat = 0
-  plaster.colorNode = mix(
-    color(colors.plaster),
-    hue,
-    amount.mul(mix(float(0.1), float(0.95), within)),
-  )
-
-  const ink = new T.MeshBasicNodeMaterial({ side: T.DoubleSide })
-  // Five printed tints, and three tones of shade. Printed colors are not lit, so they are made
-  // brighter here by as much as the page's exposure takes away.
-  const tint = amount.mul(5).round().div(5)
-  const toLamp = normalWorld.dot(vec3(-0.45, -0.35, 0.82))
-  const step = (from: number) => smoothstep(from, from + 0.02, toLamp).mul(0.09)
-  const tone = float(0.82).add(step(0.55)).add(step(0.8))
-  const sheet = mix(color(palette.paper), hue, tint.mul(mix(float(0.3), float(0.85), within)))
-  const lines = gridInk(chart.mul(onSphere.mul(1.5).add(2.5)), 1.1)
-  ink.colorNode = mix(sheet.mul(tone), color(palette.ink), lines.mul(0.55)).mul(dark ? 1.1 : 1.7)
+  const painted = material('surface')
+  painted.colorNode = mix(materialColor, hue, amount.mul(mix(float(0.1), float(0.95), within)))
 
   return {
-    materials: { Studio: studio, Plaster: plaster, Ink: ink } satisfies Record<Style, T.Material>,
+    material: painted,
     show(name: GroundName) {
       const stage = staging[name]
       size.value = stage.size
@@ -141,28 +111,5 @@ export function paintSurface() {
       pen.fill()
       inside.needsUpdate = true
     },
-  }
-}
-
-/** Light for each style. The page has a lamp, a second one behind, a sky and a room. */
-export function lights(scene: T.Scene) {
-  const [key, rim] = scene.children.filter(
-    child => child instanceof T.DirectionalLight,
-  ) as T.DirectionalLight[]
-  const sky = scene.children.find(child => child instanceof T.HemisphereLight) as T.HemisphereLight
-  const above = key!.position.clone()
-  const usual = [key!.intensity, rim!.intensity, sky.intensity, scene.environmentIntensity] as const
-
-  return (style: Style) => {
-    const plaster = style === 'Plaster'
-    ;[key!.intensity, rim!.intensity, sky.intensity, scene.environmentIntensity] = usual
-    key!.position.copy(above)
-    if (!plaster) return
-    // One window, low and to the left, so that every hill has a lit side and a dark one.
-    key!.position.set(-8, -2, 5.6)
-    key!.intensity = 5
-    rim!.intensity = 0.15
-    sky.intensity = 0.35
-    scene.environmentIntensity *= 0.55
   }
 }

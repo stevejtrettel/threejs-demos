@@ -7,6 +7,7 @@ import {
   attribute,
   color,
   dot,
+  materialColor,
   max,
   mix,
   normalize,
@@ -18,7 +19,7 @@ import {
   vec3,
   vec4,
 } from 'three-study/tsl'
-import { paint } from 'kit/page'
+import { palette, type material } from 'kit/page'
 import type { Motion } from 'kit/math/spaces'
 import type { Copies } from './model'
 
@@ -71,8 +72,8 @@ function placeOf(p: Node4) {
 const choose = <N>(ball: N, klein: N, half: N) =>
   select(which.equal(0), ball as never, select(which.equal(1), klein as never, half as never)) as N
 
-/** A material for copies, whose color fades with the true distance from the viewer. */
-export function material(close: string, far: string, options = {}) {
+/** Let a material draw copies. What is truly far from the viewer fades into the page. */
+export function placedIn(made: ReturnType<typeof material>) {
   const p = placed(list('point'))
   const v = placed(list('across'))
   const { ball, klein, half } = placeOf(p)
@@ -86,16 +87,11 @@ export function material(close: string, far: string, options = {}) {
   )
   const distance = varying(acosh(max(p.x, 1)))
 
-  const made = paint(close, { roughness: 0.6, ...options })
   made.clearcoat = 0 // the reflection of a lamp in a thin tube is only a white speck
   const small = half.mul(HALF_SPACE.size).add(vec3(0, 0, HALF_SPACE.floor))
   made.positionNode = choose(ball, klein, small as unknown as typeof ball)
   made.normalNode = varying(transformNormalToView(normalize(across)))
-  made.colorNode = mix(
-    mix(color(close), color(far), smoothstep(0.5, 3.2, distance)),
-    color('#f1eee6'),
-    smoothstep(2.4, 5.2, distance).mul(0.75),
-  )
+  made.colorNode = mix(materialColor, color(palette.paper), smoothstep(1, 5.2, distance).mul(0.85))
 
   // Whole copies are left out, and the longest ones are cut a little farther out.
   const middle = seen(list('middle'))

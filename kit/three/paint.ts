@@ -9,16 +9,19 @@ export interface PaintOptions {
   bothSides?: boolean
 }
 
+/** The finish when none is asked for. The look of a page may set another. */
+export const finish = { roughness: 0.4, clearcoat: 0.3 }
+
 /** The material of the library: soft, slightly polished, lit by the studio. Every
  * drawing uses it unless given another. Set `colorNode` to color by position. */
 export function paint(
   color: T.ColorRepresentation = 'white',
-  { opacity = 1, roughness = 0.4, bothSides = false }: PaintOptions = {},
+  { opacity = 1, roughness = finish.roughness, bothSides = false }: PaintOptions = {},
 ) {
   return new T.MeshPhysicalNodeMaterial({
     color,
     roughness,
-    clearcoat: 0.3,
+    clearcoat: finish.clearcoat,
     side: bothSides ? T.DoubleSide : T.FrontSide,
     transparent: opacity < 1,
     opacity,

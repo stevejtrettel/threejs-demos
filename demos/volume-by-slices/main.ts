@@ -10,7 +10,7 @@ import {
   vertical,
 } from 'kit/figure'
 import { surface } from 'kit/math'
-import { balls, mesh, page, paint, sheet, rods } from 'kit/page'
+import { balls, mesh, page, rods, sheet } from 'kit/page'
 import {
   defined,
   other,
@@ -77,21 +77,19 @@ const space = await p.space({
 })
 
 // In space
-const glass = paint('#8fc6d8', { opacity: 0.45, roughness: 0.2, bothSides: true })
-const slab = paint('#d9481c', { roughness: 0.5, bothSides: true })
 const bead = (region: Region, held: Name, s: number) =>
   [...pointAt(held, s, region[other(held)][0]), 0] as const
 
 space.draw('graph', [f, region], (f, { x, y }) =>
   sheet(
     surface(x, y, (x, y) => [x, y, f(x, y)]),
-    { material: glass, samples: [81, 81] },
+    { veil: true, samples: [81, 81] },
   ),
 )
 space.draw('wall', [f, region, held, position], (f, region, held, s) => {
   const { corners, faces } = wall(f, region, held, s)
   return mesh(triangleMesh({ x: Float64Array.from(corners), faces: Uint32Array.from(faces) }), {
-    material: slab,
+    role: 'accent',
   })
 })
 space.draw('outline', [region], ({ x: [a, b], y: [c, d] }) =>
@@ -105,11 +103,11 @@ space.draw('outline', [region], ({ x: [a, b], y: [c, d] }) =>
         [a, c, 0],
       ],
     ],
-    { radius: 0.012, color: '#1d3440' },
+    { radius: 0.012, role: 'outline' },
   ),
 )
 space.draw('bead', [region, held, position], (region, held, s) =>
-  balls([bead(region, held, s)], { radius: 0.09, color: '#d9481c' }),
+  balls([bead(region, held, s)], { radius: 0.09, role: 'accent' }),
 )
 space.grab(part, {
   press: pointer => pointer.near([bead(region.value, held.value, position.value)], 20),

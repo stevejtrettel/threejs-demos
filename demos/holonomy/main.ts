@@ -1,5 +1,5 @@
 import { add, cross, curve, scale, surface, type Pair, type Triple } from 'kit/math'
-import { arrows, look, page, paint, palette, sheet, tube } from 'kit/page'
+import { arrows, page, sheet, tube } from 'kit/page'
 import {
   carry,
   curvatureInside,
@@ -11,7 +11,7 @@ import {
   type GroundName,
   type Loop,
 } from './model'
-import { lights, paintSurface, place, shapeOf, styles, unplace } from './surface'
+import { paintSurface, place, shapeOf, unplace } from './surface'
 
 const p = page({
   title: 'Holonomy',
@@ -58,7 +58,6 @@ const degrees = (angle: number) =>
     .replace('-', '−')}°`
 p.readout('Turn', [journey], ({ turn }) => degrees(turn))
 p.readout('∫ K dA', [name, path], (name, path) => degrees(curvatureInside(grounds[name], path)))
-const style = p.choice('Style', styles)
 
 const space = await p.space({ radius: 2.85, from: [0.5, -4, 3.5], floor: -1.2 })
 const surfacePaint = paintSurface()
@@ -69,19 +68,12 @@ p.show('inside', [name, path], (name, path) =>
     Array.from({ length: 400 }, (_, i) => path.at(i / 400).point),
   ),
 )
-p.show('light', [style], lights(space.scene))
 
-space.draw('surface', [name, style], (name, style) =>
-  sheet(shapeOf(name), { material: surfacePaint.materials[style], samples: [121, 241] }),
+space.draw('surface', [name], name =>
+  sheet(shapeOf(name), { material: surfacePaint.material, samples: [121, 241] }),
 )
 
-const dark = look === 'dark'
-const INK = palette.ink
-const GOLD = dark ? '#e3b04b' : '#d99a1c'
-const GHOST = dark ? '#8d8a84' : '#8b8780'
 const LENGTH = 0.62
-const matte = paint(INK, { roughness: 0.85 })
-matte.clearcoat = 0
 
 /** A point a little above the surface, as it is drawn. */
 const above = (
@@ -93,7 +85,7 @@ const above = (
 space.draw('loop', [name, journey], (name, { at }) =>
   tube(
     curve([0, 1], t => above(name, at(t), 0.012)),
-    { radius: 0.024, material: matte, closed: true, segments: 480 },
+    { radius: 0.024, role: 'outline', closed: true, segments: 480 },
   ),
 )
 
@@ -102,14 +94,13 @@ space.draw('arrow', [name, journey, along], (name, { at }, along) => {
   const arrow = (t: number) => [above(name, at(t), 0.035), at(t).arrow] as const
   const left = Array.from({ length: SPACES - 1 }, (_, i) => (i + 1) / SPACES).filter(t => t < along)
   return [
-    arrows(left.map(arrow), { radius: 0.017, length: 0.72 * LENGTH, color: GHOST }),
-    arrows([arrow(0)], { radius: 0.03, length: LENGTH, color: GOLD }),
-    arrows([arrow(along)], { radius: 0.03, length: 1.05 * LENGTH, color: INK }),
+    arrows(left.map(arrow), { radius: 0.017, length: 0.72 * LENGTH, role: 'muted' }),
+    arrows([arrow(0)], { radius: 0.03, length: LENGTH, role: 'second' }),
+    arrows([arrow(along)], { radius: 0.03, length: 1.05 * LENGTH, role: 'accent' }),
   ]
 })
 
 // The angle between the arrow as it left and as it came back.
-const wedge = paint(GOLD, { opacity: 0.6, bothSides: true })
 space.draw('angle', [name, journey, along], (name, { at, turn }, along) => {
   if (along < 1 || Math.abs(turn) < 0.01) return null
   const start = at(0)
@@ -125,7 +116,7 @@ space.draw('angle', [name, journey, along], (name, { at, turn }, along) => {
         add(scale(r * Math.cos(angle), start.arrow), scale(r * Math.sin(angle), side)),
       )
     }),
-    { material: wedge, samples: [2, 97] },
+    { role: 'second', veil: true, samples: [2, 97] },
   )
 })
 

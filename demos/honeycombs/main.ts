@@ -1,6 +1,6 @@
 import { circle } from 'kit/math'
-import { ball, page, paint, tube } from 'kit/page'
-import { copiesMesh, HALF_SPACE, look, material, pictures } from './drawing'
+import { ball, material, page, tube } from 'kit/page'
+import { copiesMesh, HALF_SPACE, look, pictures, placedIn } from './drawing'
 import { fly, honeycomb, honeycombs, REACH, startingView, type Name } from './model'
 
 const p = page({
@@ -37,9 +37,9 @@ const view = p.state('view', [made], startingView)
 p.motion('Fly', view, [made], (view, dt, made) => fly(made, view, 0.3 * dt), { running: false })
 p.readout('Cells', [name], name => honeycombs[name].cells)
 
-const edges = material('#27598f', '#d9622b', { bothSides: true })
-const corners = material('#1d3f63', '#b44a1c')
-const glass = material('#efc35a', '#efc35a', { opacity: 0.32, bothSides: true, roughness: 0.2 })
+const edges = placedIn(material('curve'))
+const corners = placedIn(material('outline'))
+const glass = placedIn(material('accent', { veil: true }))
 
 p.show('view', [view, picture, reach], look)
 
@@ -53,12 +53,13 @@ space.draw('cell', [made, faces], ({ cell }, faces) => {
   return mesh
 })
 
-const rim = paint('#8fa6b5', { opacity: 0.07, roughness: 0.1 })
+const rim = material('muted', { veil: true })
+rim.opacity = 0.07
 space.draw('edge of space', [picture], picture =>
   picture === 'Upper half-space'
     ? tube(circle([0, 0, HALF_SPACE.floor], HALF_SPACE.radius * HALF_SPACE.size), {
         radius: 0.006,
-        color: '#7a8b96',
+        role: 'muted',
         closed: true,
       })
     : ball([0, 0, 0], { radius: 1, material: rim }),

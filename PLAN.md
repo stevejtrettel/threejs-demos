@@ -12,8 +12,8 @@ Agreed with Steve on 30 December 2026. This replaces every earlier plan in `docs
 
 1. **Safe and small.** Back up, clear the merged working folders, keep this one plan.
 2. **Choose the 25.** Done. Everything else becomes an archive.
-3. **One look.** The gallery pieces already share one, in `demos/_gallery/house.ts`: warm paper or dark, soft ink, steel blue, EB Garamond and IBM Plex Sans. It has been copied into ten other projects. `kit/page` has it now, light and dark. How surfaces and light should look is still to be chosen.
-4. **Build the 25 on `kit/page`.** When two need the same thing, it goes into the library. When the library has two ways to do something, one goes.
+3. **Say what things are.** The page, its paper and fonts are those of the gallery pieces, from `demos/_gallery/house.ts`. In space a graphic says what each thing is for (a surface, what matters most, what to compare it with) and one place decides how that is drawn. Five graphics that differ as much as possible come first: 1, 12, 18, 22 and 25. Steve then chooses light, material and colors by looking at the five together. A graphic may always use a material of its own.
+4. **Build the other 20 on `kit/page`.** When two need the same thing, it goes into the library. When the library has two ways to do something, one goes. The style can still change without rewriting them.
 5. **Cut what is left.** About 12 places to import from instead of 28. What none of the 25 needs leaves the core.
 6. **Finish.** Stills and films for publication, then a last test with a newcomer.
 
@@ -47,11 +47,11 @@ Most come from the gallery pieces that Steve titled and captioned in December 20
 | 16 | Toric pictures of curves | `toric-curve-cloud` | Curves in the projective plane | Projective curves |
 | 17 | The stable norm over the space of tori | `stable-norm-landscape` | A research question from data to figure | Ready |
 | | **Motion** | | | |
-| 18 | Tumbling | `rigid-body-flip` | A rigid body beside its phase space | Ready |
+| 18 | Tumbling | `rigid-body-flip` | A rigid body beside its phase space | Page: `tumbling` |
 | 19 | Configuration space of a linkage | `linkage-config-space` | Constraints, and a space of poses | Ready |
 | 20 | Hénon–Heiles | `henon-heiles-section` | Many orbits, a section, a dense figure | Ready |
 | 21 | Choreographies | World, `choreographies` | Accurate long orbits, an atlas | Page |
-| 22 | The trace–determinant plane | `ode-gallery` | A teaching figure in the plane | Ready |
+| 22 | The trace–determinant plane | `ode-gallery` | A teaching figure in the plane | Page: `trace-determinant` |
 | | **Light and waves** | | | |
 | 23 | Light cones near black holes | `lightfall` | Null geodesics, a surface with folds | Ready |
 | 24 | Double slit | `claudeslop` | A wave equation on the graphics card | Simulation on the graphics card |

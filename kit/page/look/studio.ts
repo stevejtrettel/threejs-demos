@@ -3,7 +3,7 @@
  * of a page. Change them here and every demo follows. */
 import * as T from 'three-study/webgpu'
 import { HDRLoader } from 'three-study/addons/loaders/HDRLoader.js'
-import { look } from './look.ts'
+import { look, style } from './look.ts'
 import studio from '../../../assets/hdri/studio.hdr?url'
 
 export interface Place {
@@ -33,7 +33,7 @@ export async function makeStudio(
   light.mapping = T.EquirectangularReflectionMapping
   // These addons are typed against the older three.
   scene.environment = light as unknown as T.Texture
-  scene.environmentIntensity = look === 'dark' ? 0.32 : 0.42
+  scene.environmentIntensity = style.room
   const axis = up === 'z' ? new T.Vector3(0, 0, 1) : new T.Vector3(0, 1, 0)
   const surroundings = new T.Quaternion()
   if (up === 'z') surroundings.setFromEuler(new T.Euler(Math.PI / 2, 0, 0.4))
@@ -46,8 +46,9 @@ export async function makeStudio(
       up === 'z' ? ([right, away, height] as const) : ([right, height, -away] as const)
     return new T.Vector3(...direction).applyAxisAngle(axis, turn).multiplyScalar(radius).add(center)
   }
-  const key = new T.DirectionalLight(0xfff1d9, 2.6)
-  key.position.copy(placed(-2, -1.4, 4))
+  const key = new T.DirectionalLight(0xfff1d9, style.lamp.strength)
+  const [right, away, height] = style.lamp.from
+  key.position.copy(placed(right, away, height))
   key.castShadow = true
   key.shadow.mapSize.setScalar(2048)
   key.shadow.radius = 16 // a soft edge
@@ -63,9 +64,9 @@ export async function makeStudio(
     near: 0.5 * radius,
     far: 9 * radius,
   })
-  const rim = new T.DirectionalLight(0xc5ecff, 1.3)
+  const rim = new T.DirectionalLight(0xc5ecff, style.rim)
   rim.position.copy(placed(1, 3, 1))
-  const sky = new T.HemisphereLight(0xe3faff, 0xffe4bd, 0.6)
+  const sky = new T.HemisphereLight(0xe3faff, 0xffe4bd, style.sky)
   sky.position.copy(placed(0, 0, 1)).sub(center)
   for (const lamp of [key, rim]) {
     lamp.target.position.copy(center)

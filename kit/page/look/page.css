@@ -1,12 +1,5 @@
 .demo-page {
-  --paper: #f7f5f0;
-  --ink: #2c2c2c;
-  --quiet: #6b6b6b;
-  --accent: #3d5a80;
-  --on-accent: #ffffff;
-  --line: #ddd9d2;
-  --card: rgba(247, 245, 240, 0.85);
-  --problem: #c2410c;
+  /* Its colors come from schemes.ts. */
   --words: 'EB Garamond', Georgia, serif;
   position: relative;
   height: 100dvh;
@@ -22,17 +15,6 @@
     13px/1.5 'IBM Plex Sans',
     'Helvetica Neue',
     sans-serif;
-}
-.demo-page[data-look='dark'] {
-  --paper: #1e1d1b;
-  --ink: #d5d3cf;
-  --quiet: #9a9894;
-  --accent: #7a9abb;
-  --on-accent: #1e1d1b;
-  --line: #383735;
-  --card: rgba(30, 29, 27, 0.8);
-  --problem: #f08a4b;
-  color-scheme: dark;
 }
 .demo-page,
 .demo-page * {
@@ -215,14 +197,14 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--control);
 }
 .demo-page input[type='range']::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border: none;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--control);
 }
 .demo-page input[type='text'] {
   width: 200px;
@@ -298,8 +280,8 @@
   color: var(--quiet);
 }
 .demo-page .choice button[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--control);
+  color: var(--on-control);
 }
 
 .demo-page dialog {
@@ -337,7 +319,7 @@
   color: var(--problem);
 }
 .demo-page .unmet input[type='range'] {
-  --accent: var(--problem);
+  --control: var(--problem);
 }
 
 /* On a phone everything stands in one column that scrolls. The picture in space stays in view, so

@@ -2,7 +2,7 @@ import * as T from 'three-study/webgpu'
 import { dot, float, Fn, If, Loop, mix, positionLocal, uniform, vec3 } from 'three-study/tsl'
 import { circle, surface, type Pair, type Triple } from 'kit/math'
 import { curve, horizontal, points, region } from 'kit/figure'
-import { balls, page, paint, rods, sheet } from 'kit/page'
+import { balls, inScheme, page, paint, rods, sheet } from 'kit/page'
 import {
   clip,
   images,
@@ -74,10 +74,10 @@ p.readout('This is', [shown], shown => shown.name)
 const laid = p.step('tiles', [mirrors, view], tiles)
 const drawn = p.step('images', [mirrors, laid, point], images)
 
-const DARK = '#9fb8c4'
-const LIGHT = '#f4efe4'
-const INK = '#17324a'
-const ORANGE = '#e0671c'
+const { DARK, LIGHT, INK, ORANGE } = inScheme({
+  bright: { DARK: '#9fb8c4', LIGHT: '#f4efe4', INK: '#17324a', ORANGE: '#e0671c' },
+  dark: { DARK: '#2c3e4a', LIGHT: '#4d6675', INK: '#e6dfd0', ORANGE: '#f08a4b' },
+})
 
 const chart = p.chart({
   x: [-1.02, 1.02],

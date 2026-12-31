@@ -91,7 +91,16 @@ Return `true` from `press` only if the whole picture may be taken. On a phone a 
 | `p.panel({ caption?, share? })`                                             | An empty element beside the charts, for something of your own                                                                                                                    |
 | `p.show(label, inputs, (...values) => { … })`                               | Puts values on something of your own: an element, a shader uniform, a Three.js object. If the page has to go back, it is called again with the earlier values                    |
 
-**The style** is the paper and ink of Steve's gallery, and `?look=dark` in the address gives the dark version. `palette` from `kit/page` has its colors to draw with: `ink`, `quiet`, `accent`, `paper` and `line`. Use them for lines and arrows, and both versions work. A space with nothing beside it fills the window.
+**Bright and dark.** Every page has both: add `?look=dark` to the address. All the colors are in [schemes.ts](look/schemes.ts), one entry for each scheme with the same names, and the page, the charts and what is in space read them there. A thing with a role follows by itself. For a shader, `palette` from `kit/page` is the scheme of the page that is open, such as `palette.plus`. For a color that the scheme does not have, give one for each:
+
+```ts
+const { tile, other } = inScheme({
+  bright: { tile: '#9fb8c4', other: '#f4efe4' },
+  dark: { tile: '#2c3e4a', other: '#4d6675' },
+})
+```
+
+A space with nothing beside it fills the window.
 
 Charts stand in a column beside a space, or in a row without one. `share` is the width relative to the others: 1 for a chart and 2 for a space. In a column it is the height. `height` is the most pixels a chart may take, 560 if you say nothing, and on a phone every chart is about 300 high. `caption` is plain text. With `equal: true` a chart may show more than you asked for. Make an expensive mark for a chart in a step of its own, and it is redrawn only when that step changes. A page may hold several spaces. The light is set for the first view of each, so `from` may point anywhere. A chart also has `figure`, and a space has `scene`, `camera`, `renderer` and `orbit`.
 
@@ -195,6 +204,6 @@ Begin with `[point]`. The type is `Trail<Triple>`, a list of points and `null`. 
 
 ## Changing how it looks
 
-The appearance is kept apart from everything above. The color of each role is in [look.ts](look/look.ts), and what a role is made of in [roles.ts](look/roles.ts). [studio.ts](look/studio.ts) has light and shadow in space, [page.css](look/page.css) the page, and [paint.ts](../three/paint.ts) the usual finish. A demo that gives roles and no colors follows every change.
+The appearance is kept apart from everything above. The colors are in [schemes.ts](look/schemes.ts), and what a role is made of in [roles.ts](look/roles.ts). [studio.ts](look/studio.ts) has light and shadow in space, [page.css](look/page.css) the page, and [paint.ts](../three/paint.ts) the usual finish. A demo that gives roles and no colors follows every change.
 
 For now `?style=plaster` in the address shows a second way to light and finish what is in space, to choose from.

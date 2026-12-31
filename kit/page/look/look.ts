@@ -1,14 +1,38 @@
-/** The style of the page: the paper and ink of Steve's gallery. Add ?look=dark to the address for
- * the dark version. */
+/** The look of the page that is open: its scheme of colors, and how what is in space is lit. */
 import type { LookChanges } from 'kit/figure'
 import { finish } from 'kit/three'
-
-export type LookName = 'paper' | 'dark'
+import { schemes, type Scheme, type SchemeName } from './schemes.ts'
 
 // A test in Node has no address.
 const asked = new URLSearchParams(globalThis.location?.search)
+const wanted = asked.get('look') ?? ''
 
-export const look: LookName = asked.get('look') === 'dark' ? 'dark' : 'paper'
+/** The colors of this page, to draw with. */
+export const palette: Scheme =
+  schemes[Object.hasOwn(schemes, wanted) ? (wanted as SchemeName) : 'bright']
+
+/** One thing on a bright page and another on a dark one, for what the scheme does not have. */
+export function inScheme<const Choice>(choices: { bright: Choice; dark: Choice }): Choice {
+  return palette.dark ? choices.dark : choices.bright
+}
+
+/** The color of each role, for flat figures and for space. roles.ts says what they are for. */
+export const inks = {
+  curve: { color: palette.curve },
+  region: { color: palette.curve },
+  accent: { color: palette.accent },
+  second: { color: palette.second },
+  surface: { color: palette.surface },
+  body: { color: palette.body },
+  point: { color: palette.ink },
+  outline: { color: palette.ink },
+  label: { color: palette.ink },
+  muted: { color: palette.quiet },
+  axis: { color: palette.quiet },
+  grid: { color: palette.quiet },
+  number: { color: palette.quiet },
+  background: { color: palette.paper },
+} satisfies LookChanges
 
 /** Two ways to light and finish what is in space, until one is chosen. Add ?style=plaster. */
 const styles = {
@@ -18,7 +42,7 @@ const styles = {
     lamp: { from: [-2, -1.4, 4], strength: 2.6 },
     rim: 1.3,
     sky: 0.6,
-    room: look === 'dark' ? 0.32 : 0.42,
+    room: 0.42,
   },
   // One window, low and to the left, so that every hill has a lit side and a dark one.
   plaster: {
@@ -26,62 +50,19 @@ const styles = {
     lamp: { from: [-2.4, -1.6, 1.95], strength: 5 },
     rim: 0.15,
     sky: 0.35,
-    room: look === 'dark' ? 0.176 : 0.23,
+    room: 0.23,
   },
 } as const
 export const style = styles[asked.get('style') === 'plaster' ? 'plaster' : 'soft']
 Object.assign(finish, style.finish)
 
-const palettes = {
-  paper: {
-    paper: '#f7f5f0',
-    ink: '#2c2c2c',
-    /** For what should stay in the background. */
-    quiet: '#6b6b6b',
-    accent: '#3d5a80',
-    /** Hairlines and borders. */
-    line: '#ddd9d2',
-    /** Numbers above and below zero. */
-    plus: '#e0304c',
-    minus: '#1f6fd6',
-  },
-  dark: {
-    paper: '#1e1d1b',
-    ink: '#d5d3cf',
-    quiet: '#9a9894',
-    accent: '#7a9abb',
-    line: '#383735',
-    plus: '#e0566a',
-    minus: '#4d93dd',
-  },
-} as const
-
-/** The colors of the page, to draw with. */
-export const palette = palettes[look]
-
-/** The color of each role, for flat figures and for space. roles.ts says what they are for. */
-export const inks: LookChanges = {
-  curve: { color: look === 'dark' ? '#8fb3d9' : '#1f4e8c' },
-  region: { color: look === 'dark' ? '#8fb3d9' : '#1f4e8c' },
-  accent: { color: look === 'dark' ? '#f08a4b' : '#c2410c' },
-  second: { color: look === 'dark' ? '#4cc3d4' : '#0f9bb0' },
-  point: { color: palette.ink },
-  outline: { color: palette.ink },
-  surface: { color: look === 'dark' ? '#a39d93' : '#fffaf0' },
-  /** A surface to see through. White would vanish on paper. */
-  glass: { color: look === 'dark' ? '#8fb5c4' : '#8fc6d8' },
-  body: { color: look === 'dark' ? '#7a9fd0' : '#4a78b5' },
-  label: { color: palette.ink },
-  muted: { color: palette.quiet },
-  axis: { color: palette.quiet },
-  grid: { color: palette.quiet },
-  number: { color: palette.quiet },
-  background: { color: palette.paper },
-}
-
-/** Fonts that a computer may not have. Without them the page falls back on Georgia. */
+/** Give the page its colors, which page.css uses by name, and its fonts. */
 export function dress(root: HTMLElement) {
-  root.dataset.look = look
+  const { paper, ink, quiet, line, control, onControl, card, accent } = palette
+  const names = { paper, ink, quiet, line, control, 'on-control': onControl, card, problem: accent }
+  for (const [name, color] of Object.entries(names)) root.style.setProperty(`--${name}`, color)
+  root.style.colorScheme = palette.dark ? 'dark' : 'light'
+  // A computer may not have these fonts. Without them the page falls back on Georgia.
   const fonts = document.createElement('link')
   fonts.rel = 'stylesheet'
   fonts.href =

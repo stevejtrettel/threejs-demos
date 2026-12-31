@@ -2,7 +2,7 @@
  * names are those of a flat figure, so that a thing has one color in a chart and in space. */
 import * as T from 'three-study/webgpu'
 import { paint } from 'kit/three'
-import { inks } from './look.ts'
+import { inks, palette } from './look.ts'
 
 /**
  * surface   the shape that is studied
@@ -23,13 +23,13 @@ export interface RoleOptions {
   veil?: boolean
 }
 
-export const colorOf = (role: Role) => inks[role]!.color!
+export const colorOf = (role: Role) => inks[role].color
 
 /** A new material for a role. Set its `colorNode` to color it by numbers, where `materialColor`
  * stands for the color it had. Yours to dispose of. */
 export function material(role: Role, { veil = false }: { veil?: boolean } = {}) {
   if (veil) {
-    const color = role === 'surface' ? inks.glass!.color : colorOf(role)
+    const color = role === 'surface' ? palette.glass : colorOf(role)
     const glass = paint(color, { opacity: 0.4, roughness: 0.2, bothSides: true })
     glass.clearcoat = 0
     return glass

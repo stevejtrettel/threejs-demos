@@ -16,5 +16,5 @@ export {
   type Mark,
 } from './web/marks.ts'
 export { paint, type PaintOptions } from 'kit/three'
-export { look, palette } from './look/look.ts'
+export { inScheme, palette } from './look/look.ts'
 export { material, type Role } from './look/roles.ts'

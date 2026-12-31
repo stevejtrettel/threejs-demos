@@ -1,7 +1,7 @@
 /** What a thing in a picture is for. A demo says this, and the look decides how it is drawn. The
  * names are those of a flat figure, so that a thing has one color in a chart and in space. */
 import * as T from 'three-study/webgpu'
-import { color, fwidth, materialColor, max, mix } from 'three-study/tsl'
+import { color, frontFacing, fwidth, materialColor, max, mix, select } from 'three-study/tsl'
 import { gridInk, paint } from 'kit/three'
 import { inks, palette } from './look.ts'
 
@@ -31,6 +31,8 @@ type Number = T.Node<'float'>
 export interface Coloring {
   /** Something to see through. */
   veil?: boolean
+  /** The role of the other side, for a surface whose sides differ. */
+  back?: Role
   /** A number from −1 to 1 at each place, in the colors for below and above zero. */
   value?: Number
   /** How far each place is inside something that matters, from 0 to 1. */
@@ -43,9 +45,13 @@ export interface Coloring {
 
 /** A new material for a role, which may be colored by numbers. For anything else set its
  * `colorNode`, where `materialColor` stands for the color of the role. Yours to dispose of. */
-export function material(role: Role, { veil = false, value, marked, grid, checks }: Coloring = {}) {
+export function material(
+  role: Role,
+  { veil = false, back, value, marked, grid, checks }: Coloring = {},
+) {
   const made = plain(role, veil)
   let painted: T.Node<'color'> | T.Node<'vec3'> = materialColor
+  if (back) painted = select(frontFacing, materialColor, color(colorOf(back))) as T.Node<'color'>
   if (value) {
     const hue = value.greaterThan(0).select(color(palette.plus), color(palette.minus))
     painted = mix(painted, hue, value.abs())
@@ -54,7 +60,7 @@ export function material(role: Role, { veil = false, value, marked, grid, checks
   if (checks) painted = mix(painted, color(palette.ink), chessboard(checks).mul(0.25))
   const lines = grid ?? checks
   if (lines) painted = mix(painted, color(palette.ink), gridInk(lines).mul(0.35))
-  if (value || marked || lines) made.colorNode = painted
+  if (back || value || marked || lines) made.colorNode = painted
   return made
 }
 
@@ -76,7 +82,8 @@ function plain(role: Role, veil: boolean) {
     return glass
   }
   const made = paint(colorOf(role), { bothSides: true })
-  if (role === 'body') Object.assign(made, { metalness: 1, roughness: 0.3, side: T.FrontSide })
+  // Partly metal. A flat face of pure metal is black when it has nothing bright to reflect.
+  if (role === 'body') Object.assign(made, { metalness: 0.45, roughness: 0.3, side: T.FrontSide })
   return made
 }
 

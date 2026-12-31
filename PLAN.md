@@ -33,7 +33,7 @@ Most come from the gallery pieces that Steve titled and captioned in December 20
 | 5 | Hyperbolic necks tiled by pentagons | `spindle-earth` | Put a tiling on a surface | Ready |
 | 6 | A flat torus folded from paper | `low-vertex-flat-tori` | Fold a mesh without stretching | Folding |
 | | **The 3-sphere and topology** | | | |
-| 7 | Rolling up a flat torus | `elliptic-curve-viz/hopf-unroll` | Hopf tori and their moduli | Ready |
+| 7 | Rolling up a flat torus | `elliptic-curve-viz/hopf-unroll` | Hopf tori and their moduli | Page: `rolling-torus` |
 | 8 | The belt trick | `dirac-belt-ribbon` | Paths of rotations, a ribbon | Ready |
 | 9 | The Milnor fibration | `variety-point-clouds` | Surfaces in S³ that pass through infinity | Drawing through infinity |
 | 10 | Sliced glass: Boy's surface and the Klein bottle | `sliced-glass` | Cut a surface and leave the rest as glass | A moving cut in a material |

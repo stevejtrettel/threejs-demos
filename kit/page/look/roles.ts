@@ -1,7 +1,7 @@
 /** What a thing in a picture is for. A demo says this, and the look decides how it is drawn. The
  * names are those of a flat figure, so that a thing has one color in a chart and in space. */
 import * as T from 'three-study/webgpu'
-import { color, materialColor, mix } from 'three-study/tsl'
+import { color, fwidth, materialColor, max, mix } from 'three-study/tsl'
 import { gridInk, paint } from 'kit/three'
 import { inks, palette } from './look.ts'
 
@@ -37,11 +37,13 @@ export interface Coloring {
   marked?: Number
   /** Coordinates with a line at every whole number, such as `uv().mul(vec2(12, 6))`. */
   grid?: T.Node<'vec2'>
+  /** The same, and every other cell is a little darker, as on a chessboard. */
+  checks?: T.Node<'vec2'>
 }
 
 /** A new material for a role, which may be colored by numbers. For anything else set its
  * `colorNode`, where `materialColor` stands for the color of the role. Yours to dispose of. */
-export function material(role: Role, { veil = false, value, marked, grid }: Coloring = {}) {
+export function material(role: Role, { veil = false, value, marked, grid, checks }: Coloring = {}) {
   const made = plain(role, veil)
   let painted: T.Node<'color'> | T.Node<'vec3'> = materialColor
   if (value) {
@@ -49,9 +51,21 @@ export function material(role: Role, { veil = false, value, marked, grid }: Colo
     painted = mix(painted, hue, value.abs())
   }
   if (marked) painted = mix(painted, color(palette.accent), marked.mul(0.55))
-  if (grid) painted = mix(painted, color(palette.ink), gridInk(grid).mul(0.35))
-  if (value || marked || grid) made.colorNode = painted
+  if (checks) painted = mix(painted, color(palette.ink), chessboard(checks).mul(0.25))
+  const lines = grid ?? checks
+  if (lines) painted = mix(painted, color(palette.ink), gridInk(lines).mul(0.35))
+  if (value || marked || lines) made.colorNode = painted
   return made
+}
+
+/** 1 in every other cell and 0 in the rest, with edges one pixel wide. */
+function chessboard(cells: T.Node<'vec2'>) {
+  const wave = cells.mul(Math.PI)
+  const side = wave
+    .sin()
+    .div(max(fwidth(wave), 1e-5))
+    .clamp(-1, 1)
+  return side.x.mul(side.y).mul(0.5).add(0.5)
 }
 
 function plain(role: Role, veil: boolean) {
